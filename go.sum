@@ -2,8 +2,6 @@ github.com/Masterminds/semver/v3 v3.5.0 h1:kQceYJfbupGfZOKZQg0kou0DgAKhzDg2NZPAw
 github.com/Masterminds/semver/v3 v3.5.0/go.mod h1:4V+yj/TJE1HU9XfppCwVMZq3I84lprf4nC11bSS5beM=
 github.com/dlclark/regexp2/v2 v2.13.0 h1:sGPfGE1Bx7H3F9vcCdLrKUFvnau7DGiQZxHPQ6rMMs4=
 github.com/dlclark/regexp2/v2 v2.13.0/go.mod h1:avUrQvPaLz2DrFNHJF0taWAFFX2C1GMSSoeiqFjcBmU=
-github.com/go-gfx/oksvg v0.4.0 h1:FqZldnC3TlHEZ8TwglqWyVO6y+C4eeWfAhL1SDoD628=
-github.com/go-gfx/oksvg v0.4.0/go.mod h1:b6zcMuvekE/5oApVUsTUW3IDSDWX6bKV/r42N79gbJQ=
 github.com/go-sourcemap/sourcemap v2.1.4+incompatible h1:a+iTbH5auLKxaNwQFg0B+TCYl6lbukKPc7b5x0n1s6Q=
 github.com/go-sourcemap/sourcemap v2.1.4+incompatible/go.mod h1:F8jJfvm2KbVjc5NqelyYJmf/v5J0dwNLS2mL4sNA1Jg=
 github.com/goccy/go-yaml v1.19.2 h1:PmFC1S6h8ljIz6gMRBopkjP1TVT7xuwrButHID66PoM=
@@ -12,8 +10,10 @@ github.com/google/pprof v0.0.0-20230207041349-798e818bf904 h1:4/hN5RUoecvl+RmJRE
 github.com/google/pprof v0.0.0-20230207041349-798e818bf904/go.mod h1:uglQLonpP8qtYCYyzA+8c/9qtqgA3qsXGYqCPKARAFg=
 github.com/grafana/sobek v0.0.0-20261119094010-6eceb967bb5b h1:XaKKTIYjMh1fbPVGxcXw3JFw5ichhsf5YOE7HSn5Nyk=
 github.com/grafana/sobek v0.0.0-20261119094010-6eceb967bb5b/go.mod h1:IEklgr8b8AjMvu4Mt9X+6AbAg1d8xcus80/px3NPU18=
-github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef h1:Ch6Q+AZUxDBCVqdkI8FSpFyZDtCVBc2VmejdNrm5rRQ=
-github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef/go.mod h1:nXTWP6+gD5+LUJ8krVhhoeHjvHTutPxMYl5SvkcnJNE=
+github.com/srwiley/oksvg v0.0.0-20261128051108-63f39d1445ed h1:awtUeug9ZX/wNdQGY0jsGI8czait5k0AsKaJ5hJbaxM=
+github.com/srwiley/oksvg v0.0.0-20261128051108-63f39d1445ed/go.mod h1:UEglC5tfLW80R6tYSt0krInbClc+ti00abZFyKuO2hc=
+github.com/srwiley/rasterx v0.0.0-20261128041338-3ef3aeed05cd h1:qtTnFHvzN4Jrsd80VskcgMhelsMHSUO6xTV+6FYl5AM=
+github.com/srwiley/rasterx v0.0.0-20261128041338-3ef3aeed05cd/go.mod h1:nXTWP6+gD5+LUJ8krVhhoeHjvHTutPxMYl5SvkcnJNE=
 golang.org/x/crypto/x509roots/fallback v0.0.0-20261115193255-739070949446 h1:8hk854wkDB8NBK5A42QtEsIeC+alb1soEzMK9BDKaRE=
 golang.org/x/crypto/x509roots/fallback v0.0.0-20261115193255-739070949446/go.mod h1:HPze8vhfG6fO06AM+VSvxRm4E3+5Yk375mgrJ5M2z1E=
 golang.org/x/image v0.48.0 h1:1AvuPcuoOTJpA7s4VZ5umrb90T3So0rkB/bSGmxkxik=

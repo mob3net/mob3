@@ -11,7 +11,7 @@ import (
 	"math"
 	"strings"
 
-	"github.com/go-gfx/oksvg"
+	"github.com/srwiley/oksvg"
 	"github.com/srwiley/rasterx"
 )
 
