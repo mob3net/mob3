@@ -8,8 +8,8 @@ import (
 )
 
 const (
-	selectionCaretHint  = "Caret: move · v select · f/F link · Esc cancel"
-	selectionSelectHint = "Selecting: move · y copy · f/F link · Esc cancel"
+	selectionCaretHint  = "Caret: move · v select · f/F link"
+	selectionSelectHint = "Selecting: move · y copy"
 )
 
 // startKeyboardSelection enters caret mode at the first text cell currently
@@ -50,7 +50,14 @@ func (b *Session) handleSelectionKey(k string) bool {
 		}
 		return false
 	case "f", "F":
-		b.followCaretLink(k == "F")
+		if b.Selection.Mode == SelectionCaret {
+			b.followCaretLink(k == "F")
+		}
+		return false
+	case "enter":
+		if b.Selection.Mode == SelectionCaret {
+			b.followCaretLink(false)
+		}
 		return false
 	case "h", "left", "ctrl-b":
 		b.moveSelectionCaret(-1, 0)
@@ -250,7 +257,11 @@ func (b *Session) setSelectionCaret(cell CellPos) {
 }
 
 // selectionStatus appends the resolved target when the caret is on a link.
+// Range mode is only for selecting and copying, so it never shows a link.
 func (b *Session) selectionStatus(base string) string {
+	if b.Selection.Mode != SelectionCaret {
+		return base
+	}
 	if href := b.caretLinkURL(); href != "" {
 		return base + " · " + href
 	}

@@ -235,8 +235,32 @@ func TestKeyboardSelectionStatusShowsLink(t *testing.T) {
 	b = selectionTestSession(t, `<p style="margin:0"><a href="/next">next</a></p>`, 40, 12)
 	b.HandleKey("v")
 	b.HandleKey("v")
-	if !strings.Contains(b.status, "https://example.com/next") {
-		t.Fatalf("range status = %q, missing link target", b.status)
+	if strings.Contains(b.status, "https://example.com/next") {
+		t.Fatalf("range status unexpectedly shows a link: %q", b.status)
+	}
+}
+
+func TestKeyboardSelectionEnterFollowsLinkUnderCaret(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><a href="#section">jump</a></p><div id="section"><p style="margin:0">target</p></div>`, 40, 12)
+	b.HandleKey("v")
+	b.HandleKey("enter")
+	if b.Selection.Mode != SelectionOff {
+		t.Fatal("enter left selection mode on")
+	}
+	if b.URL == nil || b.URL.Fragment != "section" {
+		t.Fatalf("followed URL = %v, want #section", b.URL)
+	}
+}
+
+func TestKeyboardSelectionEnterWithoutLink(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">plain text</p>`, 40, 12)
+	b.HandleKey("v")
+	b.HandleKey("enter")
+	if b.status != "No link here" {
+		t.Fatalf("status = %q, want no-link status", b.status)
+	}
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatal("enter without a link left caret mode")
 	}
 }
 
@@ -270,9 +294,10 @@ func TestKeyboardSelectionOpensLinkUnderCaret(t *testing.T) {
 	}
 }
 
-func TestKeyboardSelectionRangeKeepsModeOnF(t *testing.T) {
+func TestKeyboardSelectionRangeIgnoresLinkKeys(t *testing.T) {
 	b := selectionTestSession(t, `<p style="margin:0"><a href="/next">next</a></p>`, 40, 12)
-	b.sessionOut = &openTabSink{}
+	sink := &openTabSink{}
+	b.sessionOut = sink
 	b.HandleKey("v")
 	b.HandleKey("v")
 	b.HandleKey("right")
@@ -287,6 +312,13 @@ func TestKeyboardSelectionRangeKeepsModeOnF(t *testing.T) {
 	if b.Selection.Caret != caret {
 		t.Fatalf("F moved caret from %+v to %+v", caret, b.Selection.Caret)
 	}
+	if sink.url != "" {
+		t.Fatalf("F opened %q in range mode", sink.url)
+	}
+	b.HandleKey("f")
+	if b.Selection.Mode != SelectionSelect || !b.Selection.Has() {
+		t.Fatal("f left range mode")
+	}
 }
 
 func TestKeyboardSelectionHintsLinkKeys(t *testing.T) {
@@ -296,8 +328,8 @@ func TestKeyboardSelectionHintsLinkKeys(t *testing.T) {
 		t.Fatalf("caret hint = %q, missing f/F", b.status)
 	}
 	b.HandleKey("v")
-	if !strings.Contains(b.status, "f/F") {
-		t.Fatalf("selecting hint = %q, missing f/F", b.status)
+	if strings.Contains(b.status, "f/F") {
+		t.Fatalf("selecting hint = %q, should not mention links", b.status)
 	}
 }
 
