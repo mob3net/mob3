@@ -25,6 +25,9 @@ overview, not a file-by-file reference.
 
 ## The process tree
 
+**TL;DR:** every tab re-executes the browser's own binary, which buys fault
+isolation cheaply: no helper executable, no sandbox, one process per tab.
+
 `-process=per-tab` is the default. The parent owns the terminal and the network;
 each interactive tab and each MCP automation session gets its own engine child.
 
