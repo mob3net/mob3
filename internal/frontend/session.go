@@ -519,8 +519,9 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 			return true, false
 		}
 	}
-	if l.State.Page.Flags&protocol.StateKeyboardSelection != 0 && (k == "h" || k == "l") {
-		// In caret mode h/l move horizontally; normal mode keeps them for tabs.
+	if l.State.Page.Flags&protocol.StateKeyboardSelection != 0 && (k == "h" || k == "l" || k == "0") {
+		// In caret mode h/l and 0 are movement keys; normal mode keeps its own
+		// tab and zoom bindings.
 		return false, false
 	}
 	switch k {

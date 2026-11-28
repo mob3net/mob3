@@ -351,17 +351,19 @@ agreement, the non-negotiable constraints and the change protocol.
   OSC 52 clipboard sequence and then clears the highlight (subject to
   terminal/multiplexer support).
 - **Keyboard selection:** `v` or `V` places a caret at the first text cell in
-  the viewport. The normal page movement keys move it by exact viewport cells:
-  `j`/`k` one row, `d`/`u` half a page, `Space`/`b` a page, `g`/`G` or
-  `Home`/`End` the page edges, with Left/Right or `h`/`l` for one column.
-  Outside selection `h`/`l` keep their usual tab-switching behavior. The view
-  scrolls to keep the caret visible. `v` or `V` starts the range; movement then
-  extends it. `y` copies and clears, and `Esc` steps back one level: a range
-  returns to the caret at its moving end, then the caret exits. The caret is a
-  yellow block distinct from the blue range, and the range ends before the
-  caret: moving down from a line start selects the whole line above without the
-  next line's first character. The copied text uses the same fragment and
-  soft-wrap rules as a mouse drag.
+  the viewport. Caret mode has its own keys: `h`/`j`/`k`/`l` or arrows move by
+  cell, `w`/`b` by word, `0`/`Home` and `$`/`End` to the row edges, `g`/`G` to
+  the page edges, `d`/`u` half a page, and `Space`/PageDown/PageUp page. Normal
+  mode keeps `h`/`l` for tabs and `0` for zoom. The view scrolls to keep the
+  caret visible. `v` or `V` starts the range; movement then extends it. `f`
+  follows the link under the caret and `F` opens it in a background tab while
+  keeping the caret or range; with no link, the caret stays and the footer says
+  so. The footer hint lists `f`/`F` while selection is active. `y` copies and
+  clears, and `Esc` steps back one level: a range returns to the caret at its
+  moving end, then the caret exits. The caret is a yellow block distinct from
+  the blue range, and the range ends before the caret: moving down from a line
+  start selects the whole line above without the next line's first character.
+  The copied text uses the same fragment and soft-wrap rules as a mouse drag.
 - **Forms:** clicking a text/search/email/URL/tel/number/password input or a
   textarea focuses it and shows a block caret. Left/Right move by one
   character, Home/End by line, and in a textarea Up/Down move between logical

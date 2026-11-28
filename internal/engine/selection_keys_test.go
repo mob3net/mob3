@@ -120,7 +120,7 @@ func TestKeyboardSelectionMovesAndScrolls(t *testing.T) {
 	}
 }
 
-func TestKeyboardSelectionSharesPageMovement(t *testing.T) {
+func TestKeyboardSelectionCaretKeys(t *testing.T) {
 	var body strings.Builder
 	for i := 0; i < 30; i++ {
 		body.WriteString(`<p style="margin:0">line</p>`)
@@ -135,9 +135,9 @@ func TestKeyboardSelectionSharesPageMovement(t *testing.T) {
 	if b.Selection.Caret.Y <= startY {
 		t.Fatalf("space did not page the caret down: %d -> %d", startY, b.Selection.Caret.Y)
 	}
-	b.HandleKey("b")
+	b.HandleKey("pgup")
 	if b.Selection.Caret.Y >= startY+1 {
-		t.Fatalf("b did not page the caret up: %d", b.Selection.Caret.Y)
+		t.Fatalf("pgup did not page the caret up: %d", b.Selection.Caret.Y)
 	}
 	b.HandleKey("g")
 	if b.Selection.Caret.Y != 0 {
@@ -147,22 +147,54 @@ func TestKeyboardSelectionSharesPageMovement(t *testing.T) {
 	if b.Selection.Caret.Y != b.Layout.Height-1 {
 		t.Fatalf("G caret y = %d, want %d", b.Selection.Caret.Y, b.Layout.Height-1)
 	}
-	for i := 0; i < 2; i++ {
-		b.HandleKey("right")
+	b.HandleKey("g")
+	b.HandleKey("d")
+	if b.Selection.Caret.Y == 0 {
+		t.Fatal("d did not move half a page")
 	}
-	x := b.Selection.Caret.X
-	b.HandleKey("left")
-	if b.Selection.Caret.X != x-1 {
-		t.Fatalf("left caret x = %d, want %d", b.Selection.Caret.X, x-1)
+	b.HandleKey("u")
+	if b.Selection.Caret.Y != 0 {
+		t.Fatalf("u caret y = %d, want 0", b.Selection.Caret.Y)
 	}
-	b.HandleKey("h")
-	if b.Selection.Caret.X != x-2 {
-		t.Fatalf("h caret x = %d, want %d", b.Selection.Caret.X, x-2)
+	b.HandleKey("$")
+	if b.Selection.Caret.X != b.Layout.Width-1 {
+		t.Fatalf("$ caret x = %d, want %d", b.Selection.Caret.X, b.Layout.Width-1)
+	}
+	b.HandleKey("0")
+	if b.Selection.Caret.X != 0 {
+		t.Fatalf("0 caret x = %d, want 0", b.Selection.Caret.X)
+	}
+	b.HandleKey("end")
+	if b.Selection.Caret.X != b.Layout.Width-1 {
+		t.Fatalf("end caret x = %d, want %d", b.Selection.Caret.X, b.Layout.Width-1)
+	}
+	b.HandleKey("home")
+	if b.Selection.Caret.X != 0 {
+		t.Fatalf("home caret x = %d, want 0", b.Selection.Caret.X)
 	}
 	b.HandleKey("right")
+	x := b.Selection.Caret.X
 	b.HandleKey("l")
+	if b.Selection.Caret.X != x+1 {
+		t.Fatalf("l caret x = %d, want %d", b.Selection.Caret.X, x+1)
+	}
+	b.HandleKey("h")
 	if b.Selection.Caret.X != x {
-		t.Fatalf("right/l caret x = %d, want %d", b.Selection.Caret.X, x)
+		t.Fatalf("h caret x = %d, want %d", b.Selection.Caret.X, x)
+	}
+}
+
+func TestKeyboardSelectionWordMovement(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">alpha beta gamma</p>`, 40, 12)
+	b.HandleKey("v")
+	start := b.Selection.Caret.X
+	b.HandleKey("w")
+	if b.Selection.Caret.X <= start {
+		t.Fatalf("w did not move to the next word: %d", b.Selection.Caret.X)
+	}
+	b.HandleKey("b")
+	if b.Selection.Caret.X != start {
+		t.Fatalf("b caret x = %d, want %d", b.Selection.Caret.X, start)
 	}
 }
 
@@ -186,6 +218,79 @@ func TestKeyboardSelectionMovesPastWord(t *testing.T) {
 			t.Fatalf("right press %d did not advance: %d -> %d", i+1, last, b.Selection.Caret.X)
 		}
 		last = b.Selection.Caret.X
+	}
+}
+
+func TestKeyboardSelectionFollowsLinkUnderCaret(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><a href="#section">jump</a></p><div id="section"><p style="margin:0">target</p></div>`, 40, 12)
+	b.HandleKey("v")
+	b.HandleKey("f")
+	if b.Selection.Mode != SelectionOff {
+		t.Fatal("following a link left selection mode on")
+	}
+	if b.URL == nil || b.URL.Fragment != "section" {
+		t.Fatalf("followed URL = %v, want #section", b.URL)
+	}
+}
+
+func TestKeyboardSelectionOpensLinkUnderCaret(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><a href="/next">next</a></p>`, 40, 12)
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.HandleKey("v")
+	caret := b.Selection.Caret
+	b.HandleKey("F")
+	if sink.url != "https://example.com/next" {
+		t.Fatalf("opened URL = %q", sink.url)
+	}
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatalf("opening a link changed mode to %v", b.Selection.Mode)
+	}
+	if b.Selection.Caret != caret {
+		t.Fatalf("opening a link moved caret from %+v to %+v", caret, b.Selection.Caret)
+	}
+}
+
+func TestKeyboardSelectionRangeKeepsModeOnF(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><a href="/next">next</a></p>`, 40, 12)
+	b.sessionOut = &openTabSink{}
+	b.HandleKey("v")
+	b.HandleKey("v")
+	b.HandleKey("right")
+	if !b.Selection.Has() {
+		t.Fatal("range did not grow")
+	}
+	caret := b.Selection.Caret
+	b.HandleKey("F")
+	if b.Selection.Mode != SelectionSelect || !b.Selection.Has() {
+		t.Fatal("F left range mode")
+	}
+	if b.Selection.Caret != caret {
+		t.Fatalf("F moved caret from %+v to %+v", caret, b.Selection.Caret)
+	}
+}
+
+func TestKeyboardSelectionHintsLinkKeys(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">plain text</p>`, 40, 12)
+	b.HandleKey("v")
+	if !strings.Contains(b.status, "f/F") {
+		t.Fatalf("caret hint = %q, missing f/F", b.status)
+	}
+	b.HandleKey("v")
+	if !strings.Contains(b.status, "f/F") {
+		t.Fatalf("selecting hint = %q, missing f/F", b.status)
+	}
+}
+
+func TestKeyboardSelectionFollowWithoutLink(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">plain text</p>`, 40, 12)
+	b.HandleKey("v")
+	b.HandleKey("f")
+	if b.status != "No link here" {
+		t.Fatalf("status = %q, want no-link status", b.status)
+	}
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatal("a failed follow left caret mode")
 	}
 }
 
