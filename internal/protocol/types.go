@@ -234,6 +234,9 @@ const (
 	// StateBusy reports that a timer or frame callback is due soon, so the
 	// front end keeps its liveness probe armed until the engine reports idle.
 	StateBusy
+	// StateKeyboardSelection reports that the engine owns page keys for
+	// keyboard text selection; the front end must not treat them as shell keys.
+	StateKeyboardSelection
 )
 
 // MenuKind identifies a front-end-owned choice window.

@@ -16,8 +16,7 @@ func (b *Session) hasSelection() bool { return b.HasSelection() }
 func (b *Session) clearSelection() { b.ClearSelection() }
 
 func (b *Session) startSelection(p CellPos) {
-	b.Selection.Anchor = p
-	b.Selection.Cursor = p
+	b.Selection = Selection{Anchor: p, Cursor: p}
 	b.Selecting = true
 }
 

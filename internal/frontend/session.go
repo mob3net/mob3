@@ -519,6 +519,11 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 			return true, false
 		}
 	}
+	if l.State.Page.Flags&protocol.StateKeyboardSelection != 0 {
+		// The engine owns movement, copy and cancel keys while its caret is
+		// active; shell bindings such as h/l must not steal them.
+		return false, false
+	}
 	switch k {
 	case "ctrl-o", "[":
 		l.historyBack()

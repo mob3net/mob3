@@ -350,6 +350,13 @@ agreement, the non-negotiable constraints and the change protocol.
   clears the selection. `y` copies the selected page text through the terminal
   OSC 52 clipboard sequence and then clears the highlight (subject to
   terminal/multiplexer support).
+- **Keyboard selection:** `v` places a caret at the first text cell in the
+  viewport. Arrows or `h`/`j`/`k`/`l` move it, `w`/`b` by word, `Home`/`End`
+  to the line edges, `g`/`G` to the document ends, and `Ctrl-D`/`Ctrl-U` or
+  `PageUp`/`PageDown` by a page; the view scrolls to keep it visible. `v` or
+  `Space` anchors the caret and starts the range; movement then extends it.
+  `y` copies and clears, `Esc` cancels. The caret is a solid block and the
+  copied text uses the same fragment and soft-wrap rules as a mouse drag.
 - **Forms:** clicking a text/search/email/URL/tel/number/password input or a
   textarea focuses it and shows a block caret. Left/Right move by one
   character, Home/End by line, and in a textarea Up/Down move between logical

@@ -759,6 +759,16 @@ func TestOpeningOverlayClosesNotice(t *testing.T) {
 	}
 }
 
+func TestKeyboardSelectionRoutesMovementToEngine(t *testing.T) {
+	loop := &Tab{}
+	loop.State.Page.Flags |= protocol.StateKeyboardSelection
+	for _, k := range []string{"h", "l", "0", "ctrl-f", "ctrl-n"} {
+		if handled, _ := loop.handleShellKey(k); handled {
+			t.Fatalf("%q was consumed by the shell during selection", k)
+		}
+	}
+}
+
 func TestSelectEventKeysAndMouse(t *testing.T) {
 	s := &recordSession{}
 	loop := &Tab{Session: s}

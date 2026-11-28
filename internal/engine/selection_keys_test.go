@@ -1,0 +1,161 @@
+package engine
+
+import (
+	"strings"
+	"testing"
+)
+
+func selectionTestSession(t *testing.T, html string, width, height int) *Session {
+	t.Helper()
+	doc := ParseHTML(html)
+	u := mustParse(t, "https://example.com/selection")
+	b := newTestSession(width, height)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.rebuild()
+	return b
+}
+
+func TestKeyboardSelectionCaretAndRange(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">hello world</p>`, 40, 12)
+	b.HandleKey("v")
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatalf("mode = %v, want caret", b.Selection.Mode)
+	}
+	if b.Selection.Caret.Y < 0 {
+		t.Fatal("caret was not placed")
+	}
+	startX := b.Selection.Caret.X
+	b.HandleKey("l")
+	b.HandleKey("l")
+	if b.Selection.Caret.X != startX+2 {
+		t.Fatalf("caret x = %d, want %d", b.Selection.Caret.X, startX+2)
+	}
+
+	b.HandleKey("v")
+	if b.Selection.Mode != SelectionSelect {
+		t.Fatalf("mode = %v, want select", b.Selection.Mode)
+	}
+	b.HandleKey("l")
+	b.HandleKey("l")
+	if !b.Selection.Has() {
+		t.Fatal("range did not grow")
+	}
+	sink := &clipboardSink{}
+	b.sessionOut = sink
+	b.HandleKey("y")
+	if sink.text != "llo" {
+		t.Fatalf("copied %q, want llo", sink.text)
+	}
+	if b.Selection.Mode != SelectionOff {
+		t.Fatal("copy did not leave selection mode")
+	}
+}
+
+func TestKeyboardSelectionMovesAndScrolls(t *testing.T) {
+	var body strings.Builder
+	for i := 0; i < 24; i++ {
+		body.WriteString(`<p style="margin:0">line `)
+		body.WriteString(string(rune('a' + i%26)))
+		body.WriteString(`</p>`)
+	}
+	b := selectionTestSession(t, `<html><body>`+body.String()+`</body></html>`, 40, 10)
+	b.HandleKey("v")
+	startY := b.Selection.Caret.Y
+	b.HandleKey("j")
+	if b.Selection.Caret.Y != startY+1 {
+		t.Fatalf("after j caret y = %d, want %d", b.Selection.Caret.Y, startY+1)
+	}
+	b.HandleKey("G")
+	if b.Selection.Caret.Y == startY {
+		t.Fatal("G did not move the caret to the end")
+	}
+	if b.Scroll == 0 {
+		t.Fatal("moving past the viewport did not scroll")
+	}
+	b.HandleKey("g")
+	if b.Selection.Caret.Y != startY || b.Scroll != startY {
+		t.Fatalf("g = caret %d scroll %d, want %d/%d", b.Selection.Caret.Y, b.Scroll, startY, startY)
+	}
+}
+
+func TestKeyboardSelectionWordAndLine(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">alpha beta gamma</p>`, 40, 12)
+	b.HandleKey("v")
+	x := b.Selection.Caret.X
+	b.HandleKey("w")
+	if b.Selection.Caret.X <= x {
+		t.Fatalf("w did not move forward: %d", b.Selection.Caret.X)
+	}
+	x = b.Selection.Caret.X
+	b.HandleKey("b")
+	if b.Selection.Caret.X >= x {
+		t.Fatalf("b did not move back: %d", b.Selection.Caret.X)
+	}
+	b.HandleKey("$")
+	if b.Selection.Caret.X < x {
+		t.Fatalf("$ moved backward: %d", b.Selection.Caret.X)
+	}
+	b.HandleKey("home")
+	if b.Selection.Caret.X > x {
+		t.Fatalf("home moved forward: %d", b.Selection.Caret.X)
+	}
+}
+
+func TestKeyboardSelectionCaretPaint(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">paint me</p>`, 40, 12)
+	b.Selection = Selection{Caret: CellPos{X: 1, Y: 0}, Mode: SelectionCaret}
+	top, bottom := b.viewport()
+	g := NewGrid(40, 12, RGB(0, 0, 0), RGB(255, 255, 255))
+	b.paintSelection(g, top, bottom)
+	y := b.Selection.Caret.Y - b.Scroll + top
+	if y < 0 || y >= g.H {
+		t.Fatalf("caret row %d outside grid", y)
+	}
+	if got := g.Cells[y*g.W+b.Selection.Caret.X].BG; got != RGB(0x2f, 0x6f, 0xbf) {
+		t.Fatalf("caret background = %+v", got)
+	}
+}
+
+func TestKeyboardSelectionDoesNotStartInInput(t *testing.T) {
+	doc := ParseHTML(`<html><body><form><input name="q"></form></body></html>`)
+	u := mustParse(t, "https://example.com/")
+	b := newTestSession(40, 12)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.rebuild()
+	q := inputByName(doc, "q")
+	b.setInputFocus(q)
+	b.HandleKey("v")
+	if b.Selection.Mode != SelectionOff {
+		t.Fatal("v started page selection while a form input was focused")
+	}
+	if got := InputValue(q); got != "v" {
+		t.Fatalf("input value = %q, want v", got)
+	}
+}
+
+func TestKeyboardSelectionVerticalStaysInColumn(t *testing.T) {
+	doc := ParseHTML(`<html><body>
+		<div style="position:absolute;left:0;top:0;width:80px">
+			<p style="margin:0">NAV ONE</p><p style="margin:0">NAV TWO</p>
+		</div>
+		<div style="position:absolute;left:160px;top:0;width:320px">
+			<p style="margin:0">MAIN ONE</p><p style="margin:0">MAIN TWO</p>
+		</div>
+	</body></html>`)
+	u := mustParse(t, "https://example.com/")
+	b := newTestSession(60, 12)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.rebuild()
+	main := textFrag(b.Layout, "MAIN")
+	if main == nil {
+		t.Fatal("main text not laid out")
+	}
+	b.Selection = Selection{Caret: CellPos{X: main.X, Y: main.Y}, Mode: SelectionCaret}
+	b.HandleKey("j")
+	if b.Selection.Caret.X < main.X {
+		t.Fatalf("vertical move left the article column: %+v", b.Selection.Caret)
+	}
+}

@@ -17,7 +17,23 @@ type CellPos struct{ X, Y int }
 type Selection struct {
 	Anchor CellPos
 	Cursor CellPos
+	// Caret is the keyboard selection cursor. It is used when Mode is not
+	// SelectionOff; Anchor and Cursor are only meaningful once Mode is
+	// SelectionSelect and the caret has moved.
+	Caret CellPos
+	Mode  SelectionMode
 }
+
+// SelectionMode is the keyboard selection state.
+type SelectionMode uint8
+
+const (
+	SelectionOff SelectionMode = iota
+	// SelectionCaret shows the caret and moves it without selecting.
+	SelectionCaret
+	// SelectionSelect extends a range from Anchor to Cursor.
+	SelectionSelect
+)
 
 // Order returns the endpoints in reading order.
 func (s Selection) Order() (CellPos, CellPos) {
@@ -233,7 +249,17 @@ func (s Selection) Summary(layout *Layout) string {
 // by rendered text fragments are tinted, so selecting across several lines does
 // not paint empty margins or unrelated columns.
 func (s Selection) Paint(g *Grid, layout *Layout, scroll, top, bottom int) {
-	if g == nil || layout == nil || !s.Has() {
+	if g == nil || layout == nil {
+		return
+	}
+	if s.Mode == SelectionCaret {
+		s.paintCaret(g, scroll, top, bottom)
+		return
+	}
+	if !s.Has() {
+		if s.Mode != SelectionOff {
+			s.paintCaret(g, scroll, top, bottom)
+		}
 		return
 	}
 	a, c, ok := s.span(layout)
@@ -318,4 +344,16 @@ func (s Selection) paintCells(g *Grid, f *Frag, scroll, top, bottom, x0, x1 int)
 			cell.FG = selFG
 		}
 	}
+}
+
+// paintCaret draws the keyboard selection caret as a solid block.
+func (s Selection) paintCaret(g *Grid, scroll, top, bottom int) {
+	y := s.Caret.Y - scroll + top
+	x := s.Caret.X
+	if y < top || y >= bottom || y >= g.H || x < 0 || x >= g.W {
+		return
+	}
+	cell := &g.Cells[y*g.W+x]
+	cell.BG = RGB(0x2f, 0x6f, 0xbf)
+	cell.FG = RGB(0xf8, 0xfa, 0xfc)
 }

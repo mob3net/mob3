@@ -139,6 +139,10 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 	if b.HintConfirm && (ev.Press || ev.Wheel != 0) {
 		b.clearHintConfirm()
 	}
+	if ev.Press && !ev.Motion && b.Selection.Mode != SelectionOff {
+		b.Selection.Clear()
+		b.status = ""
+	}
 	x := ev.X - 1
 	y := ev.Y - 1
 	if x < 0 || y < 0 || x >= b.Width || y >= b.Height {
@@ -294,6 +298,9 @@ func (b *Session) handlePageKey(k string) bool {
 	if b.HintConfirm {
 		return b.handleHintConfirmKey(k)
 	}
+	if b.Selection.Mode != SelectionOff {
+		return b.handleSelectionKey(k)
+	}
 	if k == "esc" && (b.Loading || b.DeferredImages) {
 		b.stopLoading()
 		return false
@@ -310,6 +317,8 @@ func (b *Session) handlePageKey(k string) bool {
 		b.tabStep(-1)
 	case "enter":
 		b.followFocused()
+	case "v":
+		b.startKeyboardSelection()
 	case "f":
 		b.openLinkHints(protocol.HintFollow)
 	case "F":
