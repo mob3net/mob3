@@ -16,12 +16,26 @@ func selectionTestSession(t *testing.T, html string, width, height int) *Session
 	return b
 }
 
+func TestKeyboardSelectionVKeysStartCaret(t *testing.T) {
+	for _, key := range []string{"v", "V"} {
+		b := selectionTestSession(t, `<p style="margin:0">hello world</p>`, 40, 12)
+		b.HandleKey(key)
+		if b.Selection.Mode != SelectionCaret {
+			t.Fatalf("%s mode = %v, want caret", key, b.Selection.Mode)
+		}
+		b.HandleKey(key)
+		if b.Selection.Mode != SelectionSelect {
+			t.Fatalf("%s again mode = %v, want select", key, b.Selection.Mode)
+		}
+	}
+}
+
 func TestKeyboardSelectionEscapeStages(t *testing.T) {
 	b := selectionTestSession(t, `<p style="margin:0">hello world</p>`, 40, 12)
 	b.HandleKey("v")
-	b.HandleKey("l")
+	b.HandleKey("right")
 	b.HandleKey("v")
-	b.HandleKey("l")
+	b.HandleKey("right")
 	if b.Selection.Mode != SelectionSelect || !b.Selection.Has() {
 		t.Fatalf("selection did not start: %+v", b.Selection)
 	}
@@ -52,8 +66,8 @@ func TestKeyboardSelectionCaretAndRange(t *testing.T) {
 		t.Fatal("caret was not placed")
 	}
 	startX := b.Selection.Caret.X
-	b.HandleKey("l")
-	b.HandleKey("l")
+	b.HandleKey("right")
+	b.HandleKey("right")
 	if b.Selection.Caret.X != startX+2 {
 		t.Fatalf("caret x = %d, want %d", b.Selection.Caret.X, startX+2)
 	}
@@ -62,9 +76,9 @@ func TestKeyboardSelectionCaretAndRange(t *testing.T) {
 	if b.Selection.Mode != SelectionSelect {
 		t.Fatalf("mode = %v, want select", b.Selection.Mode)
 	}
-	b.HandleKey("l")
-	b.HandleKey("l")
-	b.HandleKey("l")
+	b.HandleKey("right")
+	b.HandleKey("right")
+	b.HandleKey("right")
 	if !b.Selection.Has() {
 		t.Fatal("range did not grow")
 	}
@@ -106,26 +120,49 @@ func TestKeyboardSelectionMovesAndScrolls(t *testing.T) {
 	}
 }
 
-func TestKeyboardSelectionWordAndLine(t *testing.T) {
-	b := selectionTestSession(t, `<p style="margin:0">alpha beta gamma</p>`, 40, 12)
+func TestKeyboardSelectionSharesPageMovement(t *testing.T) {
+	var body strings.Builder
+	for i := 0; i < 30; i++ {
+		body.WriteString(`<p style="margin:0">line</p>`)
+	}
+	b := selectionTestSession(t, `<html><body>`+body.String()+`</body></html>`, 40, 10)
 	b.HandleKey("v")
-	x := b.Selection.Caret.X
-	b.HandleKey("w")
-	if b.Selection.Caret.X <= x {
-		t.Fatalf("w did not move forward: %d", b.Selection.Caret.X)
+	startY := b.Selection.Caret.Y
+	b.HandleKey("space")
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatal("space started selection; only v should")
 	}
-	x = b.Selection.Caret.X
+	if b.Selection.Caret.Y <= startY {
+		t.Fatalf("space did not page the caret down: %d -> %d", startY, b.Selection.Caret.Y)
+	}
 	b.HandleKey("b")
-	if b.Selection.Caret.X >= x {
-		t.Fatalf("b did not move back: %d", b.Selection.Caret.X)
+	if b.Selection.Caret.Y >= startY+1 {
+		t.Fatalf("b did not page the caret up: %d", b.Selection.Caret.Y)
 	}
-	b.HandleKey("$")
-	if b.Selection.Caret.X < x {
-		t.Fatalf("$ moved backward: %d", b.Selection.Caret.X)
+	b.HandleKey("g")
+	if b.Selection.Caret.Y != 0 {
+		t.Fatalf("g caret y = %d, want 0", b.Selection.Caret.Y)
 	}
-	b.HandleKey("home")
-	if b.Selection.Caret.X > x {
-		t.Fatalf("home moved forward: %d", b.Selection.Caret.X)
+	b.HandleKey("G")
+	if b.Selection.Caret.Y != b.Layout.Height-1 {
+		t.Fatalf("G caret y = %d, want %d", b.Selection.Caret.Y, b.Layout.Height-1)
+	}
+	for i := 0; i < 2; i++ {
+		b.HandleKey("right")
+	}
+	x := b.Selection.Caret.X
+	b.HandleKey("left")
+	if b.Selection.Caret.X != x-1 {
+		t.Fatalf("left caret x = %d, want %d", b.Selection.Caret.X, x-1)
+	}
+	b.HandleKey("h")
+	if b.Selection.Caret.X != x-2 {
+		t.Fatalf("h caret x = %d, want %d", b.Selection.Caret.X, x-2)
+	}
+	b.HandleKey("right")
+	b.HandleKey("l")
+	if b.Selection.Caret.X != x {
+		t.Fatalf("right/l caret x = %d, want %d", b.Selection.Caret.X, x)
 	}
 }
 
@@ -144,7 +181,7 @@ func TestKeyboardSelectionMovesPastWord(t *testing.T) {
 	b.HandleKey("v")
 	last := b.Selection.Caret.X
 	for i := 0; i < 6; i++ {
-		b.HandleKey("l")
+		b.HandleKey("right")
 		if b.Selection.Caret.X <= last {
 			t.Fatalf("right press %d did not advance: %d -> %d", i+1, last, b.Selection.Caret.X)
 		}

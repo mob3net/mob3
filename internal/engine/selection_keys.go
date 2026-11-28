@@ -1,11 +1,6 @@
 package engine
 
-import (
-	"unicode"
-	"unicode/utf8"
-
-	"browser/internal/textwidth"
-)
+import "browser/internal/movekeys"
 
 const (
 	selectionCaretHint  = "Caret: move · v select · Esc cancel"
@@ -13,7 +8,7 @@ const (
 )
 
 // startKeyboardSelection enters caret mode at the first text cell currently
-// visible. A second v (or Space) anchors the caret and starts the range.
+// visible. A second v anchors the caret and starts the range.
 func (b *Session) startKeyboardSelection() {
 	if b.Layout == nil || b.Page == nil {
 		b.status = "No page to select"
@@ -38,45 +33,26 @@ func (b *Session) handleSelectionKey(k string) bool {
 	switch k {
 	case "esc":
 		b.escapeSelection()
-	case "q", "ctrl-c":
-		b.clearSelection()
-		b.status = "Selection cancelled"
-	case "v":
+		return false
+	case "v", "V":
 		b.toggleSelectionRange()
-	case " ", "space":
-		if b.Selection.Mode == SelectionCaret {
-			b.startSelectionRange()
-		}
+		return false
 	case "y":
 		if b.Selection.Mode == SelectionSelect && b.Selection.Has() {
 			b.copySelection()
 		} else {
 			b.status = "Nothing selected"
 		}
-	case "h", "left", "ctrl-b":
+		return false
+	case "h", "left":
 		b.moveSelectionCaret(-1, 0)
-	case "l", "right", "ctrl-f":
+		return false
+	case "l", "right":
 		b.moveSelectionCaret(1, 0)
-	case "j", "down", "ctrl-n":
-		b.moveSelectionCaret(0, 1)
-	case "k", "up", "ctrl-p":
-		b.moveSelectionCaret(0, -1)
-	case "w":
-		b.moveSelectionWord(1)
-	case "b":
-		b.moveSelectionWord(-1)
-	case "0", "home":
-		b.moveSelectionLineStart()
-	case "$", "end":
-		b.moveSelectionLineEnd()
-	case "g":
-		b.moveSelectionDocStart()
-	case "G":
-		b.moveSelectionDocEnd()
-	case "ctrl-d", "pgdn":
-		b.moveSelectionCaret(0, b.viewportHeight())
-	case "ctrl-u", "pgup":
-		b.moveSelectionCaret(0, -b.viewportHeight())
+		return false
+	}
+	if m, ok := movekeys.Lookup(k); ok {
+		b.moveSelectionMove(m)
 	}
 	return false
 }
@@ -120,40 +96,23 @@ func (b *Session) moveSelectionCaret(dx, dy int) {
 	b.setSelectionCaret(cell)
 }
 
-func (b *Session) moveSelectionWord(dir int) {
-	if b.Layout == nil {
-		return
-	}
-	b.setSelectionCaret(moveCaretWord(b.Layout, b.Selection.Caret, dir))
-}
-
-func (b *Session) moveSelectionLineStart() {
-	cell := b.Selection.Caret
-	cell.X = 0
-	b.setSelectionCaret(cell)
-}
-
-func (b *Session) moveSelectionLineEnd() {
+// moveSelectionMove applies the same movement table the page uses: line,
+// half-page, page and top/bottom steps move the caret instead of the viewport.
+func (b *Session) moveSelectionMove(m movekeys.Move) {
 	if b.Layout == nil {
 		return
 	}
 	cell := b.Selection.Caret
-	cell.X = b.Layout.Width - 1
-	b.setSelectionCaret(cell)
-}
-
-func (b *Session) moveSelectionDocStart() {
-	cell := b.Selection.Caret
-	cell.Y = 0
-	b.setSelectionCaret(cell)
-}
-
-func (b *Session) moveSelectionDocEnd() {
-	if b.Layout == nil {
-		return
+	switch m {
+	case movekeys.Top:
+		cell.Y = 0
+	case movekeys.Bottom:
+		cell.Y = b.Layout.Height - 1
+	default:
+		if delta, ok := m.Delta(b.viewportHeight()); ok {
+			cell.Y += delta
+		}
 	}
-	cell := b.Selection.Caret
-	cell.Y = b.Layout.Height - 1
 	b.setSelectionCaret(cell)
 }
 
@@ -230,134 +189,4 @@ func firstTextCell(layout *Layout, scroll, height int) (CellPos, bool) {
 		return CellPos{}, false
 	}
 	return CellPos{X: bestX, Y: bestY}, true
-}
-
-func moveCaretWord(layout *Layout, c CellPos, dir int) CellPos {
-	p, ok := selectionPoint(layout, c)
-	if !ok {
-		return c
-	}
-	for i := p.frag; i >= 0 && i < len(layout.Frags); i += dir {
-		f := &layout.Frags[i]
-		if f.Kind != FragText || f.Text == "" || blankText(f) {
-			continue
-		}
-		if i == p.frag {
-			if dir > 0 {
-				if off := nextWordStart(f.Text, p.off); off < len(f.Text) {
-					return caretCellAt(f, off)
-				}
-			} else if off := prevWordStart(f.Text, p.off); off < p.off {
-				return caretCellAt(f, off)
-			}
-			continue
-		}
-		if dir > 0 {
-			if off := firstWordStart(f.Text); off < len(f.Text) {
-				return caretCellAt(f, off)
-			}
-		} else if off := lastWordStart(f.Text); off < len(f.Text) {
-			return caretCellAt(f, off)
-		}
-	}
-	return c
-}
-
-func caretCellAt(f *Frag, off int) CellPos {
-	if off < 0 {
-		off = 0
-	}
-	if off > len(f.Text) {
-		off = len(f.Text)
-	}
-	x := f.X + textwidth.StringWidth(f.Text[:off])
-	if off >= len(f.Text) {
-		x = f.X + f.W
-	} else if x >= f.X+f.W {
-		x = f.X + f.W - 1
-	}
-	if x < f.X {
-		x = f.X
-	}
-	return CellPos{X: x, Y: f.Y}
-}
-
-func blankText(f *Frag) bool {
-	for _, r := range f.Text {
-		if r != ' ' && r != '\t' && r != '\n' && r != '\r' {
-			return false
-		}
-	}
-	return true
-}
-
-func isSelectionWord(r rune) bool {
-	return unicode.IsLetter(r) || unicode.IsDigit(r)
-}
-
-func nextWordStart(s string, off int) int {
-	for off < len(s) {
-		r, size := utf8.DecodeRuneInString(s[off:])
-		if !isSelectionWord(r) {
-			break
-		}
-		off += size
-	}
-	for off < len(s) {
-		r, size := utf8.DecodeRuneInString(s[off:])
-		if isSelectionWord(r) {
-			break
-		}
-		off += size
-	}
-	return off
-}
-
-func prevWordStart(s string, off int) int {
-	for off > 0 {
-		r, size := utf8.DecodeLastRuneInString(s[:off])
-		if isSelectionWord(r) {
-			break
-		}
-		off -= size
-	}
-	for off > 0 {
-		r, size := utf8.DecodeLastRuneInString(s[:off])
-		if !isSelectionWord(r) {
-			break
-		}
-		off -= size
-	}
-	return off
-}
-
-func firstWordStart(s string) int {
-	off := 0
-	for off < len(s) {
-		r, size := utf8.DecodeRuneInString(s[off:])
-		if isSelectionWord(r) {
-			return off
-		}
-		off += size
-	}
-	return len(s)
-}
-
-func lastWordStart(s string) int {
-	off := len(s)
-	for off > 0 {
-		r, size := utf8.DecodeLastRuneInString(s[:off])
-		if isSelectionWord(r) {
-			break
-		}
-		off -= size
-	}
-	for off > 0 {
-		r, size := utf8.DecodeLastRuneInString(s[:off])
-		if !isSelectionWord(r) {
-			break
-		}
-		off -= size
-	}
-	return off
 }

@@ -317,7 +317,7 @@ func (b *Session) handlePageKey(k string) bool {
 		b.tabStep(-1)
 	case "enter":
 		b.followFocused()
-	case "v":
+	case "v", "V":
 		b.startKeyboardSelection()
 	case "f":
 		b.openLinkHints(protocol.HintFollow)
