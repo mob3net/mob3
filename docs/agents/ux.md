@@ -357,9 +357,11 @@ agreement, the non-negotiable constraints and the change protocol.
   and paints it with a selection background: typing, Backspace or Delete
   replaces the value, and any caret move or leaving the field cancels the
   selection. Ctrl-U clears, Ctrl-K deletes to the end, and Esc finishes;
-  Enter submits from other fields but inserts a newline at the caret in a
-  textarea. Textareas render as
-  at least two rows (an explicit `rows` value up to 12 is honoured) and wrap
+  Ctrl-Z undoes the last typing or deleting run and Ctrl-Shift-Z or Ctrl-Y
+  redoes it; undo history is per field, bounded, and dropped when the page
+  changes. Enter submits from other fields but inserts a newline at the caret in
+  a textarea. Textareas render as at least two rows (an explicit `rows` value
+  up to 12 is honoured) and wrap
   their value; only the visible rows are produced, so typing into a huge value
   stays cheap. A text-like control with an explicit CSS width pads its widget
   to that width; in a flex row it fills the width allocated by flex (the home
@@ -385,9 +387,9 @@ agreement, the non-negotiable constraints and the change protocol.
   input opens a modal explaining that uploads are unsupported. Checkboxes
   render as `☑`/`☐` and radios as `◉`/`○` (one cell each); clicking one toggles
   it (radios uncheck same-name siblings); clicking a
-  select opens a centered popup listing every option, navigated with Up/Down,
-  the mouse wheel or pointer hover and chosen with Enter or a click, with
-  Esc/backdrop/`×` closing it without a change. `<select multiple>` renders as an always-visible list box with every
+  select opens a centered popup listing every option, navigated with Up/Down
+  or pointer hover, with the mouse wheel scrolling the list and Enter or a
+  click choosing; Esc/backdrop/`×` closes it without a change. `<select multiple>` renders as an always-visible list box with every
   option on its own row; clicking an option toggles it. Submit
   buttons run their `click` handler and then submit their form on release
   unless the handler prevents default; `type=button`/`type=reset` buttons and

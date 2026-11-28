@@ -208,7 +208,9 @@ only; startup and dump-only options are not shown.</p>
 <tr><td>click the console input row</td><td>focus the JavaScript or Tools input</td></tr>
 <tr><td>click the ⚙ icon</td><td>open the settings window</td></tr>
 <tr><td>click the × or the dimmed backdrop</td><td>close the modal</td></tr>
-<tr><td>wheel or hover over a select, zoom or view window</td><td>move the highlighted option or row</td></tr>
+<tr><td>wheel over a select window</td><td>scroll the option list</td></tr>
+<tr><td>hover over a select option</td><td>move the highlighted option</td></tr>
+<tr><td>wheel or hover over a zoom or view window</td><td>move the highlighted option or row</td></tr>
 <tr><td>wheel</td><td>scroll</td></tr>
 <tr><td>click/drag the right-edge scrollbar</td><td>jump through a long page</td></tr>
 </table>
@@ -240,7 +242,9 @@ links and form controls. <b>Ctrl-A</b> selects the whole value; typing,
 <b>Backspace</b> or <b>Delete</b> replaces it, and moving the caret cancels the
 selection. <b>Ctrl-U</b> clears the field, <b>Ctrl-K</b> deletes to the end,
 and <b>Ctrl-B</b>/<b>Ctrl-F</b>, <b>Alt-B</b>/<b>Alt-F</b> and <b>Ctrl-W</b>
-edit by word. <b>Enter</b> submits, <b>Esc</b> leaves, <b>Space</b>
+edit by word. <b>Ctrl-Z</b> undoes the last typing or deleting run and
+<b>Ctrl-Shift-Z</b> or <b>Ctrl-Y</b> redoes it (history is per field).
+<b>Enter</b> submits, <b>Esc</b> leaves, <b>Space</b>
 or <b>Enter</b> activates a focused checkbox, radio, select, button or link,
 and arrows change radio groups, selects and ranges (<b>h</b>/<b>l</b> and
 <b>j</b>/<b>k</b> also work there). Checkboxes,
@@ -351,7 +355,7 @@ const StartPageHTML = `<!DOCTYPE html>
 <li>Press <b>o</b> and type a URL, then Enter.</li>
 <li>Press <b>f</b> to follow a link.</li>
 <li>Scroll with <b>j</b>/<b>k</b>, <b>Space</b>/<b>b</b>, or the arrow keys.</li>
-<li><b>Ctrl-O</b> or <b>[</b> goes back, <b>Ctrl-I</b> or <b>]</b> goes forward, <b>r</b> reloads, <b>q</b> asks before quitting.</li>
+<li><b>Ctrl-O</b> goes back, <b>Ctrl-I</b> goes forward, <b>r</b> reloads, <b>q</b> asks before quitting.</li>
 <li>Press <b>?</b> for the full help page.</li>
 <li>History, cookies, storage and caches are memory-only.</li>
 </ul>

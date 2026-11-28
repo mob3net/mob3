@@ -54,6 +54,9 @@ func (s *Session) ApplyLoadResult(res LoadResult, h SessionHooks) {
 	if res.Seq != s.LoadSeq {
 		return
 	}
+	// A document change drops per-field undo state; those nodes belong to the
+	// old page even when a back/forward cache keeps the page itself alive.
+	s.Forms.ClearInputHistory()
 	s.pageStopped = false
 	s.setLoadAbort(nil)
 	note := h.TakePendingStatus()
@@ -227,6 +230,7 @@ func (s *Session) RestoreEntryWithHooks(entryID uint64, rawURL string, scroll in
 
 // ApplyCachedPage restores a page kept by the back/forward cache.
 func (s *Session) ApplyCachedPage(entryID uint64, c *CachedPage, scroll int, h SessionHooks) {
+	s.Forms.ClearInputHistory()
 	s.SuspendCurrentPage()
 	s.Forms.ClearInputFocus()
 	s.CancelLoadNow()

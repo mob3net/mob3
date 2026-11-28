@@ -464,8 +464,17 @@ func (s *Session) HandleInputKey(k string, h SessionHooks) bool {
 		cur = len(value)
 	}
 	switch k {
+	case "ctrl-z":
+		s.undoInput(n, h)
+		return false
+	case "ctrl-shift-z", "ctrl-y":
+		s.redoInput(n, h)
+		return false
+	}
+	switch k {
 	case "ctrl-a":
 		s.Forms.InputSelectAll = true
+		s.Forms.BreakInputRun(n)
 		return false
 	case "esc":
 		s.Forms.InputSelectAll = false
@@ -474,12 +483,18 @@ func (s *Session) HandleInputKey(k string, h SessionHooks) bool {
 		return false
 	case "enter":
 		if n.Tag == "textarea" {
+			before := inputEditState{value: value, caret: cur}
 			all := s.Forms.InputSelectAll
 			s.Forms.InputSelectAll = false
 			if all {
 				value, cur = "", 0
 			}
 			if utf8.RuneCountInString(value) < 2048 && !InputAtMaxLength(n, value) {
+				class := "newline"
+				if all {
+					class = "replace"
+				}
+				s.Forms.RecordInputEdit(n, before, class)
 				n.InputCursor = cur + 1
 				s.SetInputValue(n, value[:cur]+"\n"+value[cur:], h)
 			}
@@ -490,10 +505,12 @@ func (s *Session) HandleInputKey(k string, h SessionHooks) bool {
 		return false
 	case "tab":
 		s.Forms.InputSelectAll = false
+		s.Forms.BreakInputRun(n)
 		s.TabStep(1, h)
 		return false
 	case "backtab":
 		s.Forms.InputSelectAll = false
+		s.Forms.BreakInputRun(n)
 		s.TabStep(-1, h)
 		return false
 	case "ctrl-c":
@@ -502,6 +519,7 @@ func (s *Session) HandleInputKey(k string, h SessionHooks) bool {
 	case "home":
 		if n.Tag == "textarea" {
 			s.Forms.InputSelectAll = false
+			s.Forms.BreakInputRun(n)
 			n.InputCursor = InputLineStart(value, cur)
 			s.RefreshInputCursor(n, h)
 			return false
@@ -509,12 +527,14 @@ func (s *Session) HandleInputKey(k string, h SessionHooks) bool {
 	case "end":
 		if n.Tag == "textarea" {
 			s.Forms.InputSelectAll = false
+			s.Forms.BreakInputRun(n)
 			n.InputCursor = InputLineEnd(value, cur)
 			s.RefreshInputCursor(n, h)
 			return false
 		}
 	case "up", "down":
 		s.Forms.InputSelectAll = false
+		s.Forms.BreakInputRun(n)
 		if n.Tag == "textarea" {
 			delta := -1
 			if k == "down" {
@@ -529,11 +549,18 @@ func (s *Session) HandleInputKey(k string, h SessionHooks) bool {
 	if limit := MaxLength(n); limit > 0 && limit < maxRunes {
 		maxRunes = limit
 	}
+	before := inputEditState{value: value, caret: cur}
+	all := s.Forms.InputSelectAll
 	newValue, newCur, handled := textedit.EditLineKey(value, cur, k, textedit.EditConfig{
 		SelAll:   &s.Forms.InputSelectAll,
 		MaxRunes: maxRunes,
 	})
 	if handled {
+		if newValue != value {
+			s.Forms.RecordInputEdit(n, before, inputEditClass(k, all))
+		} else {
+			s.Forms.BreakInputRun(n)
+		}
 		n.InputCursor = newCur
 		if newValue != value {
 			s.SetInputValue(n, newValue, h)
@@ -542,6 +569,39 @@ func (s *Session) HandleInputKey(k string, h SessionHooks) bool {
 		}
 	}
 	return false
+}
+
+// undoInput restores the text-state before the last user edit in n.
+func (s *Session) undoInput(n *Node, h SessionHooks) {
+	state, ok := s.Forms.UndoInput(n, inputState(n))
+	if !ok {
+		return
+	}
+	s.applyInputEditState(n, state, h)
+}
+
+// redoInput replays one undone edit in n.
+func (s *Session) redoInput(n *Node, h SessionHooks) {
+	state, ok := s.Forms.RedoInput(n, inputState(n))
+	if !ok {
+		return
+	}
+	s.applyInputEditState(n, state, h)
+}
+
+func (s *Session) applyInputEditState(n *Node, state inputEditState, h SessionHooks) {
+	caret := state.caret
+	if caret < 0 || caret > len(state.value) {
+		caret = len(state.value)
+	}
+	n.InputCursor = caret
+	s.Forms.InputSelectAll = false
+	if state.value != InputValue(n) {
+		s.SetInputValue(n, state.value, h)
+	} else {
+		s.RefreshInputCursor(n, h)
+	}
+	s.Forms.BreakInputRun(n)
 }
 
 // HandleRangeKey drives a focused range slider.

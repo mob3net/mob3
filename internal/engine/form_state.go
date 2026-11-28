@@ -12,6 +12,10 @@ type FormState struct {
 	ControlFocus *Node
 	// ControlOption is the active option inside ControlFocus, when any.
 	ControlOption *Node
+	// inputEdits keeps bounded undo/redo history for edited text fields,
+	// keyed by node. It is cleared when the page changes.
+	inputEdits map[*Node]*inputEditHistory
+	inputOrder []*Node
 }
 
 // Current returns the focused node in input-then-control order.
@@ -34,6 +38,7 @@ func (s *FormState) ClearInputFocus() *Node {
 	s.InputSelectAll = false
 	old := s.InputFocus
 	if old != nil {
+		s.BreakInputRun(old)
 		old.InputFocused = false
 		old.InputCursor = 0
 		s.InputFocus = nil
@@ -57,6 +62,12 @@ func (s *FormState) FocusInput(n *Node) *Node {
 	if n != nil {
 		n.InputFocused = true
 		n.InputCursor = len(InputValue(n))
+	}
+	if old != nil {
+		s.BreakInputRun(old)
+	}
+	if n != nil {
+		s.BreakInputRun(n)
 	}
 	return old
 }

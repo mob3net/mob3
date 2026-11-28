@@ -217,6 +217,7 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 					b.Selecting = false
 					cursor, ok := formClickOffset(b.Layout, n, x, docY)
 					b.setInputFocus(n)
+					b.Forms.BreakInputRun(n)
 					if ok {
 						n.InputCursor = cursor
 						b.Forms.InputSelectAll = false
