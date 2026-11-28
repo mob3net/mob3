@@ -188,13 +188,12 @@ agreement, the non-negotiable constraints and the change protocol.
   ancestor's background, and contexts created by `opacity`, `transform` or
   flex/grid items are approximated. Relative offsets are not applied to inline
   boxes.
-- SVG support is partial: paths (including compact arc flags and arcs with
-  several parameter sets), shapes, gradients, transforms, `clipPath`,
-  `fill-rule` and `<use>` of paths/groups work; SVG text, `<use>` resolving to
-  `<symbol>` (the common sprite pattern), filters, masks, CSS-in-SVG and
-  animation are not rendered. Transform-scaled strokes and bounded dash strokes
-  are handled. Inline SVG falls back to an accessible label if rasterization
-  fails. Static WebP is supported; animated WebP is not.
+- SVG support is partial: paths, shapes, gradients, transforms and `<use>` of
+  paths/groups work; compact arc flags, `clipPath`, `fill-rule`, SVG text,
+  `<use>` resolving to `<symbol>` (the common sprite pattern), filters, masks,
+  CSS-in-SVG and animation are not rendered. A pathological `stroke-dasharray`
+  is not bounded by the renderer. Inline SVG falls back to an accessible label
+  if rasterization fails. Static WebP is supported; animated WebP is not.
 - Reader mode is heuristic: unusual layouts can lose content or retain
   clutter, it renders a snapshot rather than live JS updates, and images,
   forms and other interactive controls are removed.

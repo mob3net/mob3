@@ -5,9 +5,9 @@ go 1.27
 toolchain go1.27.4
 
 require (
-	github.com/go-gfx/oksvg v0.4.0
 	github.com/grafana/sobek v0.0.0-20261119094010-6eceb967bb5b
-	github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef
+	github.com/srwiley/oksvg v0.0.0-20261128051108-63f39d1445ed
+	github.com/srwiley/rasterx v0.0.0-20261128041338-3ef3aeed05cd
 	golang.org/x/crypto/x509roots/fallback v0.0.0-20261115193255-739070949446
 	golang.org/x/image v0.48.0
 	golang.org/x/net v0.63.0

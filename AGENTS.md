@@ -162,9 +162,8 @@ published by the Pages build.
 - **Dependency policy.** Standard library plus the approved
   `github.com/grafana/sobek` JavaScript engine (maintained `goja` fork adding ES
   module records and dynamic imports), the pure-Go SVG renderer
-  `github.com/go-gfx/oksvg` (maintained fork adding `clipPath`, `fill-rule`,
-  compact arc flags, transform-scaled strokes and bounded dash strokes) plus
-  `github.com/srwiley/rasterx` (user-requested SVG support), their pure-Go
+  `github.com/srwiley/oksvg` plus `github.com/srwiley/rasterx`
+  (user-requested SVG support), their pure-Go
   transitive modules (`regexp2/v2`, `sourcemap`, `pprof`,
   `golang.org/x/image`, `golang.org/x/net`, `golang.org/x/text`,
   `golang.org/x/sys` for `x/image`'s SIMD rasterizer), and
