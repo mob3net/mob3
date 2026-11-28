@@ -101,6 +101,9 @@ type inlineCtx struct {
 	// not add a second space.
 	lastSpace   bool
 	breakBefore bool
+	// wrapSpace records that the pending soft wrap replaced a word space, so
+	// selection copy joins the two visual lines with one space.
+	wrapSpace bool
 }
 
 // lineBounds returns the left edge and width available for the line that
@@ -307,6 +310,7 @@ func (c *inlineCtx) flushPendingSpace(next *Style) {
 	}
 	spaceW := c.charW(' ', spaceStyle)
 	if (c.base == nil || c.base.WhiteSpace != "nowrap") && c.curW+spaceW > c.lineMaxW() {
+		c.wrapSpace = true
 		c.flush(false)
 		return
 	}
@@ -449,6 +453,7 @@ func (c *inlineCtx) addWord(w string, st *Style, node *Node) {
 		}
 		if c.hasContent {
 			if !nowrap && c.curW+spaceW+width > c.lineMaxW() {
+				c.wrapSpace = true
 				c.flush(false)
 			} else if !c.lastSpace {
 				c.items = append(c.items, inlineItem{kind: itemSpace, w: spaceW, style: spaceStyle, node: spaceNode})
@@ -498,6 +503,7 @@ func (c *inlineCtx) addAtomicBox(it inlineItem) {
 			spaceStyle = it.style
 		}
 		if !nowrap && c.curW+spaceW+it.w > c.lineMaxW() {
+			c.wrapSpace = true
 			c.flush(false)
 		} else if !c.lastSpace {
 			c.items = append(c.items, inlineItem{kind: itemSpace, w: spaceW, style: spaceStyle, node: spaceNode})
@@ -540,6 +546,7 @@ func inlineY(st *Style, lineY, lineH, itemH int) int {
 }
 
 func (c *inlineCtx) flush(last bool) {
+	startFrag := len(c.l.frags)
 	lineH := c.l.lineH(c.base)
 	for i := range c.items {
 		it := &c.items[i]
@@ -619,6 +626,16 @@ func (c *inlineCtx) flush(last bool) {
 			pos += it.w
 		}
 	}
+	if !last {
+		for i := len(c.l.frags) - 1; i >= startFrag; i-- {
+			if c.l.frags[i].Kind == FragText {
+				c.l.frags[i].SoftWrap = true
+				c.l.frags[i].WrapSpace = c.wrapSpace
+				break
+			}
+		}
+	}
+	c.wrapSpace = false
 	c.y += lineH
 	c.items = c.items[:0]
 	c.curW = 0

@@ -67,6 +67,12 @@ type Frag struct {
 	// Z is the paint layer inherited from the nearest positioned box with a
 	// z-index. 0 keeps tree order.
 	Z int
+	// SoftWrap marks the last text fragment of a visual line that continues in
+	// the same block on the next row. Copy joins the next line instead of
+	// inserting a paragraph break. WrapSpace records that the break replaced a
+	// word space rather than splitting a word or a preformatted line.
+	SoftWrap  bool
+	WrapSpace bool
 }
 
 // Layout is the result of styling and layout.

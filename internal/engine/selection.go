@@ -126,6 +126,8 @@ func (s Selection) Text(layout *Layout) string {
 	}
 	var sb strings.Builder
 	lastY := -1
+	var lastFrag *Frag
+	lastText := ""
 	for i := a.frag; i <= c.frag; i++ {
 		f := &layout.Frags[i]
 		if f.Kind != FragText || f.Text == "" {
@@ -141,11 +143,20 @@ func (s Selection) Text(layout *Layout) string {
 		if start >= end {
 			continue
 		}
-		if lastY >= 0 && f.Y != lastY {
-			sb.WriteByte('\n')
+		part := f.Text[start:end]
+		if lastFrag != nil && f.Y != lastY {
+			if lastFrag.SoftWrap {
+				if lastFrag.WrapSpace && !strings.HasSuffix(lastText, " ") && !strings.HasPrefix(part, " ") {
+					sb.WriteByte(' ')
+				}
+			} else {
+				sb.WriteByte('\n')
+			}
 		}
 		lastY = f.Y
-		sb.WriteString(f.Text[start:end])
+		lastFrag = f
+		lastText = part
+		sb.WriteString(part)
 	}
 	return strings.TrimRight(sb.String(), "\n")
 }
@@ -156,6 +167,8 @@ func (s Selection) textRect(layout *Layout) string {
 	a, c := s.Order()
 	var sb strings.Builder
 	lastY := -1
+	var lastFrag *Frag
+	lastText := ""
 	for i := range layout.Frags {
 		f := &layout.Frags[i]
 		if f.Kind != FragText || f.Text == "" {
@@ -174,10 +187,7 @@ func (s Selection) textRect(layout *Layout) string {
 		if x1 < x0 {
 			continue
 		}
-		if lastY >= 0 && f.Y != lastY {
-			sb.WriteByte('\n')
-		}
-		lastY = f.Y
+		var part strings.Builder
 		cx := f.X
 		for _, r := range f.Text {
 			rw := textwidth.RuneWidth(r)
@@ -185,10 +195,27 @@ func (s Selection) textRect(layout *Layout) string {
 				continue
 			}
 			if cx >= x0 && cx <= x1 {
-				sb.WriteRune(r)
+				part.WriteRune(r)
 			}
 			cx += rw
 		}
+		if part.Len() == 0 {
+			continue
+		}
+		text := part.String()
+		if lastFrag != nil && f.Y != lastY {
+			if lastFrag.SoftWrap {
+				if lastFrag.WrapSpace && !strings.HasSuffix(lastText, " ") && !strings.HasPrefix(text, " ") {
+					sb.WriteByte(' ')
+				}
+			} else {
+				sb.WriteByte('\n')
+			}
+		}
+		lastY = f.Y
+		lastFrag = f
+		lastText = text
+		sb.WriteString(text)
 	}
 	return strings.TrimRight(sb.String(), "\n")
 }

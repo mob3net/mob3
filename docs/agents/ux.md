@@ -314,7 +314,8 @@ agreement, the non-negotiable constraints and the change protocol.
   and release keeps the highlight. Endpoints resolve to text fragments in
   layout order, so a drag inside one column does not sweep in an unrelated
   column on the same rows; a drag that starts or ends on non-text falls back
-  to row coordinates. A press
+  to row coordinates. Soft-wrapped lines are joined in the copied text;
+  paragraph and `<br>` breaks stay as newlines. A press
   and release on the same cell is a
   click: it follows a link using the same rectangles as keyboard focus, or
   clears focus; a download link opens the curl popup, except a PDF download,

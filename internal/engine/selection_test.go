@@ -1,9 +1,98 @@
 package engine
 
 import (
+	"sort"
 	"strings"
 	"testing"
 )
+
+func TestSelectionJoinsSoftWrappedLines(t *testing.T) {
+	layout := &Layout{Frags: []Frag{
+		{Kind: FragText, X: 0, Y: 0, W: 5, Text: "hello", SoftWrap: true, WrapSpace: true},
+		{Kind: FragText, X: 0, Y: 1, W: 5, Text: "world"},
+	}}
+	s := Selection{Anchor: CellPos{X: 0, Y: 0}, Cursor: CellPos{X: 4, Y: 1}}
+	if got := s.Text(layout); got != "hello world" {
+		t.Fatalf("text = %q, want a joined wrapped line", got)
+	}
+
+	// A wrapped word is split without a space; joining must not invent one.
+	layout.Frags[0].Text = "long"
+	layout.Frags[0].W = 4
+	layout.Frags[0].WrapSpace = false
+	if got := s.Text(layout); got != "longworld" {
+		t.Fatalf("broken-word text = %q", got)
+	}
+
+	// A space already at the end of the previous line is not duplicated.
+	layout.Frags[0].Text = "hello "
+	layout.Frags[0].W = 6
+	layout.Frags[0].WrapSpace = true
+	if got := s.Text(layout); got != "hello world" {
+		t.Fatalf("trailing-space text = %q", got)
+	}
+}
+
+func TestSelectionPreservesHardBreaks(t *testing.T) {
+	layout := &Layout{Frags: []Frag{
+		{Kind: FragText, X: 0, Y: 0, W: 3, Text: "one"},
+		{Kind: FragText, X: 0, Y: 1, W: 3, Text: "two"},
+	}}
+	s := Selection{Anchor: CellPos{X: 0, Y: 0}, Cursor: CellPos{X: 2, Y: 1}}
+	if got := s.Text(layout); got != "one\ntwo" {
+		t.Fatalf("text = %q, want a hard break", got)
+	}
+}
+
+func TestLayoutMarksSoftWrap(t *testing.T) {
+	doc := ParseHTML(`<p>` + strings.Repeat("alpha beta ", 12) + `</p>`)
+	ly := BuildLayout(doc, nil, 20)
+	byRow := map[int][]*Frag{}
+	for i := range ly.Frags {
+		f := &ly.Frags[i]
+		if f.Kind == FragText && strings.TrimSpace(f.Text) != "" {
+			byRow[f.Y] = append(byRow[f.Y], f)
+		}
+	}
+	rows := make([]int, 0, len(byRow))
+	for y := range byRow {
+		rows = append(rows, y)
+	}
+	if len(rows) < 2 {
+		t.Fatalf("paragraph did not wrap: rows=%v", rows)
+	}
+	sort.Ints(rows)
+	first, second := byRow[rows[0]], byRow[rows[1]]
+	last := first[len(first)-1]
+	if !last.SoftWrap || !last.WrapSpace {
+		t.Fatalf("first wrapped line end = %+v, want soft wrap at a space", last)
+	}
+	s := Selection{
+		Anchor: CellPos{X: first[0].X, Y: first[0].Y},
+		Cursor: CellPos{X: second[len(second)-1].X + second[len(second)-1].W - 1, Y: second[len(second)-1].Y},
+	}
+	if got := s.Text(ly); strings.Contains(got, "\n") {
+		t.Fatalf("wrapped selection contains a newline: %q", got)
+	}
+}
+
+func TestLayoutHardBreaksAreNotSoftWrap(t *testing.T) {
+	doc := ParseHTML(`<p>one<br>two</p><p>three</p>`)
+	ly := BuildLayout(doc, nil, 20)
+	one, two, three := textFrag(ly, "one"), textFrag(ly, "two"), textFrag(ly, "three")
+	if one == nil || two == nil || three == nil {
+		t.Fatalf("missing fragments: %v %v %v", one, two, three)
+	}
+	if one.SoftWrap || two.SoftWrap {
+		t.Fatal("a hard line break was marked as a soft wrap")
+	}
+	if got := (Selection{Anchor: CellPos{X: one.X, Y: one.Y}, Cursor: CellPos{X: two.X + two.W - 1, Y: two.Y}}).Text(ly); got != "one\ntwo" {
+		t.Fatalf("br text = %q", got)
+	}
+	if got := (Selection{Anchor: CellPos{X: two.X, Y: two.Y}, Cursor: CellPos{X: three.X + three.W - 1, Y: three.Y}}).Text(ly); got != "two\nthree" {
+		t.Fatalf("paragraph text = %q", got)
+	}
+}
 
 func TestSelectionOrderTextAndSummary(t *testing.T) {
 	layout := &Layout{Frags: []Frag{
