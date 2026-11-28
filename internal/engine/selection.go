@@ -37,11 +37,122 @@ func (s *Selection) Clear() { *s = Selection{} }
 // SetCursor moves the range end.
 func (s *Selection) SetCursor(p CellPos) { s.Cursor = p }
 
+// selectionFragPoint is a selection endpoint inside one text fragment. off is
+// a byte offset into f.Text and runeLen is the width of the rune under the
+// endpoint, so the endpoint can be made inclusive after ordering.
+type selectionFragPoint struct {
+	frag    int
+	off     int
+	runeLen int
+}
+
+// span resolves the two cells to a range in layout order. Resolving through
+// fragments keeps a drag inside one column from sweeping in an unrelated
+// fragment that happens to share the same rows.
+func (s Selection) span(layout *Layout) (selectionFragPoint, selectionFragPoint, bool) {
+	a, aok := selectionPoint(layout, s.Anchor)
+	c, cok := selectionPoint(layout, s.Cursor)
+	if !aok || !cok {
+		return selectionFragPoint{}, selectionFragPoint{}, false
+	}
+	if a.frag > c.frag || (a.frag == c.frag && a.off > c.off) {
+		a, c = c, a
+	}
+	if c.runeLen > 0 {
+		c.off += c.runeLen
+	}
+	return a, c, true
+}
+
+// selectionPoint maps a document cell to the text fragment under it, or to the
+// nearest fragment on that row when the cell is in a margin.
+func selectionPoint(layout *Layout, p CellPos) (selectionFragPoint, bool) {
+	best, bestDist := -1, 0
+	for i := range layout.Frags {
+		f := &layout.Frags[i]
+		if f.Kind != FragText || f.Text == "" || f.W < 1 || f.Y != p.Y {
+			continue
+		}
+		if p.X >= f.X && p.X < f.X+f.W {
+			off, runeLen := fragmentPoint(f, p.X)
+			return selectionFragPoint{frag: i, off: off, runeLen: runeLen}, true
+		}
+		dist := 0
+		if p.X < f.X {
+			dist = f.X - p.X
+		} else {
+			dist = p.X - (f.X + f.W - 1)
+		}
+		if best < 0 || dist < bestDist {
+			best, bestDist = i, dist
+		}
+	}
+	if best < 0 {
+		return selectionFragPoint{}, false
+	}
+	f := &layout.Frags[best]
+	off := 0
+	if p.X >= f.X+f.W {
+		off = len(f.Text)
+	}
+	return selectionFragPoint{frag: best, off: off}, true
+}
+
+// fragmentPoint returns the byte offset of the rune at cell x and that rune's
+// encoded length. A cell in a wide rune's trailing column maps to its start.
+func fragmentPoint(f *Frag, x int) (off, runeLen int) {
+	cx := f.X
+	for i, r := range f.Text {
+		rw := textwidth.RuneWidth(r)
+		if rw == 0 {
+			continue
+		}
+		if cx <= x && x < cx+rw {
+			return i, utf8.RuneLen(r)
+		}
+		cx += rw
+	}
+	return len(f.Text), 0
+}
+
 // Text reconstructs the text covered by the selection.
 func (s Selection) Text(layout *Layout) string {
 	if layout == nil || !s.Has() {
 		return ""
 	}
+	a, c, ok := s.span(layout)
+	if !ok {
+		return s.textRect(layout)
+	}
+	var sb strings.Builder
+	lastY := -1
+	for i := a.frag; i <= c.frag; i++ {
+		f := &layout.Frags[i]
+		if f.Kind != FragText || f.Text == "" {
+			continue
+		}
+		start, end := 0, len(f.Text)
+		if i == a.frag {
+			start = a.off
+		}
+		if i == c.frag {
+			end = c.off
+		}
+		if start >= end {
+			continue
+		}
+		if lastY >= 0 && f.Y != lastY {
+			sb.WriteByte('\n')
+		}
+		lastY = f.Y
+		sb.WriteString(f.Text[start:end])
+	}
+	return strings.TrimRight(sb.String(), "\n")
+}
+
+// textRect is the old whole-row fallback for a drag that does not start and
+// end on text fragments.
+func (s Selection) textRect(layout *Layout) string {
 	a, c := s.Order()
 	var sb strings.Builder
 	lastY := -1
@@ -98,16 +209,39 @@ func (s Selection) Paint(g *Grid, layout *Layout, scroll, top, bottom int) {
 	if g == nil || layout == nil || !s.Has() {
 		return
 	}
-	a, c := s.Order()
-	selBG := RGB(0x2f, 0x6f, 0xbf)
-	selFG := RGB(0xf8, 0xfa, 0xfc)
-	for i := range layout.Frags {
+	a, c, ok := s.span(layout)
+	if !ok {
+		s.paintRect(g, layout, scroll, top, bottom)
+		return
+	}
+	for i := a.frag; i <= c.frag; i++ {
 		f := &layout.Frags[i]
 		if f.Kind != FragText || f.Text == "" || f.W < 1 {
 			continue
 		}
-		y := f.Y - scroll + top
-		if y < top || y >= bottom || y >= g.H {
+		start, end := 0, len(f.Text)
+		if i == a.frag {
+			start = a.off
+		}
+		if i == c.frag {
+			end = c.off
+		}
+		if start >= end {
+			continue
+		}
+		x0 := f.X + textwidth.StringWidth(f.Text[:start])
+		x1 := f.X + textwidth.StringWidth(f.Text[:end]) - 1
+		s.paintCells(g, f, scroll, top, bottom, x0, x1)
+	}
+}
+
+// paintRect is the old whole-row fallback for a drag that does not start and
+// end on text fragments.
+func (s Selection) paintRect(g *Grid, layout *Layout, scroll, top, bottom int) {
+	a, c := s.Order()
+	for i := range layout.Frags {
+		f := &layout.Frags[i]
+		if f.Kind != FragText || f.Text == "" || f.W < 1 {
 			continue
 		}
 		if f.Y < a.Y || f.Y > c.Y {
@@ -120,27 +254,41 @@ func (s Selection) Paint(g *Grid, layout *Layout, scroll, top, bottom int) {
 		if f.Y == c.Y && c.X < x1 {
 			x1 = c.X
 		}
-		if x0 < f.X {
-			x0 = f.X
+		s.paintCells(g, f, scroll, top, bottom, x0, x1)
+	}
+}
+
+// paintCells tints the part of one text fragment between x0 and x1.
+func (s Selection) paintCells(g *Grid, f *Frag, scroll, top, bottom, x0, x1 int) {
+	y := f.Y - scroll + top
+	if y < top || y >= bottom || y >= g.H {
+		return
+	}
+	if x0 < f.X {
+		x0 = f.X
+	}
+	if x1 >= f.X+f.W {
+		x1 = f.X + f.W - 1
+	}
+	if x0 < 0 {
+		x0 = 0
+	}
+	if x1 >= g.W {
+		x1 = g.W - 1
+	}
+	if x1 < x0 {
+		return
+	}
+	selBG := RGB(0x2f, 0x6f, 0xbf)
+	selFG := RGB(0xf8, 0xfa, 0xfc)
+	for x := x0; x <= x1; x++ {
+		cell := &g.Cells[y*g.W+x]
+		if cell.Img {
+			continue
 		}
-		if x1 >= f.X+f.W {
-			x1 = f.X + f.W - 1
-		}
-		if x0 < 0 {
-			x0 = 0
-		}
-		if x1 >= g.W {
-			x1 = g.W - 1
-		}
-		for x := x0; x <= x1; x++ {
-			cell := &g.Cells[y*g.W+x]
-			if cell.Img {
-				continue
-			}
-			cell.BG = selBG
-			if cell.R != ' ' && cell.R != 0 {
-				cell.FG = selFG
-			}
+		cell.BG = selBG
+		if cell.R != ' ' && cell.R != 0 {
+			cell.FG = selFG
 		}
 	}
 }

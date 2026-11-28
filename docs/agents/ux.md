@@ -311,8 +311,10 @@ agreement, the non-negotiable constraints and the change protocol.
   pointer settles. Leaving the page area clears the hover chain.
   Left press starts a drag
   selection in document coordinates; dragging updates and auto-scrolls it,
-  and release keeps the highlight. The highlight tints only rendered text
-  fragments, not empty margins or unrelated columns on the same row. A press
+  and release keeps the highlight. Endpoints resolve to text fragments in
+  layout order, so a drag inside one column does not sweep in an unrelated
+  column on the same rows; a drag that starts or ends on non-text falls back
+  to row coordinates. A press
   and release on the same cell is a
   click: it follows a link using the same rectangles as keyboard focus, or
   clears focus; a download link opens the curl popup, except a PDF download,
