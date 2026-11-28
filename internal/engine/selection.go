@@ -18,19 +18,10 @@ type Selection struct {
 	Anchor CellPos
 	Cursor CellPos
 	// Caret is the keyboard selection cursor. It is used when Mode is not
-	// SelectionOff. KeyAnchor and KeyCursor are the corresponding text
-	// boundaries, so keyboard ranges exclude the character under the moving
-	// caret; Anchor and Cursor remain the mouse range.
-	Caret     CellPos
-	KeyAnchor textPos
-	KeyCursor textPos
-	Mode      SelectionMode
-}
-
-// textPos is a byte boundary inside one layout fragment.
-type textPos struct {
-	frag int
-	off  int
+	// SelectionOff. Keyboard ranges end before the cell under Caret; Anchor and
+	// Cursor remain the mouse range.
+	Caret CellPos
+	Mode  SelectionMode
 }
 
 // SelectionMode is the keyboard selection state.
@@ -54,12 +45,7 @@ func (s Selection) Order() (CellPos, CellPos) {
 }
 
 // Has reports whether the range covers at least one cell.
-func (s Selection) Has() bool {
-	if s.Mode == SelectionSelect {
-		return s.KeyAnchor != s.KeyCursor
-	}
-	return s.Anchor != s.Cursor
-}
+func (s Selection) Has() bool { return s.Anchor != s.Cursor }
 
 // Clear resets the range.
 func (s *Selection) Clear() { *s = Selection{} }
@@ -81,14 +67,15 @@ type selectionFragPoint struct {
 // fragment that happens to share the same rows.
 func (s Selection) span(layout *Layout) (selectionFragPoint, selectionFragPoint, bool) {
 	if s.Mode == SelectionSelect {
-		a, c := s.KeyAnchor, s.KeyCursor
+		a, aok := selectionPoint(layout, s.Anchor)
+		c, cok := selectionPoint(layout, s.Cursor)
+		if !aok || !cok {
+			return selectionFragPoint{}, selectionFragPoint{}, false
+		}
 		if a.frag > c.frag || (a.frag == c.frag && a.off > c.off) {
 			a, c = c, a
 		}
-		if a.frag < 0 || c.frag >= len(layout.Frags) {
-			return selectionFragPoint{}, selectionFragPoint{}, false
-		}
-		return selectionFragPoint{frag: a.frag, off: a.off}, selectionFragPoint{frag: c.frag, off: c.off}, true
+		return a, c, true
 	}
 	a, aok := selectionPoint(layout, s.Anchor)
 	c, cok := selectionPoint(layout, s.Cursor)

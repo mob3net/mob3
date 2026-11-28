@@ -16,6 +16,32 @@ func selectionTestSession(t *testing.T, html string, width, height int) *Session
 	return b
 }
 
+func TestKeyboardSelectionEscapeStages(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">hello world</p>`, 40, 12)
+	b.HandleKey("v")
+	b.HandleKey("l")
+	b.HandleKey("v")
+	b.HandleKey("l")
+	if b.Selection.Mode != SelectionSelect || !b.Selection.Has() {
+		t.Fatalf("selection did not start: %+v", b.Selection)
+	}
+	caret := b.Selection.Caret
+	b.HandleKey("esc")
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatalf("first esc mode = %v, want caret", b.Selection.Mode)
+	}
+	if b.Selection.Has() {
+		t.Fatal("first esc kept the range")
+	}
+	if b.Selection.Caret != caret {
+		t.Fatalf("first esc moved caret from %+v to %+v", caret, b.Selection.Caret)
+	}
+	b.HandleKey("esc")
+	if b.Selection.Mode != SelectionOff {
+		t.Fatalf("second esc mode = %v, want off", b.Selection.Mode)
+	}
+}
+
 func TestKeyboardSelectionCaretAndRange(t *testing.T) {
 	b := selectionTestSession(t, `<p style="margin:0">hello world</p>`, 40, 12)
 	b.HandleKey("v")
@@ -68,15 +94,15 @@ func TestKeyboardSelectionMovesAndScrolls(t *testing.T) {
 		t.Fatalf("after j caret y = %d, want %d", b.Selection.Caret.Y, startY+1)
 	}
 	b.HandleKey("G")
-	if b.Selection.Caret.Y == startY {
-		t.Fatal("G did not move the caret to the end")
+	if b.Selection.Caret.Y != b.Layout.Height-1 {
+		t.Fatalf("G caret y = %d, want %d", b.Selection.Caret.Y, b.Layout.Height-1)
 	}
 	if b.Scroll == 0 {
 		t.Fatal("moving past the viewport did not scroll")
 	}
 	b.HandleKey("g")
-	if b.Selection.Caret.Y != startY || b.Scroll != startY {
-		t.Fatalf("g = caret %d scroll %d, want %d/%d", b.Selection.Caret.Y, b.Scroll, startY, startY)
+	if b.Selection.Caret.Y != 0 || b.Scroll != 0 {
+		t.Fatalf("g = caret %d scroll %d, want 0/0", b.Selection.Caret.Y, b.Scroll)
 	}
 }
 
@@ -152,10 +178,10 @@ func TestKeyboardSelectionRangeAndCaretPaintDiffer(t *testing.T) {
 	}
 	f := &b.Layout.Frags[textFragIndex]
 	b.Selection = Selection{
-		Mode:      SelectionSelect,
-		KeyAnchor: textPos{frag: textFragIndex, off: 0},
-		KeyCursor: textPos{frag: textFragIndex, off: 3},
-		Caret:     caretCellAt(f, 3),
+		Mode:   SelectionSelect,
+		Anchor: CellPos{X: f.X, Y: f.Y},
+		Cursor: CellPos{X: f.X + 3, Y: f.Y},
+		Caret:  CellPos{X: f.X + 3, Y: f.Y},
 	}
 	top, bottom := b.viewport()
 	g := NewGrid(40, 12, RGB(0, 0, 0), RGB(255, 255, 255))

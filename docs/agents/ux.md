@@ -351,11 +351,14 @@ agreement, the non-negotiable constraints and the change protocol.
   OSC 52 clipboard sequence and then clears the highlight (subject to
   terminal/multiplexer support).
 - **Keyboard selection:** `v` places a caret at the first text cell in the
-  viewport. Arrows or `h`/`j`/`k`/`l` move it, `w`/`b` by word, `Home`/`End`
-  to the line edges, `g`/`G` to the document ends, and `Ctrl-D`/`Ctrl-U` or
+  viewport. Arrows or `h`/`j`/`k`/`l` move it by exact viewport cells,
+  including empty cells and gaps; `w`/`b` move by word, `Home`/`End` to the
+  row edges, `g`/`G` to the page edges, and `Ctrl-D`/`Ctrl-U` or
   `PageUp`/`PageDown` by a page; the view scrolls to keep it visible. `v` or
   `Space` anchors the caret and starts the range; movement then extends it.
-  `y` copies and clears, `Esc` cancels. The caret is a yellow block distinct
+  `y` copies and clears, and `Esc` steps back one level: a range returns to
+  the caret at its moving end, then the caret exits. `q`/`Ctrl-C` cancel
+  immediately. The caret is a yellow block distinct
   from the blue range, and the range ends before the caret: moving down from a
   line start selects the whole line above without the next line's first
   character. The copied text uses the same fragment and soft-wrap rules as a
