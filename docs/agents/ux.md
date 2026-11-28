@@ -358,7 +358,8 @@ agreement, the non-negotiable constraints and the change protocol.
   caret visible. `v` or `V` starts the range; movement then extends it. `f`
   follows the link under the caret and `F` opens it in a background tab while
   keeping the caret or range; with no link, the caret stays and the footer says
-  so. The footer hint lists `f`/`F` while selection is active. `y` copies and
+  so. The footer hint lists `f`/`F` while selection is active and appends the
+  link target when the caret is on a link. `y` copies and
   clears, and `Esc` steps back one level: a range returns to the caret at its
   moving end, then the caret exits. The caret is a yellow block distinct from
   the blue range, and the range ends before the caret: moving down from a line

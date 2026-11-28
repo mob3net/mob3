@@ -31,7 +31,7 @@ func (b *Session) startKeyboardSelection() {
 	b.Focus = -1
 	b.Forms.ClearControl()
 	b.Selection = Selection{Caret: cell, Mode: SelectionCaret}
-	b.status = selectionCaretHint
+	b.status = b.selectionStatus(selectionCaretHint)
 }
 
 func (b *Session) handleSelectionKey(k string) bool {
@@ -126,7 +126,7 @@ func (b *Session) followCaretLink(newTab bool) {
 			return
 		}
 		b.emitOpenTab(href)
-		b.status = "Opened link in a new tab"
+		b.status = b.selectionStatus("Opened link in a new tab")
 		return
 	}
 	b.clearSelection()
@@ -149,7 +149,7 @@ func (b *Session) escapeSelection() {
 		b.Selection.Anchor = CellPos{}
 		b.Selection.Cursor = CellPos{}
 		b.Selection.Mode = SelectionCaret
-		b.status = selectionCaretHint
+		b.status = b.selectionStatus(selectionCaretHint)
 		return
 	}
 	b.clearSelection()
@@ -160,7 +160,7 @@ func (b *Session) startSelectionRange() {
 	b.Selection.Anchor = b.Selection.Caret
 	b.Selection.Cursor = b.Selection.Caret
 	b.Selection.Mode = SelectionSelect
-	b.status = selectionSelectHint
+	b.status = b.selectionStatus(selectionSelectHint)
 }
 
 // moveSelectionCaret moves the caret by exact viewport cells. It does not snap
@@ -240,13 +240,36 @@ func (b *Session) setSelectionCaret(cell CellPos) {
 	b.autoScrollSelection()
 	if b.Selection.Mode == SelectionSelect {
 		if b.Selection.Has() {
-			b.status = b.Selection.Summary(b.Layout)
+			b.status = b.selectionStatus(b.Selection.Summary(b.Layout))
 		} else {
-			b.status = selectionSelectHint
+			b.status = b.selectionStatus(selectionSelectHint)
 		}
 	} else {
-		b.status = selectionCaretHint
+		b.status = b.selectionStatus(selectionCaretHint)
 	}
+}
+
+// selectionStatus appends the resolved target when the caret is on a link.
+func (b *Session) selectionStatus(base string) string {
+	if href := b.caretLinkURL(); href != "" {
+		return base + " · " + href
+	}
+	return base
+}
+
+func (b *Session) caretLinkURL() string {
+	if b.Layout == nil {
+		return ""
+	}
+	idx := b.linkAt(b.Selection.Caret.X, b.Selection.Caret.Y)
+	if idx < 0 || idx >= len(b.Layout.Links) {
+		return ""
+	}
+	li := b.Layout.Links[idx]
+	if href := b.resolveHref(li.Href); href != "" {
+		return href
+	}
+	return li.Href
 }
 
 func (b *Session) autoScrollSelection() {

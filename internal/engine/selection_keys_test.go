@@ -221,6 +221,25 @@ func TestKeyboardSelectionMovesPastWord(t *testing.T) {
 	}
 }
 
+func TestKeyboardSelectionStatusShowsLink(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><a href="/next">next</a></p>`, 40, 12)
+	b.HandleKey("v")
+	if !strings.Contains(b.status, "https://example.com/next") {
+		t.Fatalf("caret status = %q, missing link target", b.status)
+	}
+	b.HandleKey("end")
+	if strings.Contains(b.status, "https://example.com/next") {
+		t.Fatalf("status after leaving the link = %q", b.status)
+	}
+
+	b = selectionTestSession(t, `<p style="margin:0"><a href="/next">next</a></p>`, 40, 12)
+	b.HandleKey("v")
+	b.HandleKey("v")
+	if !strings.Contains(b.status, "https://example.com/next") {
+		t.Fatalf("range status = %q, missing link target", b.status)
+	}
+}
+
 func TestKeyboardSelectionFollowsLinkUnderCaret(t *testing.T) {
 	b := selectionTestSession(t, `<p style="margin:0"><a href="#section">jump</a></p><div id="section"><p style="margin:0">target</p></div>`, 40, 12)
 	b.HandleKey("v")
