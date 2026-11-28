@@ -201,6 +201,8 @@ type ChoiceView struct {
 	Title, Hint string
 	Rows        []MenuRow
 	Active      int
+	Top         int
+	TopSet      bool
 	MinW        int
 }
 
@@ -273,6 +275,9 @@ func layoutChoice(st protocol.State, view ChoiceView) MenuLayout {
 		visible = maxRows
 	}
 	top := view.Active
+	if view.TopSet {
+		top = view.Top
+	}
 	if top < 0 {
 		top = 0
 	}

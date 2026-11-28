@@ -1,6 +1,9 @@
 package frontend
 
-import "browser/internal/protocol"
+import (
+	"browser/internal/movekeys"
+	"browser/internal/protocol"
+)
 
 // selectOverlay is the page select popup.
 type selectOverlay struct {
@@ -29,10 +32,12 @@ func (w *selectOverlay) install(l *Tab) bool {
 func (w *selectOverlay) start(l *Tab, v protocol.Select) {
 	l.dismissOverlays()
 	w.selectActive = true
-	w.selectView = SelectView{ID: v.ID, Options: v.Options, Selected: v.Selected, Index: v.Selected}
+	w.selectView = SelectView{ID: v.ID, Options: v.Options, Selected: v.Selected, Index: v.Selected, Top: v.Selected}
 	if w.selectView.Index < 0 || w.selectView.Index >= len(w.selectView.Options) {
 		w.selectView.Index = 0
+		w.selectView.Top = 0
 	}
+	w.scrollToActive(l)
 	w.selectBase = l.State.Page
 	w.sync(l)
 }
@@ -97,17 +102,59 @@ func (w *selectOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	if next, ok := moveList(k, w.selectView.Index, n); ok {
 		w.selectView.Index = next
 	}
+	w.scrollToActive(l)
 	w.sync(l)
 	return true, false
 }
 
+// scrollToActive adjusts the visible window so the highlighted row stays in
+// view after keyboard movement. Wheel scrolling calls only this offset, so it
+// moves the content without moving the highlight.
+func (w *selectOverlay) scrollToActive(l *Tab) {
+	layout := LayoutSelect(l.State.Page, &w.selectView)
+	visible := len(layout.Rects)
+	if visible < 1 {
+		return
+	}
+	top := layout.Top
+	if w.selectView.Index < top {
+		top = w.selectView.Index
+	}
+	if w.selectView.Index >= top+visible {
+		top = w.selectView.Index - visible + 1
+	}
+	maxTop := len(w.selectView.Options) - visible
+	if maxTop < 0 {
+		maxTop = 0
+	}
+	if top < 0 {
+		top = 0
+	}
+	if top > maxTop {
+		top = maxTop
+	}
+	w.selectView.Top = top
+}
+
 func (w *selectOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if ev.Wheel != 0 {
-		delta := 1
-		if ev.Wheel < 0 {
-			delta = -1
+		layout := LayoutSelect(l.State.Page, &w.selectView)
+		visible := len(layout.Rects)
+		if visible < 1 {
+			return true
 		}
-		w.selectView.Index = moveChoice(w.selectView.Index, delta, len(w.selectView.Options))
+		maxTop := len(w.selectView.Options) - visible
+		if maxTop < 0 {
+			maxTop = 0
+		}
+		top := layout.Top + movekeys.WheelDelta(ev.Wheel)
+		if top < 0 {
+			top = 0
+		}
+		if top > maxTop {
+			top = maxTop
+		}
+		w.selectView.Top = top
 		w.sync(l)
 		return true
 	}
@@ -142,6 +189,9 @@ type SelectView struct {
 	Options  []string
 	Selected int
 	Index    int
+	// Top is the first visible option. It is independent of Index so wheel
+	// scrolling moves the list without moving the highlighted choice.
+	Top int
 }
 
 // LayoutSelect computes the select popup geometry without drawing it.
@@ -166,6 +216,8 @@ func LayoutSelect(st protocol.State, view *SelectView) MenuLayout {
 		Hint:   " ↑↓ choose · Enter select · Esc close ",
 		Rows:   rows,
 		Active: active,
+		Top:    view.Top,
+		TopSet: true,
 		MinW:   40,
 	})
 }

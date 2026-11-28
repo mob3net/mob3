@@ -800,12 +800,12 @@ func TestSelectEventKeysAndMouse(t *testing.T) {
 	}})
 	loop.handleChromeMouse(MouseEvent{Wheel: 1})
 	loop.handleChromeMouse(MouseEvent{Wheel: 1})
-	if !loop.selectActive || loop.selectView.Index != 2 {
-		t.Fatalf("wheel down index = %d active=%v, want 2", loop.selectView.Index, loop.selectActive)
+	if !loop.selectActive || loop.selectView.Index != 0 || loop.selectView.Top != 0 {
+		t.Fatalf("wheel = index %d top %d active=%v, want 0/0", loop.selectView.Index, loop.selectView.Top, loop.selectActive)
 	}
 	loop.handleChromeMouse(MouseEvent{Wheel: -1})
-	if loop.selectView.Index != 1 {
-		t.Fatalf("wheel up index = %d, want 1", loop.selectView.Index)
+	if loop.selectView.Index != 0 || loop.selectView.Top != 0 {
+		t.Fatalf("wheel up = index %d top %d, want 0/0", loop.selectView.Index, loop.selectView.Top)
 	}
 	if len(s.cmds) != 0 {
 		t.Fatalf("wheel answered the select: %#v", s.cmds)
