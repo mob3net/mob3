@@ -416,6 +416,68 @@ func TestJSRedirectsDuringLoadCoalesce(t *testing.T) {
 	}
 }
 
+func TestRedirectKeepsPreviousPageCache(t *testing.T) {
+	// A redirect page is an intermediate document, not the previous page. It
+	// belongs to the entry being loaded, so suspending it must not overwrite
+	// the previous entry's cached page. Back must restore that page, not leave
+	// the redirect URL in the address bar.
+	cases := []struct {
+		name string
+		page func(*url.URL) *Page
+	}{
+		{
+			name: "script",
+			page: func(u *url.URL) *Page {
+				return &Page{URL: u, Base: u, Title: "redirect", Root: ParseHTML(`<html><body>redirect</body></html>`),
+					Scripts: []Script{{Code: `window.parent.location.replace("/target")`, Src: "test"}}}
+			},
+		},
+		{
+			name: "meta refresh",
+			page: func(u *url.URL) *Page {
+				return &Page{URL: u, Base: u, Title: "redirect",
+					Root: ParseHTML(`<html><head><meta http-equiv="refresh" content="0;URL=/target"></head></html>`)}
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b := newTestSession(80, 10)
+			h := attachHistory(b)
+			b.LoadFn = func(ctx context.Context, method, target string, body []byte, contentType string) (*Page, error) {
+				u := mustParse(t, target)
+				if u.Path == "/l" {
+					return tc.page(u), nil
+				}
+				return &Page{URL: u, Base: u, Title: u.Path, Root: ParseHTML(`<html><body>ok</body></html>`)}, nil
+			}
+			navigateAndFinish(t, b, "https://example.com/results")
+			resultsID := b.EntryID
+
+			b.Navigate("https://example.com/l", true)
+			for i := 0; i < 2; i++ {
+				select {
+				case res := <-b.LoadCh:
+					b.finishLoad(res)
+				case <-time.After(2 * time.Second):
+					t.Fatalf("redirect load %d did not finish", i+1)
+				}
+			}
+			if got := strings.Join(h.urls(), " "); got != "https://example.com/results https://example.com/target" {
+				t.Fatalf("history = %v", h.urls())
+			}
+			c := b.Cache.Get(resultsID)
+			if c == nil || c.Page == nil || c.Page.URL == nil || c.Page.URL.String() != "https://example.com/results" {
+				t.Fatalf("cached previous page = %+v, want results", c)
+			}
+			b.restoreEntry(resultsID, "https://example.com/results", 0)
+			if b.URL == nil || b.URL.String() != "https://example.com/results" {
+				t.Fatalf("after back URL = %v, want results", b.URL)
+			}
+		})
+	}
+}
+
 func TestScriptRedirectLoopStops(t *testing.T) {
 	b := newTestSession(80, 10)
 	h := attachHistory(b)

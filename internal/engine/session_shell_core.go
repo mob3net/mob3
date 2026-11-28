@@ -383,6 +383,10 @@ func (b *Session) applyPendingJS(duringLoad bool, entryID uint64, historyPush bo
 	if pf := b.JS.PendingForm(); pf != nil {
 		b.JS.SetPendingForm(nil)
 		if duringLoad {
+			// The form page belongs to the entry being loaded, not the previous
+			// entry. Record that before suspending, so its cache slot is not
+			// overwritten with this intermediate page.
+			b.EntryID = entryID
 			b.navigateRequestEntry(pf.Method, pf.Target, pf.Body, pf.ContentType, entryID, historyPush, false)
 		} else {
 			b.navigateRequest(pf.Method, pf.Target, pf.Body, pf.ContentType, true)
@@ -402,6 +406,10 @@ func (b *Session) applyPendingJS(duringLoad bool, entryID uint64, historyPush bo
 	}
 	b.AutoNavigations++
 	if duringLoad {
+		// This page is the entry being loaded, so suspend it under that entry
+		// before following the redirect; otherwise it would be cached over the
+		// previous page's slot and Back would restore the redirect page.
+		b.EntryID = entryID
 		b.navigateRequestEntry(protocol.MethodGet, target, nil, "", entryID, historyPush, false)
 	} else if replace {
 		b.navigateRequestEntry(protocol.MethodGet, target, nil, "", b.EntryID, false, false)

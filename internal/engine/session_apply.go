@@ -116,6 +116,9 @@ func (s *Session) ApplyLoadResult(res LoadResult, h SessionHooks) {
 			loopStopped = true
 		} else {
 			s.AutoNavigations++
+			// The meta-refresh page belongs to the entry being loaded, so
+			// record it before the suspension that caches the page.
+			s.EntryID = res.EntryID
 			h.NavigateEntry(protocol.MethodGet, target, nil, "", res.EntryID, res.HistoryPush, false)
 			return
 		}
