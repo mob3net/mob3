@@ -355,8 +355,11 @@ agreement, the non-negotiable constraints and the change protocol.
   to the line edges, `g`/`G` to the document ends, and `Ctrl-D`/`Ctrl-U` or
   `PageUp`/`PageDown` by a page; the view scrolls to keep it visible. `v` or
   `Space` anchors the caret and starts the range; movement then extends it.
-  `y` copies and clears, `Esc` cancels. The caret is a solid block and the
-  copied text uses the same fragment and soft-wrap rules as a mouse drag.
+  `y` copies and clears, `Esc` cancels. The caret is a yellow block distinct
+  from the blue range, and the range ends before the caret: moving down from a
+  line start selects the whole line above without the next line's first
+  character. The copied text uses the same fragment and soft-wrap rules as a
+  mouse drag.
 - **Forms:** clicking a text/search/email/URL/tel/number/password input or a
   textarea focuses it and shows a block caret. Left/Right move by one
   character, Home/End by line, and in a textarea Up/Down move between logical

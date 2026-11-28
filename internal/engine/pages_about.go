@@ -75,7 +75,7 @@ The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
 <tr><td><b>Down</b> / <b>N</b></td><td>next match in the find bar / previous match after closing it</td></tr>
 <tr><td><b>S</b></td><td>open the curl download popup for the current PDF (PDF viewer only; does nothing elsewhere)</td></tr>
 <tr><td><b>y</b></td><td>copy selected text, the current URL when nothing is selected, the download curl command, or the active console section</td></tr>
-<tr><td><b>v</b></td><td>keyboard selection: place the caret, move with arrows/<b>h</b><b>j</b><b>k</b><b>l</b> (or <b>w</b>/<b>b</b>, Home/End, <b>g</b>/<b>G</b>, PageUp/PageDown), then <b>v</b> or <b>Space</b> starts the range; <b>y</b> copies, <b>Esc</b> cancels</td></tr>
+<tr><td><b>v</b></td><td>keyboard selection: place the yellow caret, move with arrows/<b>h</b><b>j</b><b>k</b><b>l</b> (or <b>w</b>/<b>b</b>, Home/End, <b>g</b>/<b>G</b>, PageUp/PageDown), then <b>v</b> or <b>Space</b> starts the range; <b>y</b> copies, <b>Esc</b> cancels</td></tr>
 <tr><td><b>Y</b></td><td>copy the whole rendered page as plain text, without colors or browser chrome, for pasting into a bug report; the first line carries URL, sizes, zoom and modes</td></tr>
 <tr><td><b>Ctrl-Y</b></td><td>copy only the page rows visible at the current scroll, with the same metadata line</td></tr>
 <tr><td><b>H</b> / <b>Ctrl-H</b></td><td>session history overlay; Enter restores an entry</td></tr>

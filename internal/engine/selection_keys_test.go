@@ -38,6 +38,7 @@ func TestKeyboardSelectionCaretAndRange(t *testing.T) {
 	}
 	b.HandleKey("l")
 	b.HandleKey("l")
+	b.HandleKey("l")
 	if !b.Selection.Has() {
 		t.Fatal("range did not grow")
 	}
@@ -102,6 +103,29 @@ func TestKeyboardSelectionWordAndLine(t *testing.T) {
 	}
 }
 
+func TestKeyboardSelectionDownExcludesNextLineStart(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">first line</p><p style="margin:0">second line</p>`, 40, 12)
+	b.HandleKey("v")
+	b.HandleKey("v")
+	b.HandleKey("j")
+	if got := b.selectedText(); got != "first line" {
+		t.Fatalf("down selected %q, want the full line above only", got)
+	}
+}
+
+func TestKeyboardSelectionMovesPastWord(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">alpha beta gamma</p>`, 40, 12)
+	b.HandleKey("v")
+	last := b.Selection.Caret.X
+	for i := 0; i < 6; i++ {
+		b.HandleKey("l")
+		if b.Selection.Caret.X <= last {
+			t.Fatalf("right press %d did not advance: %d -> %d", i+1, last, b.Selection.Caret.X)
+		}
+		last = b.Selection.Caret.X
+	}
+}
+
 func TestKeyboardSelectionCaretPaint(t *testing.T) {
 	b := selectionTestSession(t, `<p style="margin:0">paint me</p>`, 40, 12)
 	b.Selection = Selection{Caret: CellPos{X: 1, Y: 0}, Mode: SelectionCaret}
@@ -112,8 +136,37 @@ func TestKeyboardSelectionCaretPaint(t *testing.T) {
 	if y < 0 || y >= g.H {
 		t.Fatalf("caret row %d outside grid", y)
 	}
-	if got := g.Cells[y*g.W+b.Selection.Caret.X].BG; got != RGB(0x2f, 0x6f, 0xbf) {
-		t.Fatalf("caret background = %+v", got)
+	if got := g.Cells[y*g.W+b.Selection.Caret.X].BG; got != caretBG {
+		t.Fatalf("caret background = %+v, want %+v", got, caretBG)
+	}
+}
+
+func TestKeyboardSelectionRangeAndCaretPaintDiffer(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">paint me</p>`, 40, 12)
+	var textFragIndex int
+	for i := range b.Layout.Frags {
+		if b.Layout.Frags[i].Kind == FragText && b.Layout.Frags[i].Text != "" {
+			textFragIndex = i
+			break
+		}
+	}
+	f := &b.Layout.Frags[textFragIndex]
+	b.Selection = Selection{
+		Mode:      SelectionSelect,
+		KeyAnchor: textPos{frag: textFragIndex, off: 0},
+		KeyCursor: textPos{frag: textFragIndex, off: 3},
+		Caret:     caretCellAt(f, 3),
+	}
+	top, bottom := b.viewport()
+	g := NewGrid(40, 12, RGB(0, 0, 0), RGB(255, 255, 255))
+	b.paintSelection(g, top, bottom)
+	y := f.Y - b.Scroll + top
+	row := g.Cells[y*g.W : (y+1)*g.W]
+	if got := row[f.X].BG; got != selectionBG {
+		t.Fatalf("selection background = %+v, want %+v", got, selectionBG)
+	}
+	if got := row[b.Selection.Caret.X].BG; got != caretBG {
+		t.Fatalf("caret background = %+v, want %+v", got, caretBG)
 	}
 }
 

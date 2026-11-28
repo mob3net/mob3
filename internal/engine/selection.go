@@ -18,10 +18,19 @@ type Selection struct {
 	Anchor CellPos
 	Cursor CellPos
 	// Caret is the keyboard selection cursor. It is used when Mode is not
-	// SelectionOff; Anchor and Cursor are only meaningful once Mode is
-	// SelectionSelect and the caret has moved.
-	Caret CellPos
-	Mode  SelectionMode
+	// SelectionOff. KeyAnchor and KeyCursor are the corresponding text
+	// boundaries, so keyboard ranges exclude the character under the moving
+	// caret; Anchor and Cursor remain the mouse range.
+	Caret     CellPos
+	KeyAnchor textPos
+	KeyCursor textPos
+	Mode      SelectionMode
+}
+
+// textPos is a byte boundary inside one layout fragment.
+type textPos struct {
+	frag int
+	off  int
 }
 
 // SelectionMode is the keyboard selection state.
@@ -45,7 +54,12 @@ func (s Selection) Order() (CellPos, CellPos) {
 }
 
 // Has reports whether the range covers at least one cell.
-func (s Selection) Has() bool { return s.Anchor != s.Cursor }
+func (s Selection) Has() bool {
+	if s.Mode == SelectionSelect {
+		return s.KeyAnchor != s.KeyCursor
+	}
+	return s.Anchor != s.Cursor
+}
 
 // Clear resets the range.
 func (s *Selection) Clear() { *s = Selection{} }
@@ -66,6 +80,16 @@ type selectionFragPoint struct {
 // fragments keeps a drag inside one column from sweeping in an unrelated
 // fragment that happens to share the same rows.
 func (s Selection) span(layout *Layout) (selectionFragPoint, selectionFragPoint, bool) {
+	if s.Mode == SelectionSelect {
+		a, c := s.KeyAnchor, s.KeyCursor
+		if a.frag > c.frag || (a.frag == c.frag && a.off > c.off) {
+			a, c = c, a
+		}
+		if a.frag < 0 || c.frag >= len(layout.Frags) {
+			return selectionFragPoint{}, selectionFragPoint{}, false
+		}
+		return selectionFragPoint{frag: a.frag, off: a.off}, selectionFragPoint{frag: c.frag, off: c.off}, true
+	}
 	a, aok := selectionPoint(layout, s.Anchor)
 	c, cok := selectionPoint(layout, s.Cursor)
 	if !aok || !cok {
@@ -256,10 +280,16 @@ func (s Selection) Paint(g *Grid, layout *Layout, scroll, top, bottom int) {
 		s.paintCaret(g, scroll, top, bottom)
 		return
 	}
-	if !s.Has() {
-		if s.Mode != SelectionOff {
-			s.paintCaret(g, scroll, top, bottom)
+	if s.Mode == SelectionSelect {
+		if s.Has() {
+			if a, c, ok := s.span(layout); ok {
+				s.paintSpan(g, layout, a, c, scroll, top, bottom)
+			}
 		}
+		s.paintCaret(g, scroll, top, bottom)
+		return
+	}
+	if !s.Has() {
 		return
 	}
 	a, c, ok := s.span(layout)
@@ -267,6 +297,10 @@ func (s Selection) Paint(g *Grid, layout *Layout, scroll, top, bottom int) {
 		s.paintRect(g, layout, scroll, top, bottom)
 		return
 	}
+	s.paintSpan(g, layout, a, c, scroll, top, bottom)
+}
+
+func (s Selection) paintSpan(g *Grid, layout *Layout, a, c selectionFragPoint, scroll, top, bottom int) {
 	for i := a.frag; i <= c.frag; i++ {
 		f := &layout.Frags[i]
 		if f.Kind != FragText || f.Text == "" || f.W < 1 {
@@ -312,6 +346,13 @@ func (s Selection) paintRect(g *Grid, layout *Layout, scroll, top, bottom int) {
 }
 
 // paintCells tints the part of one text fragment between x0 and x1.
+var (
+	selectionBG = RGB(0x2f, 0x6f, 0xbf)
+	selectionFG = RGB(0xf8, 0xfa, 0xfc)
+	caretBG     = RGB(0xf2, 0xc9, 0x4c)
+	caretFG     = RGB(0x1f, 0x23, 0x28)
+)
+
 func (s Selection) paintCells(g *Grid, f *Frag, scroll, top, bottom, x0, x1 int) {
 	y := f.Y - scroll + top
 	if y < top || y >= bottom || y >= g.H {
@@ -332,21 +373,19 @@ func (s Selection) paintCells(g *Grid, f *Frag, scroll, top, bottom, x0, x1 int)
 	if x1 < x0 {
 		return
 	}
-	selBG := RGB(0x2f, 0x6f, 0xbf)
-	selFG := RGB(0xf8, 0xfa, 0xfc)
 	for x := x0; x <= x1; x++ {
 		cell := &g.Cells[y*g.W+x]
 		if cell.Img {
 			continue
 		}
-		cell.BG = selBG
+		cell.BG = selectionBG
 		if cell.R != ' ' && cell.R != 0 {
-			cell.FG = selFG
+			cell.FG = selectionFG
 		}
 	}
 }
 
-// paintCaret draws the keyboard selection caret as a solid block.
+// paintCaret draws the keyboard selection caret as a distinct solid block.
 func (s Selection) paintCaret(g *Grid, scroll, top, bottom int) {
 	y := s.Caret.Y - scroll + top
 	x := s.Caret.X
@@ -354,6 +393,6 @@ func (s Selection) paintCaret(g *Grid, scroll, top, bottom int) {
 		return
 	}
 	cell := &g.Cells[y*g.W+x]
-	cell.BG = RGB(0x2f, 0x6f, 0xbf)
-	cell.FG = RGB(0xf8, 0xfa, 0xfc)
+	cell.BG = caretBG
+	cell.FG = caretFG
 }

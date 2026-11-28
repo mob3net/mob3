@@ -21,7 +21,7 @@ func (b *Session) startKeyboardSelection() {
 		return
 	}
 	top, bottom := b.viewport()
-	cell, ok := firstTextCell(b.Layout, b.Scroll, bottom-top)
+	pos, cell, ok := firstTextPosition(b.Layout, b.Scroll, bottom-top)
 	if !ok {
 		b.status = "No text in view"
 		return
@@ -31,7 +31,7 @@ func (b *Session) startKeyboardSelection() {
 	b.clearHintConfirm()
 	b.Focus = -1
 	b.Forms.ClearControl()
-	b.Selection = Selection{Caret: cell, Mode: SelectionCaret}
+	b.Selection = Selection{Caret: cell, KeyCursor: pos, Mode: SelectionCaret}
 	b.status = selectionCaretHint
 }
 
@@ -90,6 +90,7 @@ func (b *Session) toggleSelectionRange() {
 }
 
 func (b *Session) startSelectionRange() {
+	b.Selection.KeyAnchor = b.Selection.KeyCursor
 	b.Selection.Anchor = b.Selection.Caret
 	b.Selection.Cursor = b.Selection.Caret
 	b.Selection.Mode = SelectionSelect
@@ -97,31 +98,43 @@ func (b *Session) startSelectionRange() {
 }
 
 func (b *Session) moveSelectionCaret(dx, dy int) {
-	if b.Layout == nil {
+	pos, ok := b.selectionPosition()
+	if !ok {
 		return
 	}
-	caret := b.Selection.Caret
 	if dx != 0 {
-		caret = moveCaretHorizontal(b.Layout, caret, dx)
+		old := b.Selection.Caret
+		for i := 0; i < 4; i++ {
+			next := moveCaretHorizontal(b.Layout, pos, dx)
+			if next == pos || next.frag < 0 {
+				pos = next
+				break
+			}
+			pos = next
+			if caretCellAt(&b.Layout.Frags[pos.frag], pos.off) != old {
+				break
+			}
+		}
 	} else if dy != 0 {
-		caret = moveCaretVertical(b.Layout, caret, dy)
+		pos = moveCaretVertical(b.Layout, pos, dy, b.Selection.Caret.X)
 	}
-	b.setSelectionCaret(caret)
+	b.setSelectionCaret(pos)
 }
 
 func (b *Session) moveSelectionWord(dir int) {
-	if b.Layout == nil {
+	pos, ok := b.selectionPosition()
+	if !ok {
 		return
 	}
-	b.setSelectionCaret(moveCaretWord(b.Layout, b.Selection.Caret, dir))
+	b.setSelectionCaret(moveCaretWord(b.Layout, pos, dir))
 }
 
 func (b *Session) moveSelectionLineStart() {
 	if b.Layout == nil {
 		return
 	}
-	if x, _, ok := lineRunBounds(b.Layout, b.Selection.Caret); ok {
-		b.setSelectionCaret(CellPos{X: x, Y: b.Selection.Caret.Y})
+	if first, _, ok := lineRun(b.Layout, b.Selection.Caret); ok {
+		b.setSelectionCaret(textPos{frag: first, off: 0})
 	}
 }
 
@@ -129,8 +142,8 @@ func (b *Session) moveSelectionLineEnd() {
 	if b.Layout == nil {
 		return
 	}
-	if _, x, ok := lineRunBounds(b.Layout, b.Selection.Caret); ok {
-		b.setSelectionCaret(CellPos{X: x, Y: b.Selection.Caret.Y})
+	if _, last, ok := lineRun(b.Layout, b.Selection.Caret); ok {
+		b.setSelectionCaret(textPos{frag: last, off: len(b.Layout.Frags[last].Text)})
 	}
 }
 
@@ -138,8 +151,8 @@ func (b *Session) moveSelectionDocStart() {
 	if b.Layout == nil {
 		return
 	}
-	if cell, ok := firstTextCell(b.Layout, 0, b.Layout.Height); ok {
-		b.setSelectionCaret(cell)
+	if pos, _, ok := firstTextPosition(b.Layout, 0, b.Layout.Height); ok {
+		b.setSelectionCaret(pos)
 	}
 }
 
@@ -147,15 +160,37 @@ func (b *Session) moveSelectionDocEnd() {
 	if b.Layout == nil {
 		return
 	}
-	if cell, ok := lastTextCell(b.Layout); ok {
-		b.setSelectionCaret(cell)
+	if pos, _, ok := lastTextPosition(b.Layout); ok {
+		b.setSelectionCaret(pos)
 	}
 }
 
-func (b *Session) setSelectionCaret(cell CellPos) {
-	b.Selection.Caret = cell
+func (b *Session) selectionPosition() (textPos, bool) {
+	if b.Layout == nil {
+		return textPos{}, false
+	}
+	pos := b.Selection.KeyCursor
+	if pos.frag >= 0 && pos.frag < len(b.Layout.Frags) && b.Layout.Frags[pos.frag].Kind == FragText {
+		return pos, true
+	}
+	p, ok := selectionPoint(b.Layout, b.Selection.Caret)
+	if !ok {
+		return textPos{}, false
+	}
+	return textPos{frag: p.frag, off: p.off}, true
+}
+
+func (b *Session) setSelectionCaret(pos textPos) {
+	if b.Layout == nil || pos.frag < 0 || pos.frag >= len(b.Layout.Frags) {
+		return
+	}
+	b.Selection.KeyCursor = pos
+	b.Selection.Caret = caretCellAt(&b.Layout.Frags[pos.frag], pos.off)
+	if b.Width > 0 && b.Selection.Caret.X >= b.Width {
+		b.Selection.Caret.X = b.Width - 1
+	}
 	if b.Selection.Mode == SelectionSelect {
-		b.Selection.Cursor = cell
+		b.Selection.Cursor = b.Selection.Caret
 	}
 	b.autoScrollSelection()
 	if b.Selection.Mode == SelectionSelect {
@@ -183,11 +218,11 @@ func (b *Session) autoScrollSelection() {
 	b.clampScroll()
 }
 
-func firstTextCell(layout *Layout, scroll, height int) (CellPos, bool) {
+func firstTextPosition(layout *Layout, scroll, height int) (textPos, CellPos, bool) {
 	if layout == nil || height < 1 {
-		return CellPos{}, false
+		return textPos{}, CellPos{}, false
 	}
-	bestY, bestX := -1, 0
+	best := -1
 	for i := range layout.Frags {
 		f := &layout.Frags[i]
 		if f.Kind != FragText || f.Text == "" || f.W < 1 {
@@ -196,78 +231,107 @@ func firstTextCell(layout *Layout, scroll, height int) (CellPos, bool) {
 		if f.Y < scroll || f.Y >= scroll+height {
 			continue
 		}
-		if bestY < 0 || f.Y < bestY || (f.Y == bestY && f.X < bestX) {
-			bestY, bestX = f.Y, f.X
+		if best < 0 || f.Y < layout.Frags[best].Y ||
+			(f.Y == layout.Frags[best].Y && f.X < layout.Frags[best].X) {
+			best = i
 		}
 	}
-	if bestY < 0 {
-		return CellPos{}, false
+	if best < 0 {
+		return textPos{}, CellPos{}, false
 	}
-	return CellPos{X: bestX, Y: bestY}, true
+	f := &layout.Frags[best]
+	return textPos{frag: best}, CellPos{X: f.X, Y: f.Y}, true
 }
 
-func lastTextCell(layout *Layout) (CellPos, bool) {
+func lastTextPosition(layout *Layout) (textPos, CellPos, bool) {
 	if layout == nil {
-		return CellPos{}, false
+		return textPos{}, CellPos{}, false
 	}
-	bestY, bestX := -1, 0
+	best := -1
 	for i := range layout.Frags {
 		f := &layout.Frags[i]
 		if f.Kind != FragText || f.Text == "" || f.W < 1 {
 			continue
 		}
-		if bestY < 0 || f.Y > bestY || (f.Y == bestY && f.X < bestX) {
-			bestY, bestX = f.Y, f.X
+		if best < 0 || f.Y > layout.Frags[best].Y ||
+			(f.Y == layout.Frags[best].Y && f.X >= layout.Frags[best].X) {
+			best = i
 		}
 	}
-	if bestY < 0 {
-		return CellPos{}, false
+	if best < 0 {
+		return textPos{}, CellPos{}, false
 	}
-	return CellPos{X: bestX, Y: bestY}, true
+	f := &layout.Frags[best]
+	pos := textPos{frag: best, off: len(f.Text)}
+	return pos, caretCellAt(f, pos.off), true
 }
 
-func moveCaretHorizontal(layout *Layout, c CellPos, dir int) CellPos {
-	p, ok := selectionPoint(layout, c)
-	if !ok {
-		return c
-	}
-	f := &layout.Frags[p.frag]
+func moveCaretHorizontal(layout *Layout, pos textPos, dir int) textPos {
+	f := &layout.Frags[pos.frag]
 	if dir > 0 {
-		if p.off < len(f.Text) {
-			_, size := utf8.DecodeRuneInString(f.Text[p.off:])
-			return caretCellAt(f, p.off+size)
+		if pos.off < len(f.Text) {
+			_, size := utf8.DecodeRuneInString(f.Text[pos.off:])
+			pos.off += size
+		} else {
+			pos = adjacentText(layout, pos.frag, 1)
 		}
-		for i := p.frag + 1; i < len(layout.Frags); i++ {
-			if next := &layout.Frags[i]; next.Kind == FragText && next.Text != "" {
-				return caretCellAt(next, 0)
-			}
+	} else {
+		if pos.off > 0 {
+			_, size := utf8.DecodeLastRuneInString(f.Text[:pos.off])
+			pos.off -= size
+		} else {
+			pos = adjacentText(layout, pos.frag, -1)
 		}
-		return c
 	}
-	if p.off > 0 {
-		_, size := utf8.DecodeLastRuneInString(f.Text[:p.off])
-		return caretCellAt(f, p.off-size)
+	if pos.frag < 0 {
+		return textPos{frag: -1}
 	}
-	for i := p.frag - 1; i >= 0; i-- {
-		prev := &layout.Frags[i]
-		if prev.Kind != FragText || prev.Text == "" {
+	for blankText(&layout.Frags[pos.frag]) {
+		next := adjacentText(layout, pos.frag, dir)
+		if next.frag < 0 {
+			break
+		}
+		pos = next
+	}
+	return pos
+}
+
+// adjacentText returns the first/last boundary of the next non-empty text
+// fragment in layout order. It skips non-text fragments but not blank text;
+// the caller skips whitespace-only fragments so a wheel of space does not need
+// an extra key press.
+func adjacentText(layout *Layout, frag, dir int) textPos {
+	for i := frag + dir; i >= 0 && i < len(layout.Frags); i += dir {
+		f := &layout.Frags[i]
+		if f.Kind != FragText || f.Text == "" || f.W < 1 {
 			continue
 		}
-		_, size := utf8.DecodeLastRuneInString(prev.Text)
-		return caretCellAt(prev, len(prev.Text)-size)
+		if dir > 0 {
+			return textPos{frag: i, off: 0}
+		}
+		return textPos{frag: i, off: len(f.Text)}
 	}
-	return c
+	return textPos{frag: -1}
 }
 
-func moveCaretVertical(layout *Layout, c CellPos, dy int) CellPos {
+func blankText(f *Frag) bool {
+	for _, r := range f.Text {
+		if r != ' ' && r != '\t' && r != '\n' && r != '\r' {
+			return false
+		}
+	}
+	return true
+}
+
+func moveCaretVertical(layout *Layout, pos textPos, dy, x int) textPos {
 	if dy == 0 || layout == nil {
-		return c
+		return pos
 	}
 	step := 1
 	if dy < 0 {
 		step = -1
 	}
-	targetY := c.Y + dy
+	targetY := layout.Frags[pos.frag].Y + dy
 	if targetY < 0 {
 		targetY = 0
 		step = 1
@@ -276,43 +340,39 @@ func moveCaretVertical(layout *Layout, c CellPos, dy int) CellPos {
 		step = -1
 	}
 	for targetY >= 0 && targetY < layout.Height {
-		if p, ok := selectionPoint(layout, CellPos{X: c.X, Y: targetY}); ok {
-			return caretCellAt(&layout.Frags[p.frag], p.off)
+		if p, ok := selectionPoint(layout, CellPos{X: x, Y: targetY}); ok {
+			return textPos{frag: p.frag, off: p.off}
 		}
 		targetY += step
 	}
-	return c
+	return pos
 }
 
-func moveCaretWord(layout *Layout, c CellPos, dir int) CellPos {
-	p, ok := selectionPoint(layout, c)
-	if !ok {
-		return c
-	}
-	for i := p.frag; i >= 0 && i < len(layout.Frags); i += dir {
+func moveCaretWord(layout *Layout, pos textPos, dir int) textPos {
+	for i := pos.frag; i >= 0 && i < len(layout.Frags); i += dir {
 		f := &layout.Frags[i]
-		if f.Kind != FragText || f.Text == "" {
+		if f.Kind != FragText || f.Text == "" || blankText(f) {
 			continue
 		}
-		if i == p.frag {
+		if i == pos.frag {
 			if dir > 0 {
-				if off := nextWordStart(f.Text, p.off); off < len(f.Text) {
-					return caretCellAt(f, off)
+				if off := nextWordStart(f.Text, pos.off); off < len(f.Text) {
+					return textPos{frag: i, off: off}
 				}
-			} else if off := prevWordStart(f.Text, p.off); off < p.off {
-				return caretCellAt(f, off)
+			} else if off := prevWordStart(f.Text, pos.off); off < pos.off {
+				return textPos{frag: i, off: off}
 			}
 			continue
 		}
 		if dir > 0 {
 			if off := firstWordStart(f.Text); off < len(f.Text) {
-				return caretCellAt(f, off)
+				return textPos{frag: i, off: off}
 			}
 		} else if off := lastWordStart(f.Text); off < len(f.Text) {
-			return caretCellAt(f, off)
+			return textPos{frag: i, off: off}
 		}
 	}
-	return c
+	return pos
 }
 
 func caretCellAt(f *Frag, off int) CellPos {
@@ -324,9 +384,10 @@ func caretCellAt(f *Frag, off int) CellPos {
 	}
 	x := f.X + textwidth.StringWidth(f.Text[:off])
 	if off >= len(f.Text) {
-		x = f.X + f.W - 1
-	}
-	if x >= f.X+f.W {
+		// A boundary after the last rune sits one cell past the text, so the
+		// caret visibly leaves the word instead of sitting on its last cell.
+		x = f.X + f.W
+	} else if x >= f.X+f.W {
 		x = f.X + f.W - 1
 	}
 	if x < f.X {
@@ -335,36 +396,48 @@ func caretCellAt(f *Frag, off int) CellPos {
 	return CellPos{X: x, Y: f.Y}
 }
 
-func lineRunBounds(layout *Layout, c CellPos) (int, int, bool) {
-	var frags []*Frag
+// lineRun returns the first and last text fragment indexes of the visual line
+// around c. Whitespace-only fragments join their neighbours so Home/End reach
+// the whole line rather than one word fragment.
+func lineRun(layout *Layout, c CellPos) (int, int, bool) {
+	var idxs []int
 	for i := range layout.Frags {
 		f := &layout.Frags[i]
 		if f.Kind == FragText && f.Text != "" && f.W > 0 && f.Y == c.Y {
-			frags = append(frags, f)
+			idxs = append(idxs, i)
 		}
 	}
-	if len(frags) == 0 {
+	if len(idxs) == 0 {
 		return 0, 0, false
 	}
-	sort.Slice(frags, func(i, j int) bool { return frags[i].X < frags[j].X })
-	idx := -1
-	for i, f := range frags {
+	sort.Slice(idxs, func(a, b int) bool { return layout.Frags[idxs[a]].X < layout.Frags[idxs[b]].X })
+	at := 0
+	for i, idx := range idxs {
+		f := &layout.Frags[idx]
 		if c.X < f.X+f.W {
-			idx = i
+			at = i
 			break
 		}
+		at = i
 	}
-	if idx < 0 {
-		idx = len(frags) - 1
-	}
-	lo, hi := idx, idx
-	for lo > 0 && frags[lo].X-(frags[lo-1].X+frags[lo-1].W) <= 1 {
+	lo, hi := at, at
+	for lo > 0 {
+		prev := &layout.Frags[idxs[lo-1]]
+		cur := &layout.Frags[idxs[lo]]
+		if cur.X-(prev.X+prev.W) > 1 {
+			break
+		}
 		lo--
 	}
-	for hi+1 < len(frags) && frags[hi+1].X-(frags[hi].X+frags[hi].W) <= 1 {
+	for hi+1 < len(idxs) {
+		cur := &layout.Frags[idxs[hi]]
+		next := &layout.Frags[idxs[hi+1]]
+		if next.X-(cur.X+cur.W) > 1 {
+			break
+		}
 		hi++
 	}
-	return frags[lo].X, frags[hi].X + frags[hi].W - 1, true
+	return idxs[lo], idxs[hi], true
 }
 
 func isSelectionWord(r rune) bool {
