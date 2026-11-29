@@ -16,6 +16,22 @@ func selectionTestSession(t *testing.T, html string, width, height int) *Session
 	return b
 }
 
+// keyboardCaretOn moves an active caret onto the first text fragment of n.
+func keyboardCaretOn(t *testing.T, b *Session, n *Node) {
+	t.Helper()
+	if n == nil {
+		t.Fatal("control not found")
+	}
+	for i := range b.Layout.Frags {
+		f := &b.Layout.Frags[i]
+		if f.Node == n && f.Kind == FragText && f.W > 0 {
+			b.setSelectionCaret(CellPos{X: f.X, Y: f.Y})
+			return
+		}
+	}
+	t.Fatalf("no text fragment for <%s>", n.Tag)
+}
+
 func TestKeyboardSelectionVKeysStartCaret(t *testing.T) {
 	for _, key := range []string{"v", "V"} {
 		b := selectionTestSession(t, `<p style="margin:0">hello world</p>`, 40, 12)
@@ -261,6 +277,59 @@ func TestKeyboardSelectionEnterWithoutLink(t *testing.T) {
 	}
 	if b.Selection.Mode != SelectionCaret {
 		t.Fatal("enter without a link left caret mode")
+	}
+}
+
+func TestKeyboardSelectionEnterFocusesTextInput(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><input type="text" name="q" value="abc"></p>`, 40, 12)
+	input := b.Page.Root.FindFirst("input")
+	b.HandleKey("v")
+	keyboardCaretOn(t, b, input)
+	b.HandleKey("enter")
+	if b.Forms.InputFocus != input {
+		t.Fatal("enter did not focus the text input under the caret")
+	}
+	if b.Selection.Mode != SelectionOff {
+		t.Fatal("caret mode stayed active over a focused input")
+	}
+	if !strings.Contains(b.status, "Typing") {
+		t.Fatalf("status = %q, want the input hint", b.status)
+	}
+	b.HandleKey("z")
+	if got := InputValue(input); got != "zabc" {
+		t.Fatalf("typed value = %q, want zabc", got)
+	}
+}
+
+func TestKeyboardSelectionEnterTogglesCheckbox(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><input type="checkbox" name="c"> Check</p>`, 40, 12)
+	box := b.Page.Root.FindFirst("input")
+	b.HandleKey("v")
+	keyboardCaretOn(t, b, box)
+	b.HandleKey("enter")
+	if !box.HasAttr("checked") {
+		t.Fatal("enter did not check the box under the caret")
+	}
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatal("toggling a checkbox left caret mode")
+	}
+	b.HandleKey("enter")
+	if box.HasAttr("checked") {
+		t.Fatal("second enter did not uncheck the box")
+	}
+}
+
+func TestKeyboardSelectionEnterOpensSelect(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><select name="s"><option>One</option><option>Two</option></select></p>`, 40, 12)
+	sel := b.Page.Root.FindFirst("select")
+	b.HandleKey("v")
+	keyboardCaretOn(t, b, sel)
+	b.HandleKey("enter")
+	if b.selectMenu == nil || b.selectMenu.node != sel {
+		t.Fatal("enter did not open the select menu under the caret")
+	}
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatal("opening a select menu left caret mode")
 	}
 }
 

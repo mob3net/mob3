@@ -57,7 +57,7 @@ func (b *Session) handleSelectionKey(k string) bool {
 		return false
 	case "enter":
 		if b.Selection.Mode == SelectionCaret {
-			b.followCaretLink(false)
+			b.activateCaretCell()
 		}
 		return false
 	case "h", "left", "ctrl-b":
@@ -257,6 +257,44 @@ func (b *Session) setSelectionCaret(cell CellPos) {
 		}
 	} else {
 		b.status = b.selectionStatus(selectionCaretHint)
+	}
+}
+
+// activateCaretCell acts on the page under the caret like a left click. Form
+// controls run the mouse-press path: text and range inputs take focus and leave
+// caret mode so their own cursor is visible, while toggles, select menus and
+// upload notices keep the caret in place for further keyboard movement. A link
+// follows in the current tab; anything else receives the same click a mouse
+// would send, which lets scripted elements and buttons respond.
+func (b *Session) activateCaretCell() {
+	if b.Layout == nil {
+		return
+	}
+	x, y := b.Selection.Caret.X, b.Selection.Caret.Y
+	if n := b.nodeAt(x, y); n != nil {
+		target := n
+		if t := b.resolveLabelTarget(n); t != nil {
+			target = t
+		}
+		if IsTextInput(target) || IsRangeInput(target) {
+			// Input mode owns the caret; the yellow selection caret would paint
+			// over the field cursor and go stale while typing.
+			b.clearSelection()
+			b.pressControlAt(x, y)
+			return
+		}
+	}
+	if b.pressControlAt(x, y) {
+		return
+	}
+	if b.linkAt(x, y) >= 0 {
+		b.followCaretLink(false)
+		return
+	}
+	b.clickContent(x, y)
+	if b.Selection.Mode != SelectionOff && b.status == "" &&
+		b.dialog == nil && b.download == nil && b.notice == nil && b.selectMenu == nil {
+		b.status = "No link here"
 	}
 }
 

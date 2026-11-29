@@ -358,12 +358,17 @@ agreement, the non-negotiable constraints and the change protocol.
   caret visible. `v` or `V` starts the range; movement then extends it. `f`
   follows the link under the caret and `F` opens it in a background tab while
   keeping the caret; with no link, the caret stays and the footer says so.
-  `Enter` follows in the current tab too, but is not listed in the footer hint.
+  `Enter` behaves like a left click on the cell: it follows a link, focuses a
+  text or range input (leaving caret mode so the field cursor is visible),
+  toggles a checkbox or radio, opens a select menu, or presses a button.
+  Toggling and menus keep the caret for further movement. `Enter` is not
+  listed in the footer hint.
   The element under the caret receives `:hover` and mouseover/mouseenter events,
   so hover menus and styles work without a mouse; range mode clears hover and
   the first `Esc` back to caret restores it. An image under the caret falls
   back to half-block art so the caret stays visible.
-  Range mode only selects and yanks: `f`/`F` are ignored and the footer does
+  Range mode only selects and yanks: `f`/`F` and `Enter` are ignored and the
+  footer does
   not show a link. The caret hint lists `f`/`F` and appends the link target
   when the caret is on a link. `y` copies and clears, and `Esc` steps back one
   level: a range returns to the caret at its moving end, then the caret exits. The caret is a yellow block distinct from

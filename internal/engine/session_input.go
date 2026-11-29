@@ -119,6 +119,55 @@ func (b *Session) clickContent(x, docY int) {
 	b.status = ""
 }
 
+// pressControlAt applies the mouse-press action for a form control under a
+// document cell: file uploads show the notice, checkboxes/radios/selects
+// toggle or open, and text/range inputs take focus and place the cursor. It
+// reports whether a control consumed the press.
+func (b *Session) pressControlAt(x, docY int) bool {
+	n := b.nodeAt(x, docY)
+	if n == nil {
+		return false
+	}
+	if target := b.resolveLabelTarget(n); target != nil {
+		n = target
+	}
+	if IsFileInput(n) {
+		b.Selecting = false
+		b.showUploadNotice()
+		return true
+	}
+	if isToggleControl(n) {
+		b.Selecting = false
+		b.toggleControl(n)
+		return true
+	}
+	if IsTextInput(n) {
+		b.Selecting = false
+		cursor, ok := formClickOffset(b.Layout, n, x, docY)
+		b.setInputFocus(n)
+		b.Forms.BreakInputRun(n)
+		if ok {
+			n.InputCursor = cursor
+			b.Forms.InputSelectAll = false
+			b.refreshInputCursor(n)
+		}
+		return true
+	}
+	if IsRangeInput(n) {
+		b.Selecting = false
+		if dir := b.rangeSideAt(n, x, docY); dir != 0 {
+			if b.Forms.InputFocus != n {
+				b.setInputFocus(n)
+			}
+			b.adjustRange(n, float64(dir))
+		} else {
+			b.setInputFocus(n)
+		}
+		return true
+	}
+	return false
+}
+
 // HandleMouse processes a decoded mouse event. It returns true when the
 // browser should quit.
 func (b *Session) HandleMouse(ev MouseEvent) bool {
@@ -203,44 +252,8 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 			return false
 		case MouseButtonLeft:
 			docY := b.Scroll + (y - top)
-			if n := b.nodeAt(x, docY); n != nil {
-				if target := b.resolveLabelTarget(n); target != nil {
-					n = target
-				}
-				if IsFileInput(n) {
-					b.Selecting = false
-					b.showUploadNotice()
-					return false
-				}
-				if isToggleControl(n) {
-					b.Selecting = false
-					b.toggleControl(n)
-					return false
-				}
-				if IsTextInput(n) {
-					b.Selecting = false
-					cursor, ok := formClickOffset(b.Layout, n, x, docY)
-					b.setInputFocus(n)
-					b.Forms.BreakInputRun(n)
-					if ok {
-						n.InputCursor = cursor
-						b.Forms.InputSelectAll = false
-						b.refreshInputCursor(n)
-					}
-					return false
-				}
-				if IsRangeInput(n) {
-					b.Selecting = false
-					if dir := b.rangeSideAt(n, x, docY); dir != 0 {
-						if b.Forms.InputFocus != n {
-							b.setInputFocus(n)
-						}
-						b.adjustRange(n, float64(dir))
-					} else {
-						b.setInputFocus(n)
-					}
-					return false
-				}
+			if b.pressControlAt(x, docY) {
+				return false
 			}
 			b.setInputFocus(nil)
 			b.startSelection(CellPos{X: x, Y: docY})
