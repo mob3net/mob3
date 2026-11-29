@@ -366,9 +366,9 @@ func (b *Session) graphicsStatusText() string {
 
 // footerRight builds the right-aligned footer text: graphics and JS state,
 // dark and reader state, resident memory and the scroll percentage. When the
-// width is too small, elements disappear from left to right: graphics first,
-// then the JS state, dark, reader and memory, leaving the scroll percentage
-// last.
+// width is too small, state is removed in priority order: memory first, then
+// reader, dark and the JS state; the graphics mode is kept longest because it
+// is the mode indicator and a click target.
 func (b *Session) footerRight(width int) string {
 	parts := []string{
 		b.graphicsStatusText(),
@@ -377,15 +377,22 @@ func (b *Session) footerRight(width int) string {
 		b.readerStatusText(),
 		b.usage.footer(),
 	}
-	var base string
-	for drop := 0; drop < len(parts); drop++ {
-		candidate := strings.Join(parts[drop:], "   ")
-		if textwidth.StringWidth(candidate) <= width {
-			base = candidate
-			break
+	keep := []bool{true, true, true, true, true}
+	drop := []int{4, 3, 2, 1, 0}
+	for {
+		visible := make([]string, 0, len(parts))
+		for i, part := range parts {
+			if keep[i] {
+				visible = append(visible, part)
+			}
 		}
+		candidate := strings.Join(visible, "   ")
+		if textwidth.StringWidth(candidate) <= width || len(drop) == 0 {
+			return candidate
+		}
+		keep[drop[0]] = false
+		drop = drop[1:]
 	}
-	return base
 }
 
 // procUsage tracks the browser's memory footprint for the footer.

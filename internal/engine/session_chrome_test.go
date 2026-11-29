@@ -73,15 +73,15 @@ func TestFooterRightCollapsesLeftToRight(t *testing.T) {
 		want  string
 		gone  []string
 	}{
-		{60, "JavaScript:on", []string{"Graphics:none"}},
-		{40, "Dark:off", []string{"JavaScript:on"}},
-		{25, "Reader:off", []string{"Dark:off"}},
-		{20, "MEM 18MB", []string{"Reader:off"}},
-		{10, "MEM 18MB", []string{"Reader:off", "Dark:off", "JavaScript:on", "Graphics:none"}},
+		{60, "Graphics:none", []string{"MEM 18MB"}},
+		{40, "Dark:off", []string{"Reader:off", "MEM 18MB"}},
+		{25, "Graphics:none", []string{"JavaScript:on", "Dark:off", "Reader:off", "MEM 18MB"}},
+		{20, "Graphics:none", []string{"JavaScript:on", "Dark:off", "Reader:off", "MEM 18MB"}},
+		{10, "", []string{"Graphics:none", "JavaScript:on", "Dark:off", "Reader:off", "MEM 18MB"}},
 	}
 	for _, tc := range cases {
 		got := b.footerRight(tc.width)
-		if !strings.Contains(got, tc.want) {
+		if tc.want != "" && !strings.Contains(got, tc.want) {
 			t.Errorf("footerRight(%d) = %q, want %q kept", tc.width, got, tc.want)
 		}
 		for _, gone := range tc.gone {
@@ -89,6 +89,23 @@ func TestFooterRightCollapsesLeftToRight(t *testing.T) {
 				t.Errorf("footerRight(%d) = %q, still has %q", tc.width, got, gone)
 			}
 		}
+	}
+}
+
+func TestFooterRightKeepsGraphicsBlocks(t *testing.T) {
+	b := newTestSession(160, 10)
+	b.usage = procUsage{rss: 18 << 20}
+	b.loader = newTestLoader()
+	b.loader.NoImages = false
+	b.graphicsMode = GraphicsBlocks
+	// At this width the old left-to-right drop removed the two characters
+	// longer "Graphics:blocks" while keeping "Graphics:none".
+	got := b.footerRight(65)
+	if !strings.Contains(got, "Graphics:blocks") {
+		t.Fatalf("footerRight(65) = %q, want the blocks label", got)
+	}
+	if strings.Contains(got, "MEM 18MB") {
+		t.Fatalf("footerRight(65) = %q, want memory dropped first", got)
 	}
 }
 

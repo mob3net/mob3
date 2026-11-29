@@ -454,9 +454,10 @@ agreement, the non-negotiable constraints and the change protocol.
   opened by the `>_` icon or `!`.
   Clicking the `Graphics:<mode>` label cycles graphics modes exactly like `i`,
   and the `i` in that label is underlined to advertise the shortcut.
-  Right-side items collapse from left to right as the terminal narrows:
-  `Graphics` goes first, then `JavaScript`, `Dark:…`, `Reader:…` and finally
-  memory. The right-side budget depends only on
+  Right-side items are dropped as the terminal narrows in priority order:
+  memory first, then `Reader:…`, `Dark:…` and `JavaScript`, keeping the
+  `Graphics` label longest because it is the mode indicator and a click target.
+  The right-side budget depends only on
   terminal width (it may use at most half the footer), so at least half is
   always kept for the left status/URL and a long message never collapses the
   right state.
