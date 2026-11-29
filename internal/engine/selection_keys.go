@@ -31,6 +31,7 @@ func (b *Session) startKeyboardSelection() {
 	b.Focus = -1
 	b.Forms.ClearControl()
 	b.Selection = Selection{Caret: cell, Mode: SelectionCaret}
+	b.updateCaretHover()
 	b.status = b.selectionStatus(selectionCaretHint)
 }
 
@@ -156,6 +157,7 @@ func (b *Session) escapeSelection() {
 		b.Selection.Anchor = CellPos{}
 		b.Selection.Cursor = CellPos{}
 		b.Selection.Mode = SelectionCaret
+		b.updateCaretHover()
 		b.status = b.selectionStatus(selectionCaretHint)
 		return
 	}
@@ -167,6 +169,7 @@ func (b *Session) startSelectionRange() {
 	b.Selection.Anchor = b.Selection.Caret
 	b.Selection.Cursor = b.Selection.Caret
 	b.Selection.Mode = SelectionSelect
+	b.updateCaretHover()
 	b.status = b.selectionStatus(selectionSelectHint)
 }
 
@@ -245,6 +248,7 @@ func (b *Session) setSelectionCaret(cell CellPos) {
 		b.Selection.Cursor = cell
 	}
 	b.autoScrollSelection()
+	b.updateCaretHover()
 	if b.Selection.Mode == SelectionSelect {
 		if b.Selection.Has() {
 			b.status = b.selectionStatus(b.Selection.Summary(b.Layout))
@@ -254,6 +258,17 @@ func (b *Session) setSelectionCaret(cell CellPos) {
 	} else {
 		b.status = b.selectionStatus(selectionCaretHint)
 	}
+}
+
+// updateCaretHover makes the element under the keyboard caret the page's
+// hover target, so CSS :hover and hover events work without a mouse. Range
+// mode only selects and yanks, so it clears the hover target.
+func (b *Session) updateCaretHover() {
+	if b.Selection.Mode != SelectionCaret || b.Layout == nil {
+		b.setPageHover(nil)
+		return
+	}
+	b.setPageHover(b.nodeAt(b.Selection.Caret.X, b.Selection.Caret.Y))
 }
 
 // selectionStatus appends the resolved target when the caret is on a link.

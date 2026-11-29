@@ -230,6 +230,9 @@ func (s *Session) HasSelection() bool { return s.Selection.Has() }
 
 // ClearSelection resets the page selection and drag state.
 func (s *Session) ClearSelection() {
+	if s.Selection.Mode != SelectionOff {
+		s.setPageHover(nil)
+	}
 	s.Selection.Clear()
 	s.Selecting = false
 }

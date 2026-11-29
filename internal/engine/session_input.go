@@ -140,7 +140,7 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 		b.clearHintConfirm()
 	}
 	if ev.Press && !ev.Motion && b.Selection.Mode != SelectionOff {
-		b.Selection.Clear()
+		b.clearSelection()
 		b.status = ""
 	}
 	x := ev.X - 1
