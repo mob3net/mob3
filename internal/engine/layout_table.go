@@ -3,7 +3,6 @@ package engine
 import (
 	"math"
 	"strconv"
-	"strings"
 )
 
 // Rule direction bits used to pick a box-drawing junction glyph.
@@ -37,6 +36,12 @@ func ruleGlyph(mask int) rune {
 		return '┘'
 	case ruleUp | ruleDown:
 		return '│'
+	case ruleLeft | ruleRight:
+		return '─'
+	case ruleUp, ruleDown:
+		return '│'
+	case ruleLeft, ruleRight:
+		return '─'
 	default:
 		return '─'
 	}
@@ -197,6 +202,149 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 		// Fall back to normal block flow for empty tables.
 		return l.flow(n, x, y, availW)
 	}
+	// CSS border presence decides which grid cells exist. Collapsed borders
+	// share one terminal cell per boundary; a boundary used by any row keeps
+	// its column so the table stays aligned, while an unused horizontal
+	// boundary costs no row at all.
+	cellAt := func(ri, col int) *cell {
+		if ri < 0 || ri >= len(rows) || col < 0 || col >= ncols {
+			return nil
+		}
+		for i := range rows[ri].cells {
+			c := &rows[ri].cells[i]
+			if col >= c.col && col < c.col+c.span {
+				return c
+			}
+		}
+		return nil
+	}
+	visible := func(st *Style, side int) bool {
+		return st != nil && usedBorderH(st, side, l.Width) > 0
+	}
+	sideColor := func(st *Style, side int) Color {
+		if visible(st, side) {
+			return st.BorderColor
+		}
+		return Color{}
+	}
+	cellColor := func(ri, col, side int) Color {
+		c := cellAt(ri, col)
+		if c == nil {
+			return Color{}
+		}
+		return sideColor(c.node.Style, side)
+	}
+	tableColor := func(side int) Color { return sideColor(st, side) }
+	// Table borders are drawn as shared boundary cells, so a cell's own border
+	// widths must not also inflate its column's content width.
+	measureCell := func(cn *Node) (int, int) {
+		if cn == nil || cn.Style == nil {
+			return l.measure(cn)
+		}
+		orig := cn.Style
+		cs := *orig
+		cs.Border = [4]Length{}
+		cn.Style = &cs
+		maxW, minW := l.measure(cn)
+		cn.Style = orig
+		return maxW, minW
+	}
+	rowOrder := make([]int, 0, len(rows))
+	for ri := range rows {
+		if len(rows[ri].cells) != 0 {
+			rowOrder = append(rowOrder, ri)
+		}
+	}
+	rowVerts := make([][]Color, len(rows))
+	vUsed := make([]bool, ncols+1)
+	for _, ri := range rowOrder {
+		v := make([]Color, ncols+1)
+		for b := 0; b <= ncols; b++ {
+			switch {
+			case b == 0:
+				if c := tableColor(3); c.Set {
+					v[b] = c
+				} else {
+					v[b] = cellColor(ri, 0, 3)
+				}
+			case b == ncols:
+				if c := tableColor(1); c.Set {
+					v[b] = c
+				} else {
+					v[b] = cellColor(ri, ncols-1, 1)
+				}
+			default:
+				left := cellAt(ri, b-1)
+				right := cellAt(ri, b)
+				if left != nil && left.col+left.span > b {
+					continue
+				}
+				if left != nil {
+					if c := sideColor(left.node.Style, 1); c.Set {
+						v[b] = c
+						continue
+					}
+				}
+				if right != nil {
+					v[b] = sideColor(right.node.Style, 3)
+				}
+			}
+		}
+		rowVerts[ri] = v
+		for b := 0; b <= ncols; b++ {
+			if v[b].Set {
+				vUsed[b] = true
+			}
+		}
+	}
+	vCells := 0
+	for _, u := range vUsed {
+		if u {
+			vCells++
+		}
+	}
+	type horizRule struct {
+		colors []Color
+		used   bool
+	}
+	hColor := func(k, col int) Color {
+		above, below := -1, -1
+		if k > 0 {
+			above = rowOrder[k-1]
+		}
+		if k < len(rowOrder) {
+			below = rowOrder[k]
+		}
+		switch {
+		case k == 0:
+			if c := tableColor(0); c.Set {
+				return c
+			}
+			return cellColor(below, col, 0)
+		case k == len(rowOrder):
+			if c := cellColor(above, col, 2); c.Set {
+				return c
+			}
+			return tableColor(2)
+		default:
+			if c := cellColor(above, col, 2); c.Set {
+				return c
+			}
+			return cellColor(below, col, 0)
+		}
+	}
+	hb := make([]horizRule, len(rowOrder)+1)
+	for k := range hb {
+		colors := make([]Color, ncols)
+		used := false
+		for c := 0; c < ncols; c++ {
+			colors[c] = hColor(k, c)
+			if colors[c].Set {
+				used = true
+			}
+		}
+		hb[k] = horizRule{colors: colors, used: used}
+	}
 	colMin := make([]int, ncols)
 	colW := make([]int, ncols)
 	colPct := make([]float64, ncols)
@@ -211,7 +359,7 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 			if c.col >= ncols {
 				continue
 			}
-			pref, min := l.measure(c.node)
+			pref, min := measureCell(c.node)
 			if c.span == 1 {
 				if pref > colW[c.col] {
 					colW[c.col] = pref
@@ -291,7 +439,7 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 	// them fills the available width and lets the auto columns take the rest.
 	if hasPct {
 		caps := append([]int(nil), colW...)
-		inner := tableTarget - (ncols + 1)
+		inner := tableTarget - vCells
 		if inner < 1 {
 			inner = 1
 		}
@@ -355,12 +503,12 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 		// below cannot replace it with unnormalised min-content widths.
 		copy(colMin, colW)
 	}
-	total := ncols + 1
+	total := vCells
 	for _, w := range colW {
 		total += w
 	}
 	if total > tableTarget {
-		avail := tableTarget - (ncols + 1)
+		avail := tableTarget - vCells
 		if avail < 1 {
 			avail = 1
 		}
@@ -435,14 +583,14 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 				}
 			}
 		}
-		total = ncols + 1
+		total = vCells
 		for _, w := range colW {
 			total += w
 		}
 	}
 	// A declared width (notably width:100%) also expands a narrower table.
 	if hasWidth || hasPct {
-		avail := tableTarget - (ncols + 1)
+		avail := tableTarget - vCells
 		if avail < 1 {
 			avail = 1
 		}
@@ -469,7 +617,7 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 			}
 		}
 	}
-	tableW := ncols + 1
+	tableW := vCells
 	for _, w := range colW {
 		tableW += w
 	}
@@ -484,107 +632,103 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 		}
 	}
 	colX := make([]int, ncols)
-	cx := x + 1
-	for i := 0; i < ncols; i++ {
-		colX[i] = cx
-		cx += colW[i] + 1
-	}
-	bc := st.BorderColor
-	if !bc.Set {
-		bc = RGB(0xd0, 0xd7, 0xde)
-	}
-	// Each vertical boundary is one cell wide. A colspan removes only the
-	// boundaries it crosses, so rowVerts records which lines exist in each row
-	// and ruleText chooses corner and T junctions from the rows above and below.
 	boundaryX := make([]int, ncols+1)
-	boundaryX[0] = x
-	for i := 0; i < ncols; i++ {
-		boundaryX[i+1] = colX[i] + colW[i]
+	for i := range boundaryX {
+		boundaryX[i] = -1
 	}
-	boundaryAt := make([]int, tableW)
-	for i := range boundaryAt {
-		boundaryAt[i] = -1
-	}
-	for b, bx := range boundaryX {
-		if p := bx - x; p >= 0 && p < tableW {
-			boundaryAt[p] = b
+	cursor := x
+	for b := 0; b <= ncols; b++ {
+		if vUsed[b] {
+			boundaryX[b] = cursor
+			cursor++
+		}
+		if b < ncols {
+			colX[b] = cursor
+			cursor += colW[b]
 		}
 	}
-	rowVerts := make([][]bool, len(rows))
-	for ri, r := range rows {
-		if len(r.cells) == 0 {
-			continue
-		}
-		v := make([]bool, ncols+1)
-		for b := 0; b <= ncols; b++ {
-			v[b] = true
-			if b == 0 || b == ncols {
+	tableW = cursor - x
+	glyphs := make([]rune, tableW)
+	colors := make([]Color, tableW)
+	drawRule := func(k int, above, below []Color, ruleY int) {
+		clear(glyphs)
+		clear(colors)
+		hr := hb[k]
+		for c := 0; c < ncols; c++ {
+			if !hr.colors[c].Set {
 				continue
 			}
-			for _, c := range r.cells {
-				if b-1 >= c.col && b-1 < c.col+c.span-1 {
-					v[b] = false
-					break
-				}
+			start := colX[c] - x
+			for p := start; p < start+colW[c] && p < tableW; p++ {
+				glyphs[p] = '─'
+				colors[p] = hr.colors[c]
 			}
 		}
-		rowVerts[ri] = v
-	}
-	ruleText := func(above, below []bool) string {
-		var sb strings.Builder
-		sb.Grow(tableW * 3)
-		for p := 0; p < tableW; p++ {
-			b := boundaryAt[p]
-			if b < 0 {
-				sb.WriteRune('─')
+		for b := 0; b <= ncols; b++ {
+			if !vUsed[b] {
+				continue
+			}
+			p := boundaryX[b] - x
+			if p < 0 || p >= tableW {
 				continue
 			}
 			mask := 0
-			if above != nil && above[b] {
+			var upC, downC, leftC, rightC Color
+			if above != nil && above[b].Set {
+				upC = above[b]
 				mask |= ruleUp
 			}
-			if below != nil && below[b] {
+			if below != nil && below[b].Set {
+				downC = below[b]
 				mask |= ruleDown
 			}
-			if p > 0 {
+			if b > 0 && hr.colors[b-1].Set {
+				leftC = hr.colors[b-1]
 				mask |= ruleLeft
 			}
-			if p < tableW-1 {
+			if b < ncols && hr.colors[b].Set {
+				rightC = hr.colors[b]
 				mask |= ruleRight
 			}
-			sb.WriteRune(ruleGlyph(mask))
+			if mask == 0 {
+				continue
+			}
+			glyphs[p] = ruleGlyph(mask)
+			switch {
+			case upC.Set:
+				colors[p] = upC
+			case downC.Set:
+				colors[p] = downC
+			case leftC.Set:
+				colors[p] = leftC
+			default:
+				colors[p] = rightC
+			}
 		}
-		return sb.String()
-	}
-	nextNonEmpty := make([]int, len(rows))
-	next := -1
-	for i := len(rows) - 1; i >= 0; i-- {
-		nextNonEmpty[i] = next
-		if len(rows[i].cells) != 0 {
-			next = i
-		}
+		l.addRuleRuns(x, ruleY, glyphs, colors)
 	}
 	curY := y
-	first := true
-	for ri, r := range rows {
-		if len(r.cells) == 0 {
-			continue
+	for oi, ri := range rowOrder {
+		r := rows[ri]
+		if oi == 0 && hb[0].used {
+			drawRule(0, nil, rowVerts[ri], curY)
+			curY++
 		}
-		if first {
-			l.addRule(x, curY, tableW, 1, ruleText(nil, rowVerts[ri]), bc)
-			first = false
-		}
-		topY := curY
-		rowY := topY + 1
+		rowY := curY
 		rowH := 1
 		var placed []placedCell
 		for _, c := range r.cells {
-			cw := c.span - 1
+			if c.col >= ncols {
+				continue
+			}
+			cw := 0
 			for k := 0; k < c.span && c.col+k < ncols; k++ {
 				cw += colW[c.col+k]
 			}
-			if c.col >= ncols {
-				continue
+			for b := c.col + 1; b < c.col+c.span && b < ncols; b++ {
+				if vUsed[b] {
+					cw++
+				}
 			}
 			orig := c.node.Style
 			cs := *orig
@@ -631,23 +775,26 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 				l.cursor.Y += dy
 			}
 		}
-		// Vertical lines cover the content rows only; the rule rows carry the
-		// matching junction glyphs.
+		// Vertical lines cover the content rows only; a used horizontal
+		// boundary carries the matching junction glyphs in its rule row.
 		verts := rowVerts[ri]
 		for b := 0; b <= ncols; b++ {
-			if verts[b] {
-				l.addRule(boundaryX[b], rowY, 1, rowH, "│", bc)
+			if vUsed[b] && verts[b].Set {
+				l.addRule(boundaryX[b], rowY, 1, rowH, "│", verts[b])
 			}
 		}
-		botY := rowY + rowH
-		var below []bool
-		if next := nextNonEmpty[ri]; next >= 0 {
-			below = rowVerts[next]
+		bot := oi + 1
+		var below []Color
+		if bot < len(rowOrder) {
+			below = rowVerts[rowOrder[bot]]
 		}
-		l.addRule(x, botY, tableW, 1, ruleText(verts, below), bc)
-		curY = botY
+		curY = rowY + rowH
+		if hb[bot].used {
+			drawRule(bot, verts, below, curY)
+			curY++
+		}
 	}
-	tableH := curY + 1 - y
+	tableH := curY - y
 	return (y - startY) + tableH
 }
 

@@ -22,7 +22,8 @@ func TestTableColumnsAndCells(t *testing.T) {
 }
 
 func TestTableBordersUseBoxGlyphs(t *testing.T) {
-	ly := build(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`, 40)
+	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`,
+		`td,th{border:1px solid #999}`, 40)
 	var top, mid, bottom string
 	vertical := false
 	for _, f := range ly.Frags {
@@ -45,13 +46,13 @@ func TestTableBordersUseBoxGlyphs(t *testing.T) {
 			bottom = f.Text
 		}
 	}
-	if top != "┌─────┬─────┐" {
+	if top != "┌───┬───┐" {
 		t.Fatalf("top rule = %q", top)
 	}
-	if mid != "├─────┼─────┤" {
+	if mid != "├───┼───┤" {
 		t.Fatalf("middle rule = %q", mid)
 	}
-	if bottom != "└─────┴─────┘" {
+	if bottom != "└───┴───┘" {
 		t.Fatalf("bottom rule = %q", bottom)
 	}
 	if !vertical {
@@ -60,7 +61,8 @@ func TestTableBordersUseBoxGlyphs(t *testing.T) {
 }
 
 func TestTableBorderColspanJunctions(t *testing.T) {
-	ly := build(`<table><tr><td colspan="2">wide</td></tr><tr><td>a</td><td>b</td></tr></table>`, 40)
+	ly := buildStyled(`<table><tr><td colspan="2">wide</td></tr><tr><td>a</td><td>b</td></tr></table>`,
+		`td,th{border:1px solid #999}`, 40)
 	var top, mid, bottom string
 	for _, f := range ly.Frags {
 		if f.Kind != FragRule || f.H != 1 || f.Text == "" {
@@ -87,7 +89,8 @@ func TestTableBorderColspanJunctions(t *testing.T) {
 }
 
 func TestTableBorderGlyphsAreNotText(t *testing.T) {
-	ly := build(`<table><tr><td>a</td><td>b</td></tr></table>`, 40)
+	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr></table>`,
+		`td,th{border:1px solid #999}`, 40)
 	const glyphs = "┌┬┐├┼┤└┴┘─│"
 	for _, f := range ly.Frags {
 		if f.Kind != FragText {
@@ -102,13 +105,179 @@ func TestTableBorderGlyphsAreNotText(t *testing.T) {
 }
 
 func TestTableBorderRulesPaintGlyphs(t *testing.T) {
-	ly := build(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`, 40)
+	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`,
+		`td,th{border:1px solid #999}`, 40)
 	g := NewGrid(40, 8, RGB(0, 0, 0), RGB(255, 255, 255))
 	PaintLayout(g, ly, 0, 0, 8, nil, RGB(0, 0, 0))
 	joined := strings.Join(gridLines(g, false), "\n")
 	for _, want := range []string{"┌", "┬", "│", "├", "┼", "└", "┴", "┘"} {
 		if !strings.Contains(joined, want) {
 			t.Fatalf("painted table is missing %q:\n%s", want, joined)
+		}
+	}
+}
+
+func buildStyled(src, css string, width int) *Layout {
+	return BuildLayout(ParseHTML(src), ParseStylesheet(css), width)
+}
+
+func TestTableWithoutBordersHasNoRules(t *testing.T) {
+	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`,
+		`table,td,th{border:0}`, 40)
+	for _, f := range ly.Frags {
+		if f.Kind == FragRule {
+			t.Fatalf("borderless table drew a rule: %+v", f)
+		}
+	}
+	a, c := textFrag(ly, "a"), textFrag(ly, "c")
+	if a == nil || c == nil {
+		t.Fatal("cell text missing")
+	}
+	if c.Y != a.Y+1 {
+		t.Fatalf("borderless rows at y=%d and %d, want consecutive rows", a.Y, c.Y)
+	}
+}
+
+func TestTableHorizontalBordersOnly(t *testing.T) {
+	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`,
+		`table,td,th{border:0} td{border-bottom:1px solid #999}`, 40)
+	horiz, vert := 0, 0
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule {
+			continue
+		}
+		switch {
+		case f.W == 1:
+			vert++
+		case f.H == 1:
+			horiz++
+			if strings.Trim(f.Text, "─") != "" {
+				t.Fatalf("horizontal-only rule = %q", f.Text)
+			}
+		}
+	}
+	if horiz != 2 {
+		t.Fatalf("horizontal rules = %d, want 2 (row separator and bottom)", horiz)
+	}
+	if vert != 0 {
+		t.Fatalf("vertical rules = %d, want 0", vert)
+	}
+	a, c := textFrag(ly, "a"), textFrag(ly, "c")
+	if a == nil || c == nil {
+		t.Fatal("cell text missing")
+	}
+	if c.Y != a.Y+2 {
+		t.Fatalf("rows at y=%d and %d, want one rule row between", a.Y, c.Y)
+	}
+}
+
+func TestTableVerticalBordersOnly(t *testing.T) {
+	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`,
+		`table,td,th{border:0} td{border-right:1px solid #999}`, 40)
+	horiz, vert := 0, 0
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule {
+			continue
+		}
+		switch {
+		case f.W == 1:
+			vert++
+		case f.H == 1:
+			horiz++
+		}
+	}
+	if horiz != 0 {
+		t.Fatalf("horizontal rules = %d, want 0", horiz)
+	}
+	if vert == 0 {
+		t.Fatal("vertical borders were not drawn")
+	}
+	a, c := textFrag(ly, "a"), textFrag(ly, "c")
+	if a == nil || c == nil {
+		t.Fatal("cell text missing")
+	}
+	if c.Y != a.Y+1 {
+		t.Fatalf("vertical-only rows at y=%d and %d, want no rule row", a.Y, c.Y)
+	}
+}
+
+func TestTableOuterBorderOnly(t *testing.T) {
+	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`,
+		`table{border:1px solid #999} td,th{border:0}`, 40)
+	horiz, vert := 0, 0
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule {
+			continue
+		}
+		switch {
+		case f.W == 1:
+			vert++
+		case f.H == 1:
+			horiz++
+			for _, r := range f.Text {
+				if r == '┬' || r == '┼' || r == '┴' || r == '├' || r == '┤' {
+					t.Fatalf("outer-only top/bottom rule has an internal junction: %q", f.Text)
+				}
+			}
+		}
+	}
+	if horiz != 2 {
+		t.Fatalf("outer rules = %d, want top and bottom", horiz)
+	}
+	if vert != 4 {
+		t.Fatalf("outer vertical rules = %d, want 2 per row", vert)
+	}
+	a, c := textFrag(ly, "a"), textFrag(ly, "c")
+	if a == nil || c == nil {
+		t.Fatal("cell text missing")
+	}
+	if c.Y != a.Y+1 {
+		t.Fatalf("outer-only rows at y=%d and %d, want no internal rule row", a.Y, c.Y)
+	}
+}
+
+func TestTableBorderColoursComeFromCells(t *testing.T) {
+	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr></table>`,
+		`table,td,th{border:0} td{border:1px solid #999}`, 40)
+	want := RGB(0x99, 0x99, 0x99)
+	found := false
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule {
+			continue
+		}
+		found = true
+		if f.Color != want {
+			t.Fatalf("rule colour = %+v, want %+v", f.Color, want)
+		}
+	}
+	if !found {
+		t.Fatal("no rules for cell borders")
+	}
+}
+
+func TestTableBorderStyleNoneWinsOverWidth(t *testing.T) {
+	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr></table>`,
+		`table,td,th{border:0} td{border:1px solid #999;border-style:none}`, 40)
+	for _, f := range ly.Frags {
+		if f.Kind == FragRule {
+			t.Fatalf("border-style:none still drew a rule: %+v", f)
+		}
+	}
+}
+
+func TestTableWidthDeclarationWithoutBorders(t *testing.T) {
+	ly := buildStyled(`<table style="width:100%"><tr><td>a</td><td>b</td></tr></table>`,
+		`table,td,th{border:0}`, 40)
+	b := textFrag(ly, "b")
+	if b == nil {
+		t.Fatal("second cell text missing")
+	}
+	if b.X <= 20 {
+		t.Fatalf("second column starts at x=%d, want the borderless table to fill width 100%%", b.X)
+	}
+	for _, f := range ly.Frags {
+		if f.Kind == FragRule {
+			t.Fatalf("borderless width:100%% table drew a rule: %+v", f)
 		}
 	}
 }
@@ -232,14 +401,16 @@ func firstTableRuleWidth(ly *Layout) int {
 }
 
 func TestTableWidthDeclaration(t *testing.T) {
-	ly := build(`<table style="width:100%"><tr><td>a</td><td>b</td></tr></table>`, 40)
+	ly := buildStyled(`<table style="width:100%"><tr><td>a</td><td>b</td></tr></table>`,
+		`td,th{border:1px solid #999}`, 40)
 	if got := firstTableRuleWidth(ly); got != 40 {
 		t.Fatalf("width:100%% table = %d, want 40", got)
 	}
 }
 
 func TestTablePercentageColumnsFit(t *testing.T) {
-	ly := build(`<table style="width:100%"><tr><th style="width:70%">A</th><th style="width:70%">B</th></tr></table>`, 40)
+	ly := buildStyled(`<table style="width:100%"><tr><th style="width:70%">A</th><th style="width:70%">B</th></tr></table>`,
+		`td,th{border:1px solid #999}`, 40)
 	if got := firstTableRuleWidth(ly); got != 40 {
 		t.Fatalf("overflowing percentage table = %d, want 40", got)
 	}

@@ -310,13 +310,13 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Auto margins:** `margin:auto` is distinguished from an unset length; a
   constrained-width block with auto left/right margins centers itself
   (`margin:0 auto`).
-- **Borders/grid lines** are solid colored cell rectangles, not box-drawing
-  characters. Table borders use a collapsed 1-cell grid. Per-side
-  `border-style` is tracked; a side whose style is `none`/`hidden` reserves no
-  border width even when `border-width` is declared, and a `border` shorthand
-  without a style keyword leaves the side borderless. Absolute boxes resolve
-  their used width once against the containing block instead of re-applying
-  `width` to the already-constrained box.
+- **Borders/grid lines** are solid colored cell rectangles for ordinary element
+  borders; table borders use the box-drawing rules described under Tables.
+  Per-side `border-style` is tracked; a side whose style is `none`/`hidden`
+  reserves no border width even when `border-width` is declared, and a `border`
+  shorthand without a style keyword leaves the side borderless. Absolute boxes
+  resolve their used width once against the containing block instead of
+  re-applying `width` to the already-constrained box.
 - **Inline boxes with block content:** an inline element whose subtree contains
   a block-level descendant is laid out as a block, so grids, flex rows and
   tables nested inside an inline wrapper (common in card anchors and section
@@ -386,19 +386,28 @@ agreement, the non-negotiable constraints and the change protocol.
   resolves `height:100%` for `object-fit` fill/crop.
 - **Tables:** shrink-to-fit column widths from max-content measurements, scaled
   down to available width while keeping each column at its min-content width
-  and shrinking only columns that have slack. The collapsed grid is drawn with
+  and shrinking only columns that have slack. The UA sheet gives cells no
+  border, so an unstyled table is borderless. Borders follow the declared CSS:
+  an edge exists when the table or the adjacent cell declares a visible border
+  (`border-style` other than `none`/`hidden` with a non-zero width) on that
+  side. Collapsed neighbours share one cell, only boundaries used by some row
+  reserve a border column, and only horizontal boundaries with at least one
+  declared edge reserve a rule row, so a borderless table has no grid and no
+  blank border rows or columns. Border widths above one cell collapse to the
+  one-cell line, cell border widths are excluded from column content
+  measurement because the shared boundary cell represents them, and
+  `border-spacing` is not modelled. The grid is drawn with
   light box-drawing glyphs (`─`, `│`, `┌`, `┬`, `┐`, `├`, `┼`, `┤`, `└`, `┴`,
-  `┘`) in the same one-cell border rows and columns the layout reserves, rather
-  than as solid background fills, so borders read as thin lines. The glyphs
-  count as one cell in the shared width table; a terminal configured to render
-  box-drawing characters double-width can still misalign the grid. A `colspan`
-  removes the vertical lines it crosses and the adjacent rules use the matching
-  T junction (`┬` above the span, `┴` below it). Border glyphs are a separate
-  paint primitive, not page text, so find and drag/keyboard selection ignore
-  them; dump, rendered-page copies and no-color output include them. The border
-  colour is mapped as a foreground in dark mode. The grid is still
-  unconditional: it does not yet follow CSS border declarations. A table
-  `width` declaration
+  `┘`) rather than solid background fills, so borders read as thin lines. The
+  glyphs count as one cell in the shared width table; a terminal configured to
+  render box-drawing characters double-width can still misalign the grid. A
+  `colspan` removes the vertical lines it crosses and the adjacent rules use
+  the matching T junction (`┬` above the span, `┴` below it). Border glyphs are
+  a separate paint primitive, not page text, so find and drag/keyboard
+  selection ignore them; dump, rendered-page copies and no-color output include
+  them. The border colour comes from the declaring edge, preferring the table
+  border on the outer perimeter, and is mapped as a foreground in dark mode. A
+  table `width` declaration
   (including `width:100%`) sets the used table width and expands narrow tables;
   when even the min-content total does not fit, columns scale down proportionally
   instead of overflowing the page. Legacy cell `width` hints size the column,

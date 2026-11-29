@@ -1,0 +1,45 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { font-size: 16px; margin: 0; padding: 8px; }
+table { border-collapse: collapse; margin: 8px 0; }
+caption { display: block; font-weight: bold; }
+td, th { padding: 2px 4px; }
+.none td, .none th { border: 0; }
+.horiz td, .horiz th { border: 0; border-bottom: 1px solid #999; }
+.vert td, .vert th { border: 0; border-right: 1px solid #999; }
+.outer { border: 1px solid #999; }
+.outer td, .outer th { border: 0; }
+</style>
+</head>
+<body>
+<table class="none">
+<caption>No borders</caption>
+<tr><td>none one</td><td>left</td><td>1</td></tr>
+<tr><td>none two</td><td>right</td><td>2</td></tr>
+</table>
+
+<table class="horiz">
+<caption>Horizontal rules</caption>
+<tr><td>alpha</td><td>first</td><td>1</td></tr>
+<tr><td>beta</td><td>second</td><td>2</td></tr>
+</table>
+
+<table class="vert">
+<caption>Vertical rules</caption>
+<tr><td>alpha</td><td>first</td><td>1</td></tr>
+<tr><td>beta</td><td>second</td><td>2</td></tr>
+</table>
+
+<table class="outer">
+<caption>Outer frame</caption>
+<tr><td>alpha</td><td>first</td><td>1</td></tr>
+<tr><td>beta</td><td>second</td><td>2</td></tr>
+<tr><td colspan="2">merged</td><td>3</td></tr>
+</table>
+
+<p>Text after the tables.</p>
+</body>
+</html>

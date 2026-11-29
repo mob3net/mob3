@@ -457,6 +457,23 @@ func (l *Layouter) addRule(x, y, w, h int, text string, c Color) {
 	l.frags = append(l.frags, Frag{Kind: FragRule, X: x, Y: y, W: w, H: h, Text: text, Color: c})
 }
 
+// addRuleRuns appends a horizontal rule split into runs of one colour. Blank
+// cells carry no glyph, so a partial border leaves the rest of the row empty.
+func (l *Layouter) addRuleRuns(x, y int, glyphs []rune, colors []Color) {
+	for i := 0; i < len(glyphs); {
+		if glyphs[i] == 0 || glyphs[i] == ' ' || !colors[i].Set {
+			i++
+			continue
+		}
+		j := i + 1
+		for j < len(glyphs) && glyphs[j] != 0 && glyphs[j] != ' ' && colors[j] == colors[i] {
+			j++
+		}
+		l.addRule(x+i, y, j-i, 1, string(glyphs[i:j]), colors[i])
+		i = j
+	}
+}
+
 // setInputCursor records the focused form caret cell in document coordinates.
 func (l *Layouter) setInputCursor(x, y int) {
 	l.cursor = Rect{X: x, Y: y, W: 1, H: 1}

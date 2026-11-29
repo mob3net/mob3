@@ -1,0 +1,30 @@
+
+
+                                   No borders
+  none one  left   1
+  none two  right  2
+
+
+                                Horizontal rules
+  alpha  first   1
+ ──────────────────
+  beta   second  2
+ ──────────────────
+
+
+                                 Vertical rules
+  alpha │ first  │ 1 │
+  beta  │ second │ 2 │
+
+
+
+                                  Outer frame
+  ┌──────────────────┐
+  │ alpha  first   1 │
+  │ beta   second  2 │
+  │ merged         3 │
+  └──────────────────┘
+
+
+
+ Text after the tables.

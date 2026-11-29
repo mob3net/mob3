@@ -35,7 +35,7 @@ hr { display:block; border-top:1px solid #d0d7de; margin:8px 0; height:0; }
 table { display:table; margin:4px 0; border-color:#d0d7de; }
 thead, tbody, tfoot { display:block; }
 tr { display:table-row; }
-td, th { display:table-cell; padding:2px 4px; border:1px solid #d0d7de; vertical-align:middle; }
+td, th { display:table-cell; padding:2px 4px; vertical-align:middle; }
 th { text-align:center; background:#f3f4f6; }
 caption { display:block; font-weight:bold; text-align:center; }
 img { display:inline-block; }
