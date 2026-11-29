@@ -468,7 +468,8 @@ agreement, the non-negotiable constraints and the change protocol.
   fixed fill; fixed images (such as a logo inside a fixed header) stay native.
   The same fallback applies to an image with page text painted over it (a
   caption, a tab strip over a hero photo), since a placement would hide that
-  text.
+  text, and to an image under the keyboard selection caret, which is painted
+  into the cell grid.
 - **Iframes:** an iframe has no browsing context and its document is never
   fetched. It still behaves as a replaced box: CSS `width`/`height` (legacy
   `width`/`height` attributes are mapped before author CSS), `aspect-ratio` for

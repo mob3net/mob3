@@ -374,6 +374,59 @@ func TestZoomBadgeShows(t *testing.T) {
 	}
 }
 
+func TestKeyboardCaretKeepsImageAsBlocks(t *testing.T) {
+	u := mustParse(t, "https://example.com/pic")
+	doc := ParseHTML(`<html><body><p style="margin:0">intro</p><img src="/pic.png"></body></html>`)
+	if n := doc.FindFirst("img"); n != nil {
+		img := image.NewRGBA(image.Rect(0, 0, 40, 20))
+		for i := range img.Pix {
+			img.Pix[i] = 0xff
+		}
+		n.Img = img
+		n.ImgSrc = "/pic.png"
+	}
+	b := newTestSession(40, 20)
+	b.loader = newTestLoader()
+	b.loader.NoImages = false
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.emitFrames = true
+	b.frontendChrome = true
+	b.caps |= protocol.CapKittyGraphics | protocol.CapKittyText
+	b.graphicsModes = []GraphicsMode{GraphicsKitty, GraphicsBlocks, GraphicsNone}
+	b.setGraphicsMode(GraphicsKitty)
+	b.rebuild()
+	b.draw()
+	if len(b.frameBuf.Placements) == 0 {
+		t.Fatal("no native placement before the caret moved")
+	}
+
+	cell, ok := CellPos{}, false
+	for _, f := range b.Layout.Frags {
+		if f.Kind == FragImage && f.Img != nil {
+			cell, ok = CellPos{X: f.X, Y: f.Y}, true
+			break
+		}
+	}
+	if !ok {
+		t.Fatal("layout has no image fragment")
+	}
+	b.Selection = Selection{Caret: cell, Mode: SelectionCaret}
+	b.draw()
+	if len(b.frameBuf.Placements) != 0 {
+		t.Fatalf("image under the caret produced %d native placements", len(b.frameBuf.Placements))
+	}
+	if !hasBlockImage(b.contentGrid) {
+		t.Fatal("image under the caret was not painted as half blocks")
+	}
+
+	b.Selection.Clear()
+	b.draw()
+	if len(b.frameBuf.Placements) == 0 {
+		t.Fatal("native placement did not return after leaving caret mode")
+	}
+}
+
 func TestGraphicsDowngradeAndRepaintPlacements(t *testing.T) {
 	u := mustParse(t, "https://example.com/pic")
 	doc := ParseHTML(`<html><body><p>intro</p><img src="/pic.png"></body></html>`)

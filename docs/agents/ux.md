@@ -361,7 +361,8 @@ agreement, the non-negotiable constraints and the change protocol.
   `Enter` follows in the current tab too, but is not listed in the footer hint.
   The element under the caret receives `:hover` and mouseover/mouseenter events,
   so hover menus and styles work without a mouse; range mode clears hover and
-  the first `Esc` back to caret restores it.
+  the first `Esc` back to caret restores it. An image under the caret falls
+  back to half-block art so the caret stays visible.
   Range mode only selects and yanks: `f`/`F` are ignored and the footer does
   not show a link. The caret hint lists `f`/`F` and appends the link target
   when the caret is on a link. `y` copies and clears, and `Esc` steps back one

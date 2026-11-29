@@ -555,6 +555,27 @@ func TestImagesUnderTextUseBlocks(t *testing.T) {
 	}
 }
 
+func TestImagesUnderSelectionUseBlocks(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 16, 16))
+	g := NewGrid(20, 10, RGB(255, 255, 255), RGB(255, 255, 255))
+	ly := &Layout{Frags: []Frag{{Kind: FragImage, X: 0, Y: 0, W: 8, H: 2, Img: img}}}
+
+	// The keyboard caret is painted into the cell grid, so an image placement
+	// over it would hide the caret; keep that image in half-block art.
+	var placements []ImagePlacement
+	paintLayout(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements, false, []Rect{{X: 3, Y: 1, W: 1, H: 1}})
+	if len(placements) != 0 {
+		t.Fatalf("image under the caret produced %d placements, want half-block art", len(placements))
+	}
+
+	// A caret outside the image leaves the native placement alone.
+	placements = nil
+	paintLayout(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements, false, []Rect{{X: 12, Y: 1, W: 1, H: 1}})
+	if len(placements) != 1 {
+		t.Fatalf("image beside the caret produced %d placements, want 1", len(placements))
+	}
+}
+
 func TestTranslucentFillBlendsWithBackdrop(t *testing.T) {
 	g := NewGrid(2, 1, RGB(0, 0, 0), RGB(255, 255, 255))
 	g.Fill(0, 0, 1, 1, Color{R: 0, G: 0, B: 0, A: 51, Set: true})

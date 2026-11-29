@@ -404,15 +404,15 @@ func PaintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 // When placements is non-nil, image fragments are appended to it instead of
 // being drawn as half blocks; the caller draws them with the graphics protocol.
 func PaintLayoutGraphics(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *LinkInfo, pageFG Color, placements *[]ImagePlacement) {
-	paintLayout(g, ly, scroll, topRow, bottomRow, focus, pageFG, placements, false)
+	paintLayout(g, ly, scroll, topRow, bottomRow, focus, pageFG, placements, false, nil)
 }
 
 // PaintLayoutBig is PaintLayoutGraphics with kitty-style scaled text runs.
 func PaintLayoutBig(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *LinkInfo, pageFG Color, placements *[]ImagePlacement, bigText bool) {
-	paintLayout(g, ly, scroll, topRow, bottomRow, focus, pageFG, placements, bigText)
+	paintLayout(g, ly, scroll, topRow, bottomRow, focus, pageFG, placements, bigText, nil)
 }
 
-func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *LinkInfo, pageFG Color, placements *[]ImagePlacement, bigText bool) {
+func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *LinkInfo, pageFG Color, placements *[]ImagePlacement, bigText bool, overlays []Rect) {
 	if ly == nil {
 		return
 	}
@@ -476,6 +476,14 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 				if x < tr.X+tr.W && x+w > tr.X {
 					return true
 				}
+			}
+		}
+		return false
+	}
+	hasOverlay := func(x, y, w, h int) bool {
+		for _, r := range overlays {
+			if x < r.X+r.W && x+w > r.X && y < r.Y+r.H && y+h > r.Y {
+				return true
 			}
 		}
 		return false
@@ -591,7 +599,7 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 				PaintImage(g, f.Img, f.Crop, f.X, y0, f.W, y1-y0, imgTop, f.H)
 				return
 			}
-			if placements != nil && !hasTextOverlay(f.X, y0, f.W, y1-y0) && (f.Fixed || !paintBlocks(f, y0, y1)) {
+			if placements != nil && !hasTextOverlay(f.X, y0, f.W, y1-y0) && !hasOverlay(f.X, f.Y, f.W, f.H) && (f.Fixed || !paintBlocks(f, y0, y1)) {
 				src := ""
 				if f.Node != nil {
 					src = f.Node.ImgSrc

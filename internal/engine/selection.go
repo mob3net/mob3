@@ -142,6 +142,16 @@ func fragmentPoint(f *Frag, x int) (off, runeLen int) {
 	return len(f.Text), 0
 }
 
+// OverlayRects returns the document cell under the keyboard caret so a native
+// image placement that would hide it can fall back to half-block art. The
+// caret is painted in both caret and range mode.
+func (s Selection) OverlayRects() []Rect {
+	if s.Mode == SelectionOff {
+		return nil
+	}
+	return []Rect{{X: s.Caret.X, Y: s.Caret.Y, W: 1, H: 1}}
+}
+
 // Text reconstructs the text covered by the selection.
 func (s Selection) Text(layout *Layout) string {
 	if layout == nil || !s.Has() {
