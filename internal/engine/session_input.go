@@ -119,6 +119,42 @@ func (b *Session) clickContent(x, docY int) {
 	b.status = ""
 }
 
+// activateDefault runs the default action of a scripted element.click() after
+// its click event was not prevented. Links, submit and reset controls, toggles,
+// file notices and focus behave like a real pointer activation; selects keep
+// their popup a user-interface action.
+func (b *Session) activateDefault(n *Node) {
+	if n == nil || IsDisabledControl(n) {
+		return
+	}
+	if target := b.resolveLabelTarget(n); target != nil {
+		n = target
+		if IsDisabledControl(n) {
+			return
+		}
+	}
+	if a := NearestAnchor(n); a != nil {
+		b.followLink(&LinkInfo{Node: a, Href: a.Attr("href")})
+		return
+	}
+	switch {
+	case IsFileInput(n):
+		b.showUploadNotice()
+	case isSubmitControl(n):
+		b.submitNode(n)
+	case isResetControl(n):
+		if form := NearestForm(n); form != nil {
+			b.resetForm(form, true)
+		}
+	case n.Tag == "select":
+		// The select popup is a user-interface action, not a scripted one.
+	case isToggleControl(n):
+		b.toggleControl(n)
+	case IsTextInput(n), IsRangeInput(n):
+		b.setInputFocus(n)
+	}
+}
+
 // pressControlAt applies the mouse-press action for a form control under a
 // document cell: file uploads show the notice, checkboxes/radios/selects
 // toggle or open, and text/range inputs take focus and place the cursor. It

@@ -241,6 +241,8 @@ func cloneNode(n *Node, deep bool) *Node {
 	c.ImgFailed = n.ImgFailed
 	c.Value = n.Value
 	c.ValueSet = n.ValueSet
+	c.DefaultChecked = n.DefaultChecked
+	c.DefaultSelected = n.DefaultSelected
 	c.DialogReturnValue = n.DialogReturnValue
 	if deep {
 		for _, ch := range n.Children {

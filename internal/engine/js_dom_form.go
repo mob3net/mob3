@@ -54,6 +54,23 @@ func (j *jsRuntime) initFormObject(o *sobek.Object, n *Node) {
 		j.host.QueueFormSubmit(n)
 		return sobek.Undefined()
 	})
+	j.method(o, "reset", func(sobek.FunctionCall) sobek.Value {
+		j.host.ResetForm(n, false)
+		j.markDirty()
+		return sobek.Undefined()
+	})
+	j.method(o, "requestSubmit", func(call sobek.FunctionCall) sobek.Value {
+		var submitter *Node
+		if arg := call.Argument(0); !sobek.IsUndefined(arg) && !sobek.IsNull(arg) {
+			submitter = j.unwrap(arg)
+			if submitter == nil || !isSubmitButton(submitter) || NearestForm(submitter) != n {
+				panic(j.vm.NewTypeError("requestSubmit: submitter is not a submit button for this form"))
+			}
+		}
+		j.host.RequestFormSubmit(n, submitter)
+		j.markDirty()
+		return sobek.Undefined()
+	})
 	j.accessor(o, "action", func() sobek.Value {
 		return j.vm.ToValue(j.formAction(n))
 	}, func(v sobek.Value) {

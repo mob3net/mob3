@@ -50,6 +50,10 @@ type Node struct {
 	ValueSet     bool
 	InputFocused bool
 	InputCursor  int // byte offset of the caret while focused
+	// Parsed default state, restored by form.reset(). Scripts changing the
+	// checked/selected attributes after parsing do not move this baseline.
+	DefaultChecked  bool
+	DefaultSelected bool
 	// Hovered marks the pointer's element chain for CSS :hover matching.
 	Hovered bool
 
@@ -241,6 +245,14 @@ func ParseHTML(src string) *Node {
 func (p *htmlParser) top() *Node { return p.stack[len(p.stack)-1] }
 
 func (p *htmlParser) addChild(n *Node) *Node {
+	if n.Type == ElementNode {
+		switch n.Tag {
+		case "input":
+			n.DefaultChecked = n.HasAttr("checked")
+		case "option":
+			n.DefaultSelected = n.HasAttr("selected")
+		}
+	}
 	parent := p.top()
 	n.Parent = parent
 	parent.Children = append(parent.Children, n)

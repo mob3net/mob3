@@ -57,12 +57,17 @@ func (h frameJSHost) ShowConfirm(msg string) bool { return h.b.showConfirm(msg) 
 func (h frameJSHost) ShowPrompt(msg, def string) (string, bool) {
 	return h.b.showPrompt(msg, def)
 }
-func (h frameJSHost) ShowUploadNotice()             { h.b.showUploadNotice() }
-func (h frameJSHost) QueueFormSubmit(form *Node)    { h.b.queueFormSubmit(form) }
-func (h frameJSHost) Interactive() bool             { return h.b.Interactive }
-func (h frameJSHost) AbortGen() uint64              { return h.b.abortGen.Load() }
-func (h frameJSHost) BeginJSCall()                  { h.b.beginJSCall() }
-func (h frameJSHost) ImportCh() chan<- jsImportTask { return h.b.ImportCh }
+func (h frameJSHost) ShowUploadNotice()          { h.b.showUploadNotice() }
+func (h frameJSHost) QueueFormSubmit(form *Node) { h.b.queueFormSubmit(form) }
+func (h frameJSHost) ActivateNode(n *Node)       { h.b.activateDefault(n) }
+func (h frameJSHost) RequestFormSubmit(form, submitter *Node) {
+	h.b.submitWithSubmitter(form, submitter, h.b)
+}
+func (h frameJSHost) ResetForm(form *Node, fireEvent bool) { h.b.resetForm(form, fireEvent) }
+func (h frameJSHost) Interactive() bool                    { return h.b.Interactive }
+func (h frameJSHost) AbortGen() uint64                     { return h.b.abortGen.Load() }
+func (h frameJSHost) BeginJSCall()                         { h.b.beginJSCall() }
+func (h frameJSHost) ImportCh() chan<- jsImportTask        { return h.b.ImportCh }
 
 func (h frameJSHost) UserAgent() string {
 	if h.b.loader == nil {

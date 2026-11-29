@@ -67,9 +67,13 @@ Form IDL (supported subset and gaps):
   `select.options` (a plain array snapshot), `form.elements` (a live
   collection with indexed, `item()`, `namedItem()` and named access; duplicate
   names such as a radio group return a `RadioNodeList`-style object whose
-  `value` reads and checks the group), `form.submit()`, and the
-  `input`/`change`/`submit` events. The activated submit button's
-  `name`/`value` is part of the request.
+  `value` reads and checks the group), `form.submit()`, `form.reset()`,
+  `form.requestSubmit(submitter?)`, and the `input`/`change`/`submit`/`reset`
+  events. `element.click()` runs the default activation after its click event
+  unless a handler prevents it: follow a link, submit or reset a form, toggle a
+  checkbox/radio, focus a text control, or show the upload notice. The
+  activated submit button's `name`/`value` (or the `requestSubmit` submitter)
+  is part of the request.
 - Not exposed: `pattern`, `min`/`max`/`step`, `defaultValue`/
   `defaultChecked`; `select.size`/`add()`/`remove()`, `option.text`/`index`/
   `defaultSelected`; `textarea.rows`/`cols` and the selection API
@@ -77,17 +81,21 @@ Form IDL (supported subset and gaps):
   `input.files`, `labels`, `validity`, `validationMessage`,
   `checkValidity()`, `reportValidity()`, `setCustomValidity()`;
   `fieldset.elements`; `form.enctype`/`encoding`/`acceptCharset`/
-  `autocomplete`/`noValidate`/`reset()`/`requestSubmit()`.
+  `autocomplete`/`noValidate`.
   Also absent: `accept`, `capture`, `list`, `dirname`, `size`,
   `indeterminate`, the submit-button `formAction`/`formEnctype`/`formMethod`/
   `formNoValidate`/`formTarget` overrides, and `form.rel`.
+  `form.reset()` restores the parsed `checked`/`selected` baseline; scripted
+  changes to those attributes after parsing are not tracked. `requestSubmit()`
+  uses the same basic required-field check as a click but does not fire
+  `invalid` events, and `submit` events do not carry a `submitter` property.
 - `document.forms` is a live array-like collection with indexed, `item()`,
   `namedItem()` and named access by form `name`/`id`; the other document
   collections (`images`, `links`, `anchors`, `scripts`, `forms` siblings) stay
   plain arrays. `select.options` is a snapshot rather than a live collection.
-  `element.click()` dispatches click listeners but does not run the default
-  activation (submit or follow a link). The `form="id"` attribute is ignored;
-  only an ancestor form is associated.
+  `element.click()` on a `<select>` does not open the popup, which stays a
+  user-interface action. The `form="id"` attribute is ignored; only an ancestor
+  form is associated.
 
 Intentional limits of the shims:
 - `structuredClone` covers primitives, plain objects, arrays, Date, Map, Set

@@ -358,6 +358,47 @@ func (s *Session) SubmitNode(n *Node, h SessionHooks) {
 	}
 }
 
+// resetForm restores the parsed defaults of every control in form. It fires a
+// cancelable reset event when a reset control activated it; the programmatic
+// form.reset() path does not.
+func (s *Session) resetForm(form *Node, fireEvent bool) {
+	if form == nil {
+		return
+	}
+	if fireEvent && s.JS != nil {
+		if s.JS.FireNodeEvent(form, "reset") {
+			return
+		}
+	}
+	for _, n := range formControlNodes(form) {
+		switch n.Tag {
+		case "input":
+			n.Value = ""
+			n.ValueSet = false
+			n.InputCursor = 0
+			if isCheckableControl(n) {
+				if n.DefaultChecked {
+					SetAttr(n, "checked", "")
+				} else {
+					RemoveAttr(n, "checked")
+				}
+			}
+		case "textarea":
+			n.Value = ""
+			n.ValueSet = false
+			n.InputCursor = 0
+		case "select":
+			for _, opt := range SelectOptions(n) {
+				if opt.DefaultSelected {
+					SetAttr(opt, "selected", "")
+				} else {
+					RemoveAttr(opt, "selected")
+				}
+			}
+		}
+	}
+}
+
 // SubmitForm validates and submits a form without a submitter, like
 // HTMLFormElement.submit().
 func (s *Session) SubmitForm(form *Node, h SessionHooks) (started bool, reason string) {

@@ -783,13 +783,10 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		return j.nodeArray(nodes)
 	})
 	j.protoMethod(p, "click", func(n *Node, call sobek.FunctionCall) sobek.Value {
-		// A page usually opens the file picker by calling click() on a hidden
-		// file input (an Upload button wrapping it). There is no picker here,
-		// so show the same unsupported-upload notice a direct click does.
-		if IsFileInput(n) && j.host != nil {
-			j.host.ShowUploadNotice()
+		prevented := j.FireNodeEvent(n, "click")
+		if !prevented && j.PendingNav() == "" && j.PendingForm() == nil && j.host != nil {
+			j.host.ActivateNode(n)
 		}
-		j.FireNodeEvent(n, "click")
 		j.markDirty()
 		return sobek.Undefined()
 	})

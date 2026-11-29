@@ -54,6 +54,9 @@ type JSHost interface {
 	ShowPrompt(msg, def string) (string, bool)
 	ShowUploadNotice()
 	QueueFormSubmit(form *Node)
+	ActivateNode(n *Node)
+	RequestFormSubmit(form, submitter *Node)
+	ResetForm(form *Node, fireEvent bool)
 
 	AbortGen() uint64
 	BeginJSCall()

@@ -113,6 +113,14 @@ func IsSubmitControl(n *Node) bool {
 	if n == nil || n.Type != ElementNode || IsDisabledControl(n) {
 		return false
 	}
+	return isSubmitButton(n)
+}
+
+// isSubmitButton reports the type alone, including a disabled submitter.
+func isSubmitButton(n *Node) bool {
+	if n == nil || n.Type != ElementNode {
+		return false
+	}
 	if n.Tag == "button" {
 		switch strings.ToLower(strings.TrimSpace(n.Attr("type"))) {
 		case "", "submit":
@@ -128,6 +136,17 @@ func IsSubmitControl(n *Node) bool {
 		return true
 	}
 	return false
+}
+
+// isResetControl reports an enabled input or button that resets its form.
+func isResetControl(n *Node) bool {
+	if n == nil || n.Type != ElementNode || IsDisabledControl(n) {
+		return false
+	}
+	if n.Tag != "input" && n.Tag != "button" {
+		return false
+	}
+	return strings.EqualFold(strings.TrimSpace(n.Attr("type")), "reset")
 }
 
 func IsToggleControl(n *Node) bool {

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -1333,6 +1334,246 @@ func TestJSDocumentFormsNamed(t *testing.T) {
 			t.Errorf("%s = %q, want %q", name, got, want)
 		}
 	}
+}
+
+func TestJSClickSubmitsForm(t *testing.T) {
+	page := newJSPage(`<html><body><form id="f" method="POST" action="/go">
+		<input name="q" value="x">
+		<button id="save" name="action" value="save">Save</button>
+	</form></body></html>`, `document.getElementById("save").click();`)
+	b := newTestSession(60, 10)
+	b.Page = page
+	type request struct {
+		method, target string
+		body           []byte
+	}
+	ch := make(chan request, 1)
+	b.LoadFn = func(_ context.Context, method, target string, body []byte, _ string) (*Page, error) {
+		select {
+		case ch <- request{method, target, body}:
+		default:
+		}
+		u := mustParse(t, "https://example.com/")
+		return &Page{URL: u, Base: u, Root: ParseHTML("<html></html>")}, nil
+	}
+	b.startJS(page)
+	select {
+	case got := <-ch:
+		if got.method != http.MethodPost {
+			t.Fatalf("method = %s", got.method)
+		}
+		if got.target != "https://example.com/go" {
+			t.Fatalf("target = %s", got.target)
+		}
+		vals, err := url.ParseQuery(string(got.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if vals.Get("action") != "save" || vals.Get("q") != "x" {
+			t.Fatalf("body = %q", got.body)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("element.click() did not submit the form")
+	}
+}
+
+func TestJSClickPreventedSkipsDefault(t *testing.T) {
+	page := newJSPage(`<html><body><form id="f" method="POST" action="/go">
+		<button id="save" name="action" value="save">Save</button>
+	</form></body></html>`, `
+		document.getElementById("save").addEventListener("click", function (e) { e.preventDefault(); });
+		document.getElementById("save").click();
+	`)
+	b := newTestSession(60, 10)
+	b.Page = page
+	ch := make(chan string, 1)
+	b.LoadFn = func(_ context.Context, method, target string, _ []byte, _ string) (*Page, error) {
+		select {
+		case ch <- method + " " + target:
+		default:
+		}
+		u := mustParse(t, "https://example.com/")
+		return &Page{URL: u, Base: u, Root: ParseHTML("<html></html>")}, nil
+	}
+	b.startJS(page)
+	select {
+	case got := <-ch:
+		t.Fatalf("prevented click still submitted: %s", got)
+	case <-time.After(100 * time.Millisecond):
+	}
+}
+
+func TestJSClickTogglesCheckbox(t *testing.T) {
+	page := newJSPage(`<html><body><input id="cb" type="checkbox"><p id="out"></p></body></html>`, `
+		var cb = document.getElementById("cb"), changes = 0;
+		cb.addEventListener("change", function () { changes++; });
+		cb.click();
+		document.getElementById("out").textContent = (cb.checked ? "on" : "off") + ":" + changes;
+	`)
+	b := newTestSession(60, 10)
+	b.startJS(page)
+	out := page.Root.FindFirst("p")
+	if out == nil || out.TextContent() != "on:1" {
+		t.Fatalf("checkbox state = %q", out.TextContent())
+	}
+}
+
+func TestJSClickFollowsLink(t *testing.T) {
+	page := newJSPage(`<html><body><a id="a" href="/next">next</a></body></html>`,
+		`document.getElementById("a").click();`)
+	b := newTestSession(60, 10)
+	b.Page = page
+	ch := make(chan string, 1)
+	b.LoadFn = func(_ context.Context, _ string, target string, _ []byte, _ string) (*Page, error) {
+		select {
+		case ch <- target:
+		default:
+		}
+		u := mustParse(t, "https://example.com/")
+		return &Page{URL: u, Base: u, Root: ParseHTML("<html></html>")}, nil
+	}
+	b.startJS(page)
+	select {
+	case target := <-ch:
+		if target != "https://example.com/next" {
+			t.Fatalf("link target = %s", target)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("element.click() did not follow the link")
+	}
+}
+
+func TestJSFormReset(t *testing.T) {
+	page := newJSPage(`<html><body><form id="f">
+		<input id="text" value="default">
+		<textarea id="area">original</textarea>
+		<input id="cb" type="checkbox" checked>
+		<input id="r1" type="radio" name="r" checked>
+		<input id="r2" type="radio" name="r">
+		<select id="sel"><option id="a" selected>A</option><option id="b">B</option></select>
+		<button id="reset" type="reset">Reset</button>
+	</form></body></html>`, `
+		var f = document.getElementById("f");
+		document.getElementById("text").value = "typed";
+		document.getElementById("area").value = "edited";
+		document.getElementById("cb").checked = false;
+		document.getElementById("r1").checked = false;
+		document.getElementById("r2").checked = true;
+		document.getElementById("sel").value = "b";
+		f.addEventListener("reset", function () { f.setAttribute("data-reset", "yes"); });
+		f.reset();
+		f.setAttribute("data-text", document.getElementById("text").value);
+		f.setAttribute("data-area", document.getElementById("area").value);
+		f.setAttribute("data-cb", document.getElementById("cb").checked ? "on" : "off");
+		f.setAttribute("data-r", document.getElementById("r1").checked ? "one" : (document.getElementById("r2").checked ? "two" : "none"));
+		f.setAttribute("data-sel", document.getElementById("sel").value);
+		f.setAttribute("data-reset-event", f.getAttribute("data-reset") || "no");
+		document.getElementById("reset").click();
+		f.setAttribute("data-reset-click", f.getAttribute("data-reset") || "no");
+	`)
+	b := newTestSession(60, 10)
+	b.startJS(page)
+	form := page.Root.FindFirst("form")
+	for name, want := range map[string]string{
+		"data-text":        "default",
+		"data-area":        "original",
+		"data-cb":          "on",
+		"data-r":           "one",
+		"data-sel":         "A",
+		"data-reset-event": "no",
+		"data-reset-click": "yes",
+	} {
+		if got := AttrValue(form, name); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}
+
+func TestJSRequestSubmit(t *testing.T) {
+	t.Run("submitter", func(t *testing.T) {
+		page := newJSPage(`<html><body><form id="f" method="POST" action="/go">
+			<input name="q" value="x">
+			<button id="save" name="action" value="save">Save</button>
+			<button id="other" name="action" value="other">Other</button>
+		</form></body></html>`, `document.getElementById("f").requestSubmit(document.getElementById("save"));`)
+		b := newTestSession(60, 10)
+		b.Page = page
+		ch := make(chan string, 1)
+		b.LoadFn = func(_ context.Context, method, target string, body []byte, _ string) (*Page, error) {
+			select {
+			case ch <- method + " " + target + " " + string(body):
+			default:
+			}
+			u := mustParse(t, "https://example.com/")
+			return &Page{URL: u, Base: u, Root: ParseHTML("<html></html>")}, nil
+		}
+		b.startJS(page)
+		select {
+		case got := <-ch:
+			if !strings.HasPrefix(got, http.MethodPost+" https://example.com/go ") {
+				t.Fatalf("request = %s", got)
+			}
+			vals, err := url.ParseQuery(got[strings.LastIndexByte(got, ' ')+1:])
+			if err != nil {
+				t.Fatal(err)
+			}
+			if vals.Get("action") != "save" || vals.Get("q") != "x" {
+				t.Fatalf("body = %q", got)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("requestSubmit did not submit")
+		}
+	})
+
+	t.Run("no submitter", func(t *testing.T) {
+		page := newJSPage(`<html><body><form id="f" method="POST" action="/go">
+			<input name="q" value="x">
+			<button name="action" value="save">Save</button>
+		</form></body></html>`, `document.getElementById("f").requestSubmit();`)
+		b := newTestSession(60, 10)
+		b.Page = page
+		ch := make(chan string, 1)
+		b.LoadFn = func(_ context.Context, _ string, _ string, body []byte, _ string) (*Page, error) {
+			select {
+			case ch <- string(body):
+			default:
+			}
+			u := mustParse(t, "https://example.com/")
+			return &Page{URL: u, Base: u, Root: ParseHTML("<html></html>")}, nil
+		}
+		b.startJS(page)
+		select {
+		case body := <-ch:
+			vals, err := url.ParseQuery(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if vals.Get("action") != "" || vals.Get("q") != "x" {
+				t.Fatalf("body = %q", body)
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("requestSubmit without a submitter did not submit")
+		}
+	})
+
+	t.Run("invalid submitter", func(t *testing.T) {
+		page := newJSPage(`<html><body><form id="f" action="/go">
+			<input id="q" name="q" value="x">
+			<button name="action" value="save">Save</button>
+		</form></body></html>`, `
+			try {
+				document.getElementById("f").requestSubmit(document.getElementById("q"));
+				document.body.setAttribute("data-error", "no");
+			} catch (e) {
+				document.body.setAttribute("data-error", "yes");
+			}
+		`)
+		b := newTestSession(60, 10)
+		b.startJS(page)
+		if got := AttrValue(page.Root.FindFirst("body"), "data-error"); got != "yes" {
+			t.Fatalf("invalid submitter error = %q, want yes", got)
+		}
+	})
 }
 
 func TestJSClassStyleAndInnerHTML(t *testing.T) {
