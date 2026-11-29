@@ -54,6 +54,29 @@ func TestStreamRoundTrip(t *testing.T) {
 	}
 }
 
+func TestStreamBusyFramesDoNotKillSession(t *testing.T) {
+	// The front end is not reading events here, so the server's mux write
+	// queue fills. Coalescible frames must be dropped rather than turning a
+	// slow presenter into a dead tab.
+	h := HandlerFunc(func(ctx context.Context, abort <-chan struct{}, in <-chan Command, out EventSink) error {
+		for i := 0; i < 500; i++ {
+			if err := out.Send(Event{Body: Frame{W: 1, H: 1, Cells: []Cell{{R: 'x'}}}}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	_, done := streamPair(t, h)
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("busy frame writer stopped the session: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("handler did not finish with a stalled presenter")
+	}
+}
+
 func TestStreamAbort(t *testing.T) {
 	aborted := make(chan struct{})
 	h := HandlerFunc(func(ctx context.Context, abort <-chan struct{}, in <-chan Command, out EventSink) error {

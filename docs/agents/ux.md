@@ -522,7 +522,10 @@ agreement, the non-negotiable constraints and the change protocol.
   `Pong` arrives within 2 s, the engine is force-stopped and the tab stays in the
   bar as `Crashed` with the probe-timeout reason in its crash view; the other
   tabs keep running. A command that cannot be queued (`ErrSessionBusy`) is
-  treated the same way with the write-queue reason. A normal slow load keeps
+  treated the same way with the write-queue reason. In the other direction, a
+  frame or shell state that the engine child cannot queue because the terminal
+  is behind is dropped as stale and the next draw replaces it; only one-shot
+  events stay fatal. A normal slow load keeps
   producing progress events. A stuck tab cannot block another tab's input
   because the child transport write queue is bounded.
 - **Loading:** navigation runs asynchronously so the UI stays responsive.

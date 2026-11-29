@@ -97,6 +97,13 @@ func servePeer(ctx context.Context, peer *MuxPeer, id SessionID, h Handler, lim 
 					return
 				}
 				if err := peer.WriteEvent(ev); err != nil {
+					// A slow terminal can fill the mux write queue during a
+					// scroll burst. Pictures and shell state are coalescible:
+					// drop this stale one instead of killing the tab. The next
+					// draw replaces it; one-shot events remain fatal.
+					if errors.Is(err, ErrSessionBusy) && isCoalescible(ev) {
+						continue
+					}
 					cancel()
 					return
 				}
