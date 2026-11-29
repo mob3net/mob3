@@ -143,6 +143,12 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 	// enable their buttons after load), so the property must move the
 	// attribute the hit tester and submission path read.
 	reflectBool("disabled", "disabled")
+	reflectString("name", "name")
+	reflectString("placeholder", "placeholder")
+	reflectBool("readOnly", "readonly")
+	reflectBool("required", "required")
+	reflectBool("multiple", "multiple")
+	reflectString("htmlFor", "for")
 	j.protoAccessor(p, "draggable", func(n *Node) sobek.Value {
 		return j.vm.ToValue(AttrValue(n, "draggable") == "true")
 	}, func(n *Node, v sobek.Value) {
@@ -209,14 +215,87 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		j.markDirty()
 	})
 	j.protoAccessor(p, "value", func(n *Node) sobek.Value {
+		if n.Tag == "option" {
+			return j.vm.ToValue(OptionValue(n))
+		}
 		return j.vm.ToValue(InputValue(n))
 	}, func(n *Node, v sobek.Value) {
-		if s, ok := j.domText(v.String()); ok {
+		switch n.Tag {
+		case "option":
+			j.setAttr(n, "value", v.String())
+		case "select":
+			setSelectValue(n, v.String())
+		default:
+			s, ok := j.domText(v.String())
+			if !ok {
+				return
+			}
 			n.Value = s
 			n.ValueSet = true
+		}
+		j.markDirty()
+	})
+	j.protoAccessor(p, "type", func(n *Node) sobek.Value {
+		if typ := formControlType(n); typ != "" {
+			return j.vm.ToValue(typ)
+		}
+		return sobek.Undefined()
+	}, func(n *Node, v sobek.Value) {
+		if j.setFormControlType(n, v.String()) {
 			j.markDirty()
 		}
 	})
+	j.protoAccessor(p, "maxLength", func(n *Node) sobek.Value {
+		limit, err := strconv.Atoi(strings.TrimSpace(n.Attr("maxlength")))
+		if err != nil || limit < 0 {
+			return j.vm.ToValue(-1)
+		}
+		return j.vm.ToValue(limit)
+	}, func(n *Node, v sobek.Value) {
+		if v.ToInteger() < 0 {
+			RemoveAttr(n, "maxlength")
+		} else {
+			j.setAttr(n, "maxlength", strconv.Itoa(int(v.ToInteger())))
+		}
+		j.markDirty()
+	})
+	j.protoAccessor(p, "selectedIndex", func(n *Node) sobek.Value {
+		return j.vm.ToValue(selectSelectedIndex(n))
+	}, func(n *Node, v sobek.Value) {
+		if n.Tag != "select" {
+			return
+		}
+		setSelectSelectedIndex(n, int(v.ToInteger()))
+		j.markDirty()
+	})
+	j.protoAccessor(p, "options", func(n *Node) sobek.Value {
+		if n.Tag != "select" {
+			return sobek.Undefined()
+		}
+		return j.nodeArray(SelectOptions(n))
+	}, nil)
+	j.protoAccessor(p, "selected", func(n *Node) sobek.Value {
+		if n.Tag != "option" {
+			return sobek.Undefined()
+		}
+		return j.vm.ToValue(n.HasAttr("selected"))
+	}, func(n *Node, v sobek.Value) {
+		if n.Tag != "option" {
+			return
+		}
+		setOptionSelected(n, v.ToBoolean())
+		j.markDirty()
+	})
+	j.protoAccessor(p, "control", func(n *Node) sobek.Value {
+		if n.Tag != "label" {
+			return sobek.Null()
+		}
+		root := n
+		for root.Parent != nil {
+			root = root.Parent
+		}
+		return j.wrap(LabelControl(root, n))
+	}, nil)
 	j.protoAccessor(p, "checked", func(n *Node) sobek.Value {
 		return j.vm.ToValue(n.HasAttr("checked"))
 	}, func(n *Node, v sobek.Value) {

@@ -57,29 +57,32 @@ Works well:
 
 Form IDL (supported subset and gaps):
 - Working: `value` on `input`/`textarea`/`select` (reading a select returns
-  its selected option), `checked`, `disabled` (moving the attribute), `form`,
-  and `form.submit()`. `input`, `change` and `submit` events fire for edits,
-  toggles and submissions, and the activated submit button's `name`/`value`
-  is part of the request.
-- Not exposed: `name`, `type`, `readOnly`, `required`, `multiple`,
-  `placeholder`, `maxLength`, `pattern`, `min`/`max`/`step`,
-  `defaultValue`/`defaultChecked`; `select.options`/`selectedIndex`/`size`/
-  `add()`/`remove()`, `option.selected`/`text`/`index`/`defaultSelected`;
-  `textarea.rows`/`cols` and the selection API (`selectionStart`/
-  `selectionEnd`/`setSelectionRange()`/`select()`); `input.files`, `labels`,
-  `validity`, `validationMessage`, `checkValidity()`, `reportValidity()`,
-  `setCustomValidity()`; `label.control`/`htmlFor`; `fieldset.elements`;
-  `form.action`/`method`/`target`/`enctype`/`encoding`/`acceptCharset`/
+  its selected option; assigning selects the first matching option),
+  `checked`, `disabled`, `readOnly`, `required`, `multiple`, `name`, `type`
+  (normalized getter and setter for input/button, `select-one`/
+  `select-multiple`, `textarea`), `placeholder`, `maxLength`, `form`,
+  `form.action` (resolved absolute URL), `form.method`, `form.target`,
+  `label.htmlFor`, `label.control`, `option.value` (falling back to the
+  option text), `option.selected`, `select.value`, `select.selectedIndex`,
+  `select.options` (a plain array snapshot), `form.submit()`, and the
+  `input`/`change`/`submit` events. The activated submit button's
+  `name`/`value` is part of the request.
+- Not exposed: `pattern`, `min`/`max`/`step`, `defaultValue`/
+  `defaultChecked`; `select.size`/`add()`/`remove()`, `option.text`/`index`/
+  `defaultSelected`; `textarea.rows`/`cols` and the selection API
+  (`selectionStart`/`selectionEnd`/`setSelectionRange()`/`select()`);
+  `input.files`, `labels`, `validity`, `validationMessage`,
+  `checkValidity()`, `reportValidity()`, `setCustomValidity()`;
+  `fieldset.elements`; `form.enctype`/`encoding`/`acceptCharset`/
   `autocomplete`/`noValidate`/`elements`/`reset()`/`requestSubmit()`.
   Also absent: `accept`, `capture`, `list`, `dirname`, `size`,
   `indeterminate`, the submit-button `formAction`/`formEnctype`/`formMethod`/
-  `formNoValidate`/`formTarget` overrides, and `form.name`/`rel`.
-  Assigning `select.value` does not change the selection, and `option.value`
-  does not fall back to the option's text.
+  `formNoValidate`/`formTarget` overrides, and `form.rel`.
 - `document.forms` is a plain array, so named lookup (`forms["name"]`) is not
-  provided. `element.click()` dispatches click listeners but does not run the
-  default activation (submit or follow a link). The `form="id"` attribute is
-  ignored; only an ancestor form is associated.
+  provided, and `select.options` is a snapshot rather than a live collection.
+  `element.click()` dispatches click listeners but does not run the default
+  activation (submit or follow a link). The `form="id"` attribute is ignored;
+  only an ancestor form is associated.
 
 Intentional limits of the shims:
 - `structuredClone` covers primitives, plain objects, arrays, Date, Map, Set

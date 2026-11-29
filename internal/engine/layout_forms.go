@@ -617,6 +617,9 @@ func InputValue(n *Node) string {
 	if n.ValueSet {
 		return n.Value
 	}
+	if n.Tag == "option" {
+		return OptionValue(n)
+	}
 	if n.Tag == "select" {
 		var first string
 		for _, opt := range SelectOptions(n) {

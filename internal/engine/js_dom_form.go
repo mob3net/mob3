@@ -51,6 +51,175 @@ func (j *jsRuntime) initFormObject(o *sobek.Object, n *Node) {
 		j.host.QueueFormSubmit(n)
 		return sobek.Undefined()
 	})
+	j.accessor(o, "action", func() sobek.Value {
+		return j.vm.ToValue(j.formAction(n))
+	}, func(v sobek.Value) {
+		j.setAttr(n, "action", v.String())
+		j.markDirty()
+	})
+	j.accessor(o, "method", func() sobek.Value {
+		return j.vm.ToValue(formMethodName(n))
+	}, func(v sobek.Value) {
+		method := strings.ToLower(strings.TrimSpace(v.String()))
+		if method != "post" && method != "dialog" {
+			method = "get"
+		}
+		j.setAttr(n, "method", method)
+		j.markDirty()
+	})
+	j.accessor(o, "target", func() sobek.Value {
+		return j.vm.ToValue(AttrValue(n, "target"))
+	}, func(v sobek.Value) {
+		j.setAttr(n, "target", v.String())
+		j.markDirty()
+	})
+}
+
+// formAction resolves a form's action against the document base, as
+// HTMLFormElement.action does. An empty action is the current document URL.
+func (j *jsRuntime) formAction(n *Node) string {
+	action := strings.TrimSpace(n.Attr("action"))
+	if j.page == nil {
+		return action
+	}
+	base := j.page.Base
+	if base == nil {
+		base = j.page.URL
+	}
+	if base == nil {
+		return action
+	}
+	if action == "" {
+		return base.String()
+	}
+	if u, err := base.Parse(action); err == nil {
+		return u.String()
+	}
+	return action
+}
+
+// formMethodName normalizes the method attribute, defaulting to "get".
+func formMethodName(n *Node) string {
+	switch strings.ToLower(strings.TrimSpace(n.Attr("method"))) {
+	case "post":
+		return "post"
+	case "dialog":
+		return "dialog"
+	default:
+		return "get"
+	}
+}
+
+// formControlType normalizes an input, button, select or textarea type.
+func formControlType(n *Node) string {
+	typ := strings.ToLower(strings.TrimSpace(n.Attr("type")))
+	switch n.Tag {
+	case "input":
+		switch typ {
+		case "text", "search", "tel", "url", "email", "password", "date",
+			"month", "week", "time", "datetime-local", "number", "range",
+			"color", "checkbox", "radio", "file", "submit", "image", "reset",
+			"button", "hidden":
+			return typ
+		}
+		return "text"
+	case "button":
+		switch typ {
+		case "reset", "button":
+			return typ
+		}
+		return "submit"
+	case "select":
+		if n.HasAttr("multiple") {
+			return "select-multiple"
+		}
+		return "select-one"
+	case "textarea":
+		return "textarea"
+	}
+	return ""
+}
+
+// setFormControlType applies an input or button type, normalizing invalid
+// values the way the HTML IDL does. Other tags have no writable type.
+func (j *jsRuntime) setFormControlType(n *Node, raw string) bool {
+	typ := strings.ToLower(strings.TrimSpace(raw))
+	switch n.Tag {
+	case "input":
+		switch typ {
+		case "text", "search", "tel", "url", "email", "password", "date",
+			"month", "week", "time", "datetime-local", "number", "range",
+			"color", "checkbox", "radio", "file", "submit", "image", "reset",
+			"button", "hidden":
+		default:
+			typ = "text"
+		}
+	case "button":
+		switch typ {
+		case "reset", "button":
+		default:
+			typ = "submit"
+		}
+	default:
+		return false
+	}
+	j.setAttr(n, "type", typ)
+	return true
+}
+
+// setSelectValue selects the first option matching value and clears the
+// others, matching the HTML value setter.
+func setSelectValue(n *Node, value string) {
+	matched := false
+	for _, opt := range SelectOptions(n) {
+		if !matched && OptionValue(opt) == value {
+			SetAttr(opt, "selected", "")
+			matched = true
+		} else {
+			RemoveAttr(opt, "selected")
+		}
+	}
+}
+
+// selectSelectedIndex returns the index of the first selected option, or -1.
+func selectSelectedIndex(n *Node) int {
+	if n == nil || n.Tag != "select" {
+		return -1
+	}
+	for i, opt := range SelectOptions(n) {
+		if opt.HasAttr("selected") {
+			return i
+		}
+	}
+	return -1
+}
+
+// setSelectSelectedIndex selects one option and clears the rest.
+func setSelectSelectedIndex(n *Node, idx int) {
+	for i, opt := range SelectOptions(n) {
+		if i == idx {
+			SetAttr(opt, "selected", "")
+		} else {
+			RemoveAttr(opt, "selected")
+		}
+	}
+}
+
+// setOptionSelected sets or clears option.selected, keeping a single-select
+// list to exactly one selected option.
+func setOptionSelected(n *Node, on bool) {
+	if !on {
+		RemoveAttr(n, "selected")
+		return
+	}
+	SetAttr(n, "selected", "")
+	if sel := NearestSelect(n); sel != nil && !sel.HasAttr("multiple") {
+		for _, opt := range SelectOptions(sel) {
+			if opt != n {
+				RemoveAttr(opt, "selected")
+			}
+		}
+	}
 }
 
 // implementationObject backs document.implementation. hasFeature reports true

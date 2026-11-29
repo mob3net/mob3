@@ -1123,6 +1123,137 @@ func TestJSDisabledPropertyReflectsAttribute(t *testing.T) {
 	}
 }
 
+func TestJSFormControlReflection(t *testing.T) {
+	page := newJSPage(`<html><body><form>
+		<input id="i" name="q" type="bogus" placeholder="Find" maxlength="7" required readonly>
+		<button id="b">Send</button>
+	</form></body></html>`, `
+		var i = document.getElementById("i"), b = document.getElementById("b");
+		i.setAttribute("data-type", i.type);
+		i.type = "password";
+		i.setAttribute("data-set", i.type);
+		i.setAttribute("data-name", i.name);
+		i.setAttribute("data-placeholder", i.placeholder);
+		i.setAttribute("data-max", String(i.maxLength));
+		i.setAttribute("data-readonly", String(i.readOnly));
+		i.setAttribute("data-required", String(i.required));
+		b.setAttribute("data-type", b.type);
+	`)
+	b := newTestSession(60, 10)
+	b.startJS(page)
+	inp := page.Root.FindFirst("input")
+	if inp == nil {
+		t.Fatal("input not found")
+	}
+	for name, want := range map[string]string{
+		"data-type":        "text",
+		"data-set":         "password",
+		"data-name":        "q",
+		"data-placeholder": "Find",
+		"data-max":         "7",
+		"data-readonly":    "true",
+		"data-required":    "true",
+	} {
+		if got := AttrValue(inp, name); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+	if got := AttrValue(page.Root.FindFirst("button"), "data-type"); got != "submit" {
+		t.Errorf("button type = %q, want submit", got)
+	}
+}
+
+func TestJSSelectIDL(t *testing.T) {
+	page := newJSPage(`<html><body>
+		<select id="s"><option value="a">Alpha</option><option value="b">Beta</option><option>Gamma</option></select>
+		<select id="m" multiple><option selected>One</option><option selected>Two</option></select>
+	</body></html>`, `
+		var s = document.getElementById("s"), m = document.getElementById("m");
+		s.value = "b";
+		s.setAttribute("data-idx", String(s.selectedIndex));
+		s.setAttribute("data-len", String(s.options.length));
+		s.setAttribute("data-second", String(s.options[1].selected));
+		s.setAttribute("data-fallback", s.options[2].value);
+		s.options[2].selected = true;
+		s.setAttribute("data-picked", String(s.selectedIndex));
+		m.value = "Two";
+		m.setAttribute("data-midx", String(m.selectedIndex));
+		m.setAttribute("data-mfirst", String(m.options[0].selected));
+	`)
+	b := newTestSession(60, 10)
+	b.startJS(page)
+	sel := page.Root.FindFirst("select")
+	if sel == nil {
+		t.Fatal("select not found")
+	}
+	for name, want := range map[string]string{
+		"data-idx":      "1",
+		"data-len":      "3",
+		"data-second":   "true",
+		"data-fallback": "Gamma",
+		"data-picked":   "2",
+	} {
+		if got := AttrValue(sel, name); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+	opts := SelectOptions(sel)
+	if opts[0].HasAttr("selected") || opts[1].HasAttr("selected") || !opts[2].HasAttr("selected") {
+		t.Errorf("single select options: selected = %v,%v,%v", opts[0].HasAttr("selected"), opts[1].HasAttr("selected"), opts[2].HasAttr("selected"))
+	}
+	multi := page.Root.FindAll(func(n *Node) bool { return n.Tag == "select" })[1]
+	if got := AttrValue(multi, "data-midx"); got != "1" {
+		t.Errorf("multiple selectedIndex = %q, want 1", got)
+	}
+	if got := AttrValue(multi, "data-mfirst"); got != "false" {
+		t.Errorf("first multiple option selected = %q, want false", got)
+	}
+}
+
+func TestJSFormAndLabelIDL(t *testing.T) {
+	page := newJSPage(`<html><body>
+		<form id="f" action="/go" method="POST" target="side"><input id="i" name="q"></form>
+		<label id="l" for="i">Query</label>
+	</body></html>`, `
+		var f = document.getElementById("f"), l = document.getElementById("l");
+		f.setAttribute("data-action", f.action);
+		f.setAttribute("data-method", f.method);
+		f.setAttribute("data-target", f.target);
+		f.action = "/next";
+		f.setAttribute("data-set", f.getAttribute("action"));
+		f.method = "POST";
+		f.setAttribute("data-mset", f.getAttribute("method"));
+		l.setAttribute("data-for", l.htmlFor);
+		l.setAttribute("data-control", l.control && l.control.id);
+	`)
+	b := newTestSession(60, 10)
+	b.startJS(page)
+	form := page.Root.FindFirst("form")
+	if form == nil {
+		t.Fatal("form not found")
+	}
+	for name, want := range map[string]string{
+		"data-action": "https://example.com/go",
+		"data-method": "post",
+		"data-target": "side",
+		"data-set":    "/next",
+		"data-mset":   "post",
+	} {
+		if got := AttrValue(form, name); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+	label := page.Root.FindFirst("label")
+	for name, want := range map[string]string{
+		"data-for":     "i",
+		"data-control": "i",
+	} {
+		if got := AttrValue(label, name); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestJSClassStyleAndInnerHTML(t *testing.T) {
 	page := newJSPage(`<html><body></body></html>`, `
 		var d = document.createElement("div");
