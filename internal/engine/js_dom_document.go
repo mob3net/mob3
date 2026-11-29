@@ -303,7 +303,11 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 			return j.nodeArray(root.FindAll(pick))
 		}
 	}
-	j.accessor(o, "forms", collection(func(x *Node) bool { return x.Tag == "form" }), nil)
+	j.accessor(o, "forms", func() sobek.Value {
+		return j.namedNodeCollection(func() []*Node {
+			return root.FindAll(func(x *Node) bool { return x.Tag == "form" })
+		}, false)
+	}, nil)
 	j.accessor(o, "images", collection(func(x *Node) bool { return x.Tag == "img" }), nil)
 	j.accessor(o, "links", collection(func(x *Node) bool {
 		return (x.Tag == "a" || x.Tag == "area") && x.HasAttr("href")

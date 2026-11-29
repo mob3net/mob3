@@ -1254,6 +1254,87 @@ func TestJSFormAndLabelIDL(t *testing.T) {
 	}
 }
 
+func TestJSFormElementsCollection(t *testing.T) {
+	page := newJSPage(`<html><body>
+		<form id="f" name="account">
+			<input name="a" value="1">
+			<input name="b" value="2">
+			<input type="radio" name="choice" value="one" checked>
+			<input type="radio" name="choice" value="two">
+		</form>
+		<input name="outside" value="x">
+	</body></html>`, `
+		var f = document.getElementById("f"), e = f.elements;
+		f.setAttribute("data-len", String(e.length));
+		f.setAttribute("data-first", e[0].name);
+		f.setAttribute("data-string-index", e["1"].name);
+		f.setAttribute("data-named", e.namedItem("b").name);
+		f.setAttribute("data-prop", e.b.name);
+		f.setAttribute("data-group-len", String(e.choice.length));
+		f.setAttribute("data-group-value", e.choice.value);
+		e.choice.value = "two";
+		f.setAttribute("data-checked", e.choice[1].checked ? "two" : "one");
+		var late = document.createElement("input");
+		late.name = "late";
+		f.appendChild(late);
+		f.setAttribute("data-live", String(e.length));
+	`)
+	b := newTestSession(60, 10)
+	b.startJS(page)
+	form := page.Root.FindFirst("form")
+	if form == nil {
+		t.Fatal("form not found")
+	}
+	for name, want := range map[string]string{
+		"data-len":          "4",
+		"data-first":        "a",
+		"data-string-index": "b",
+		"data-named":        "b",
+		"data-prop":         "b",
+		"data-group-len":    "2",
+		"data-group-value":  "one",
+		"data-checked":      "two",
+		"data-live":         "5",
+	} {
+		if got := AttrValue(form, name); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}
+
+func TestJSDocumentFormsNamed(t *testing.T) {
+	page := newJSPage(`<html><body>
+		<form id="login" name="signin"></form>
+		<form name="search"></form>
+	</body></html>`, `
+		var f = document.forms;
+		document.body.setAttribute("data-len", String(f.length));
+		document.body.setAttribute("data-index", f[1].name);
+		document.body.setAttribute("data-name", f["signin"].id);
+		document.body.setAttribute("data-id", f.login.name);
+		document.body.setAttribute("data-item", f.namedItem("search").name);
+		var late = document.createElement("form");
+		late.name = "late";
+		document.body.appendChild(late);
+		document.body.setAttribute("data-live", String(f.length));
+	`)
+	b := newTestSession(60, 10)
+	b.startJS(page)
+	body := page.Root.FindFirst("body")
+	for name, want := range map[string]string{
+		"data-len":   "2",
+		"data-index": "search",
+		"data-name":  "login",
+		"data-id":    "signin",
+		"data-item":  "search",
+		"data-live":  "3",
+	} {
+		if got := AttrValue(body, name); got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestJSClassStyleAndInnerHTML(t *testing.T) {
 	page := newJSPage(`<html><body></body></html>`, `
 		var d = document.createElement("div");

@@ -47,6 +47,9 @@ func (j *jsRuntime) initDialogObject(o *sobek.Object, n *Node) {
 }
 
 func (j *jsRuntime) initFormObject(o *sobek.Object, n *Node) {
+	j.accessor(o, "elements", func() sobek.Value {
+		return j.namedNodeCollection(func() []*Node { return formControlNodes(n) }, true)
+	}, nil)
 	j.method(o, "submit", func(sobek.FunctionCall) sobek.Value {
 		j.host.QueueFormSubmit(n)
 		return sobek.Undefined()
@@ -222,6 +225,33 @@ func setOptionSelected(n *Node, on bool) {
 	}
 }
 
+// formControlNodes lists the controls that belong to form, in document order.
+// A control inside a nested form belongs to the nested form, not the outer one.
+func formControlNodes(form *Node) []*Node {
+	if form == nil {
+		return nil
+	}
+	var out []*Node
+	form.FindAll(func(n *Node) bool {
+		if isListedFormControl(n) && NearestForm(n) == form {
+			out = append(out, n)
+		}
+		return false
+	})
+	return out
+}
+
+func isListedFormControl(n *Node) bool {
+	if n == nil || n.Type != ElementNode {
+		return false
+	}
+	switch n.Tag {
+	case "button", "fieldset", "input", "object", "output", "select", "textarea":
+		return true
+	}
+	return false
+}
+
 // implementationObject backs document.implementation. hasFeature reports true
 // for legacy feature checks (Raphael uses it for SVG detection), and
 // createHTMLDocument returns a detached document for jQuery-style parsing.
@@ -308,7 +338,11 @@ func (j *jsRuntime) newDetachedDocument(title string) *sobek.Object {
 			return j.nodeArray(html.FindAll(pick))
 		}
 	}
-	j.accessor(doc, "forms", collection(func(x *Node) bool { return x.Tag == "form" }), nil)
+	j.accessor(doc, "forms", func() sobek.Value {
+		return j.namedNodeCollection(func() []*Node {
+			return html.FindAll(func(x *Node) bool { return x.Tag == "form" })
+		}, false)
+	}, nil)
 	j.accessor(doc, "images", collection(func(x *Node) bool { return x.Tag == "img" }), nil)
 	j.accessor(doc, "links", collection(func(x *Node) bool {
 		return (x.Tag == "a" || x.Tag == "area") && x.HasAttr("href")

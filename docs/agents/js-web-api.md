@@ -64,7 +64,10 @@ Form IDL (supported subset and gaps):
   `form.action` (resolved absolute URL), `form.method`, `form.target`,
   `label.htmlFor`, `label.control`, `option.value` (falling back to the
   option text), `option.selected`, `select.value`, `select.selectedIndex`,
-  `select.options` (a plain array snapshot), `form.submit()`, and the
+  `select.options` (a plain array snapshot), `form.elements` (a live
+  collection with indexed, `item()`, `namedItem()` and named access; duplicate
+  names such as a radio group return a `RadioNodeList`-style object whose
+  `value` reads and checks the group), `form.submit()`, and the
   `input`/`change`/`submit` events. The activated submit button's
   `name`/`value` is part of the request.
 - Not exposed: `pattern`, `min`/`max`/`step`, `defaultValue`/
@@ -74,12 +77,14 @@ Form IDL (supported subset and gaps):
   `input.files`, `labels`, `validity`, `validationMessage`,
   `checkValidity()`, `reportValidity()`, `setCustomValidity()`;
   `fieldset.elements`; `form.enctype`/`encoding`/`acceptCharset`/
-  `autocomplete`/`noValidate`/`elements`/`reset()`/`requestSubmit()`.
+  `autocomplete`/`noValidate`/`reset()`/`requestSubmit()`.
   Also absent: `accept`, `capture`, `list`, `dirname`, `size`,
   `indeterminate`, the submit-button `formAction`/`formEnctype`/`formMethod`/
   `formNoValidate`/`formTarget` overrides, and `form.rel`.
-- `document.forms` is a plain array, so named lookup (`forms["name"]`) is not
-  provided, and `select.options` is a snapshot rather than a live collection.
+- `document.forms` is a live array-like collection with indexed, `item()`,
+  `namedItem()` and named access by form `name`/`id`; the other document
+  collections (`images`, `links`, `anchors`, `scripts`, `forms` siblings) stay
+  plain arrays. `select.options` is a snapshot rather than a live collection.
   `element.click()` dispatches click listeners but does not run the default
   activation (submit or follow a link). The `form="id"` attribute is ignored;
   only an ancestor form is associated.
