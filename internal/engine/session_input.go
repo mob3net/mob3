@@ -346,6 +346,8 @@ func (b *Session) handlePageKey(k string) bool {
 		if b.FindText != "" && b.FindScope == findScopePage {
 			b.findNext(-1)
 		}
+	case "x":
+		b.openDismissHints()
 	case "y":
 		b.copySelection()
 	case "Y":

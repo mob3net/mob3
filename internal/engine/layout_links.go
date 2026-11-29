@@ -39,6 +39,7 @@ func (ly *Layout) SetFixedScroll(scroll int) {
 // stickyBox is one resolved position:sticky group: its in-flow box, the
 // containing block it may travel within, and the fragments that move with it.
 type stickyBox struct {
+	node            *Node
 	boxY, boxH      int
 	cbTop, cbBottom int
 	topRows         int
@@ -78,7 +79,7 @@ func (l *Layouter) resolveStickies() []stickyBox {
 			continue
 		}
 		group := gi + 1
-		sb := stickyBox{boxY: r.Y, boxH: r.H}
+		sb := stickyBox{node: n, boxY: r.Y, boxH: r.H}
 		cb := Rect{Y: 0, W: l.Width, H: l.rootCB.h}
 		for p := n.Parent; p != nil; p = p.Parent {
 			if pr, ok := l.boxes[p]; ok {

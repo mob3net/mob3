@@ -407,6 +407,8 @@ const (
 	HintNewTab
 	// HintPreview shows the destination before following or copying it.
 	HintPreview
+	// HintDismiss closes a fixed or sticky overlay chosen by its hint.
+	HintDismiss
 )
 
 // Hints asks the front end to display link hints.
@@ -423,7 +425,7 @@ func (Hints) eventKind() Kind { return EvHints }
 func (h Hints) Validate(lim Limits) error {
 	lim = lim.normalized()
 	switch h.Mode {
-	case HintFollow, HintNewTab, HintPreview:
+	case HintFollow, HintNewTab, HintPreview, HintDismiss:
 	default:
 		return fmt.Errorf("protocol: unknown hint mode %d", h.Mode)
 	}

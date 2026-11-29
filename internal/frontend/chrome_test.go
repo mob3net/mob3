@@ -465,6 +465,20 @@ func TestApplyHintsStylesMatchingLetters(t *testing.T) {
 	}
 }
 
+func TestApplyDismissHintsUseRed(t *testing.T) {
+	f := protocol.Frame{W: 10, H: 3, Cells: make([]protocol.Cell, 30)}
+	for i := range f.Cells {
+		f.Cells[i].R = 'x'
+	}
+	ApplyHints(&f, &HintView{Mode: protocol.HintDismiss, Items: []protocol.HintItem{
+		{Label: "a", X: 1, Y: 1},
+	}}, true)
+	c := f.Cells[1*10+1]
+	if c.R != 'a' || c.FG != rgb(0xff, 0xff, 0xff) || c.BG != rgb(0xc6, 0x28, 0x28) || c.Attrs&protocol.AttrUnderline == 0 {
+		t.Fatalf("dismiss hint cell = %+v", c)
+	}
+}
+
 func TestBuildConsoleFrame(t *testing.T) {
 	v := &protocol.ConsoleView{
 		Width: 80, Height: 24, Pane: 0,

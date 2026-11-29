@@ -181,10 +181,15 @@ func EncodeLinkHint(i, length int) string {
 	return string(out)
 }
 
-// HintTarget is a link or editable field reachable through link hints.
+// HintTarget is a link, editable field, or fixed/sticky overlay reachable
+// through hint mode.
 type HintTarget struct {
 	Link int   // Layout.Links index for a link target
-	Node *Node // editable control for a field target
+	Node *Node // editable control for a field target, or the overlay to close
+	// Dismiss marks a fixed/sticky box close target. Rect is the hint label
+	// cell in document coordinates.
+	Dismiss bool
+	Rect    Rect
 }
 
 // VisibleLinkRect returns the first visible rectangle of a link.
@@ -295,6 +300,9 @@ func HintTargetRect(layout *Layout, targets []HintTarget, target, scroll, top, b
 	}
 	if target < len(targets) {
 		t := targets[target]
+		if t.Dismiss {
+			return t.Rect, t.Rect.W > 0 && t.Rect.H > 0
+		}
 		if t.Node != nil {
 			return VisibleInputRect(layout, t.Node, scroll, top, bottom)
 		}
@@ -319,6 +327,11 @@ func CollectHintGlyphs(layout *Layout, targets []HintTarget, scroll, top, bottom
 	linkIDs := make(map[int]int, len(targets))
 	inputIDs := make(map[*Node]int, len(targets))
 	for id, t := range targets {
+		if t.Dismiss {
+			// Dismiss hints always use generated letters, never text inside the
+			// overlay, so the label is visible even on an empty ad box.
+			continue
+		}
 		if t.Node != nil {
 			inputIDs[t.Node] = id
 		} else {
@@ -362,12 +375,16 @@ func PaintHintLabels(g *Grid, layout *Layout, targets []HintTarget, hints []Link
 	if g == nil || layout == nil {
 		return
 	}
-	bg := RGB(0xff, 0xd7, 0x00)
-	fg := RGB(0x1f, 0x23, 0x28)
 	st := &Style{Bold: true, Underline: true, FontSize: 16, LineHeight: 1}
 	for _, h := range hints {
 		if !strings.HasPrefix(h.Label, prefix) {
 			continue
+		}
+		bg := RGB(0xff, 0xd7, 0x00)
+		fg := RGB(0x1f, 0x23, 0x28)
+		if h.Target >= 0 && h.Target < len(targets) && targets[h.Target].Dismiss {
+			bg = RGB(0xc6, 0x28, 0x28)
+			fg = RGB(0xff, 0xff, 0xff)
 		}
 		if len(h.Chars) == 0 {
 			paintHintFallback(g, layout, targets, h, prefix, scroll, top, bottom, color, st, fg, bg)

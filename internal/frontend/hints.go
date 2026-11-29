@@ -41,7 +41,7 @@ func (w *hintOverlay) start(l *Tab, v protocol.Hints) {
 	w.hintView = HintView{Mode: v.Mode, Prefix: v.Prefix, Items: v.Items}
 	w.hintBase = l.State.Page
 	if w.hintView.Prefix != "" {
-		l.State.Page.FooterLeft = " Choose hint: " + w.hintView.Prefix + " (Esc cancels)"
+		l.State.Page.FooterLeft = " Choose " + w.hintNoun() + ": " + w.hintView.Prefix + " (Esc cancels)"
 	}
 	w.sync(l)
 }
@@ -153,13 +153,20 @@ func (w *hintOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 				return true, false
 			}
 			w.hintView.Prefix = next
-			l.State.Page.FooterLeft = " Choose hint: " + next + " (Esc cancels)"
+			l.State.Page.FooterLeft = " Choose " + w.hintNoun() + ": " + next + " (Esc cancels)"
 			w.sync(l)
 			return true, false
 		}
 	}
 	w.cancel(l)
 	return false, false
+}
+
+func (w *hintOverlay) hintNoun() string {
+	if w.hintView.Mode == protocol.HintDismiss {
+		return "overlay"
+	}
+	return "hint"
 }
 
 // preview shows a chosen link's destination and waits for Enter or y.
@@ -217,6 +224,10 @@ func ApplyHints(f *protocol.Frame, v *HintView, color bool) {
 	}
 	bg := rgb(0xff, 0xd7, 0x00)
 	fg := rgb(0x1f, 0x23, 0x28)
+	if v.Mode == protocol.HintDismiss {
+		bg = rgb(0xc6, 0x28, 0x28)
+		fg = rgb(0xff, 0xff, 0xff)
+	}
 	attrs := uint8(protocol.AttrBold | protocol.AttrUnderline)
 	if !color {
 		attrs |= protocol.AttrReverse

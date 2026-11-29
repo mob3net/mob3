@@ -95,7 +95,11 @@ agreement, the non-negotiable constraints and the change protocol.
   treated as an overlay by hit testing. `bottom`/`left`/`right` sticky and
   nested sticky boxes keep their block-flow position. The `X` → Sticky
   elements switch rebuilds the page with sticky boxes in normal flow, so they
-  scroll with the content instead of following the offset.
+  scroll with the content instead of following the offset. Pressing `x` enters
+  a transient dismiss hint mode instead of painting anything at rest: every
+  visible fixed or sticky box gets a red generated letter in its first free
+  visible cell, and choosing one removes that element from the in-memory tree
+  and relayouts, without saving anything and without affecting the next load.
 - **Cascade layers:** `@layer` blocks are parsed instead of dropped, so
   component CSS wrapped in layers still applies. Layer order follows
   declaration order across the document's stylesheets, including

@@ -288,6 +288,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/engine/layout_flex.go` | Flex rows: basis, growing, shrinking honouring `flex-shrink` (an item with `flex-shrink:0` keeps its size and overflows instead of collapsing), wrapping and line placement. Column flex stacks blockified children with a vertical gap, so a `<picture>` media box gets its `aspect-ratio` height instead of staying an empty inline. |
 | `internal/engine/layout_measure.go` | Intrinsic measurement: `measure`, max/min-content widths and inline text measurement. A percentage-width image is measured at its intrinsic width (the percentage is container-relative) with a one-cell minimum, so it cannot force a flex or grid item wider than its slot. |
 | `internal/engine/layout_links.go` | Link rectangles, overlay anchors, and fixed/sticky scroll re-anchoring (sticky groups clamp against their containing block). |
+| `internal/engine/dismiss.go` | Dismiss hint support: fixed/sticky candidate recording, scroll-anchored visible boxes, generated-label cell placement, node detachment and page relayout. |
 | `internal/engine/layout_util.go` | Width/rune helpers, text transforms, tab expansion, visible-text extraction and page-background fallback. |
 | `internal/engine/render.go` | Terminal cell framebuffer, clipping, image downsampling, half-block rendering, z-index paint ordering, image-placement collection, `PaintLayout*`, SVG decoding via the vendored renderer. |
 | `internal/engine/image_source.go` | Image source selection: `srcset`/density candidates, `<picture>` sources and common lazy-load data attributes. |
@@ -334,7 +335,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/select.go` | Page select popup state and input, layout and `SelectResult` answer. |
 | `internal/frontend/download.go` | Download curl hint state and input, layout and drawing. |
 | `internal/frontend/notice.go` | Informational notice state and input, layout and drawing. |
-| `internal/frontend/hints.go` | Link-hint state and input, prefix matching and overlay painting. |
+| `internal/frontend/hints.go` | Hint state and input, prefix matching and overlay painting, including the red generated labels for dismiss mode. |
 | `internal/frontend/console.go` | Console view, per-section scroll, input, history, quit and find state; layout, renderer, input row, tabs, HTML highlight plus the shared find bar, window requests and console overlay stacking. |
 | `internal/frontend/find.go` | In-page find bar state, results status and its footer row. |
 | `internal/frontend/findbar.go` | Shared find query, caret and key handling for the page find bar and the console HTML find bar; the engine owns matching. |
@@ -416,7 +417,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/app/mcp.go` | Newline-delimited JSON-RPC 2.0 MCP server over stdin/stdout; tool calls go through the `automationRunner` interface, which in production is the protocol client. |
 | `internal/engine/session_console.go` | Console data, evaluation, tools, copy and stateless `ConsoleView` window slices; JS dialog request/response state; download/notice state. The front end owns view, scroll, layout, input, history, quit, rendering and the find bar. |
 | `internal/engine/session_find.go` | Find state, navigation, result messages and page highlight painting; match computation calls `FindPageMatches`/`FindHTMLMatches`. The visible find bar, query, caret, next/previous and console HTML find scrolling are front-end-owned. |
-| `internal/engine/session_hints.go` | Hint-mode state, key handling, following, background-tab opening and the destination-preview step; target discovery, glyph collection and label assignment call `BuildHintTargets`, `CollectHintGlyphs` and `AssignLinkHints`. Overlay painting and input are front-end-owned (`frontend/hints.go`). |
+| `internal/engine/session_hints.go` | Hint-mode state, key handling, following, background-tab opening, the destination-preview step and the `x` dismiss targets; target discovery, glyph collection and label assignment call `BuildHintTargets`, `CollectHintGlyphs`, `AssignLinkHints` and `dismissTargets`. Overlay painting and input are front-end-owned (`frontend/hints.go`). |
 | `internal/engine/reader.go` | Reader-mode article extraction: candidate scoring, junk filtering, filtered tree cloning and the narrow `ReaderRules` stylesheet. |
 | `internal/engine/selection.go` | Selection range ordering, text extraction, summary and viewport painting. |
 | `internal/engine/hints.go` | Link-hint target discovery, glyph collection, label assignment, unique-pair shortening, base-26 encoding and label painting. |

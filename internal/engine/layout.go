@@ -102,6 +102,10 @@ type Layout struct {
 	engine *styleEngine
 	// stickies holds the position:sticky groups resolved after layout.
 	stickies []stickyBox
+	// dismisses lists the fixed and sticky boxes the x dismiss hints can
+	// target, in layout order. Rectangles are pre-scroll; dismissTargets
+	// applies the scroll offset and sticky shift.
+	dismisses []dismissBox
 	// paintOrder is the fragment paint sequence when any z-index applies.
 	paintOrder []int
 
@@ -164,6 +168,7 @@ type Layouter struct {
 	Width     int
 	frags     []Frag
 	boxes     map[*Node]Rect
+	dismisses []dismissBox
 	bigText   bool
 	zoom      float64
 	truncated bool
@@ -413,11 +418,26 @@ func buildLayout(root *Node, author []Rule, width, viewportH int, bigText, dark,
 			pageBG = c
 		}
 	}
+	stickies := l.resolveStickies()
+	for i := range stickies {
+		if len(l.dismisses) >= maxDismissBoxes {
+			break
+		}
+		n := stickies[i].node
+		if n == nil {
+			continue
+		}
+		r, ok := l.boxes[n]
+		if !ok || r.W < 3 || r.H < 1 {
+			continue
+		}
+		l.dismisses = append(l.dismisses, dismissBox{node: n, rect: r, sticky: i + 1})
+	}
 	out := &Layout{
 		Width: width, Height: height, Frags: l.frags, Styles: styles,
 		PageBG: pageBG, Body: body, HTML: html, Truncated: l.truncated, Stopped: l.stopped,
 		Cursor: l.cursor, HasCursor: l.hasCursor, Boxes: l.boxes,
-		engine: engine, stickies: l.resolveStickies(),
+		engine: engine, stickies: stickies, dismisses: l.dismisses,
 	}
 	out.buildPaintOrder()
 	out.buildLinks()

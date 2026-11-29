@@ -82,6 +82,52 @@ func (b *Session) openLinkHints(mode protocol.HintMode) {
 	}
 }
 
+// openDismissHints labels every visible fixed or sticky overlay with a red
+// letter. Choosing a label removes that overlay for the rest of the page load.
+func (b *Session) openDismissHints() {
+	if b.Layout == nil {
+		b.status = "No overlays to close"
+		return
+	}
+	b.Layout.SetFixedScroll(b.Scroll)
+	top, bottom := b.viewport()
+	hits := b.Layout.dismissTargets(b.Scroll, bottom-top, b.Layout.Width)
+	if len(hits) == 0 {
+		b.status = "No overlays to close"
+		return
+	}
+	targets := make([]HintTarget, len(hits))
+	ids := make([]int, len(hits))
+	for i := range hits {
+		targets[i] = HintTarget{Link: -1, Node: hits[i].node, Dismiss: true}
+		ids[i] = i
+	}
+	hints := buildLinkHints(ids, nil)
+	used := make(map[int]bool, len(hints)*3)
+	for i := range hints {
+		h := &hints[i]
+		x, y := dismissLabelCell(hits[h.Target].rect, len(h.Label), b.Layout.Width, used)
+		targets[h.Target].Rect = Rect{X: x, Y: y, W: 1, H: 1}
+	}
+	b.HintTargets = targets
+	b.HintItems = append(b.HintItems[:0], hints...)
+	b.LinkHints = true
+	b.HintPrefix = ""
+	b.HintMode = protocol.HintDismiss
+	b.HintAsk = false
+	b.HintConfirm = false
+	b.HintConfirmLink = -1
+	b.status = "Choose overlay to close (Esc cancels)"
+	if b.sessionOut != nil {
+		if err := b.sendHints(protocol.HintDismiss, top, bottom); err != nil {
+			b.clearLinkHints()
+			b.status = "No overlays to close"
+			return
+		}
+		b.HintsFrontend = true
+	}
+}
+
 func (b *Session) sendHints(mode protocol.HintMode, top, bottom int) error {
 	items := make([]protocol.HintItem, 0, len(b.HintItems))
 	for _, h := range b.HintItems {
@@ -110,7 +156,11 @@ func (b *Session) sendHints(mode protocol.HintMode, top, bottom int) error {
 // typed prefix is kept only when at least two hints still match, which is the
 // only state the interactive key handler leaves active.
 func (b *Session) reopenLinkHints(mode protocol.HintMode, prefix string) {
-	b.openLinkHints(mode)
+	if mode == protocol.HintDismiss {
+		b.openDismissHints()
+	} else {
+		b.openLinkHints(mode)
+	}
 	if !b.LinkHints || prefix == "" {
 		return
 	}
@@ -160,7 +210,7 @@ func (b *Session) handleLinkHintKey(k string) bool {
 		}
 	}
 	b.clearLinkHints()
-	if k == "f" {
+	if k == "f" || (k == "x" && b.HintMode == protocol.HintDismiss) {
 		return false
 	}
 	return b.HandleKey(k)
@@ -186,7 +236,11 @@ func (b *Session) typeLinkHint(letter string) {
 		b.chooseHint(match)
 		return
 	}
-	b.status = fmt.Sprintf("Choose hint: %s (Esc cancels)", next)
+	noun := "hint"
+	if b.HintMode == protocol.HintDismiss {
+		noun = "overlay"
+	}
+	b.status = fmt.Sprintf("Choose %s: %s (Esc cancels)", noun, next)
 }
 
 // chooseHint follows a chosen link or activates a chosen form control. With F,
@@ -197,6 +251,10 @@ func (b *Session) chooseHint(target int) {
 	top, bottom := b.viewport()
 	r, _ := b.hintTargetRect(target, top, bottom)
 	b.clearLinkHints()
+	if t.Dismiss {
+		b.removeOverlayNode(t.Node)
+		return
+	}
 	if t.Node != nil {
 		b.activateHintControl(t.Node, r)
 		return

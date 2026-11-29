@@ -211,6 +211,12 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 		l.abs = l.abs[:absStart]
 		return
 	}
+	if a.fixed && rect.W >= 3 && rect.H >= 1 && len(l.dismisses) < maxDismissBoxes {
+		l.dismisses = append(l.dismisses, dismissBox{
+			node: n, rect: Rect{X: desiredX, Y: desiredY, W: rect.W, H: rect.H},
+			fixed: true,
+		})
+	}
 	dx, dy := desiredX-rect.X, desiredY-rect.Y
 	if a.fixed {
 		for i := range frags {

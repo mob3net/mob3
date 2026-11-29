@@ -133,8 +133,11 @@ agreement, the non-negotiable constraints and the change protocol.
   elements (off keeps sticky boxes in normal flow so they scroll with the page)
   and Background images (hiding the bitmaps but keeping neutral placeholders),
   and the list is built from one `viewOption` registry so later view toggles
-  can be added), `o`/`Ctrl-L` URL prompt (or `:` for a Vim-style command prompt where
-  `q` or `:q` plus Enter quits like `q`), `/` find in page,
+  can be added), `x` label every visible fixed or sticky overlay with a red
+  generated letter and close the one whose label is typed, for the rest of the
+  page load (`Esc` cancels; a reload restores the element), `o`/`Ctrl-L` URL
+  prompt (or `:` for a Vim-style command prompt where `q` or `:q` plus Enter
+  quits like `q`), `/` find in page,
   `n`/`N` next/previous find match, `f` link hints, `F` link hints that open
   the chosen link in a background tab, `p` link hints that preview the
   destination (Enter follows, `y` copies), `E` open the full warning or error
@@ -215,7 +218,10 @@ agreement, the non-negotiable constraints and the change protocol.
   viewport-anchored position.
   While hints are shown, images are drawn as half-block art
   instead of native inline graphics, so the terminal image protocol cannot
-  cover the hint letters.
+  cover the hint letters. `x` reuses the same hint overlay for fixed and sticky
+  boxes: labels are red generated letters placed in the first free visible cell
+  of each box (the target's own text is not used), and choosing one detaches
+  that element and relayouts the page for the rest of the load.
 - **Dark mode:** `D` or the footer `Dark:on`/`Dark:off` label toggles dark
   mode. Pages are styled with `prefers-color-scheme: dark`, so sites can serve
   their own dark CSS; `matchMedia` reflects the same scheme. When the resolved

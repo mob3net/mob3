@@ -66,6 +66,7 @@ The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
 <tr><td><b>0</b></td><td>reset zoom to 100%</td></tr>
 <tr><td><b>Z</b></td><td>open the zoom window to choose a preset with the mouse, arrow keys, mouse wheel or pointer hover (the badge at the right end of the URL row does the same with the mouse)</td></tr>
 <tr><td><b>X</b></td><td>open the view options window (Fixed elements, Sticky elements, Background images); the mouse wheel, pointer hover or arrow keys move the highlight, and <b>Space</b>/<b>Enter</b> toggles the selected switch</td></tr>
+<tr><td><b>x</b></td><td>label every visible fixed or sticky overlay with a red letter, then type a label to close that overlay for the current page load; <b>Esc</b> cancels, and a reload restores it</td></tr>
 <tr><td><b>o</b> / <b>Ctrl-L</b> / <b>:</b></td><td>open a URL prompt; <b>:</b> also accepts <b>q</b> to quit immediately</td></tr>
 <tr><td><b>/</b> / <b>Ctrl-F</b></td><td>find in the page, or in the console HTML tab</td></tr>
 <tr><td><b>f</b></td><td>highlight letters in the visible links, then type them to follow a link</td></tr>
@@ -135,7 +136,9 @@ control stays focused for follow-up keys. Links sharing a
 first letter use two adjacent letters. <b>F</b> opens the chosen link in a
 background tab without leaving the current page. <b>p</b> previews the
 destination and waits: <b>Enter</b> follows, <b>y</b> copies, and
-<b>Esc</b>/<b>n</b> cancels. <b>Esc</b> or scrolling dismisses the hints.</p>
+<b>Esc</b>/<b>n</b> cancels. <b>Esc</b> or scrolling dismisses the hints. <b>x</b> uses the same overlay
+with red generated letters to close a fixed or sticky box: type its letter to
+remove that box for the current page load.</p>
 
 <h2>Reader mode</h2>
 <p><b>R</b> toggles a clean article view and stays on across pages. Start with

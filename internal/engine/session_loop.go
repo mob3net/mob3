@@ -76,6 +76,10 @@ func (b *Session) applyHintResult(v protocol.HintResult) {
 	top, bottom := b.viewport()
 	r, _ := b.hintTargetRect(target, top, bottom)
 	b.clearLinkHints()
+	if t.Dismiss {
+		b.removeOverlayNode(t.Node)
+		return
+	}
 	if t.Node != nil {
 		b.activateHintControl(t.Node, r)
 		return
