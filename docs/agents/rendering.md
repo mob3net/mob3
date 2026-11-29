@@ -83,7 +83,11 @@ agreement, the non-negotiable constraints and the change protocol.
   rebuilt when the offset changes). Fixed fragments paint after the scrolling
   page, so fixed headers, bars and banners stay above content that scrolls
   underneath them; a fixed fill also clears the cells it covers so page glyphs
-  cannot show through. Resizing rebuilds layout with the new viewport height. In dump mode, where no viewport exists, fixed boxes fall back
+  cannot show through. Native terminal images stay out of fixed and sticky
+  chrome: an image whose rows overlap any fixed or sticky fragment — an opaque
+  or translucent fill, text, rule or gradient — is drawn as half-block art
+  instead of a native placement, because placements composite above the cell
+  grid and would hide the chrome. Resizing rebuilds layout with the new viewport height. In dump mode, where no viewport exists, fixed boxes fall back
   to page-anchored absolute placement so their content still renders.
   A `position:sticky` box with a `top` offset stays in flow, is pushed down to
   that offset while its containing block is scrolled, stops at the containing

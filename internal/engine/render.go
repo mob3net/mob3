@@ -436,14 +436,17 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 	}
 	focusBG := RGB(0xff, 0xe0, 0x66)
 	focusFG := RGB(0x1f, 0x23, 0x28)
-	// Fixed chrome backgrounds are painted after the page. Native terminal
-	// images are composited above the text grid and cannot be erased by those
-	// fills, so images that scroll under fixed chrome fall back to half-block
-	// art instead of a placement.
+	// Fixed and sticky chrome is painted after the page. Native terminal images
+	// are composited above the text grid and cannot be erased by those fills or
+	// glyphs, so any image that scrolls under chrome falls back to half-block
+	// art. Text counts as chrome too: a translucent menu bar or a sticky label
+	// without an opaque fill would otherwise be hidden by an image placed over
+	// it. Images are excluded so a sticky or fixed logo can still be placed
+	// natively.
 	var chrome []Rect
 	for i := range ly.Frags {
 		f := &ly.Frags[i]
-		if (!f.Fixed && f.Sticky == 0) || f.Kind != FragFill || !Opaque(f.Color) {
+		if (!f.Fixed && f.Sticky == 0) || f.Kind == FragImage {
 			continue
 		}
 		y := f.Y - scroll + topRow

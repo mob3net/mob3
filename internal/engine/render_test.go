@@ -547,6 +547,34 @@ func TestImagesUnderFixedChromeUseBlocks(t *testing.T) {
 	}
 }
 
+func TestImagesUnderTranslucentStickyChromeUseBlocks(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 16, 16))
+	g := NewGrid(20, 10, RGB(255, 255, 255), RGB(255, 255, 255))
+	scrim := Color{R: 0, G: 0, B: 0, A: 128, Set: true}
+
+	// A sticky bar with a translucent background still paints over the page.
+	// Its text and fill are in the cell grid, so a native placement over it
+	// would be composited above the terminal and hide the menu.
+	ly := &Layout{Frags: []Frag{
+		{Kind: FragImage, X: 0, Y: 5, W: 8, H: 2, Img: img},
+		{Kind: FragFill, X: 0, Y: 5, W: 20, H: 1, Color: scrim, Sticky: 1},
+	}}
+	var placements []ImagePlacement
+	PaintLayoutGraphics(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements)
+	if len(placements) != 0 {
+		t.Fatalf("image under translucent sticky chrome produced %d placements, want half-block art", len(placements))
+	}
+
+	// The same fill without sticky/fixed anchoring is page content, so the
+	// image below it may still use a native placement.
+	ly.Frags[1].Sticky = 0
+	placements = nil
+	PaintLayoutGraphics(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements)
+	if len(placements) != 1 {
+		t.Fatalf("image under in-flow translucent fill produced %d placements, want 1", len(placements))
+	}
+}
+
 func TestImagesUnderTextUseBlocks(t *testing.T) {
 	img := image.NewRGBA(image.Rect(0, 0, 16, 16))
 	g := NewGrid(20, 10, RGB(255, 255, 255), RGB(255, 255, 255))
