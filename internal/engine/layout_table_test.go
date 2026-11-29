@@ -21,6 +21,98 @@ func TestTableColumnsAndCells(t *testing.T) {
 	}
 }
 
+func TestTableBordersUseBoxGlyphs(t *testing.T) {
+	ly := build(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`, 40)
+	var top, mid, bottom string
+	vertical := false
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule {
+			continue
+		}
+		if f.W == 1 && f.Text == "│" {
+			vertical = true
+			continue
+		}
+		if f.H != 1 || f.Text == "" {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(f.Text, "┌"):
+			top = f.Text
+		case strings.HasPrefix(f.Text, "├"):
+			mid = f.Text
+		case strings.HasPrefix(f.Text, "└"):
+			bottom = f.Text
+		}
+	}
+	if top != "┌─────┬─────┐" {
+		t.Fatalf("top rule = %q", top)
+	}
+	if mid != "├─────┼─────┤" {
+		t.Fatalf("middle rule = %q", mid)
+	}
+	if bottom != "└─────┴─────┘" {
+		t.Fatalf("bottom rule = %q", bottom)
+	}
+	if !vertical {
+		t.Fatal("no vertical border rules")
+	}
+}
+
+func TestTableBorderColspanJunctions(t *testing.T) {
+	ly := build(`<table><tr><td colspan="2">wide</td></tr><tr><td>a</td><td>b</td></tr></table>`, 40)
+	var top, mid, bottom string
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule || f.H != 1 || f.Text == "" {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(f.Text, "┌"):
+			top = f.Text
+		case strings.HasPrefix(f.Text, "├"):
+			mid = f.Text
+		case strings.HasPrefix(f.Text, "└"):
+			bottom = f.Text
+		}
+	}
+	if strings.ContainsRune(top, '┬') || strings.ContainsRune(top, '┼') {
+		t.Fatalf("top rule kept a colspan boundary: %q", top)
+	}
+	if !strings.ContainsRune(mid, '┬') {
+		t.Fatalf("separator below colspan = %q, want a ┬ junction", mid)
+	}
+	if !strings.ContainsRune(bottom, '┴') {
+		t.Fatalf("bottom rule = %q, want a ┴ junction", bottom)
+	}
+}
+
+func TestTableBorderGlyphsAreNotText(t *testing.T) {
+	ly := build(`<table><tr><td>a</td><td>b</td></tr></table>`, 40)
+	const glyphs = "┌┬┐├┼┤└┴┘─│"
+	for _, f := range ly.Frags {
+		if f.Kind != FragText {
+			continue
+		}
+		for _, r := range f.Text {
+			if strings.ContainsRune(glyphs, r) {
+				t.Fatalf("border glyph %q leaked into page text %q", r, f.Text)
+			}
+		}
+	}
+}
+
+func TestTableBorderRulesPaintGlyphs(t *testing.T) {
+	ly := build(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`, 40)
+	g := NewGrid(40, 8, RGB(0, 0, 0), RGB(255, 255, 255))
+	PaintLayout(g, ly, 0, 0, 8, nil, RGB(0, 0, 0))
+	joined := strings.Join(gridLines(g, false), "\n")
+	for _, want := range []string{"┌", "┬", "│", "├", "┼", "└", "┴", "┘"} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("painted table is missing %q:\n%s", want, joined)
+		}
+	}
+}
+
 func TestTableCellPercentageWidthAndNowrap(t *testing.T) {
 	ly := build(`<table><tr><td width="25%"></td><td>search</td><td width="25%" nowrap><a href="/x">Advanced search</a></td></tr></table>`, 60)
 	linkLines := map[int]bool{}
@@ -77,7 +169,7 @@ func TestHiddenInputDoesNotWidenTableCell(t *testing.T) {
 	hidden := build(`<table><tr><td><input type="hidden" name="x" value="long-value">ab</td></tr></table>`, 40)
 	tableWidth := func(ly *Layout) int {
 		for _, f := range ly.Frags {
-			if f.Kind == FragFill && f.W > 1 {
+			if f.Kind == FragRule && f.H == 1 && f.W > 1 {
 				return f.W
 			}
 		}
@@ -129,10 +221,10 @@ func TestTableCellBackgroundNotShifted(t *testing.T) {
 	t.Fatal("cell background fill missing")
 }
 
-func firstTableFillWidth(ly *Layout) int {
+func firstTableRuleWidth(ly *Layout) int {
 	width := 0
 	for _, f := range ly.Frags {
-		if f.Kind == FragFill && f.W > width {
+		if f.Kind == FragRule && f.H == 1 && f.W > width {
 			width = f.W
 		}
 	}
@@ -141,14 +233,14 @@ func firstTableFillWidth(ly *Layout) int {
 
 func TestTableWidthDeclaration(t *testing.T) {
 	ly := build(`<table style="width:100%"><tr><td>a</td><td>b</td></tr></table>`, 40)
-	if got := firstTableFillWidth(ly); got != 40 {
+	if got := firstTableRuleWidth(ly); got != 40 {
 		t.Fatalf("width:100%% table = %d, want 40", got)
 	}
 }
 
 func TestTablePercentageColumnsFit(t *testing.T) {
 	ly := build(`<table style="width:100%"><tr><th style="width:70%">A</th><th style="width:70%">B</th></tr></table>`, 40)
-	if got := firstTableFillWidth(ly); got != 40 {
+	if got := firstTableRuleWidth(ly); got != 40 {
 		t.Fatalf("overflowing percentage table = %d, want 40", got)
 	}
 }

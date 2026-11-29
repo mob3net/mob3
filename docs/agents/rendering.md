@@ -386,7 +386,19 @@ agreement, the non-negotiable constraints and the change protocol.
   resolves `height:100%` for `object-fit` fill/crop.
 - **Tables:** shrink-to-fit column widths from max-content measurements, scaled
   down to available width while keeping each column at its min-content width
-  and shrinking only columns that have slack. A table `width` declaration
+  and shrinking only columns that have slack. The collapsed grid is drawn with
+  light box-drawing glyphs (`─`, `│`, `┌`, `┬`, `┐`, `├`, `┼`, `┤`, `└`, `┴`,
+  `┘`) in the same one-cell border rows and columns the layout reserves, rather
+  than as solid background fills, so borders read as thin lines. The glyphs
+  count as one cell in the shared width table; a terminal configured to render
+  box-drawing characters double-width can still misalign the grid. A `colspan`
+  removes the vertical lines it crosses and the adjacent rules use the matching
+  T junction (`┬` above the span, `┴` below it). Border glyphs are a separate
+  paint primitive, not page text, so find and drag/keyboard selection ignore
+  them; dump, rendered-page copies and no-color output include them. The border
+  colour is mapped as a foreground in dark mode. The grid is still
+  unconditional: it does not yet follow CSS border declarations. A table
+  `width` declaration
   (including `width:100%`) sets the used table width and expands narrow tables;
   when even the min-content total does not fit, columns scale down proportionally
   instead of overflowing the page. Legacy cell `width` hints size the column,

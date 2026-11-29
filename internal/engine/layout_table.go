@@ -3,11 +3,49 @@ package engine
 import (
 	"math"
 	"strconv"
+	"strings"
 )
 
-// table lays out a display:table subtree with collapsed one-cell grid borders.
-// growColumns adds extra cells to columns in proportion to their remaining
-// max-content slack, so a wide data column grows more than a short label one.
+// Rule direction bits used to pick a box-drawing junction glyph.
+const (
+	ruleUp = 1 << iota
+	ruleDown
+	ruleLeft
+	ruleRight
+)
+
+// ruleGlyph returns the light box-drawing glyph for a junction mask.
+func ruleGlyph(mask int) rune {
+	switch mask {
+	case ruleUp | ruleDown | ruleLeft | ruleRight:
+		return '┼'
+	case ruleUp | ruleLeft | ruleRight:
+		return '┴'
+	case ruleDown | ruleLeft | ruleRight:
+		return '┬'
+	case ruleUp | ruleDown | ruleRight:
+		return '├'
+	case ruleUp | ruleDown | ruleLeft:
+		return '┤'
+	case ruleDown | ruleRight:
+		return '┌'
+	case ruleDown | ruleLeft:
+		return '┐'
+	case ruleUp | ruleRight:
+		return '└'
+	case ruleUp | ruleLeft:
+		return '┘'
+	case ruleUp | ruleDown:
+		return '│'
+	default:
+		return '─'
+	}
+}
+
+// table lays out a display:table subtree with a collapsed one-cell grid drawn
+// as box-drawing rules. growColumns adds extra cells to columns in proportion
+// to their remaining max-content slack, so a wide data column grows more than a
+// short label one.
 func growColumns(cols, caps []int, extra int) {
 	if extra <= 0 || len(cols) == 0 {
 		return
@@ -455,10 +493,86 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 	if !bc.Set {
 		bc = RGB(0xd0, 0xd7, 0xde)
 	}
-	curY := y
-	for _, r := range rows {
+	// Each vertical boundary is one cell wide. A colspan removes only the
+	// boundaries it crosses, so rowVerts records which lines exist in each row
+	// and ruleText chooses corner and T junctions from the rows above and below.
+	boundaryX := make([]int, ncols+1)
+	boundaryX[0] = x
+	for i := 0; i < ncols; i++ {
+		boundaryX[i+1] = colX[i] + colW[i]
+	}
+	boundaryAt := make([]int, tableW)
+	for i := range boundaryAt {
+		boundaryAt[i] = -1
+	}
+	for b, bx := range boundaryX {
+		if p := bx - x; p >= 0 && p < tableW {
+			boundaryAt[p] = b
+		}
+	}
+	rowVerts := make([][]bool, len(rows))
+	for ri, r := range rows {
 		if len(r.cells) == 0 {
 			continue
+		}
+		v := make([]bool, ncols+1)
+		for b := 0; b <= ncols; b++ {
+			v[b] = true
+			if b == 0 || b == ncols {
+				continue
+			}
+			for _, c := range r.cells {
+				if b-1 >= c.col && b-1 < c.col+c.span-1 {
+					v[b] = false
+					break
+				}
+			}
+		}
+		rowVerts[ri] = v
+	}
+	ruleText := func(above, below []bool) string {
+		var sb strings.Builder
+		sb.Grow(tableW * 3)
+		for p := 0; p < tableW; p++ {
+			b := boundaryAt[p]
+			if b < 0 {
+				sb.WriteRune('─')
+				continue
+			}
+			mask := 0
+			if above != nil && above[b] {
+				mask |= ruleUp
+			}
+			if below != nil && below[b] {
+				mask |= ruleDown
+			}
+			if p > 0 {
+				mask |= ruleLeft
+			}
+			if p < tableW-1 {
+				mask |= ruleRight
+			}
+			sb.WriteRune(ruleGlyph(mask))
+		}
+		return sb.String()
+	}
+	nextNonEmpty := make([]int, len(rows))
+	next := -1
+	for i := len(rows) - 1; i >= 0; i-- {
+		nextNonEmpty[i] = next
+		if len(rows[i].cells) != 0 {
+			next = i
+		}
+	}
+	curY := y
+	first := true
+	for ri, r := range rows {
+		if len(r.cells) == 0 {
+			continue
+		}
+		if first {
+			l.addRule(x, curY, tableW, 1, ruleText(nil, rowVerts[ri]), bc)
+			first = false
 		}
 		topY := curY
 		rowY := topY + 1
@@ -517,23 +631,21 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 				l.cursor.Y += dy
 			}
 		}
-		l.addFill(x, topY, tableW, 1, bc)
-		l.addFill(x, rowY+rowH, tableW, 1, bc)
-		l.addFill(x, topY, 1, rowH+2, bc)
-		for i := 0; i < ncols; i++ {
-			internal := false
-			for _, c := range r.cells {
-				if i >= c.col && i < c.col+c.span-1 {
-					internal = true
-					break
-				}
+		// Vertical lines cover the content rows only; the rule rows carry the
+		// matching junction glyphs.
+		verts := rowVerts[ri]
+		for b := 0; b <= ncols; b++ {
+			if verts[b] {
+				l.addRule(boundaryX[b], rowY, 1, rowH, "│", bc)
 			}
-			if internal {
-				continue
-			}
-			l.addFill(colX[i]+colW[i], topY, 1, rowH+2, bc)
 		}
-		curY = rowY + rowH
+		botY := rowY + rowH
+		var below []bool
+		if next := nextNonEmpty[ri]; next >= 0 {
+			below = rowVerts[next]
+		}
+		l.addRule(x, botY, tableW, 1, ruleText(verts, below), bc)
+		curY = botY
 	}
 	tableH := curY + 1 - y
 	return (y - startY) + tableH

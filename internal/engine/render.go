@@ -393,6 +393,24 @@ type ImagePlacement struct {
 	TotalRows int // total layout image rows
 }
 
+// paintRuleText writes a horizontal table rule without allocating a style per
+// row. Rule cells carry no attributes and keep the background already painted.
+func paintRuleText(g *Grid, x, y int, s string, fg Color) {
+	for _, r := range s {
+		rw := textwidth.RuneWidth(r)
+		if rw == 0 {
+			continue
+		}
+		if x >= g.W {
+			break
+		}
+		if x+rw > 0 {
+			g.Put(x, y, r, nil, fg, Color{})
+		}
+		x += rw
+	}
+}
+
 // PaintLayout paints a laid-out page into the grid using half-block art.
 // topRow/bottomRow bound the viewport (used for browser chrome), scroll is the
 // vertical scroll offset.
@@ -520,6 +538,24 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 				g.ClearGlyphs(f.X, y0, f.W, y1-y0)
 			}
 			paintGradientFragment(g, f, y0, y1)
+		case FragRule:
+			if y < topRow || y >= bottomRow {
+				return
+			}
+			if f.H <= 1 {
+				paintRuleText(g, f.X, y, f.Text, f.Color)
+				return
+			}
+			if f.W != 1 {
+				return
+			}
+			for r := 0; r < f.H; r++ {
+				yy := y + r
+				if yy < topRow || yy >= bottomRow || yy >= g.H {
+					continue
+				}
+				g.Put(f.X, yy, '│', nil, f.Color, Color{})
+			}
 		case FragText:
 			if y < topRow || y >= bottomRow {
 				return

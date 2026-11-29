@@ -55,6 +55,22 @@ func TestDarkLayoutPalette(t *testing.T) {
 	}
 }
 
+func TestDarkTableRulesUseForegroundPalette(t *testing.T) {
+	root := ParseHTML(`<html><body><table><tr><td>a</td><td>b</td></tr></table></body></html>`)
+	ly := BuildLayoutDarkDeadline(root, nil, 40, false, time.Time{})
+	for i := range ly.Frags {
+		f := &ly.Frags[i]
+		if f.Kind != FragRule {
+			continue
+		}
+		if colorLum(f.Color) < 0.4 {
+			t.Fatalf("dark table border = %+v, want a light foreground", f.Color)
+		}
+		return
+	}
+	t.Fatal("no table border rule in dark layout")
+}
+
 func TestDarkModeUsesAuthorDarkCSS(t *testing.T) {
 	rules := ParseStylesheet(`@media (prefers-color-scheme: dark) {
 		body { background: #101010; color: #eeeeee; }

@@ -121,7 +121,7 @@ func dumpPageForTest(t *testing.T, png bool, viewportH int) int {
 // must stay byte-identical across the boundary migration; refresh it only when
 // a rendering change is intentional.
 func TestBoundaryDumpBaseline(t *testing.T) {
-	const want = "320723811c02b681c11db45eaa2860b72ef653697165b5f92bc8d55ad793a830"
+	const want = "a1ed6287c0dee2e41217bb1d316e39b9c7c1929c4388ce72e5a5f772bfde70f2"
 	got := dumpBaseline(t, false)
 	sum := sha256.Sum256(got)
 	if hex.EncodeToString(sum[:]) != want {
@@ -131,7 +131,7 @@ func TestBoundaryDumpBaseline(t *testing.T) {
 
 // TestBoundaryPNGBaseline freezes the PNG output of the synthetic page.
 func TestBoundaryPNGBaseline(t *testing.T) {
-	const want = "5a5adb26413007dc5a35abd99cd7144823fb46f2f0f946609901ec54f82256aa"
+	const want = "e8be1d06676f05e8017136072929c1869fc874416440c724e08c288785e30154"
 	got := dumpBaseline(t, true)
 	sum := sha256.Sum256(got)
 	if hex.EncodeToString(sum[:]) != want {

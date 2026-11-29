@@ -22,6 +22,10 @@ const (
 	// FragFrame is the reserved, never-loaded box of an iframe. It paints like
 	// a fill but is excluded from page-background inference.
 	FragFrame
+	// FragRule draws a collapsed table border as box-drawing glyphs instead of
+	// a filled cell. Horizontal rules carry their glyph run in Text; vertical
+	// rules repeat their glyph over H rows.
+	FragRule
 )
 
 // Rect is a terminal-cell rectangle.
@@ -434,6 +438,23 @@ func (l *Layouter) addFill(x, y, w, h int, c Color) {
 		return
 	}
 	l.frags = append(l.frags, Frag{Kind: FragFill, X: x, Y: y, W: w, H: h, Color: c})
+}
+
+// addRule appends a collapsed table border. Horizontal rules carry their exact
+// glyph run in Text; vertical rules use a one-cell width and repeat their glyph
+// over H rows. Rules stay out of FragText so find and selection ignore them.
+func (l *Layouter) addRule(x, y, w, h int, text string, c Color) {
+	if l.outOfTime() {
+		return
+	}
+	if w <= 0 || h <= 0 || !c.Set || c.A == 0 {
+		return
+	}
+	if l.overFragLimit() || l.overRowLimit(y) {
+		l.truncated = true
+		return
+	}
+	l.frags = append(l.frags, Frag{Kind: FragRule, X: x, Y: y, W: w, H: h, Text: text, Color: c})
 }
 
 // setInputCursor records the focused form caret cell in document coordinates.

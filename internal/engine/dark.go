@@ -31,6 +31,8 @@ func ApplyDarkLayout(ly *Layout) {
 			darkStyle(f.Style)
 		case FragFill, FragFrame:
 			f.Color = darkBackground(f.Color, bgCache)
+		case FragRule:
+			f.Color = darkForeground(f.Color, fgCache)
 		}
 	}
 	ly.PageBG = darkBackground(ly.PageBG, bgCache)
