@@ -187,7 +187,10 @@ agreement, the non-negotiable constraints and the change protocol.
   and hit-test time, but nested stacking contexts, negative layers behind an
   ancestor's background, and contexts created by `opacity`, `transform` or
   flex/grid items are approximated. Relative offsets are not applied to inline
-  boxes.
+  boxes. Form controls paint as one-row widgets, so an input's CSS `height` does
+  not enlarge its layout box; a tall input with an absolutely positioned
+  floating label can put the label and the typed text on the same row, even
+  though the value is edited and submitted correctly.
 - SVG support is partial: paths, shapes, gradients, transforms and `<use>` of
   paths/groups work; compact arc flags, `clipPath`, `fill-rule`, SVG text,
   `<use>` resolving to `<symbol>` (the common sprite pattern), filters, masks,

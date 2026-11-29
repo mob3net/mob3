@@ -349,16 +349,24 @@ func (s *Session) SetInputValue(n *Node, v string, h SessionHooks) {
 	h.Rebuild()
 }
 
-// SubmitNode submits the form containing n.
+// SubmitNode submits the form containing n, treating n as the submitter so a
+// named submit button contributes its name/value pair.
 func (s *Session) SubmitNode(n *Node, h SessionHooks) {
 	s.Forms.ClearInputFocus()
 	if form := NearestForm(n); form != nil {
-		s.SubmitForm(form, h)
+		s.submitWithSubmitter(form, n, h)
 	}
 }
 
-// SubmitForm validates and submits a form.
+// SubmitForm validates and submits a form without a submitter, like
+// HTMLFormElement.submit().
 func (s *Session) SubmitForm(form *Node, h SessionHooks) (started bool, reason string) {
+	return s.submitWithSubmitter(form, nil, h)
+}
+
+// submitWithSubmitter validates and submits a form. submitter is the activated
+// submit control, or nil for a programmatic submission.
+func (s *Session) submitWithSubmitter(form, submitter *Node, h SessionHooks) (started bool, reason string) {
 	if form == nil {
 		return false, "no form to submit"
 	}
@@ -379,7 +387,7 @@ func (s *Session) SubmitForm(form *Node, h SessionHooks) (started bool, reason s
 	if prevented {
 		return false, "submit event was prevented"
 	}
-	method, target, body, contentType, ok := s.FormRequest(form, h)
+	method, target, body, contentType, ok := s.formRequestWithSubmitter(form, submitter, h)
 	if !ok {
 		return false, "Invalid form action"
 	}
@@ -686,11 +694,17 @@ func (s *Session) RangeSideAt(n *Node, x, y int) int { return RangeSideAt(s.Layo
 
 // FormRequest returns the resolved submission request.
 func (s *Session) FormRequest(form *Node, h SessionHooks) (method, target string, body []byte, contentType string, ok bool) {
+	return s.formRequestWithSubmitter(form, nil, h)
+}
+
+// formRequestWithSubmitter returns the resolved request for a submission
+// started by submitter, or by the form itself when submitter is nil.
+func (s *Session) formRequestWithSubmitter(form, submitter *Node, h SessionHooks) (method, target string, body []byte, contentType string, ok bool) {
 	base := s.URL
 	if s.Page != nil && s.Page.Base != nil {
 		base = s.Page.Base
 	}
-	method, target, body, contentType, ok = FormRequest(form, base)
+	method, target, body, contentType, ok = formRequest(form, base, submitter)
 	if !ok {
 		h.SetStatus("Invalid form action")
 	}

@@ -202,6 +202,9 @@ func controlLine(root, n *Node) string {
 			label = n.Attr("value")
 		}
 		parts = append(parts, "text="+strconv.Quote(clipText(label, 80)))
+		if value := n.Attr("value"); value != "" {
+			parts = append(parts, "value="+strconv.Quote(clipText(value, 80)))
+		}
 	default:
 		parts = append(parts, "value="+strconv.Quote(clipText(collapseWhitespace(InputValue(n)), 80)))
 	}

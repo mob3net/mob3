@@ -874,6 +874,72 @@ func TestMouseClickSubmitButton(t *testing.T) {
 	}
 }
 
+func TestMouseClickNamedSubmitButtonIncludesValue(t *testing.T) {
+	doc := ParseHTML(`<html><body><form action="/approve" method="post">
+		<input type="hidden" name="state" value="s1">
+		<button type="submit" name="chooser[select]" value="0">Account</button>
+		<button type="submit" name="chooser[select]" value="1">Other</button>
+	</form></body></html>`)
+	u := mustParse(t, "https://example.com/")
+	b := newTestSession(60, 10)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.rebuild()
+	btn := doc.FindFirst("button")
+	if btn == nil {
+		t.Fatal("button not found")
+	}
+	var field *Frag
+	for i := range b.Layout.Frags {
+		if b.Layout.Frags[i].Node == btn {
+			field = &b.Layout.Frags[i]
+			break
+		}
+	}
+	if field == nil {
+		t.Fatal("button fragment not laid out")
+	}
+	type captured struct {
+		method, target, contentType string
+		body                        []byte
+	}
+	reqCh := make(chan captured, 1)
+	b.LoadFn = func(ctx context.Context, method, target string, body []byte, contentType string) (*Page, error) {
+		select {
+		case reqCh <- captured{method, target, contentType, body}:
+		default:
+		}
+		return &Page{URL: u, Base: u, Root: ParseHTML("<html></html>")}, nil
+	}
+	top, _ := b.viewport()
+	x := field.X + 1
+	y := top + field.Y - b.Scroll + 1
+	withQuietStdout(t, func() {
+		b.HandleMouse(MouseEvent{Button: MouseButtonLeft, X: x, Y: y, Press: true})
+		b.HandleMouse(MouseEvent{Button: MouseButtonLeft, X: x, Y: y, Press: false})
+	})
+	select {
+	case got := <-reqCh:
+		if got.method != protocol.MethodPost {
+			t.Fatalf("method = %q", got.method)
+		}
+		vals, err := url.ParseQuery(string(got.body))
+		if err != nil {
+			t.Fatalf("body %q: %v", got.body, err)
+		}
+		if v := vals.Get("chooser[select]"); v != "0" {
+			t.Fatalf("submitter pair = %q", v)
+		}
+		if v := vals.Get("state"); v != "s1" {
+			t.Fatalf("hidden control = %q", v)
+		}
+		if n := len(vals["chooser[select]"]); n != 1 {
+			t.Fatalf("submitter pairs = %d", n)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("clicking the named submit button did not submit the form")
+	}
+}
+
 func TestHomeSearchFormUsesURLResolution(t *testing.T) {
 	newHome := func(value string) (*Session, *Node, chan string) {
 		u := mustParse(t, "about:home")

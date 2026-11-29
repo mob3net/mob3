@@ -1093,6 +1093,36 @@ func TestJSDOMContentLoaded(t *testing.T) {
 	}
 }
 
+func TestJSDisabledPropertyReflectsAttribute(t *testing.T) {
+	page := newJSPage(`<html><body><button id="b" disabled>Allow</button></body></html>`,
+		`var b = document.getElementById("b");
+		 b.setAttribute("data-read", b.disabled ? "true" : "false");
+		 b.disabled = false;`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	btn := page.Root.FindFirst("button")
+	if btn == nil {
+		t.Fatal("button not found")
+	}
+	if got := AttrValue(btn, "data-read"); got != "true" {
+		t.Fatalf("disabled read = %q, want true", got)
+	}
+	if btn.HasAttr("disabled") {
+		t.Fatal("disabled attribute was not removed")
+	}
+	if IsDisabledControl(btn) {
+		t.Fatal("control still disabled after the property was cleared")
+	}
+
+	page = newJSPage(`<html><body><input id="i"></body></html>`,
+		`document.getElementById("i").disabled = true;`)
+	b.startJS(page)
+	input := page.Root.FindFirst("input")
+	if input == nil || !input.HasAttr("disabled") {
+		t.Fatal("disabled attribute was not set from the property")
+	}
+}
+
 func TestJSClassStyleAndInnerHTML(t *testing.T) {
 	page := newJSPage(`<html><body></body></html>`, `
 		var d = document.createElement("div");

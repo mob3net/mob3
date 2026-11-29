@@ -17,6 +17,8 @@ Works well:
   a child while looping over them advances the loop. `offsetWidth`/`offsetHeight` and
   the rectangle read inline and computed CSS first, then a laid-out box, so
   scripted measurements work before the next layout (used by slide-out menus).
+  Form controls reflect the `disabled` property to its attribute, so clearing
+  it from script makes the control clickable.
 - Events: Event/CustomEvent/UI/Mouse/Keyboard/Focus/Input/Pointer/Error/
   Message/Progress constructors, `createEvent`, bubbling `dispatchEvent`,
   `preventDefault`, `composedPath` on scripted and browser-generated events,

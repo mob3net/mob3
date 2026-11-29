@@ -139,6 +139,10 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 	reflectString("slot", "slot")
 	reflectBool("hidden", "hidden")
 	reflectBool("inert", "inert")
+	// Form controls toggle disabled at runtime (consent and account pages
+	// enable their buttons after load), so the property must move the
+	// attribute the hit tester and submission path read.
+	reflectBool("disabled", "disabled")
 	j.protoAccessor(p, "draggable", func(n *Node) sobek.Value {
 		return j.vm.ToValue(AttrValue(n, "draggable") == "true")
 	}, func(n *Node, v sobek.Value) {

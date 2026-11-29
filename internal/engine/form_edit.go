@@ -373,6 +373,13 @@ func RangeSideAt(layout *Layout, n *Node, x, y int) int {
 
 // FormRequest resolves a form's action and collects its successful controls.
 func FormRequest(form *Node, base *url.URL) (method, target string, body []byte, contentType string, ok bool) {
+	return formRequest(form, base, nil)
+}
+
+// formRequest is FormRequest with the control whose activation started the
+// submission. The submitter is a successful control only for the request it
+// activates, so it is added after the form's own controls.
+func formRequest(form *Node, base *url.URL, submitter *Node) (method, target string, body []byte, contentType string, ok bool) {
 	method = strings.ToUpper(strings.TrimSpace(form.Attr("method")))
 	if method == "" {
 		method = "GET"
@@ -427,6 +434,7 @@ func FormRequest(form *Node, base *url.URL) (method, target string, body []byte,
 		}
 		return false
 	})
+	addSubmitter(vals, form, submitter)
 	if method == "POST" {
 		return method, u.String(), []byte(vals.Encode()), "application/x-www-form-urlencoded", true
 	}
@@ -436,4 +444,23 @@ func FormRequest(form *Node, base *url.URL) (method, target string, body []byte,
 	}
 	u.RawQuery = q.Encode()
 	return "GET", u.String(), nil, "", true
+}
+
+// addSubmitter adds the activated submit control's name and value. The HTML
+// form data set includes a submit button only when that button activated the
+// submission, which is how consent and account-chooser forms distinguish
+// "Allow" from "Deny" or a specific account. Image-button coordinates are not
+// tracked, so an image submitter is left out rather than sent badly.
+func addSubmitter(vals url.Values, form, submitter *Node) {
+	if submitter == nil || form == nil || NearestForm(submitter) != form || !IsSubmitControl(submitter) {
+		return
+	}
+	if submitter.Tag == "input" && strings.EqualFold(strings.TrimSpace(submitter.Attr("type")), "image") {
+		return
+	}
+	name := submitter.Attr("name")
+	if name == "" {
+		return
+	}
+	vals.Add(name, submitter.Attr("value"))
 }
