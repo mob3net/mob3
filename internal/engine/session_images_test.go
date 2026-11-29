@@ -300,6 +300,34 @@ func TestImageTasksPrioritiseViewport(t *testing.T) {
 	}
 }
 
+func TestDeferredImageBatchesCoalesceDuringScroll(t *testing.T) {
+	b, doc := deferredImageSession(t, `<html><body><img src="pic.png" alt="pic"></body></html>`)
+	img := doc.FindFirst("img")
+	pic := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	for i := range pic.Pix {
+		pic.Pix[i] = 0xff
+	}
+	lay := b.Layout
+	for i := 0; i < 8; i++ {
+		b.applyDeferredImageBatch(imageBatch{Seq: 1, Results: []imageLoadResult{{
+			Node: img, Src: "pic.png", Img: pic,
+		}}})
+		b.scrollBy(1)
+		if b.Layout != lay {
+			t.Fatalf("batch %d rebuilt during scrolling", i)
+		}
+		if !b.imageRebuildPending {
+			t.Fatalf("batch %d cleared the pending rebuild", i)
+		}
+	}
+	if !b.flushImageRebuild() {
+		t.Fatal("deferred image rebuild did not flush")
+	}
+	if b.Layout == lay {
+		t.Fatal("flushing did not rebuild the layout")
+	}
+}
+
 func TestDeferredImageProgressBar(t *testing.T) {
 	b := newTestSession(60, 20)
 	b.Page = &Page{Root: ParseHTML(`<html><body></body></html>`)}

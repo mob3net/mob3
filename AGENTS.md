@@ -48,7 +48,11 @@ published by the Pages build.
   or first-paint latency for a new feature: measure before and after when a
   change touches the draw loop, timers, layout, the style pass or the JS
   runtime, comparing on one machine and the same pages (recipe in the
-  Efficiency target section of `docs/development.md`). User-facing docs state
+  Efficiency target section of `docs/development.md`). The deterministic scroll
+  guards in `internal/engine/scroll_perf_test.go` are the pass/fail gate: they
+  check layout reuse, viewport-sized frames and image-batch coalescing without
+  timing or allocation thresholds. `BenchmarkScroll*` numbers are same-machine
+  evidence, never a cross-machine CI threshold. User-facing docs state
   the goal qualitatively and do not publish measured figures or baseline
   tables, which go stale with hardware and page corpus.
 - **Ask before deciding.** Anything needing attention, approval, or that is a
@@ -322,6 +326,8 @@ make docker                                           # multi-arch image
 
 go test ./internal/engine -run TestLayoutFixtures -update   # goldens
 go test ./internal/engine -run TestPDFFixtures -update      # PDF goldens
+go test ./internal/engine -run 'TestScroll|TestDeferredImage'          # strict scroll gate
+go test ./internal/engine -run '^$' -bench 'BenchmarkScroll' -benchmem # same-machine before/after
 ```
 
 Build with `make` when CLI or binary behavior changes, then exercise the changed

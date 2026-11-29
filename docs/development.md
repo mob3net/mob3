@@ -41,7 +41,20 @@ Measure locally, before and after, whenever a change touches the draw loop,
 timers, layout, the style pass or the JavaScript runtime. Comparing wall time,
 peak RSS and idle CPU on the same machine and the same pages is what matters;
 do not record hardware- or corpus-specific figures in the docs, because they go
-stale and invite false comparisons.
+stale and invite false comparisons. Permanent scroll guards live in `internal/engine/scroll_perf_test.go`:
+`TestScrollMovementDoesNotRebuild` fails when a scroll step rebuilds the layout
+or paints outside the viewport, and the image-batch tests verify that scrolling
+coalesces pending image rebuilds. These gates use structural state only, so the
+same change passes or fails on every machine, CPU and memory size; they do not
+assert wall time or allocation counts. The `BenchmarkScroll*` set covers text,
+block-art images and the frame/presenter seam for same-machine before/after
+comparison. Run the gates and benchmarks before and after changes to the draw
+loop, layout, style, image or frame code:
+
+```sh
+go test ./internal/engine -run 'TestScroll|TestDeferredImage'
+go test ./internal/engine -run '^$' -bench 'BenchmarkScroll' -benchmem
+```
 
 ```sh
 make

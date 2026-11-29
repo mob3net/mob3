@@ -37,6 +37,29 @@ temporary and remove them before handing work back.
   media queries, `display`, `position`, `float`, `grid-*`, `flex*`, `calc(`,
   `transform`, `content`, and `visibility`.
 
+## Scroll performance
+
+When a change touches movement, image loading, layout, paint or the frame seam,
+run the strict scroll gate before and after:
+
+```sh
+go test ./internal/engine -run 'TestScroll|TestDeferredImage'
+```
+
+It checks structural invariants only: a scroll reuses its layout, paints a
+viewport-sized frame, and image batches coalesce instead of rebuilding during
+scrolling. These assertions are cross-machine and must not be replaced with wall
+time or allocation thresholds. For local timing and allocation comparison on
+one machine, use the benchmarks and the full procedure in the Efficiency target
+section of [docs/development.md](../../docs/development.md):
+
+```sh
+go test ./internal/engine -run '^$' -bench 'BenchmarkScroll' -benchmem
+```
+
+Record the before/after numbers in the work discussion, not in committed user
+docs.
+
 ## Contained engine failures
 
 The transport validates every event after the engine produces it. If a frame
