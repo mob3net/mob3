@@ -127,6 +127,14 @@ agreement, the non-negotiable constraints and the change protocol.
   with generated notes when it is missing, and uploads with `--clobber` so
   re-runs replace assets. The release job checks out full history so
   `gh release create --generate-notes` can find tags.
+- Release notes are GitHub Markdown: a `# vX.Y.Z` title, one short summary
+  paragraph, then grouped `##` sections with one user-facing bullet per line.
+  Group bullets by the change area (for example Caret and forms, Tables, Images,
+  JavaScript, Footer and UI, Stability) instead of using a flat changelog. Do
+  not hard-wrap prose or bullets; write each bullet on one line and let the
+  viewer reflow it. Keep internal commit hashes, site names and measured
+  benchmark figures out of the notes, and say so explicitly when there are no
+  new flags or migration steps.
 - `.github/workflows/docker.yml` runs after the `Release binaries` workflow
   completes successfully (`workflow_run`) and publishes a multi-arch image to
   `ghcr.io/mob3net/mob3` for `linux/386`, `linux/amd64`, `linux/arm64`,

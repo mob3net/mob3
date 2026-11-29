@@ -216,7 +216,7 @@ func (e *styleEngine) computeAll(root *Node) map[*Node]*Style {
 	return styles
 }
 
-func (e *styleEngine) applyMatching(rules []Rule, n *Node, st *Style, parent *Style, budget *matchBudget) {
+func (e *styleEngine) matchingRules(rules []Rule, n *Node, budget *matchBudget) []Rule {
 	var matched []Rule
 	for i, r := range rules {
 		if i&63 == 0 && e.outOfTime() {
@@ -230,25 +230,15 @@ func (e *styleEngine) applyMatching(rules []Rule, n *Node, st *Style, parent *St
 			matched = append(matched, r)
 		}
 	}
-	e.applyMatched(matched, st, parent)
+	return matched
 }
 
-func (e *styleEngine) applyMatchingIndex(idx *ruleIndex, n *Node, st *Style, parent *Style) {
-	var matched []Rule
-	rules := idx.candidates(n)
-	for i, r := range rules {
-		if i&63 == 0 && e.outOfTime() {
-			break
-		}
-		if r.Media != "" && !e.mediaMatches(r.Media) {
-			continue
-		}
-		e.matchBudget.reset()
-		if r.Selector.matchWith(n, e.matchBudget) {
-			matched = append(matched, r)
-		}
-	}
-	e.applyMatched(matched, st, parent)
+func (e *styleEngine) applyMatching(rules []Rule, n *Node, st *Style, parent *Style, budget *matchBudget) {
+	e.applyMatched(e.matchingRules(rules, n, budget), st, parent)
+}
+
+func (e *styleEngine) matchingIndex(idx *ruleIndex, n *Node) []Rule {
+	return e.matchingRules(idx.candidates(n), n, e.matchBudget)
 }
 
 // computePseudo builds a generated ::before/::after box when its rule sets
@@ -291,34 +281,45 @@ func (e *styleEngine) matchingPseudo(idx *ruleIndex, n *Node, pseudo string) []R
 }
 
 func (e *styleEngine) applyMatched(matched []Rule, st, parent *Style) {
+	applyMatchedSorted(matched, st, parent, false, declCustom)
+	applyMatchedSorted(matched, st, parent, true, declCustom)
+	applyMatchedSorted(matched, st, parent, false, declNormal)
+	applyMatchedSorted(matched, st, parent, true, declNormal)
+}
+
+// applyMatchedSorted applies one declaration class from a matched rule list.
+// Custom properties for every winning rule are applied before any normal
+// declaration, so an inline custom property can feed a class rule's var()
+// even though the class rule matched first. Sorting the same slice for each
+// pass avoids a per-element copy of the matched rules.
+func applyMatchedSorted(matched []Rule, st, parent *Style, important bool, pass declPass) {
+	sortMatchedRules(matched, important)
+	applyMatchedPass(matched, st, parent, important, pass)
+}
+
+func applyMatchedPass(matched []Rule, st, parent *Style, important bool, pass declPass) {
+	base := parentSize(parent)
+	for _, r := range matched {
+		applyDeclsPass(st, r.Decls, parent, important, base, pass)
+	}
+}
+
+func sortMatchedRules(matched []Rule, important bool) {
 	if len(matched) == 0 {
 		return
 	}
-	sortMatched := func(important bool) {
-		sort.SliceStable(matched, func(i, j int) bool {
-			a, b := matched[i], matched[j]
-			if la, lb := layerPriority(a.Layer, important), layerPriority(b.Layer, important); la != lb {
-				return la < lb
+	sort.SliceStable(matched, func(i, j int) bool {
+		a, b := matched[i], matched[j]
+		if la, lb := layerPriority(a.Layer, important), layerPriority(b.Layer, important); la != lb {
+			return la < lb
+		}
+		for k := 0; k < 3; k++ {
+			if a.Selector.Spec[k] != b.Selector.Spec[k] {
+				return a.Selector.Spec[k] < b.Selector.Spec[k]
 			}
-			for k := 0; k < 3; k++ {
-				if a.Selector.Spec[k] != b.Selector.Spec[k] {
-					return a.Selector.Spec[k] < b.Selector.Spec[k]
-				}
-			}
-			return a.Order < b.Order
-		})
-	}
-	base := parentSize(parent)
-	sortMatched(false)
-	for _, r := range matched {
-		applyDecls(st, r.Decls, parent, false, base)
-	}
-	// Important declarations reverse the layer order: an earlier layer beats a
-	// later one, and every layer beats unlayered important declarations.
-	sortMatched(true)
-	for _, r := range matched {
-		applyDecls(st, r.Decls, parent, true, base)
-	}
+		}
+		return a.Order < b.Order
+	})
 }
 
 // layerPriority orders rules for the cascade. Higher values win; the slice is
@@ -344,12 +345,23 @@ func (e *styleEngine) nodeStyle(n *Node, parent *Style) *Style {
 	if !e.outOfTime() {
 		e.applyMatching(e.ua, n, st, parent, e.uaBudget)
 		ApplyPresentationAttrs(n, st)
-		e.applyMatchingIndex(e.authorIndex, n, st, parent)
-		if inline := n.Attr("style"); inline != "" {
-			decls := ParseDeclarations(inline)
-			applyDecls(st, decls, parent, false, parentSize(parent))
-			applyDecls(st, decls, parent, true, parentSize(parent))
+		author := e.matchingIndex(e.authorIndex, n)
+		var inline []Declaration
+		if s := n.Attr("style"); s != "" {
+			inline = ParseDeclarations(s)
 		}
+		base := parentSize(parent)
+		// Every custom property, including inline overrides, is in place before
+		// any normal declaration expands var(). An inline `--pane-width` must be
+		// visible to a class rule's `width:var(--pane-width)`.
+		applyMatchedSorted(author, st, parent, false, declCustom)
+		applyDeclsPass(st, inline, parent, false, base, declCustom)
+		applyMatchedSorted(author, st, parent, true, declCustom)
+		applyDeclsPass(st, inline, parent, true, base, declCustom)
+		applyMatchedSorted(author, st, parent, false, declNormal)
+		applyDeclsPass(st, inline, parent, false, base, declNormal)
+		applyMatchedSorted(author, st, parent, true, declNormal)
+		applyDeclsPass(st, inline, parent, true, base, declNormal)
 	}
 	e.resolveStyleUnits(st)
 	if n.Tag == "html" && st.FontSize > 0 {

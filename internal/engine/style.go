@@ -322,21 +322,35 @@ func isBorderStyle(s string) bool {
 	return false
 }
 
+type declPass uint8
+
+const (
+	declCustom declPass = iota
+	declNormal
+)
+
+// applyDeclsPass applies one declaration class. Custom properties from every
+// matched rule and the inline style must be applied before any declaration
+// that uses them, not just before the declarations in the same block: an
+// inline `--pane-width` override has to be visible to a class rule's
+// `width:var(--pane-width)` even though that rule was applied first.
+func applyDeclsPass(st *Style, decls []Declaration, parent *Style, important bool, fontBase float64, pass declPass) {
+	for _, d := range decls {
+		if d.Important != important {
+			continue
+		}
+		if strings.HasPrefix(d.Prop, "--") != (pass == declCustom) {
+			continue
+		}
+		applyDecl(st, d.Prop, d.Value, parent)
+	}
+}
+
 func applyDecls(st *Style, decls []Declaration, parent *Style, important bool, fontBase float64) {
 	// Custom properties must be available before declarations that use them,
 	// even when the var() reference appears earlier in the same block.
-	for _, d := range decls {
-		if d.Important != important || !strings.HasPrefix(d.Prop, "--") {
-			continue
-		}
-		applyDecl(st, d.Prop, d.Value, parent)
-	}
-	for _, d := range decls {
-		if d.Important != important || strings.HasPrefix(d.Prop, "--") {
-			continue
-		}
-		applyDecl(st, d.Prop, d.Value, parent)
-	}
+	applyDeclsPass(st, decls, parent, important, fontBase, declCustom)
+	applyDeclsPass(st, decls, parent, important, fontBase, declNormal)
 }
 
 func applyDecl(st *Style, prop, val string, parent *Style) {

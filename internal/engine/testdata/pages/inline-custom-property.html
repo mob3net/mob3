@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head>
+<style>
+body { margin: 0; font-family: monospace; }
+.root { --side-width: 240px; --pane-size: 0; }
+.layout { display: flex; }
+.main { flex: 1; background: #f4f4f4; }
+.side { width: var(--pane-size); background: #dddddd; padding: 4px; }
+</style>
+</head>
+<body>
+<div class="root">
+  <div class="layout">
+    <div class="main">Main content column with enough text to fill the available width.</div>
+    <div class="side" style="--pane-size: var(--side-width)">Powerful multi-user file manager</div>
+  </div>
+</div>
+</body>
+</html>

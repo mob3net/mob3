@@ -130,6 +130,61 @@ func TestCSSVariables(t *testing.T) {
 	}
 }
 
+func TestCSSVariablesInlineOverrideAuthorUse(t *testing.T) {
+	doc := ParseHTML(`<html><body>
+<div class="root">
+  <div id="pane" class="pane" style="--pane-size:var(--pane-large)"></div>
+</div>
+</body></html>`)
+	rules := ParseStylesheet(`
+		@media screen and (width>=1012px) { .root { --pane-large: 320px; } }
+		.root { --pane-size: 0; }
+		.pane { width: var(--pane-size); }
+	`)
+	newStyleEngine(rules, 1704).computeAll(doc)
+	var pane *Node
+	doc.FindAll(func(n *Node) bool {
+		if n.Attr("id") == "pane" {
+			pane = n
+		}
+		return false
+	})
+	if pane == nil || pane.Style == nil {
+		t.Fatal("pane style was not computed")
+	}
+	if !pane.Style.Width.Set || pane.Style.Width.U != UnitPX || pane.Style.Width.V != 320 {
+		t.Fatalf("inline custom property width = %+v, want 320px", pane.Style.Width)
+	}
+}
+
+func TestCSSVariablesCascadePrecedence(t *testing.T) {
+	doc := ParseHTML(`<html><body>
+<div id="a" class="pane" style="--width: 20px"></div>
+<div id="b" class="pane" style="--width: 20px !important"></div>
+</body></html>`)
+	rules := ParseStylesheet(`
+		.pane { --width: 10px !important; width: var(--width); }
+	`)
+	newStyleEngine(rules, 1704).computeAll(doc)
+	check := func(id string, want float64) {
+		var n *Node
+		doc.FindAll(func(c *Node) bool {
+			if c.Attr("id") == id {
+				n = c
+			}
+			return false
+		})
+		if n == nil || n.Style == nil {
+			t.Fatalf("%s style was not computed", id)
+		}
+		if !n.Style.Width.Set || n.Style.Width.U != UnitPX || n.Style.Width.V != want {
+			t.Fatalf("%s width = %+v, want %gpx", id, n.Style.Width, want)
+		}
+	}
+	check("a", 10)
+	check("b", 20)
+}
+
 // sameVarsMap reports whether two styles share one custom-property map. Map
 // headers are compared because sharing is the memory optimization itself.
 func sameVarsMap(a, b map[string]string) bool {
