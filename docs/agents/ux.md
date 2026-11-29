@@ -308,11 +308,12 @@ agreement, the non-negotiable constraints and the change protocol.
   padded menu items stay hovered while the pointer moves between them. A
   paint-only link hover is applied in place: only the hovered link's chain and
   subtree are restyled, so color, decoration and solid background changes do
-  not run a full page style pass. Hover rules that change layout, reach
-  outside that subtree, use a pseudo-element or come from JavaScript use the
-  coalesced full style pass, so fast pointer motion and wheel scrolling do not
-  rebuild the page per cell; the menu opens once the pointer settles. Leaving
-  the page area clears the hover chain.
+  not run a full page style pass. Form controls keep their widget paint styles;
+  hover never rewrites the control surface. Hover rules that change layout,
+  reach outside that subtree, use a pseudo-element or come from JavaScript use
+  the coalesced full style pass, so fast pointer motion and wheel scrolling do
+  not rebuild the page per cell; the menu opens once the pointer settles.
+  Leaving the page area clears the hover chain.
   Left press starts a drag
   selection in document coordinates; dragging updates and auto-scrolls it,
   and release keeps the highlight. Endpoints resolve to text fragments in

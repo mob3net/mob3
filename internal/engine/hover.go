@@ -74,9 +74,11 @@ func (b *Session) tryHoverPaint(old, new *Node) bool {
 		}
 	}
 	// Text nodes share their parent's computed style; point them at the new one
-	// so link text fragments pick up the hover color and decoration.
+	// so link text fragments pick up the hover color and decoration. Form
+	// widgets paint their own control surface, so their child text must keep the
+	// widget's paint style instead of the control's CSS background.
 	for n := range affected {
-		if n.Type == TextNode && n.Parent != nil {
+		if n.Type == TextNode && n.Parent != nil && !inFormControl(n) {
 			n.Style = n.Parent.Style
 		}
 	}
@@ -90,7 +92,7 @@ func (b *Session) tryHoverPaint(old, new *Node) bool {
 	}
 	for i := range b.Layout.Frags {
 		n := b.Layout.Frags[i].Node
-		if n == nil {
+		if n == nil || inFormControl(n) {
 			continue
 		}
 		if _, ok := affected[n]; ok {
@@ -189,6 +191,15 @@ func collectHoverNodes(n *Node, out map[*Node]struct{}) bool {
 // affects text glyph paint. Everything else (layout, borders, backgrounds,
 // fonts, opacity) needs the full style and layout pass so fills and boxes stay
 // consistent.
+func inFormControl(n *Node) bool {
+	for p := n; p != nil; p = p.Parent {
+		if IsFormControl(p) {
+			return true
+		}
+	}
+	return false
+}
+
 func paintOnlyStyleChange(a, b *Style) bool {
 	if a == nil || b == nil {
 		return false

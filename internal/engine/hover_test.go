@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -23,6 +24,16 @@ func findHoverFrag(b *Session, text string) *Frag {
 	for i := range b.Layout.Frags {
 		f := &b.Layout.Frags[i]
 		if f.Kind == FragText && f.Text == text {
+			return f
+		}
+	}
+	return nil
+}
+
+func findHoverFragSubstring(b *Session, text string) *Frag {
+	for i := range b.Layout.Frags {
+		f := &b.Layout.Frags[i]
+		if f.Kind == FragText && strings.Contains(f.Text, text) {
 			return f
 		}
 	}
@@ -92,6 +103,54 @@ func TestHoverBackgroundFastPathOnBox(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("hover background fill color was not repainted")
+	}
+}
+
+func TestHoverDoesNotRepaintFormControls(t *testing.T) {
+	root := ParseHTML(`<html><body>
+	<form id="form">
+		<input id="field" value="value">
+		<button id="go" class="go">Go</button>
+		<p><a id="link" href="/next">next</a></p>
+	</form>
+	</body></html>`)
+	u := mustParse(t, "https://example.com/page")
+	b := newTestSession(40, 10)
+	b.Page = &Page{URL: u, Base: u, Root: root, Author: ParseStylesheet(`
+		.go { background: #3298dc; color: #ffffff; }
+		a:hover { color: #ff0000; }
+	`)}
+	b.emitFrames = true
+	b.rebuild()
+	var button, link *Node
+	root.FindAll(func(n *Node) bool {
+		switch n.Attr("id") {
+		case "go":
+			button = n
+		case "link":
+			link = n
+		}
+		return false
+	})
+	if button == nil || link == nil {
+		t.Fatal("fixture nodes missing")
+	}
+	buttonFrag := findHoverFrag(b, "[ Go ]")
+	inputFrag := findHoverFragSubstring(b, "[ value")
+	if buttonFrag == nil || inputFrag == nil {
+		t.Fatal("form control fragments missing")
+	}
+	buttonStyle, inputStyle := buttonFrag.Style, inputFrag.Style
+	// Enter the form from outside, then move from the button to the link. The
+	// old non-link subtree is part of the paint-only pass; its controls must
+	// keep the widget paint styles instead of picking up their CSS backgrounds.
+	b.setPageHover(button)
+	b.setPageHover(link)
+	if findHoverFrag(b, "[ Go ]").Style != buttonStyle {
+		t.Fatal("hover replaced the form button's paint style")
+	}
+	if findHoverFragSubstring(b, "[ value").Style != inputStyle {
+		t.Fatal("hover replaced the form input's paint style")
 	}
 }
 
