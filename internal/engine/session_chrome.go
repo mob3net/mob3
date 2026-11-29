@@ -121,11 +121,11 @@ func (b *Session) draw() {
 	if b.Layout != nil {
 		b.Layout.SetFixedScroll(b.Scroll)
 	}
-	// A native image placement is composited above the cell grid, so any page
-	// image under the keyboard caret must stay half-block art or it would hide
-	// the caret.
+	// A native image placement or scaled text run is composited above the cell
+	// grid, so anything under the keyboard caret must stay in the cell grid or
+	// it would hide the caret.
 	var overlays []Rect
-	if collect != nil {
+	if b.Selection.Mode != SelectionOff {
 		overlays = b.Selection.OverlayRects()
 	}
 	paintLayout(cg, b.Layout, b.Scroll, 0, contentH, b.focusedLink(), fg, collect, b.BigText, overlays)

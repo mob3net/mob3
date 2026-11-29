@@ -366,7 +366,8 @@ agreement, the non-negotiable constraints and the change protocol.
   The element under the caret receives `:hover` and mouseover/mouseenter events,
   so hover menus and styles work without a mouse; range mode clears hover and
   the first `Esc` back to caret restores it. An image under the caret falls
-  back to half-block art so the caret stays visible.
+  back to half-block art and scaled text under it is drawn at normal size, so
+  the caret stays visible.
   Range mode only selects and yanks: `f`/`F` and `Enter` are ignored and the
   footer does
   not show a link. The caret hint lists `f`/`F` and appends the link target

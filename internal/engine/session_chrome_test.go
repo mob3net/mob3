@@ -427,6 +427,46 @@ func TestKeyboardCaretKeepsImageAsBlocks(t *testing.T) {
 	}
 }
 
+func TestKeyboardCaretKeepsBigTextNormalSize(t *testing.T) {
+	b := newTestSession(40, 20)
+	b.caps |= protocol.CapKittyGraphics | protocol.CapKittyText
+	b.graphicsModes = []GraphicsMode{GraphicsKitty, GraphicsBlocks, GraphicsNone}
+	b.setGraphicsMode(GraphicsKitty)
+	u := mustParse(t, "https://example.com/big")
+	b.Page = &Page{URL: u, Base: u, Root: ParseHTML(`<html><body><h1 style="margin:0;line-height:1">Heading</h1></body></html>`)}
+	b.URL = u
+	b.rebuild()
+	b.draw()
+	if !b.BigText {
+		t.Fatal("scaled text should be enabled")
+	}
+	if len(b.contentGrid.Runs) == 0 {
+		t.Fatal("no scaled run before the caret moved")
+	}
+
+	cell, ok := CellPos{}, false
+	for _, f := range b.Layout.Frags {
+		if f.Kind == FragText && f.Text != "" {
+			cell, ok = CellPos{X: f.X, Y: f.Y}, true
+			break
+		}
+	}
+	if !ok {
+		t.Fatal("layout has no text fragment")
+	}
+	b.Selection = Selection{Caret: cell, Mode: SelectionCaret}
+	b.draw()
+	if len(b.contentGrid.Runs) != 0 {
+		t.Fatalf("scaled run remained under the caret")
+	}
+
+	b.Selection.Clear()
+	b.draw()
+	if len(b.contentGrid.Runs) == 0 {
+		t.Fatal("scaled run did not return after leaving caret mode")
+	}
+}
+
 func TestGraphicsDowngradeAndRepaintPlacements(t *testing.T) {
 	u := mustParse(t, "https://example.com/pic")
 	doc := ParseHTML(`<html><body><p>intro</p><img src="/pic.png"></body></html>`)

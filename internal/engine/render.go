@@ -533,12 +533,13 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 			if bigText {
 				scale = bigTextScale(st, layoutZoom)
 			}
-			if scale > 1 && (y+scale > bottomRow || hitsChrome(f.X, y, f.W*scale, scale)) {
+			if scale > 1 && (y+scale > bottomRow || hitsChrome(f.X, y, f.W*scale, scale) || hasOverlay(f.X, f.Y, f.W*scale, scale)) {
 				// A scaled run from the last content row would be drawn over
-				// the footer or another chrome row, and a run touching fixed
+				// the footer or another chrome row, a run touching fixed
 				// chrome (such as a cookie bar) would spill its large glyphs
-				// over that fill because the terminal draws scaled text above
-				// the cell grid. Keep it normal size in both cases.
+				// over that fill, and a run under the selection caret would
+				// cover it. Keep it normal size in every case, because the
+				// terminal draws scaled text above the cell grid.
 				scale = 1
 			}
 			bg := textBackground(f)

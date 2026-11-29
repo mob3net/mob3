@@ -190,6 +190,27 @@ func TestBigTextPaint(t *testing.T) {
 	}
 }
 
+func TestBigTextUnderCaretUsesNormalSize(t *testing.T) {
+	ly := &Layout{Height: 4, Frags: []Frag{
+		{Kind: FragText, X: 0, Y: 0, W: 4, H: 2, Text: "AB", Style: &Style{FontSize: 32, LineHeight: 1}},
+	}}
+	g := NewGrid(10, 4, RGB(0, 0, 0), RGB(255, 255, 255))
+	paintLayout(g, ly, 0, 0, 4, nil, RGB(0, 0, 0), nil, true, []Rect{{X: 1, Y: 0, W: 1, H: 1}})
+	if len(g.Runs) != 0 {
+		t.Fatalf("scaled run remained under the caret")
+	}
+	if g.Cells[0].Run != 0 || g.Cells[0].Skip {
+		t.Fatal("caret cell was left covered by scaled text")
+	}
+
+	// A caret outside the run leaves the scaled text alone.
+	g = NewGrid(10, 4, RGB(0, 0, 0), RGB(255, 255, 255))
+	paintLayout(g, ly, 0, 0, 4, nil, RGB(0, 0, 0), nil, true, []Rect{{X: 8, Y: 0, W: 1, H: 1}})
+	if len(g.Runs) != 1 {
+		t.Fatalf("scaled runs = %d, want 1", len(g.Runs))
+	}
+}
+
 func TestContentFrameBlitMatchesFullPaint(t *testing.T) {
 	root := ParseHTML(`<html><head><style>
 h1{font-size:32px;line-height:1} p{margin:0}

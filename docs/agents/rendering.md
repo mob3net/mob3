@@ -283,6 +283,8 @@ agreement, the non-negotiable constraints and the change protocol.
   an opaque fixed-chrome fill (a cookie bar or fixed header) is likewise
   painted at normal size: terminal-side scaled text composites above the cell
   grid and would spill large glyphs over the fixed fill that is painted later.
+  A scaled run under the keyboard selection caret is painted at normal size
+  too, so the caret is not hidden by terminal-side glyphs.
   Cells covered by a run are skipped when its rows are painted, so a plain line
   diff cannot erase what an earlier run left there. Any frame whose run set
   differs from the previous frame's (a reflow can move headings without a
