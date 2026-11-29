@@ -113,7 +113,16 @@ func (f *Frame) runJSTimers(s *Session, h SessionHooks) bool {
 		rebuilt = true
 	}
 	if rebuilt {
+		hover := s.Hover
+		hoverX, hoverY := s.HoverX, s.HoverY
 		h.Rebuild()
+		// A hover-driven style pass can move the link under the pointer but
+		// the pointer has not moved. Re-resolve the footer link at the same
+		// document cell instead of leaving the footer on "Ready" until the
+		// next mouse report.
+		if hover >= 0 && hoverX >= 0 && hoverY >= 0 {
+			s.Hover = s.LinkAt(hoverX, hoverY)
+		}
 		return true
 	}
 	if f.JS == nil {

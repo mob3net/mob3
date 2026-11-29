@@ -769,7 +769,9 @@ func markHoverChain(n *Node, on bool) {
 func (b *Session) updateHover(x, y, top, bottom int) {
 	idx := -1
 	if y >= top && y < bottom {
-		idx = b.LinkAt(x, b.Scroll+(y-top))
+		docY := b.Scroll + (y - top)
+		idx = b.LinkAt(x, docY)
+		b.HoverX, b.HoverY = x, docY
 	}
 	b.Hover = idx
 }

@@ -623,6 +623,37 @@ func TestMouseHoverShowsLinkInFooter(t *testing.T) {
 	}
 }
 
+func TestHoverRebuildKeepsLinkInFooter(t *testing.T) {
+	root := ParseHTML(`<html><body><p><a href="/target">target</a></p></body></html>`)
+	u := mustParse(t, "https://example.com/page")
+	b := newTestSession(40, 10)
+	b.Page = &Page{URL: u, Base: u, Root: root, Author: ParseStylesheet(`a:hover { text-decoration: underline }`)}
+	b.emitFrames = true
+	b.rebuild()
+	if !b.PageHasHover {
+		t.Fatal("test page has no hover rules")
+	}
+	r := b.Layout.Links[0].Rects[0]
+	top, _ := b.viewport()
+	b.HandleMouse(MouseEvent{X: r.X + 1, Y: top + r.Y + 1, Motion: true})
+	if b.Hover != 0 {
+		t.Fatalf("hover = %d, want 0", b.Hover)
+	}
+	if !b.hoverRebuildPending {
+		t.Fatal("hover did not schedule a rebuild")
+	}
+	b.hoverRebuildAt = time.Now().Add(-time.Millisecond)
+	if !b.runJSTimers() {
+		t.Fatal("deferred hover rebuild did not run")
+	}
+	if b.Hover != 0 {
+		t.Fatalf("hover = %d after the style pass, want the link to stay hovered", b.Hover)
+	}
+	if got, want := b.footerLeft(), " → https://example.com/target"; got != want {
+		t.Fatalf("footer = %q after the style pass, want %q", got, want)
+	}
+}
+
 func withQuietStdout(t *testing.T, fn func()) {
 	t.Helper()
 	fn()
