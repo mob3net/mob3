@@ -217,6 +217,7 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 		// with an inline pixel width) would otherwise inflate the item's
 		// min-content and force the whole column far past the row.
 		maxTotal, minTotal := 0, 0
+		hasMin := false
 		if st != nil {
 			if st.MaxWidth.Set && !st.MaxWidth.IsAuto() {
 				if w := l.widthValue(st, st.MaxWidth, availW); w >= 0 {
@@ -226,11 +227,24 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 			if st.MinWidth.Set && !st.MinWidth.IsAuto() {
 				if w := l.widthValue(st, st.MinWidth, availW); w >= 0 {
 					minTotal = w + extra
+					hasMin = true
 				}
 			}
 		}
-		if minTotal > 0 && widths[i] < minTotal {
-			widths[i] = minTotal
+		if hasMin {
+			if minTotal < 1 {
+				minTotal = 1
+			}
+			if widths[i] < minTotal {
+				widths[i] = minTotal
+			}
+			// A specified min-width replaces the automatic min-content floor.
+			// GitHub's page layout uses min-width:1px on the main column so a
+			// wide file table can shrink and leave room for the side pane
+			// instead of pushing the pane past the viewport.
+			if mins[i] > minTotal {
+				mins[i] = minTotal
+			}
 		}
 		if maxTotal > 0 {
 			// min-width wins when the two conflict, as in CSS.

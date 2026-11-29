@@ -60,6 +60,40 @@ func TestFlexItemMinSizeClampedBySpecifiedWidth(t *testing.T) {
 	}
 }
 
+func TestFlexItemMinWidthAllowsShrink(t *testing.T) {
+	doc := ParseHTML(`<html><body style="display:flex;width:100%">
+	<div id="main" style="flex:1 1 0;min-width:1px;width:100%">
+		<div style="white-space:nowrap">` + strings.Repeat("X", 120) + `</div>
+	</div>
+	<div id="side" style="width:80px">side</div>
+</body></html>`)
+	ly := BuildLayout(doc, nil, 40)
+	byID := func(id string) *Node {
+		var out *Node
+		doc.FindAll(func(n *Node) bool {
+			if n.Attr("id") == id {
+				out = n
+				return true
+			}
+			return false
+		})
+		return out
+	}
+	main, side := byID("main"), byID("side")
+	if main == nil || side == nil {
+		t.Fatal("missing fixture nodes")
+	}
+	if box := ly.Boxes[main]; box.W >= 35 {
+		t.Fatalf("min-width main column = %+v, side = %+v, want main to shrink for the side pane", box, ly.Boxes[side])
+	}
+	if box := ly.Boxes[side]; box.X < 0 || box.X+box.W > 40 {
+		t.Fatalf("side pane lies outside the viewport: %+v (main %+v)", box, ly.Boxes[main])
+	}
+	if box := ly.Boxes[side]; box.W < 5 {
+		t.Fatalf("side pane collapsed to %+v", box)
+	}
+}
+
 func TestFlexInlineBlockItemKeepsBlockChildren(t *testing.T) {
 	doc := ParseHTML(`<html><body>
 	<div style="display:flex;flex-flow:row">
