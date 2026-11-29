@@ -443,7 +443,7 @@ agreement, the non-negotiable constraints and the change protocol.
   right, the active engine process's memory (`MEM 18MB`; per-tab mode shows the
   active tab's child, not the browser total),
   resolved `Graphics:<mode>` notices, `JavaScript:on`/`JavaScript:off` (which
-  becomes red bold `JavaScript:Error` when a script fails), clickable
+  becomes red bold `JavaScript:Err` when a script fails), clickable
   `Graphics:<mode>`, `Dark:on`/`Dark:off` and `Reader:on`/`Reader:off` labels
   before the memory
   readout, and a clickable `>_` console icon pinned to the far right edge. The
@@ -457,6 +457,8 @@ agreement, the non-negotiable constraints and the change protocol.
   Right-side items are dropped as the terminal narrows in priority order:
   memory first, then `Reader:…`, `Dark:…` and `JavaScript`, keeping the
   `Graphics` label longest because it is the mode indicator and a click target.
+  Shorter on values are padded with trailing spaces so each label keeps a
+  fixed width.
   The right-side budget depends only on
   terminal width (it may use at most half the footer), so at least half is
   always kept for the left status/URL and a long message never collapses the
@@ -881,7 +883,7 @@ agreement, the non-negotiable constraints and the change protocol.
   input first; the console stays open underneath and resumes when the dialog is
   answered, so the engine cannot be left blocked with the console hidden. The
   full error text is kept there; the footer JavaScript label turns into red
-  `JavaScript:Error` instead.
+  `JavaScript:Err` instead.
 - **JavaScript events and timers:** `addEventListener`/`removeEventListener`
   on nodes, `document` and `window`; bubbling `click`; inline `onclick`
   attributes and the `onclick` property; `DOMContentLoaded` and `load`.
@@ -915,7 +917,7 @@ agreement, the non-negotiable constraints and the change protocol.
   or Ctrl-C interrupts the script currently blocking the loop and cancels its
   in-flight requests; closing the tab does the same. Timer count and per-tick
   callbacks are capped. Script
-  errors turn the footer JavaScript label into red `JavaScript:Error` and are
+  errors turn the footer JavaScript label into red `JavaScript:Err` and are
   logged for the `!` console; they do not replace the left status text. Navigation via
   `location.href`,
   `location.assign`/`replace`/`reload` is queued until the script or callback

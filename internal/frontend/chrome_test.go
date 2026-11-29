@@ -52,6 +52,22 @@ func TestLayoutChromeHeaderAndFooter(t *testing.T) {
 	}
 }
 
+func TestFooterStatePartsHandlePadding(t *testing.T) {
+	text := "Graphics:none    JavaScript:on    Dark:on    Reader:on    MEM 18MB"
+	parts := footerStateParts(text)
+	var got []string
+	for _, part := range parts {
+		got = append(got, part.text)
+	}
+	want := []string{"Graphics:none", "JavaScript:on", "Dark:on", "Reader:on", "MEM 18MB"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("parts = %v, want %v", got, want)
+	}
+	if parts[1].start != strings.Index(text, "JavaScript:") {
+		t.Fatalf("JavaScript offset = %d", parts[1].start)
+	}
+}
+
 func TestLayoutChromeHits(t *testing.T) {
 	hits := LayoutChrome(chromeState()).Hits
 	want := []ChromeHitKind{ChromeHitBack, ChromeHitForward, ChromeHitReload, ChromeHitHome, ChromeHitURL, ChromeHitZoom, ChromeHitGraphics, ChromeHitJS, ChromeHitDark, ChromeHitReader, ChromeHitConsole}

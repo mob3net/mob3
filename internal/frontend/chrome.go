@@ -92,6 +92,46 @@ var (
 // LayoutChrome builds the normal-page header and footer from the state
 // snapshot. The engine still composes the same cells for overlays and tests;
 // this function is the front-end-owned path.
+// footerStatePart is one footer label and its byte offset in the right-hand
+// text. Labels may carry trailing padding spaces, so splitting on spaces would
+// lose their positions.
+type footerStatePart struct {
+	text  string
+	start int
+}
+
+// footerStateParts locates the known footer labels in display order. This keeps
+// click targets stable when a short value is padded to a fixed width.
+func footerStateParts(s string) []footerStatePart {
+	prefixes := []string{"Graphics:", "JavaScript:", "Dark:", "Reader:", "MEM "}
+	var starts []int
+	for i := 0; i < len(s); {
+		best := -1
+		for _, prefix := range prefixes {
+			if j := strings.Index(s[i:], prefix); j >= 0 {
+				if at := i + j; best < 0 || at < best {
+					best = at
+				}
+			}
+		}
+		if best < 0 {
+			break
+		}
+		starts = append(starts, best)
+		i = best + 1
+	}
+	parts := make([]footerStatePart, 0, len(starts))
+	for i, start := range starts {
+		end := len(s)
+		if i+1 < len(starts) {
+			end = starts[i+1]
+		}
+		text := strings.TrimRight(s[start:end], " ")
+		parts = append(parts, footerStatePart{text: text, start: start})
+	}
+	return parts
+}
+
 func LayoutChrome(st protocol.State) ChromeLayout {
 	return LayoutChromeWithTabs(st, nil, 0)
 }
@@ -346,43 +386,35 @@ func LayoutChromeWithTabs(st protocol.State, tabs []TabView, offset int) ChromeL
 	if rightText != "" {
 		rightX := w - reserve - textwidth.StringWidth(rightText)
 		f.text(rightX, 0, rightText, colFooterFG, 0)
-		parts := strings.Split(rightText, "   ")
-		offset := 0
-		for _, part := range parts {
-			idx := strings.Index(rightText[offset:], part)
-			if idx < 0 {
-				continue
-			}
-			start := offset + idx
-			offset = start + len(part)
-			x := rightX + textwidth.StringWidth(rightText[:start])
+		for _, part := range footerStateParts(rightText) {
+			x := rightX + textwidth.StringWidth(rightText[:part.start])
 			switch {
-			case strings.HasPrefix(part, "Graphics:"):
-				f.underlinedRune(x, 0, part, 'i', colFooterFG, 0)
-				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitGraphics, X: x, Y: h - 1, W: textwidth.StringWidth(part), H: 1})
-			case strings.HasPrefix(part, "JavaScript:"):
+			case strings.HasPrefix(part.text, "Graphics:"):
+				f.underlinedRune(x, 0, part.text, 'i', colFooterFG, 0)
+				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitGraphics, X: x, Y: h - 1, W: textwidth.StringWidth(part.text), H: 1})
+			case strings.HasPrefix(part.text, "JavaScript:"):
 				fg, attrs := colFooterFG, uint8(0)
-				if part == "JavaScript:Error" {
+				if strings.HasPrefix(part.text, "JavaScript:Err") {
 					fg, attrs = colErrorFG, protocol.AttrBold
-				} else if part == "JavaScript:on" {
+				} else if strings.HasPrefix(part.text, "JavaScript:on") {
 					fg, attrs = colLinkFG, protocol.AttrBold
 				}
-				f.shortcut(x, 0, part, fg, attrs)
-				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitJS, X: x, Y: h - 1, W: textwidth.StringWidth(part), H: 1})
-			case strings.HasPrefix(part, "Dark:"):
+				f.shortcut(x, 0, part.text, fg, attrs)
+				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitJS, X: x, Y: h - 1, W: textwidth.StringWidth(part.text), H: 1})
+			case strings.HasPrefix(part.text, "Dark:"):
 				fg, attrs := colFooterFG, uint8(0)
-				if part == "Dark:on" {
+				if strings.HasPrefix(part.text, "Dark:on") {
 					fg, attrs = colLinkFG, protocol.AttrBold
 				}
-				f.shortcut(x, 0, part, fg, attrs)
-				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitDark, X: x, Y: h - 1, W: textwidth.StringWidth(part), H: 1})
-			case strings.HasPrefix(part, "Reader:"):
+				f.shortcut(x, 0, part.text, fg, attrs)
+				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitDark, X: x, Y: h - 1, W: textwidth.StringWidth(part.text), H: 1})
+			case strings.HasPrefix(part.text, "Reader:"):
 				fg, attrs := colFooterFG, uint8(0)
-				if part == "Reader:on" {
+				if strings.HasPrefix(part.text, "Reader:on") {
 					fg, attrs = colLinkFG, protocol.AttrBold
 				}
-				f.shortcut(x, 0, part, fg, attrs)
-				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitReader, X: x, Y: h - 1, W: textwidth.StringWidth(part), H: 1})
+				f.shortcut(x, 0, part.text, fg, attrs)
+				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitReader, X: x, Y: h - 1, W: textwidth.StringWidth(part.text), H: 1})
 			}
 		}
 	}

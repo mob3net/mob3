@@ -272,28 +272,35 @@ const (
 	footerGap = 3
 )
 
+func padFooterLabel(s string, width int) string {
+	for textwidth.StringWidth(s) < width {
+		s += " "
+	}
+	return s
+}
+
 func (b *Session) readerStatusText() string {
 	if b.Reader {
-		return "Reader:on"
+		return padFooterLabel("Reader:on", len("Reader:off"))
 	}
 	return "Reader:off"
 }
 
 func (b *Session) darkStatusText() string {
 	if b.Dark {
-		return "Dark:on"
+		return padFooterLabel("Dark:on", len("Dark:off"))
 	}
 	return "Dark:off"
 }
 
 func (b *Session) jsStatusText() string {
 	if b.jsErr {
-		return "JavaScript:Error"
+		return "JavaScript:Err"
 	}
 	if b.NoJS {
 		return "JavaScript:off"
 	}
-	return "JavaScript:on"
+	return padFooterLabel("JavaScript:on", len("JavaScript:off"))
 }
 
 // cycleGraphics switches full graphics -> blocks -> none -> full, skipping
@@ -364,6 +371,13 @@ func (b *Session) graphicsStatusText() string {
 	return "Graphics:" + mode
 }
 
+// graphicsFooterText pads the mode label so none, kitty, blocks and iterm all
+// occupy the same footer width. Trailing spaces keep the column aligned without
+// adding visible filler characters.
+func (b *Session) graphicsFooterText() string {
+	return padFooterLabel(b.graphicsStatusText(), len("Graphics:blocks"))
+}
+
 // footerRight builds the right-aligned footer text: graphics and JS state,
 // dark and reader state, resident memory and the scroll percentage. When the
 // width is too small, state is removed in priority order: memory first, then
@@ -371,7 +385,7 @@ func (b *Session) graphicsStatusText() string {
 // is the mode indicator and a click target.
 func (b *Session) footerRight(width int) string {
 	parts := []string{
-		b.graphicsStatusText(),
+		b.graphicsFooterText(),
 		b.jsStatusText(),
 		b.darkStatusText(),
 		b.readerStatusText(),

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"browser/internal/protocol"
+	"browser/internal/textwidth"
 )
 
 func TestTextScaleCanBeDisabled(t *testing.T) {
@@ -39,7 +40,7 @@ func TestJSErrorFooterLabel(t *testing.T) {
 		t.Fatal("JS error was not recorded")
 	}
 	right := b.footerRight(140)
-	if !strings.Contains(right, "JavaScript:Error") {
+	if !strings.Contains(right, "JavaScript:Err") {
 		t.Fatalf("footer right = %q", right)
 	}
 	if strings.Contains(right, "JS: Error") {
@@ -50,7 +51,7 @@ func TestJSErrorFooterLabel(t *testing.T) {
 			t.Fatalf("footer right missing %q: %q", want, right)
 		}
 	}
-	if strings.Index(right, "JavaScript:Error") > strings.Index(right, "Reader:off") {
+	if strings.Index(right, "JavaScript:Err") > strings.Index(right, "Reader:off") {
 		t.Fatalf("JS state is not before reader state: %q", right)
 	}
 	if strings.Index(right, "Reader:off") > strings.Index(right, "MEM") {
@@ -74,7 +75,7 @@ func TestFooterRightCollapsesLeftToRight(t *testing.T) {
 		gone  []string
 	}{
 		{60, "Graphics:none", []string{"MEM 18MB"}},
-		{40, "Dark:off", []string{"Reader:off", "MEM 18MB"}},
+		{40, "JavaScript:on", []string{"Dark:off", "Reader:off", "MEM 18MB"}},
 		{25, "Graphics:none", []string{"JavaScript:on", "Dark:off", "Reader:off", "MEM 18MB"}},
 		{20, "Graphics:none", []string{"JavaScript:on", "Dark:off", "Reader:off", "MEM 18MB"}},
 		{10, "", []string{"Graphics:none", "JavaScript:on", "Dark:off", "Reader:off", "MEM 18MB"}},
@@ -107,6 +108,64 @@ func TestFooterRightKeepsGraphicsBlocks(t *testing.T) {
 	if strings.Contains(got, "MEM 18MB") {
 		t.Fatalf("footerRight(65) = %q, want memory dropped first", got)
 	}
+}
+
+func TestFooterGraphicsLabelsShareWidth(t *testing.T) {
+	b := newTestSession(160, 10)
+	b.loader = newTestLoader()
+	modes := []struct {
+		mode GraphicsMode
+		caps protocol.Capabilities
+		load bool
+		want string
+	}{
+		{GraphicsNone, 0, false, "Graphics:none  "},
+		{GraphicsKitty, protocol.CapKittyGraphics, true, "Graphics:kitty "},
+		{GraphicsBlocks, 0, true, "Graphics:blocks"},
+		{GraphicsITerm, protocol.CapITermGraphics, true, "Graphics:iterm "},
+	}
+	for _, tc := range modes {
+		b.graphicsMode = tc.mode
+		b.caps = tc.caps
+		b.loader.NoImages = !tc.load
+		label := b.graphicsFooterText()
+		if label != tc.want {
+			t.Errorf("mode %v label = %q, want %q", tc.mode, label, tc.want)
+		}
+		if got := textwidth.StringWidth(label); got != len("Graphics:blocks") {
+			t.Errorf("mode %v width = %d, want %d", tc.mode, got, len("Graphics:blocks"))
+		}
+	}
+}
+
+func TestFooterModeLabelsShareWidth(t *testing.T) {
+	b := newTestSession(160, 10)
+	check := func(name string, got string, want string) {
+		t.Helper()
+		if got != want {
+			t.Errorf("%s = %q, want %q", name, got, want)
+		}
+		if width := textwidth.StringWidth(got); width != textwidth.StringWidth(want) {
+			t.Errorf("%s width = %d, want %d", name, width, textwidth.StringWidth(want))
+		}
+	}
+	b.NoJS = false
+	b.jsErr = false
+	check("JavaScript:on", b.jsStatusText(), "JavaScript:on ")
+	b.NoJS = true
+	check("JavaScript:off", b.jsStatusText(), "JavaScript:off")
+	b.jsErr = true
+	check("JavaScript:error", b.jsStatusText(), "JavaScript:Err")
+
+	b.Dark = false
+	check("Dark:off", b.darkStatusText(), "Dark:off")
+	b.Dark = true
+	check("Dark:on", b.darkStatusText(), "Dark:on ")
+
+	b.Reader = false
+	check("Reader:off", b.readerStatusText(), "Reader:off")
+	b.Reader = true
+	check("Reader:on", b.readerStatusText(), "Reader:on ")
 }
 
 func TestFooterRightDoesNotShrinkForLongLeftText(t *testing.T) {
