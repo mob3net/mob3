@@ -837,7 +837,11 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 		// not laid out. The placeholder box is painted after the block's
 		// width, height and min/max constraints are final.
 		contentH = 0
-	case st.Display == "table":
+	case st.Display == "table" || (n.Tag == "table" && st.Display == "block"):
+		// A block-level <table> still generates an anonymous table box around
+		// its rows and cells. Scroll wrappers set display:block on wide tables
+		// so the page can overflow; treating that as ordinary block flow would
+		// stack every cell vertically.
 		contentH = l.table(n, contentX, contentY, contentW)
 	case st.Display == "flex" && st.FlexDir == "column":
 		contentH = l.flexColumn(n, contentX, contentY, contentW)

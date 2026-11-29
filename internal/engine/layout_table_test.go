@@ -121,6 +121,21 @@ func buildStyled(src, css string, width int) *Layout {
 	return BuildLayout(ParseHTML(src), ParseStylesheet(css), width)
 }
 
+func TestBlockDisplayTableKeepsColumns(t *testing.T) {
+	ly := buildStyled(`<table><tr><td>left</td><td>right</td></tr></table>`,
+		`table{display:block} td,th{border:1px solid #999}`, 40)
+	left, right := textFrag(ly, "left"), textFrag(ly, "right")
+	if left == nil || right == nil {
+		t.Fatal("cell text missing")
+	}
+	if left.Y != right.Y {
+		t.Fatalf("cells stacked at y=%d and %d, want one row", left.Y, right.Y)
+	}
+	if right.X <= left.X {
+		t.Fatalf("right cell at x=%d is not beside left cell at x=%d", right.X, left.X)
+	}
+}
+
 func TestTableWithoutBordersHasNoRules(t *testing.T) {
 	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`,
 		`table,td,th{border:0}`, 40)

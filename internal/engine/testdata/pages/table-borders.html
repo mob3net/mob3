@@ -12,6 +12,8 @@ td, th { padding: 2px 4px; }
 .vert td, .vert th { border: 0; border-right: 1px solid #999; }
 .outer { border: 1px solid #999; }
 .outer td, .outer th { border: 0; }
+.block { display: block; }
+.block td, .block th { border: 1px solid #999; }
 </style>
 </head>
 <body>
@@ -19,6 +21,12 @@ td, th { padding: 2px 4px; }
 <caption>No borders</caption>
 <tr><td>none one</td><td>left</td><td>1</td></tr>
 <tr><td>none two</td><td>right</td><td>2</td></tr>
+</table>
+
+<table class="block">
+<caption>Block-level table</caption>
+<tr><td>alpha</td><td>first</td><td>1</td></tr>
+<tr><td>beta</td><td>second</td><td>2</td></tr>
 </table>
 
 <table class="horiz">

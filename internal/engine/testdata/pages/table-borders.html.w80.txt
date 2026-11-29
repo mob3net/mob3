@@ -5,6 +5,14 @@
   none two  right  2
 
 
+                               Block-level table
+ ┌───────┬────────┬───┐
+ │ alpha │ first  │ 1 │
+ ├───────┼────────┼───┤
+ │ beta  │ second │ 2 │
+ └───────┴────────┴───┘
+
+
                                 Horizontal rules
   alpha  first   1
  ──────────────────

@@ -386,7 +386,10 @@ agreement, the non-negotiable constraints and the change protocol.
   resolves `height:100%` for `object-fit` fill/crop.
 - **Tables:** shrink-to-fit column widths from max-content measurements, scaled
   down to available width while keeping each column at its min-content width
-  and shrinking only columns that have slack. The UA sheet gives cells no
+  and shrinking only columns that have slack. A `<table>` whose CSS sets
+  `display:block` (a common wide-table scroll wrapper) still uses the table
+  algorithm, preserving the anonymous table box around its rows and cells
+  instead of stacking every cell as a block. The UA sheet gives cells no
   border, so an unstyled table is borderless. Borders follow the declared CSS:
   an edge exists when the table or the adjacent cell declares a visible border
   (`border-style` other than `none`/`hidden` with a non-zero width) on that
