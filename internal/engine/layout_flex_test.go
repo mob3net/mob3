@@ -94,6 +94,46 @@ func TestFlexItemMinWidthAllowsShrink(t *testing.T) {
 	}
 }
 
+func TestFlexAutoItemCountsPaddingOnce(t *testing.T) {
+	doc := ParseHTML(`<html><body style="margin:0">
+	<div id="group" style="display:flex;flex-wrap:wrap;width:272px;column-gap:2px;row-gap:8px">
+		<a id="t1" style="display:inline-flex;padding:2px 12px;border:1px solid #000;font-size:12px;line-height:1.625;white-space:nowrap">artificial-intelligence</a>
+		<a id="t2" style="display:inline-flex;padding:2px 12px;border:1px solid #000;font-size:12px;line-height:1.625;white-space:nowrap">browser</a>
+		<a id="t3" style="display:inline-flex;padding:2px 12px;border:1px solid #000;font-size:12px;line-height:1.625;white-space:nowrap">browser-agent</a>
+	</div>
+	</body></html>`)
+	ly := BuildLayout(doc, nil, 213)
+	byID := func(id string) *Node {
+		var out *Node
+		doc.FindAll(func(n *Node) bool {
+			if n.Attr("id") == id {
+				out = n
+			}
+			return false
+		})
+		return out
+	}
+	group, t1, t2, t3 := byID("group"), byID("t1"), byID("t2"), byID("t3")
+	if group == nil || t1 == nil || t2 == nil || t3 == nil {
+		t.Fatal("missing fixture nodes")
+	}
+	if got := ly.Boxes[t1].W; got != 29 {
+		t.Fatalf("long tag width = %d, want 29 cells (text plus padding once)", got)
+	}
+	if got := ly.Boxes[t2].W; got != 13 {
+		t.Fatalf("short tag width = %d, want 13 cells", got)
+	}
+	if got := ly.Boxes[t3].W; got != 19 {
+		t.Fatalf("medium tag width = %d, want 19 cells", got)
+	}
+	if ly.Boxes[t1].Y >= ly.Boxes[t2].Y {
+		t.Fatalf("long tag did not take its own row: t1 y=%d t2 y=%d", ly.Boxes[t1].Y, ly.Boxes[t2].Y)
+	}
+	if ly.Boxes[t2].Y != ly.Boxes[t3].Y {
+		t.Fatalf("short tags did not share a row: t2 y=%d t3 y=%d", ly.Boxes[t2].Y, ly.Boxes[t3].Y)
+	}
+}
+
 func TestFlexInlineBlockItemKeepsBlockChildren(t *testing.T) {
 	doc := ParseHTML(`<html><body>
 	<div style="display:flex;flex-flow:row">

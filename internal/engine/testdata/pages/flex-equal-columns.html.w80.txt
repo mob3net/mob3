@@ -1,12 +1,12 @@
 
 
 
-    Free               Basic              Pro                 Enterprise
+    Free                Basic               Pro                Enterprise
 
-    $0 / month         $8 / month         $25 / month         $119 / month
+    $0 / month          $8 / month          $25 / month        $119 / month
 
 
-    Personal use       Personal use       Commercial use      Priority
-    only               only                                   support
+    Personal use        Personal use        Commercial         Priority
+    only                only                use                support
 
 

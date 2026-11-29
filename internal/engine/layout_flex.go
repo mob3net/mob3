@@ -126,7 +126,12 @@ func (l *Layouter) flexItemBasis(it *Node, availW int) int {
 	case st.FlexGrow > 0:
 		base = 0
 	default:
+		// measure returns the border-box max-content width, including padding
+		// and border. Adding the full box metrics again made padded pills and
+		// buttons count their padding twice, so a 23-cell topic tag measured 35
+		// cells and wrapped one per row in the sidebar.
 		base, _ = l.measure(it)
+		extra = ml + mr
 	}
 	if base < 0 {
 		base = 0
@@ -184,7 +189,8 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 			growTotal += st.FlexGrow
 		default:
 			mw, _ := l.measure(it)
-			w := l.clampFlexWidth(st, mw+extra, extra, availW)
+			// measure already includes padding and border; only margins remain.
+			w := l.clampFlexWidth(st, mw+ml+mr, extra, availW)
 			if w < 1 {
 				w = 1
 			}
@@ -201,6 +207,7 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 		ml, mr, _, _, bl, br, _, _, pl, pr, _, _ := l.BoxMetrics(st, availW)
 		extra := ml + mr + bl + br + pl + pr
 		_, mi := l.measure(it)
+		minExtra := ml + mr
 		// The automatic minimum size of a flex item is the smaller of its
 		// min-content size and a definite specified width. Without that clamp
 		// a full-width section containing a nowrap ticker forces the whole
@@ -209,9 +216,10 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 		if st != nil && st.Width.Set && !st.Width.IsAuto() {
 			if spec := l.widthValue(st, st.Width, availW); spec >= 0 && spec < mi {
 				mi = spec
+				minExtra = extra
 			}
 		}
-		mins[i] = MaxInt(1, mi+extra)
+		mins[i] = MaxInt(1, mi+minExtra)
 		// A flex item is still bounded by its min/max widths. Bootstrap-style
 		// columns use max-width:75%, and a wide descendant (a carousel stage
 		// with an inline pixel width) would otherwise inflate the item's
