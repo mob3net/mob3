@@ -12,7 +12,9 @@ Works well:
 - DOM core: tree queries and mutation, attributes, `classList`, inline
   `style`, `textContent`/`innerText`/`innerHTML`, cloning, selectors,
   `getBoundingClientRect` (coarse), `getComputedStyle`, `ownerDocument`,
-  `defaultView`, `document.implementation`. `offsetWidth`/`offsetHeight` and
+  `defaultView`, `document.implementation`. `children`/`childNodes` are live
+  array-like collections with index, `length`, `item` and iteration, so moving
+  a child while looping over them advances the loop. `offsetWidth`/`offsetHeight` and
   the rectangle read inline and computed CSS first, then a laid-out box, so
   scripted measurements work before the next layout (used by slide-out menus).
 - Events: Event/CustomEvent/UI/Mouse/Keyboard/Focus/Input/Pointer/Error/

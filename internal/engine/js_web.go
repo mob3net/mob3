@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"encoding/json"
 	"errors"
 	"net/url"
 	"sort"
@@ -12,6 +11,22 @@ import (
 
 	"browser/internal/protocol"
 )
+
+// parseJSON returns a native JavaScript value. Building it through JSON.parse
+// keeps arrays and objects extensible; converting a Go map/slice with ToValue
+// would expose Go-backed values that reject properties such as lottie's
+// internal __used marker.
+func (j *jsRuntime) parseJSON(text string) (sobek.Value, error) {
+	jsonObj, ok := j.vm.Get("JSON").(*sobek.Object)
+	if !ok {
+		return nil, errors.New("JSON.parse is unavailable")
+	}
+	parse, ok := sobek.AssertFunction(jsonObj.Get("parse"))
+	if !ok {
+		return nil, errors.New("JSON.parse is unavailable")
+	}
+	return parse(jsonObj, j.vm.ToValue(text))
+}
 
 // newURL implements a subset of the WHATWG URL object.
 func (j *jsRuntime) newURL(input string, base sobek.Value) *sobek.Object {
@@ -480,11 +495,11 @@ func (j *jsRuntime) responseValue(st *fetchResponse) *sobek.Object {
 		if !consume() {
 			return j.rejectedPromise(j.vm.NewTypeError("Body has already been consumed"))
 		}
-		var v interface{}
-		if err := json.Unmarshal(st.data, &v); err != nil {
+		v, err := j.parseJSON(string(st.data))
+		if err != nil {
 			return j.rejectedPromise(j.vm.NewTypeError("Invalid JSON: " + err.Error()))
 		}
-		return j.resolvedPromise(j.vm.ToValue(v))
+		return j.resolvedPromise(v)
 	})
 	j.method(o, "arrayBuffer", func(sobek.FunctionCall) sobek.Value {
 		if !consume() {
@@ -785,12 +800,13 @@ func (j *jsRuntime) xmlHTTPRequestObject() *sobek.Object {
 			if st.response != nil {
 				return st.response
 			}
-			var v interface{}
-			if err := json.Unmarshal([]byte(st.text), &v); err == nil {
-				st.response = j.vm.ToValue(v)
+			var v sobek.Value
+			if parsed, err := j.parseJSON(st.text); err == nil {
+				v = parsed
 			} else {
-				st.response = sobek.Null()
+				v = sobek.Null()
 			}
+			st.response = v
 			return st.response
 		}
 		if st.responseType == "arraybuffer" {

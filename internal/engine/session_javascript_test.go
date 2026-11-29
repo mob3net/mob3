@@ -721,6 +721,75 @@ func TestJSXMLHTTPRequest(t *testing.T) {
 	}
 }
 
+func TestJSLiveChildrenCollection(t *testing.T) {
+	page := newJSPage(`<html><body><div id="a"><span>1</span><span>2</span></div></body></html>`, `
+		var source = document.getElementById("a");
+		var target = document.createElement("div");
+		var kids = source.children;
+		var iterated = 0;
+		for (var child of source.children) iterated++;
+		var spread = Array.from(source.children).length;
+		var moved = 0;
+		while (kids[0] && moved < 10) {
+			target.appendChild(kids[0]);
+			moved++;
+		}
+		document.title = moved + ":" + source.children.length + ":" + target.children.length + ":" + iterated + ":" + spread;
+	`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if page.Title != "2:0:2:2:2" {
+		t.Fatalf("title = %q, want 2:0:2:2:2", page.Title)
+	}
+}
+
+func TestJSScriptCreatedInlineSVGIsRasterized(t *testing.T) {
+	loader := newTestLoader()
+	loader.NoImages = false
+	page := newJSPage(`<html><body></body></html>`, `
+		document.body.innerHTML = '<svg width="40" height="20"><rect width="40" height="20" fill="#ff0000"></rect></svg>';
+	`)
+	b := newTestSession(40, 10)
+	b.loader = loader
+	b.Page = page
+	b.URL = page.URL
+	b.startJS(page)
+	b.rebuild()
+	svg := page.Root.FindFirst("svg")
+	if svg == nil || svg.Img == nil {
+		t.Fatalf("script-created SVG was not rasterized: %+v", svg)
+	}
+}
+
+func TestJSXMLHttpRequestJSONResponseIsNative(t *testing.T) {
+	loader := newTestLoader()
+	testSetHTTPClient(loader, &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		h := make(http.Header)
+		h.Set("Content-Type", "application/json")
+		return &http.Response{
+			StatusCode: 200, Status: "200 OK", Header: h,
+			Body: io.NopCloser(strings.NewReader(`{"layers":[1,2]}`)), Request: req,
+		}, nil
+	})})
+	page := newJSPage(`<html><body></body></html>`, `
+		var x = new XMLHttpRequest();
+		x.open("GET", "/anim.json");
+		x.responseType = "json";
+		x.onload = function () {
+			var layers = x.response.layers;
+			layers.__used = true;
+			document.title = Array.isArray(layers) + "|" + layers.__used + "|" + layers.length;
+		};
+		x.send();
+	`)
+	b := newTestSession(40, 10)
+	b.loader = loader
+	b.startJS(page)
+	if page.Title != "true|true|2" {
+		t.Fatalf("title = %q (logs %v)", page.Title, b.jsLog)
+	}
+}
+
 func TestJSXMLHttpRequestEventTarget(t *testing.T) {
 	// DOM shims feature-detect these methods on XMLHttpRequest.prototype.
 	// When they are missing the shim wraps the constructor and copies

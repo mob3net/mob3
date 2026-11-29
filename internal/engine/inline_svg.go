@@ -88,6 +88,23 @@ func canonicalSVGAttr(name string) string {
 	return lower
 }
 
+// sanitizeSVGStyle drops CSS transform declarations. oksvg supports SVG
+// transform attributes but not the CSS transform property; a single
+// translate3d() in a style attribute otherwise makes it reject the whole
+// inline SVG.
+func sanitizeSVGStyle(value string) string {
+	parts := strings.Split(value, ";")
+	out := parts[:0]
+	for _, part := range parts {
+		name, _, _ := strings.Cut(part, ":")
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(name)), "transform") {
+			continue
+		}
+		out = append(out, part)
+	}
+	return strings.TrimSpace(strings.Join(out, ";"))
+}
+
 // SerializeSVG turns the parsed inline SVG subtree back into XML. HTML parsing
 // lowercases names, so known SVG camelCase names are restored for oksvg.
 func SerializeSVG(n *Node) string {
@@ -111,10 +128,17 @@ func SerializeSVG(n *Node) string {
 			b.WriteString(` xmlns="http://www.w3.org/2000/svg"`)
 		}
 		for _, a := range x.Attrs {
+			value := a.Value
+			if strings.EqualFold(a.Key, "style") {
+				value = sanitizeSVGStyle(value)
+				if value == "" {
+					continue
+				}
+			}
 			b.WriteString(" ")
 			b.WriteString(canonicalSVGAttr(a.Key))
 			b.WriteString(`="`)
-			b.WriteString(EscapeHTML(a.Value))
+			b.WriteString(EscapeHTML(value))
 			b.WriteString(`"`)
 		}
 		if len(x.Children) == 0 {

@@ -360,19 +360,10 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		m["click"] = jsListener{value: v, call: fn}
 	})
 	j.protoAccessor(p, "children", func(n *Node) sobek.Value {
-		kids := elementChildren(n)
-		vals := make([]interface{}, 0, len(kids))
-		for _, k := range kids {
-			vals = append(vals, j.wrap(k))
-		}
-		return j.vm.NewArray(vals...)
+		return j.liveNodeCollection(n, true)
 	}, nil)
 	j.protoAccessor(p, "childNodes", func(n *Node) sobek.Value {
-		vals := make([]interface{}, 0, len(n.Children))
-		for _, k := range n.Children {
-			vals = append(vals, j.wrap(k))
-		}
-		return j.vm.NewArray(vals...)
+		return j.liveNodeCollection(n, false)
 	}, nil)
 	j.protoAccessor(p, "parentNode", func(n *Node) sobek.Value { return j.wrap(n.Parent) }, nil)
 	j.protoAccessor(p, "nextSibling", func(n *Node) sobek.Value { return j.wrap(nextSiblingNode(n)) }, nil)

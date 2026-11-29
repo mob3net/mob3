@@ -27,6 +27,11 @@ func (s *Session) RebuildLayout(viewH int, bigText bool) {
 	if s.Reader && s.ReaderRoot != nil {
 		root, author = s.ReaderRoot, ReaderRules
 	}
+	if s.JS != nil && !s.Reader && s.loader != nil {
+		// Scripts can create or replace inline SVG after the document load.
+		// Rasterize new subtrees before layout so they become image fragments.
+		s.loader.LoadInlineSVGs(root)
+	}
 	abortGen := s.abortGen.Load()
 	budget := s.LayoutBudget
 	budget.abort = func() bool { return s.abortGen.Load() != abortGen }

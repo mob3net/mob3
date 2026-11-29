@@ -191,7 +191,9 @@ agreement, the non-negotiable constraints and the change protocol.
 - SVG support is partial: paths, shapes, gradients, transforms and `<use>` of
   paths/groups work; compact arc flags, `clipPath`, `fill-rule`, SVG text,
   `<use>` resolving to `<symbol>` (the common sprite pattern), filters, masks,
-  CSS-in-SVG and animation are not rendered. A pathological `stroke-dasharray`
+  CSS-in-SVG and animation are not rendered. CSS `transform` declarations on
+  inline SVG are ignored so the rest of the drawing can still rasterize. A
+  pathological `stroke-dasharray`
   is not bounded by the renderer. Inline SVG falls back to an accessible label
   if rasterization fails. Static WebP is supported; animated WebP is not.
 - Reader mode is heuristic: unusual layouts can lose content or retain

@@ -88,6 +88,7 @@ func (h *dumpHandler) run(ctx context.Context, out protocol.EventSink) error {
 		runner.startJS(page)
 		defer runner.stopJS()
 		page.CollectDynamicStyles()
+		o.Loader.LoadInlineSVGs(page.Root)
 		if !o.Loader.NoImages {
 			o.Loader.LoadImages(context.Background(), page.Root, page.Base)
 		}
