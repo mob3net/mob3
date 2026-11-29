@@ -343,7 +343,6 @@ func (b *Session) setGraphicsMode(mode GraphicsMode) {
 		}
 		b.rebuild()
 	}
-	b.status = b.graphicsStatusText()
 }
 
 // graphicsStatusText reports the resolved graphics mode: auto is shown as the

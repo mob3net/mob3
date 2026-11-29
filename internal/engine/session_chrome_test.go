@@ -199,6 +199,19 @@ func TestCycleGraphicsModes(t *testing.T) {
 	}
 }
 
+func TestGraphicsCycleLeavesStatusAlone(t *testing.T) {
+	b := newTestSession(80, 20)
+	b.CellW, b.CellH = 8, 16
+	b.graphicsModes = []GraphicsMode{GraphicsKitty, GraphicsBlocks, GraphicsNone}
+	b.graphicsMode = GraphicsKitty
+	b.caps |= protocol.CapKittyGraphics | protocol.CapKittyText
+	b.status = "keep this"
+	b.cycleGraphics()
+	if b.status != "keep this" {
+		t.Fatalf("graphics cycle replaced status with %q", b.status)
+	}
+}
+
 func TestGraphicsModeChangeRebuildsWithoutReload(t *testing.T) {
 	b := newTestSession(80, 20)
 	b.CellW, b.CellH = 8, 16
