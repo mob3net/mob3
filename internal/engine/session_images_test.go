@@ -143,9 +143,13 @@ func TestDeferredBackgroundImageSkipsRebuild(t *testing.T) {
 func TestDeferredUnsizedImageSchedulesRebuild(t *testing.T) {
 	b, doc := deferredImageSession(t, `<html><body><img src="pic.png" alt="pic"></body></html>`)
 	img := doc.FindFirst("img")
+	pic := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	for i := range pic.Pix {
+		pic.Pix[i] = 0xff
+	}
 	lay := b.Layout
 	b.applyDeferredImageBatch(imageBatch{Seq: 1, Results: []imageLoadResult{{
-		Node: img, Src: "pic.png", Img: image.NewRGBA(image.Rect(0, 0, 8, 8)),
+		Node: img, Src: "pic.png", Img: pic,
 	}}})
 	if b.Layout != lay {
 		t.Fatal("unsized image rebuilt before the scroll idle point")
@@ -153,12 +157,29 @@ func TestDeferredUnsizedImageSchedulesRebuild(t *testing.T) {
 	if !b.imageRebuildPending {
 		t.Fatal("unsized image did not schedule a rebuild")
 	}
+	// The decoded bitmap must not be stretched into the placeholder box while
+	// the deferred layout is pending.
+	g := NewGrid(60, 20, RGB(0, 0, 0), RGB(255, 255, 255))
+	PaintLayout(g, lay, 0, 0, 20, nil, RGB(0, 0, 0))
+	for i := range g.Cells {
+		if g.Cells[i].Img {
+			t.Fatal("pending image painted into a placeholder box")
+		}
+	}
 	if !b.flushImageRebuild() {
 		t.Fatal("pending image rebuild did not flush")
 	}
 	if b.Layout == lay {
 		t.Fatal("flush did not rebuild the layout")
 	}
+	g = NewGrid(60, 20, RGB(0, 0, 0), RGB(255, 255, 255))
+	PaintLayout(g, b.Layout, 0, 0, 20, nil, RGB(0, 0, 0))
+	for i := range g.Cells {
+		if g.Cells[i].Img {
+			return
+		}
+	}
+	t.Fatal("rebuilt layout did not paint the image")
 }
 
 func TestPendingImageLayoutSchedulesRebuild(t *testing.T) {

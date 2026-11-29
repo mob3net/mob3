@@ -644,7 +644,10 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 				PaintImage(g, img, backgroundCrop(img, f.W, f.H, st), f.X, y0, f.W, y1-y0, imgTop, f.H)
 				return
 			}
-			if img == nil {
+			// A placeholder box for an intrinsic-driven image is not its final
+			// geometry. Show the fallback until the deferred layout pass runs,
+			// instead of briefly stretching the bitmap into the wrong box.
+			if img == nil || (f.Img == nil && imageNeedsLayoutOnLoad(f.Node)) {
 				paintImageFallback(g, f, y, topRow, bottomRow, pageFG)
 				return
 			}
