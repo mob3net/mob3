@@ -216,12 +216,13 @@ agreement, the non-negotiable constraints and the change protocol.
   letters (such as an image link or an empty field) gets free label letters drawn inside its box.
   Controls and links inside fixed bars are labelled too, at their
   viewport-anchored position.
-  While hints are shown, images are drawn as half-block art
-  instead of native inline graphics, so the terminal image protocol cannot
-  cover the hint letters. `x` reuses the same hint overlay for fixed and sticky
-  boxes: labels are red generated letters placed in the first free visible cell
-  of each box (the target's own text is not used), and choosing one detaches
-  that element and relayouts the page for the rest of the load.
+  While hints are shown, images are drawn as half-block art instead of native
+  inline graphics, and the page is rebuilt without kitty scaled text, so
+  neither terminal-side protocol can cover the hint letters. `x` reuses the
+  same hint overlay for fixed and sticky boxes: labels are red generated letters
+  placed in the first free visible cell of each box (the target's own text is
+  not used), and choosing one detaches that element and relayouts the page for
+  the rest of the load.
 - **Dark mode:** `D` or the footer `Dark:on`/`Dark:off` label toggles dark
   mode. Pages are styled with `prefers-color-scheme: dark`, so sites can serve
   their own dark CSS; `matchMedia` reflects the same scheme. When the resolved

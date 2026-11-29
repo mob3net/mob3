@@ -439,7 +439,9 @@ func (b *Session) rebuild() {
 	}
 	b.clearLinkHints()
 	b.clearHintConfirm()
-	b.BigText = b.scaledTextWanted()
+	// The hint session is reopened below, so rebuild without scaled text even
+	// though LinkHints is false during this pass.
+	b.BigText = b.scaledTextWanted() && !wasHints
 	if b.loader == nil {
 		b.Images = nil
 	} else {
@@ -501,10 +503,10 @@ func (b *Session) textSizingEnabled() bool {
 }
 
 // scaledTextWanted reports whether the page should use kitty scaled text.
-// Modals disable it because terminal-side scaled glyphs composite above the
-// cell grid and would paint over the modal.
+// Modals and hints disable it because terminal-side scaled glyphs composite
+// above the cell grid and would paint over the modal or the hint letters.
 func (b *Session) scaledTextWanted() bool {
-	return b.textSizingEnabled() && !b.NoBigText && !b.BigTextBlocked && !b.overlayOpen()
+	return b.textSizingEnabled() && !b.NoBigText && !b.BigTextBlocked && !b.overlayOpen() && !b.LinkHints
 }
 
 // toggleReader switches between the page and an extracted article view without

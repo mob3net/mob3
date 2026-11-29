@@ -334,6 +334,40 @@ func TestLinkHintsFocusInputFields(t *testing.T) {
 	}
 }
 
+func TestHintsDisableScaledText(t *testing.T) {
+	b := newTestSession(60, 15)
+	b.Interactive = true
+	b.caps |= protocol.CapKittyText | protocol.CapKittyGraphics
+	b.graphicsMode = GraphicsKitty
+	u := mustParse(t, "https://example.com/big")
+	b.Page = &Page{URL: u, Base: u, Root: ParseHTML(`<html><body>
+<h1 style="font-size:32px"><a href="/big">Big heading link</a></h1>
+</body></html>`)}
+	b.URL = u
+	b.rebuild()
+	if !b.BigText {
+		t.Fatal("test session did not enable scaled text")
+	}
+
+	b.HandleKey("f")
+	if !b.LinkHints {
+		t.Fatalf("hints did not open: %q", b.status)
+	}
+	b.draw()
+	if !b.LinkHints || len(b.HintItems) == 0 {
+		t.Fatalf("hints were dropped by the scaled-text rebuild: active=%v items=%d", b.LinkHints, len(b.HintItems))
+	}
+	if b.BigText || b.ScaledLayout || len(b.frameBuf.Runs) != 0 {
+		t.Fatalf("hints kept scaled text: big=%v scaled=%v runs=%d", b.BigText, b.ScaledLayout, len(b.frameBuf.Runs))
+	}
+
+	b.HandleKey("esc")
+	b.draw()
+	if !b.BigText || !b.ScaledLayout {
+		t.Fatalf("scaled text did not return after hints: big=%v scaled=%v", b.BigText, b.ScaledLayout)
+	}
+}
+
 func TestHintModesFromKeys(t *testing.T) {
 	html := `<html><body><p><a href="/one">One</a> <a href="/two">Two</a></p></body></html>`
 	cases := []struct {
