@@ -15,6 +15,7 @@ func (b *Session) SetActive(active bool) {
 			b.ClearProgress()
 		}
 		b.hoverRebuildPending = false
+		b.imageRebuildPending = false
 		return
 	}
 	// The footer figure is process-wide, so sample it as soon as this tab is

@@ -60,9 +60,13 @@ func (l *Layouter) blockSVG(n *Node, x, y, w int) int {
 	return 1
 }
 
+func (l *Layouter) pendingImage(n *Node) bool {
+	return l.deferredImages && !l.imagesOff && !n.ImgFailed && ImageSource(n, cssWidthPx(l.Width)) != ""
+}
+
 func (c *inlineCtx) addImage(n *Node, st *Style) {
 	maxW := c.l.inlineImageWidth(n, c.lineMaxW())
-	if n.Img == nil || c.l.imagesOff {
+	if c.l.imagesOff || (n.Img == nil && !c.l.pendingImage(n)) {
 		alt := n.Attr("alt")
 		w, h := imageSize(n, st, maxW, c.imageCapW)
 		if alt == "" {
@@ -112,7 +116,7 @@ func (l *Layouter) blockImage(n *Node, x, y, w int) int {
 	if boxH > 0 && st.ObjectFit != "" && n.Img != nil && !l.imagesOff {
 		return l.addFittedImage(n, st, x, y, w, boxH)
 	}
-	if n.Img == nil || l.imagesOff {
+	if l.imagesOff || (n.Img == nil && !l.pendingImage(n)) {
 		alt, visible := imageFallbackLabel(n)
 		if !visible {
 			return 0

@@ -544,7 +544,11 @@ agreement, the non-negotiable constraints and the change protocol.
   reflow, repaint or blink the visible frame: the decoded images are stored on
   their nodes, and the layout is deferred until a frame's viewport reaches
   their topmost row or reaches the end of the document, where later content may
-  be waiting. A batch that touches the viewport rebuilds at once; half-block
+  be waiting. A batch that touches the viewport rebuilds once: fixed-size
+  images and CSS backgrounds only repaint because their boxes and paint data
+  are already reserved, while an intrinsic-driven image schedules a rebuild
+  after the scroll settles (further scrolls push that deadline back) so a
+  burst of decoded batches cannot rebuild the page repeatedly. Half-block
   text modes repaint the affected rows through the normal line diff, while
   native terminal placements or kitty scaled text force the same full repaint
   as scrolling so stale graphics cannot survive; the front end triggers it

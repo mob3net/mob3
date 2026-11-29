@@ -612,8 +612,9 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 				g.Fill(f.X+f.W-1, f.Y, 1, f.H, focusBG)
 			}
 		case FragImage:
-			if f.Img == nil {
-				return
+			img := f.Img
+			if f.Node != nil && f.Node.Img != nil {
+				img = f.Node.Img
 			}
 			y0 := MaxInt(y, topRow)
 			y1 := MinInt(y+f.H, bottomRow)
@@ -625,6 +626,9 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 				// CSS backgrounds are always half-block art: native terminal
 				// placements composite above the cell grid and would cover the
 				// text and links drawn on top of the image.
+				if img == nil {
+					return
+				}
 				if ly.BackgroundsOff {
 					// Keep the box as a neutral placeholder rather than blanking
 					// it. Site text is often white (designed for a dark photo) or
@@ -633,7 +637,15 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 					g.Fill(f.X, y0, f.W, y1-y0, backgroundPlaceholderBG)
 					return
 				}
-				PaintImage(g, f.Img, f.Crop, f.X, y0, f.W, y1-y0, imgTop, f.H)
+				var st *Style
+				if f.Node != nil {
+					st = f.Node.Style
+				}
+				PaintImage(g, img, backgroundCrop(img, f.W, f.H, st), f.X, y0, f.W, y1-y0, imgTop, f.H)
+				return
+			}
+			if img == nil {
+				paintImageFallback(g, f, y, topRow, bottomRow, pageFG)
 				return
 			}
 			if placements != nil && !hasTextOverlay(f.X, y0, f.W, y1-y0) && !hasOverlay(f.X, f.Y, f.W, f.H) && (f.Fixed || !paintBlocks(f, y0, y1)) {
@@ -642,12 +654,12 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 					src = f.Node.ImgSrc
 				}
 				*placements = append(*placements, ImagePlacement{
-					Img: f.Img, Src: src, X: f.X, Y: y0, W: f.W, H: y1 - y0,
+					Img: img, Src: src, X: f.X, Y: y0, W: f.W, H: y1 - y0,
 					RowStart: imgTop, TotalRows: f.H,
 				})
 				return
 			}
-			PaintImage(g, f.Img, f.Crop, f.X, y0, f.W, y1-y0, imgTop, f.H)
+			PaintImage(g, img, f.Crop, f.X, y0, f.W, y1-y0, imgTop, f.H)
 			if f.Link != nil && f.Link == focus {
 				g.Fill(f.X, y, f.W, 1, focusBG)
 				g.Fill(f.X, y+f.H-1, f.W, 1, focusBG)
@@ -683,6 +695,34 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 			paintOne(&ly.Frags[i])
 		}
 	}
+}
+
+// paintImageFallback draws the alt label or a marker for an image fragment
+// whose bitmap has not arrived or failed. Placeholder fragments stay in the
+// layout so a deferred image can appear without a rebuild.
+func paintImageFallback(g *Grid, f *Frag, y, topRow, bottomRow int, pageFG Color) {
+	if f == nil || f.Node == nil {
+		return
+	}
+	label, visible := imageFallbackLabel(f.Node)
+	if !visible {
+		return
+	}
+	ty := MaxInt(y, topRow)
+	if ty >= bottomRow || ty >= g.H {
+		return
+	}
+	if label == "" {
+		if f.W >= 2 || f.H >= 2 {
+			g.Put(f.X, ty, '░', nil, pageFG, Color{})
+		}
+		return
+	}
+	fg := pageFG
+	if f.Node.Style != nil && f.Node.Style.Color.Set {
+		fg = f.Node.Style.Color
+	}
+	g.Text(f.X, ty, imageAltLabel(label, f.W), f.Node.Style, fg)
 }
 
 // paintImage draws an image as half-block art. rowStart and totalRows describe

@@ -356,7 +356,7 @@ const StartPageHTML = `<!DOCTYPE html>
 <li>Press <b>o</b> and type a URL, then Enter.</li>
 <li>Press <b>f</b> to follow a link.</li>
 <li>Scroll with <b>j</b>/<b>k</b>, <b>Space</b>/<b>b</b>, or the arrow keys.</li>
-<li><b>Ctrl-O</b> goes back, <b>Ctrl-I</b> goes forward, <b>r</b> reloads, <b>q</b> asks before quitting.</li>
+<li>Press <b>v</b> to enter Caret mode, then move, select, hover or follow.</li>
 <li>Press <b>?</b> for the full help page.</li>
 <li>History, cookies, storage and caches are memory-only.</li>
 </ul>

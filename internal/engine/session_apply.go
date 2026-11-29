@@ -44,6 +44,8 @@ type SessionHooks interface {
 	ConsoleOpen() bool
 	HoverRebuild() (pending bool, at time.Time)
 	ClearHoverRebuild()
+	ImageRebuild() (pending bool, at time.Time)
+	ClearImageRebuild()
 	NewJSHost(*Frame) JSHost
 	SetModuleErr(bool)
 }

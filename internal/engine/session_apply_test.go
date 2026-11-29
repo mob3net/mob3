@@ -33,6 +33,8 @@ func (h *testSessionHooks) OpenSelectMenu(*Node)                                
 func (h *testSessionHooks) ConsoleOpen() bool                                                { return false }
 func (h *testSessionHooks) HoverRebuild() (bool, time.Time)                                  { return false, time.Time{} }
 func (h *testSessionHooks) ClearHoverRebuild()                                               {}
+func (h *testSessionHooks) ImageRebuild() (bool, time.Time)                                  { return false, time.Time{} }
+func (h *testSessionHooks) ClearImageRebuild()                                               {}
 func (h *testSessionHooks) NewJSHost(*Frame) JSHost                                          { return nil }
 func (h *testSessionHooks) SetModuleErr(bool)                                                {}
 func (h *testSessionHooks) TakePendingStatus() string                                        { return "" }

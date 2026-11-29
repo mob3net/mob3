@@ -1,6 +1,9 @@
 package engine
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 // imageState is one deferred image batch and its progress.
 type imageState struct {
@@ -60,6 +63,59 @@ func (b *Session) imageChangeReachesViewport(nodes []*Node) (bool, int) {
 	return b.ImageChangeReachesViewport(nodes, b.viewportHeight())
 }
 
+// imageNeedsLayoutOnLoad reports whether decoding an image can change its box.
+// A background image is paint-only, and an <img> with a definite width and
+// height keeps the same cells once the bitmap arrives; those only need a
+// repaint. Object-fit other than fill and an intrinsic-driven dimension need a
+// layout pass.
+func imageNeedsLayoutOnLoad(n *Node) bool {
+	if n == nil || n.Style == nil {
+		return true
+	}
+	if n.Tag != "img" {
+		return false
+	}
+	st := n.Style
+	if st.ObjectFit != "" && st.ObjectFit != "fill" {
+		return true
+	}
+	fixedW := st.Width.Set && !st.Width.IsAuto()
+	fixedH := st.Height.Set && !st.Height.IsAuto() && st.Height.U != UnitPercent
+	return !(fixedW && fixedH)
+}
+
+// imageRebuildDelay lets a scroll burst finish before the deferred image
+// layout runs, so several batches produce one rebuild instead of one each.
+const imageRebuildDelay = 250 * time.Millisecond
+
+// scheduleImageRebuild defers an image-driven layout pass in interactive
+// sessions and runs it synchronously where no event loop exists.
+func (b *Session) scheduleImageRebuild() {
+	if b.emitFrames || b.sessionIn != nil {
+		b.imageRebuildPending = true
+		b.imageRebuildAt = time.Now().Add(imageRebuildDelay)
+		return
+	}
+	b.rebuild()
+}
+
+// deferImageRebuild postpones a pending image layout while the user keeps
+// scrolling, coalescing the rebuild to the idle point.
+func (b *Session) deferImageRebuild() {
+	if b.imageRebuildPending {
+		b.imageRebuildAt = time.Now().Add(imageRebuildDelay)
+	}
+}
+
+func (b *Session) flushImageRebuild() bool {
+	if !b.imageRebuildPending {
+		return false
+	}
+	b.imageRebuildPending = false
+	b.rebuild()
+	return true
+}
+
 // applyPendingImageLayout lays out deferred images once the viewport is about
 // to show them, or once it reaches the end of the document where a taller page
 // may be waiting. While every pending image is still below the fold it leaves
@@ -78,7 +134,7 @@ func (b *Session) applyPendingImageLayout() {
 		return
 	}
 	b.PendingImageRow = 0
-	b.rebuild()
+	b.scheduleImageRebuild()
 }
 
 // applyDeferredImageBatch installs background image results for the current
@@ -97,7 +153,7 @@ func (b *Session) applyDeferredImageBatch(batch imageBatch) bool {
 		b.Progress = 0.9 + 0.09*frac
 	}
 	changed := false
-	var changedNodes []*Node
+	var layoutNodes []*Node
 	for _, r := range batch.Results {
 		if r.Node == nil {
 			continue
@@ -115,7 +171,9 @@ func (b *Session) applyDeferredImageBatch(batch imageBatch) bool {
 			r.Node.Img = r.Img
 			r.Node.ImgFailed = false
 			changed = true
-			changedNodes = append(changedNodes, r.Node)
+			if imageNeedsLayoutOnLoad(r.Node) {
+				layoutNodes = append(layoutNodes, r.Node)
+			}
 		}
 	}
 	if batch.Done {
@@ -123,8 +181,8 @@ func (b *Session) applyDeferredImageBatch(batch imageBatch) bool {
 		b.ImageCancel = nil
 		b.finishProgress()
 	}
-	if changed {
-		if reaches, top := b.imageChangeReachesViewport(changedNodes); !reaches {
+	if changed && len(layoutNodes) > 0 {
+		if reaches, top := b.imageChangeReachesViewport(layoutNodes); !reaches {
 			// The new images sit below the viewport, so their boxes cannot move
 			// anything the user can see. Keep the current layout and frame, and
 			// lay them out only when the viewport approaches their row.
@@ -133,11 +191,13 @@ func (b *Session) applyDeferredImageBatch(batch imageBatch) bool {
 			}
 		} else {
 			b.PendingImageRow = 0
-			b.rebuild()
+			b.scheduleImageRebuild()
 		}
 	}
-	// A batch with only failures or the final done marker still advances the
-	// loading bar and footer count, so the frame needs a repaint.
+	// Fixed-size images and background images only changed pixels, so the
+	// caller's repaint picks them up without a layout pass. A batch with only
+	// failures or the final done marker still advances the loading bar and
+	// footer count.
 	return changed || len(batch.Results) > 0 || batch.Done
 }
 

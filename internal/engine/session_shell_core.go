@@ -423,6 +423,7 @@ func (b *Session) rebuild() {
 	if b.Page == nil {
 		return
 	}
+	b.imageRebuildPending = false
 	// Keep an active hint session alive and recompute its hints against the
 	// new layout instead of dismissing it.
 	wasHints := b.LinkHints
@@ -680,12 +681,14 @@ func (b *Session) applyMove(m movekeys.Move) {
 			b.scrollBy(delta)
 		}
 	}
+	b.deferImageRebuild()
 }
 
 func (b *Session) scrollBy(n int) {
 	b.clearLinkHints()
 	b.clearHintConfirm()
 	b.Hover = -1
+	b.deferImageRebuild()
 	b.ScrollBy(n, b.viewportHeight())
 	switch {
 	case b.FindText != "":

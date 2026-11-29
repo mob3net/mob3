@@ -185,6 +185,10 @@ type Layouter struct {
 	// imagesOff lays decoded images out as alt labels without clearing them,
 	// so graphics mode changes can hide images without reloading the page.
 	imagesOff bool
+	// deferredImages reserves paint-only image boxes before the background
+	// loader delivers their bitmaps, so a loaded image needs a repaint, not a
+	// rebuild. Direct dump/fixture layouts leave it false.
+	deferredImages bool
 	// forcedImageH is a resolved percentage height for an absolutely
 	// positioned image whose containing block height is known.
 	forcedImageH int
@@ -285,25 +289,25 @@ func BuildLayoutBig(root *Node, author []Rule, width int, bigText bool) *Layout 
 // by style computation and layout. A zero deadline means no limit. When the
 // budget runs out the returned layout is partial and Truncated is set.
 func BuildLayoutDeadline(root *Node, author []Rule, width int, bigText bool, deadline time.Time) *Layout {
-	return buildLayout(root, author, width, 0, bigText, false, false, false, false, deadline, DefaultLayoutBudget)
+	return buildLayout(root, author, width, 0, bigText, false, false, false, false, false, deadline, DefaultLayoutBudget)
 }
 
 // BuildLayoutViewportDeadline is BuildLayoutDeadline with the terminal
 // viewport height, so position:fixed boxes can anchor to the visible area.
 func BuildLayoutViewportDeadline(root *Node, author []Rule, width, viewportH int, bigText bool, deadline time.Time) *Layout {
-	return buildLayout(root, author, width, viewportH, bigText, false, false, false, false, deadline, DefaultLayoutBudget)
+	return buildLayout(root, author, width, viewportH, bigText, false, false, false, false, false, deadline, DefaultLayoutBudget)
 }
 
 // BuildLayoutDarkDeadline is BuildLayoutDeadline with the dark palette applied
 // to page, text, border and background colors after layout.
 func BuildLayoutDarkDeadline(root *Node, author []Rule, width int, bigText bool, deadline time.Time) *Layout {
-	return buildLayout(root, author, width, 0, bigText, true, false, false, false, deadline, DefaultLayoutBudget)
+	return buildLayout(root, author, width, 0, bigText, true, false, false, false, false, deadline, DefaultLayoutBudget)
 }
 
 // BuildLayoutDarkViewportDeadline is BuildLayoutViewportDeadline with the dark
 // palette applied.
 func BuildLayoutDarkViewportDeadline(root *Node, author []Rule, width, viewportH int, bigText bool, deadline time.Time) *Layout {
-	return buildLayout(root, author, width, viewportH, bigText, true, false, false, false, deadline, DefaultLayoutBudget)
+	return buildLayout(root, author, width, viewportH, bigText, true, false, false, false, false, deadline, DefaultLayoutBudget)
 }
 
 // BuildLayoutBudgetDeadline is BuildLayoutViewportDeadline with explicit
@@ -315,7 +319,7 @@ func BuildLayoutBudgetDeadline(root *Node, author []Rule, width, viewportH int, 
 // BuildLayoutBudgetDeadlineOptions is BuildLayoutBudgetDeadline with additional
 // display switches. hideFixed removes position:fixed boxes from the result.
 func BuildLayoutBudgetDeadlineOptions(root *Node, author []Rule, width, viewportH int, bigText, dark, hideFixed bool, deadline time.Time, budget LayoutBudget) *Layout {
-	return buildLayout(root, author, width, viewportH, bigText, dark, hideFixed, false, false, deadline, budget)
+	return buildLayout(root, author, width, viewportH, bigText, dark, hideFixed, false, false, false, deadline, budget)
 }
 
 // BuildLayoutBudgetDeadlineImages is BuildLayoutBudgetDeadlineOptions with
@@ -323,10 +327,10 @@ func BuildLayoutBudgetDeadlineOptions(root *Node, author []Rule, width, viewport
 // normal flow; imagesOff lays decoded images out as their alt labels without
 // reloading the page, matching a load with images disabled.
 func BuildLayoutBudgetDeadlineImages(root *Node, author []Rule, width, viewportH int, bigText, dark, hideFixed, noSticky, imagesOff bool, deadline time.Time, budget LayoutBudget) *Layout {
-	return buildLayout(root, author, width, viewportH, bigText, dark, hideFixed, noSticky, imagesOff, deadline, budget)
+	return buildLayout(root, author, width, viewportH, bigText, dark, hideFixed, noSticky, imagesOff, false, deadline, budget)
 }
 
-func buildLayout(root *Node, author []Rule, width, viewportH int, bigText, dark, hideFixed, noSticky, imagesOff bool, deadline time.Time, budget LayoutBudget) *Layout {
+func buildLayout(root *Node, author []Rule, width, viewportH int, bigText, dark, hideFixed, noSticky, imagesOff, deferredImages bool, deadline time.Time, budget LayoutBudget) *Layout {
 	if width < 1 {
 		width = 1
 	}
@@ -340,7 +344,7 @@ func buildLayout(root *Node, author []Rule, width, viewportH int, bigText, dark,
 	}
 	engine.SetDark(dark)
 	styles := engine.ComputeAll(root)
-	l := &Layouter{Styles: styles, Width: width, bigText: bigText, zoom: layoutZoom, hideFixed: hideFixed, noSticky: noSticky, imagesOff: imagesOff, deadline: deadline, abort: budget.abort, maxFrags: budget.Frags, maxRows: budget.Rows, boxes: make(map[*Node]Rect), cbs: make(map[*Node]*cbRect)}
+	l := &Layouter{Styles: styles, Width: width, bigText: bigText, zoom: layoutZoom, hideFixed: hideFixed, noSticky: noSticky, imagesOff: imagesOff, deferredImages: deferredImages, deadline: deadline, abort: budget.abort, maxFrags: budget.Frags, maxRows: budget.Rows, boxes: make(map[*Node]Rect), cbs: make(map[*Node]*cbRect)}
 	l.rootCB = &cbRect{w: width}
 	if viewportH > 0 {
 		l.fixedCB = &cbRect{w: width, h: viewportH, knownH: true}
@@ -795,7 +799,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	// is added before any child fragments. Its height is filled in once the
 	// block's total height is known.
 	bgImgIndex := -1
-	if !l.imagesOff && n.Tag != "img" && n.Tag != "svg" && pixelsBackground(n, st) && n.Img != nil {
+	if !l.imagesOff && n.Tag != "img" && n.Tag != "svg" && pixelsBackground(n, st) && (n.Img != nil || (l.deferredImages && !n.ImgFailed)) {
 		l.frags = append(l.frags, Frag{Kind: FragImage, X: boxX, Y: top, W: boxW, H: 1, Img: n.Img, Node: n, Background: true})
 		bgImgIndex = len(l.frags) - 1
 	}

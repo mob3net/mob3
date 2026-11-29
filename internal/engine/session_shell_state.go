@@ -12,6 +12,10 @@ type statusState struct {
 	// moving across a large page cannot rebuild the whole document per cell.
 	hoverRebuildPending bool
 	hoverRebuildAt      time.Time
+	// imageRebuildPending coalesces image-driven layout passes so a scroll
+	// burst over several decoded batches produces one rebuild when idle.
+	imageRebuildPending bool
+	imageRebuildAt      time.Time
 	jsErr               bool
 	// moduleErr records that an ES module script failed to load, link or
 	// evaluate, so the footer can point at the console.

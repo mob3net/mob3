@@ -37,6 +37,8 @@ func (b *Session) OpenSelectMenu(n *Node)              { b.openSelectMenu(n) }
 func (b *Session) ConsoleOpen() bool                   { return b.consoleOpen }
 func (b *Session) HoverRebuild() (bool, time.Time)     { return b.hoverRebuildPending, b.hoverRebuildAt }
 func (b *Session) ClearHoverRebuild()                  { b.hoverRebuildPending = false }
+func (b *Session) ImageRebuild() (bool, time.Time)     { return b.imageRebuildPending, b.imageRebuildAt }
+func (b *Session) ClearImageRebuild()                  { b.imageRebuildPending = false }
 func (b *Session) NewJSHost(f *Frame) JSHost           { return newFrameJSHost(b, f) }
 func (b *Session) SetModuleErr(v bool)                 { b.moduleErr = v }
 func (b *Session) StartJS(f *Frame) {

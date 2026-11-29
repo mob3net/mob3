@@ -481,6 +481,12 @@ agreement, the non-negotiable constraints and the change protocol.
   empty-`alt` image with explicit dimensions of at least 2 cells shows a `░`
   marker, while 1-cell decorative/tracking images render nothing. Images laid out as blocks or as
   absolute/fixed boxes produce the same image fragments as inline images.
+  Deferred loads reserve a paint-only fragment sized from the CSS/HTML
+  dimensions before the bitmap arrives. Applying a decoded image that cannot
+  change its box (both dimensions definite, or a CSS background image) only
+  repaints; a background crop is recomputed at paint time. An intrinsic-driven
+  image schedules one layout pass after scrolling settles instead of rebuilding
+  in the middle of a scroll burst.
   Percentage top/bottom padding and margins resolve against the containing
   block width, so aspect-ratio wrappers keep their intended shape.
   In interactive mode with a detected graphics terminal, the same rectangles

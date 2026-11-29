@@ -41,7 +41,8 @@ func (s *Session) RebuildLayout(viewH int, bigText bool) {
 		layoutWidth--
 	}
 	imagesOff := s.Images != nil && s.Images.ImagesDisabled()
-	s.Layout = BuildLayoutBudgetDeadlineImages(root, author, layoutWidth, viewH, s.BigText, s.Dark, s.HideFixed, s.NoSticky, imagesOff, deadline, budget)
+	deferredImages := !imagesOff && s.Images != nil && !s.Reader && !s.ImagesPaused
+	s.Layout = buildLayout(root, author, layoutWidth, viewH, s.BigText, s.Dark, s.HideFixed, s.NoSticky, imagesOff, deferredImages, deadline, budget)
 	s.Layout.BackgroundsOff = s.HideBackgrounds
 	s.UpdatePDFPageStarts()
 	if s.Layout.Stopped {
@@ -61,7 +62,7 @@ func (s *Session) RebuildLayout(viewH int, bigText bool) {
 		if budget.Time > 0 {
 			deadline = start.Add(budget.Time)
 		}
-		s.Layout = BuildLayoutBudgetDeadlineImages(root, author, layoutWidth, viewH, false, s.Dark, s.HideFixed, s.NoSticky, imagesOff, deadline, budget)
+		s.Layout = buildLayout(root, author, layoutWidth, viewH, false, s.Dark, s.HideFixed, s.NoSticky, imagesOff, deferredImages, deadline, budget)
 		s.Layout.BackgroundsOff = s.HideBackgrounds
 		s.UpdatePDFPageStarts()
 		if s.Layout.Stopped {

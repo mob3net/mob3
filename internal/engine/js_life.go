@@ -69,6 +69,9 @@ func (f *Frame) nextJSTimerDelay(h SessionHooks) (time.Duration, bool) {
 	if pending, at := h.HoverRebuild(); pending {
 		next = at
 	}
+	if pending, at := h.ImageRebuild(); pending && (next.IsZero() || at.Before(next)) {
+		next = at
+	}
 	if f.JS != nil {
 		if d, ok := f.JS.NextTimerDelay(); ok {
 			at := time.Now().Add(d)
@@ -100,8 +103,16 @@ func (f *Frame) runJSTimers(s *Session, h SessionHooks) bool {
 	if h.ConsoleOpen() {
 		return false
 	}
+	rebuilt := false
 	if pending, at := h.HoverRebuild(); pending && !now.Before(at) {
 		h.ClearHoverRebuild()
+		rebuilt = true
+	}
+	if pending, at := h.ImageRebuild(); pending && !now.Before(at) {
+		h.ClearImageRebuild()
+		rebuilt = true
+	}
+	if rebuilt {
 		h.Rebuild()
 		return true
 	}

@@ -14,6 +14,167 @@ import (
 	"time"
 )
 
+func TestImageNeedsLayoutOnLoad(t *testing.T) {
+	root := ParseHTML(`<html><body>
+		<img id="none" src="a.png">
+		<img id="width" src="b.png" width="80">
+		<img id="both" src="c.png" width="80" height="40">
+		<img id="pct" src="d.png" width="80" height="100%">
+		<img id="fit" src="e.png" width="80" height="40" style="object-fit:cover">
+		<img id="fill" src="f.png" width="80" height="40" style="object-fit:fill">
+		<div id="bg" style="height:40px;background-image:url(bg.png)"></div>
+	</body></html>`)
+	BuildLayout(root, nil, 80)
+	want := map[string]bool{
+		"none": true, "width": true, "both": false, "pct": true,
+		"fit": true, "fill": false, "bg": false,
+	}
+	for id, expected := range want {
+		var n *Node
+		root.FindAll(func(c *Node) bool {
+			if n == nil && c.Attr("id") == id {
+				n = c
+			}
+			return false
+		})
+		if n == nil {
+			t.Fatalf("missing #%s", id)
+		}
+		if got := imageNeedsLayoutOnLoad(n); got != expected {
+			t.Errorf("imageNeedsLayoutOnLoad(%s) = %v, want %v", id, got, expected)
+		}
+	}
+}
+
+func deferredImageSession(t *testing.T, html string) (*Session, *Node) {
+	t.Helper()
+	doc := ParseHTML(html)
+	u := mustParse(t, "https://example.com/")
+	b := newTestSession(60, 20)
+	b.emitFrames = true
+	b.loader = newTestLoader()
+	b.loader.NoImages = false
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.LoadSeq = 1
+	b.DeferredImages = true
+	b.rebuild()
+	return b, doc
+}
+
+func imageFragment(layout *Layout, n *Node) *Frag {
+	if layout == nil {
+		return nil
+	}
+	for i := range layout.Frags {
+		f := &layout.Frags[i]
+		if f.Kind == FragImage && f.Node == n {
+			return f
+		}
+	}
+	return nil
+}
+
+func TestDeferredFixedImageSkipsRebuild(t *testing.T) {
+	b, doc := deferredImageSession(t, `<html><body><img src="pic.png" width="80" height="40" alt="pic"></body></html>`)
+	img := doc.FindFirst("img")
+	if f := imageFragment(b.Layout, img); f == nil || f.Img != nil {
+		t.Fatalf("placeholder image fragment = %+v, want a paint-only box", f)
+	}
+	pic := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	for i := range pic.Pix {
+		pic.Pix[i] = 0xff
+	}
+	lay := b.Layout
+	if !b.applyDeferredImageBatch(imageBatch{Seq: 1, Results: []imageLoadResult{{
+		Node: img, Src: "pic.png", Img: pic,
+	}}}) {
+		t.Fatal("image batch did not request a repaint")
+	}
+	if b.Layout != lay {
+		t.Fatal("fixed-size image triggered a layout rebuild")
+	}
+	if b.imageRebuildPending {
+		t.Fatal("fixed-size image scheduled a rebuild")
+	}
+	if img.Img == nil {
+		t.Fatal("image was not installed")
+	}
+	g := NewGrid(60, 20, RGB(0, 0, 0), RGB(255, 255, 255))
+	PaintLayout(g, lay, 0, 0, 20, nil, RGB(0, 0, 0))
+	for i := range g.Cells {
+		if g.Cells[i].Img {
+			return
+		}
+	}
+	t.Fatal("repaint did not draw the deferred image")
+}
+
+func TestDeferredBackgroundImageSkipsRebuild(t *testing.T) {
+	b, doc := deferredImageSession(t, `<html><body><div style="height:40px;background-image:url(bg.png)">bg</div></body></html>`)
+	n := doc.FindFirst("div")
+	if f := imageFragment(b.Layout, n); f == nil || !f.Background || f.Img != nil {
+		t.Fatalf("background placeholder = %+v", f)
+	}
+	lay := b.Layout
+	pic := image.NewRGBA(image.Rect(0, 0, 8, 8))
+	for i := range pic.Pix {
+		pic.Pix[i] = 0xff
+	}
+	b.applyDeferredImageBatch(imageBatch{Seq: 1, Results: []imageLoadResult{{
+		Node: n, Src: "bg.png", Img: pic,
+	}}})
+	if b.Layout != lay {
+		t.Fatal("background image triggered a layout rebuild")
+	}
+	if n.Img == nil {
+		t.Fatal("background image was not installed")
+	}
+	g := NewGrid(60, 20, RGB(0, 0, 0), RGB(255, 255, 255))
+	PaintLayout(g, lay, 0, 0, 20, nil, RGB(0, 0, 0))
+	for i := range g.Cells {
+		if g.Cells[i].Img {
+			return
+		}
+	}
+	t.Fatal("repaint did not draw the deferred background image")
+}
+
+func TestDeferredUnsizedImageSchedulesRebuild(t *testing.T) {
+	b, doc := deferredImageSession(t, `<html><body><img src="pic.png" alt="pic"></body></html>`)
+	img := doc.FindFirst("img")
+	lay := b.Layout
+	b.applyDeferredImageBatch(imageBatch{Seq: 1, Results: []imageLoadResult{{
+		Node: img, Src: "pic.png", Img: image.NewRGBA(image.Rect(0, 0, 8, 8)),
+	}}})
+	if b.Layout != lay {
+		t.Fatal("unsized image rebuilt before the scroll idle point")
+	}
+	if !b.imageRebuildPending {
+		t.Fatal("unsized image did not schedule a rebuild")
+	}
+	if !b.flushImageRebuild() {
+		t.Fatal("pending image rebuild did not flush")
+	}
+	if b.Layout == lay {
+		t.Fatal("flush did not rebuild the layout")
+	}
+}
+
+func TestPendingImageLayoutSchedulesRebuild(t *testing.T) {
+	b, _ := deferredImageSession(t, `<html><body><img src="pic.png" alt="pic"></body></html>`)
+	b.Layout.Height = 100
+	b.PendingImageRow = 5
+	lay := b.Layout
+	b.applyPendingImageLayout()
+	if b.Layout != lay {
+		t.Fatal("pending image layout rebuilt inside draw")
+	}
+	if !b.imageRebuildPending {
+		t.Fatal("pending image layout did not schedule a rebuild")
+	}
+}
+
 func TestEscapeStopsDeferredImageLoad(t *testing.T) {
 	doc := ParseHTML(`<html><body><img src="pic.png" alt="pic"></body></html>`)
 	u := mustParse(t, "https://example.com/")
