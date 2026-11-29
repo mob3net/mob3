@@ -874,6 +874,39 @@ func TestMouseClickSubmitButton(t *testing.T) {
 	}
 }
 
+func TestClickTallInputTopRowFocuses(t *testing.T) {
+	doc := ParseHTML(`<html><body><input id="q" style="height:56px;width:20ch" value="x"></body></html>`)
+	u := mustParse(t, "https://example.com/")
+	b := newTestSession(40, 20)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.rebuild()
+	input := doc.FindFirst("input")
+	if input == nil {
+		t.Fatal("input not found")
+	}
+	var box *Frag
+	for i := range b.Layout.Frags {
+		f := &b.Layout.Frags[i]
+		if f.Node == input && f.Kind == FragText && f.Text == "" && f.H > 1 {
+			box = f
+			break
+		}
+	}
+	if box == nil {
+		t.Fatal("tall input hit box missing")
+	}
+	top, _ := b.viewport()
+	x := box.X + 2
+	y := top + box.Y - b.Scroll + 1
+	withQuietStdout(t, func() {
+		b.HandleMouse(MouseEvent{Button: MouseButtonLeft, X: x, Y: y, Press: true})
+		b.HandleMouse(MouseEvent{Button: MouseButtonLeft, X: x, Y: y, Press: false})
+	})
+	if b.Forms.InputFocus != input {
+		t.Fatal("clicking the top row did not focus the tall input")
+	}
+}
+
 func TestMouseClickNamedSubmitButtonIncludesValue(t *testing.T) {
 	doc := ParseHTML(`<html><body><form action="/approve" method="post">
 		<input type="hidden" name="state" value="s1">

@@ -157,10 +157,21 @@ func (c *inlineCtx) addForm(n *Node, st *Style) {
 			}
 		}
 	}
+	// A text field with an explicit CSS height gets a multi-row box, with its
+	// text below a floating label instead of on the same row. Other controls
+	// keep the compact one-row widget.
+	h := 1
+	if editable {
+		h = formControlRows(st)
+	}
+	textY := 0
+	if h > 1 {
+		textY = h / 2
+	}
 	disabled := IsDisabledControl(n)
 	readOnly := IsReadOnlyControl(n)
 	c.addAtomicBox(inlineItem{
-		kind: itemAtomic, w: w, h: 1, style: st, node: n,
+		kind: itemAtomic, w: w, h: h, style: st, node: n,
 		paint: func(x, y int) {
 			bg := RGB(0xea, 0xee, 0xf2)
 			fg := RGB(0x1f, 0x23, 0x28)
@@ -198,13 +209,38 @@ func (c *inlineCtx) addForm(n *Node, st *Style) {
 			cl.Color = fg
 			cl.Background = bg
 			paintStyle = &cl
-			c.l.addFill(x, y, w, 1, bg)
-			c.l.addText(x, y, label, paintStyle, n)
+			c.l.addFill(x, y, w, h, bg)
+			if h > 1 {
+				// Make the whole box hit-testable; the text fragment alone
+				// covers one row inside a tall field.
+				c.l.frags = append(c.l.frags, Frag{
+					Kind: FragText, X: x, Y: y, W: w, H: h, Style: st, Node: n,
+				})
+			}
+			c.l.addText(x, y+textY, label, paintStyle, n)
 			if col, ok := InputCursorOffset(n, label); ok {
-				c.l.setInputCursor(x+2+col, y)
+				c.l.setInputCursor(x+2+col, y+textY)
 			}
 		},
 	})
+}
+
+// formControlRows maps an explicit CSS height to terminal rows for a text-like
+// input. Percentage heights need a definite containing block, so they keep the
+// one-row widget. The cap bounds a page-controlled height.
+func formControlRows(st *Style) int {
+	const maxFormRows = 16
+	if st == nil || !st.Height.Set || st.Height.U == UnitPercent {
+		return 1
+	}
+	rows := st.Height.ResolveV(0, st.FontSize)
+	if rows < 1 {
+		return 1
+	}
+	if rows > maxFormRows {
+		return maxFormRows
+	}
+	return rows
 }
 
 // addMultiSelect renders a <select multiple> as an always-visible list box.

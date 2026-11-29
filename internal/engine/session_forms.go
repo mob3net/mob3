@@ -77,6 +77,11 @@ func (b *Session) paintControlFocus(g *Grid, top, bottom int) {
 		if f.Node != target || f.Kind != FragText && f.Kind != FragImage {
 			continue
 		}
+		// A tall text field's hit box is an empty text fragment; highlight its
+		// value row, not the empty row above it.
+		if f.Kind == FragText && f.Text == "" {
+			continue
+		}
 		y := f.Y - b.Scroll + top
 		if y < top || y >= bottom {
 			continue
