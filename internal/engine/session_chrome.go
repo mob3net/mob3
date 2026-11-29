@@ -15,6 +15,7 @@ type displayState struct {
 	HoverNode    *Node
 	HoverX       int
 	HoverY       int
+	HoverComplex []Rule
 	PageHasHover bool
 	// Reader mode renders an extracted article document instead of the page.
 	Reader            bool

@@ -26,7 +26,9 @@ cannot slip one through. Compress or split the file instead.
 
 Tests must not require network access. Use the existing fake loader and
 `httptest`-free helpers where possible. Add or update tests in the same change
-as behaviour.
+as behaviour. Test data is synthetic: invent names, copy, values and figures.
+Never paste a real page's text, labels, pricing or other identifying details
+into a test or golden fixture, even without its domain.
 
 ## Efficiency target
 

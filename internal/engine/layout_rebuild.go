@@ -77,6 +77,7 @@ func (s *Session) RebuildLayout(viewH int, bigText bool) {
 	}
 	s.ScaledLayout = s.BigText
 	s.PageHasHover = rulesUseHover(author)
+	s.HoverComplex = complexHoverRules(author)
 	s.LastBuild = time.Since(start)
 	s.LastRebuild = time.Now()
 	if s.Layout != nil {

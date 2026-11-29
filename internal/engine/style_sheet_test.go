@@ -268,8 +268,9 @@ func TestBackgroundImageParsing(t *testing.T) {
 
 func TestStylesheetSkipsCommentsInsideBlocks(t *testing.T) {
 	// A comment holding an apostrophe used to start a phantom string in the
-	// block scanner, which made the rest of the sheet unparseable (FileGator's
-	// browser.css lost ~200 rules after "the button's title").
+	// block scanner, which made the rest of the sheet unparseable (a large
+	// stylesheet lost ~200 rules after a comment containing "the button's
+	// title").
 	rules := ParseStylesheet(`
 		.a { color: red; /* the button's title */ width: 10px; }
 		.b { color: blue; /* braces { } inside */ height: 4px; }

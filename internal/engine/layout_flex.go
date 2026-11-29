@@ -247,9 +247,9 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 				widths[i] = minTotal
 			}
 			// A specified min-width replaces the automatic min-content floor.
-			// GitHub's page layout uses min-width:1px on the main column so a
-			// wide file table can shrink and leave room for the side pane
-			// instead of pushing the pane past the viewport.
+			// A page layout can put min-width:1px on its main column so a wide
+			// table can shrink and leave room for a side pane instead of
+			// pushing the pane past the viewport.
 			if mins[i] > minTotal {
 				mins[i] = minTotal
 			}

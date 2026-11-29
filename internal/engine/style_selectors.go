@@ -71,6 +71,32 @@ func selectorUsesHover(s Selector) bool {
 	return false
 }
 
+// complexHoverRules returns the hover rules that need the full style pass even
+// when the hovered link's own subtree is repainted in place: descendant,
+// sibling and pseudo-element effects reach nodes outside that subtree.
+func complexHoverRules(rules []Rule) []Rule {
+	var out []Rule
+	for _, r := range rules {
+		if !selectorUsesHover(r.Selector) {
+			continue
+		}
+		complex := false
+		parts := r.Selector.Parts
+		for i, p := range parts {
+			if !partUsesHover(p) {
+				continue
+			}
+			if i != len(parts)-1 || p.Pseudo != "" || len(p.Has) > 0 || len(p.Not) > 0 || len(p.Is) > 0 {
+				complex = true
+			}
+		}
+		if complex {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 func partUsesHover(p SelPart) bool {
 	for _, ps := range p.Pseudos {
 		name := ps

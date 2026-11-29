@@ -627,7 +627,7 @@ func TestHoverRebuildKeepsLinkInFooter(t *testing.T) {
 	root := ParseHTML(`<html><body><p><a href="/target">target</a></p></body></html>`)
 	u := mustParse(t, "https://example.com/page")
 	b := newTestSession(40, 10)
-	b.Page = &Page{URL: u, Base: u, Root: root, Author: ParseStylesheet(`a:hover { text-decoration: underline }`)}
+	b.Page = &Page{URL: u, Base: u, Root: root, Author: ParseStylesheet(`a:hover { padding-left: 4px }`)}
 	b.emitFrames = true
 	b.rebuild()
 	if !b.PageHasHover {

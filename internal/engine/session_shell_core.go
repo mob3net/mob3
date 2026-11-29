@@ -731,9 +731,15 @@ func (b *Session) setPageHover(n *Node) {
 		dirty = b.JS.ConsumeDirty()
 	}
 	// Hover-driven style passes are delayed in interactive sessions so fast
-	// pointer movement does not rebuild the page for every cell. Automation
-	// and tests without an event loop need the result synchronously.
+	// pointer movement does not rebuild the page for every cell. Paint-only
+	// link hovers are applied in place; everything else starts on the next
+	// frame. Only hover rules that reach outside the hovered subtree keep the
+	// longer settle delay, so a menu survives the gap between parent and item.
 	if b.PageHasHover || dirty {
+		if !dirty && b.tryHoverPaint(old, n) {
+			b.hoverRebuildPending = false
+			return
+		}
 		if b.emitFrames || b.sessionIn != nil {
 			b.hoverRebuildPending = true
 			b.hoverRebuildAt = time.Now().Add(hoverRebuildDelay)
@@ -743,9 +749,9 @@ func (b *Session) setPageHover(n *Node) {
 	}
 }
 
-// hoverRebuildDelay leaves enough time for the pointer to settle on a menu
-// item while still feeling immediate.
-const hoverRebuildDelay = 120 * time.Millisecond
+// hoverRebuildDelay is one terminal frame. Paint-only hovers skip it entirely;
+// it only coalesces a burst of mouse reports before the full style pass.
+const hoverRebuildDelay = 16 * time.Millisecond
 
 func (b *Session) flushHoverRebuild() bool {
 	if !b.hoverRebuildPending {

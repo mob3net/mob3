@@ -305,10 +305,14 @@ agreement, the non-negotiable constraints and the change protocol.
   under the pointer and its ancestors as `:hover` and fires
   mouseover/mouseenter/mouseout/mouseleave, so CSS and JavaScript hover menus
   open. Pointer hit testing uses text fragments and laid-out element boxes, so
-  padded menu items stay hovered while the pointer moves between them. Hover
-  style passes are coalesced with a short delay, so fast pointer motion and
-  wheel scrolling do not rebuild the page per cell; the menu opens once the
-  pointer settles. Leaving the page area clears the hover chain.
+  padded menu items stay hovered while the pointer moves between them. A
+  paint-only link hover is applied in place: only the hovered link's chain and
+  subtree are restyled, so color, decoration and solid background changes do
+  not run a full page style pass. Hover rules that change layout, reach
+  outside that subtree, use a pseudo-element or come from JavaScript use the
+  coalesced full style pass, so fast pointer motion and wheel scrolling do not
+  rebuild the page per cell; the menu opens once the pointer settles. Leaving
+  the page area clears the hover chain.
   Left press starts a drag
   selection in document coordinates; dragging updates and auto-scrolls it,
   and release keeps the highlight. Endpoints resolve to text fragments in

@@ -78,7 +78,10 @@ published by the Pages build.
   silence.
 - **Tests as you go.** Add or update tests in the same change as every behavior
   change or bug fix. Tests stay network-free and cover each affected layer
-  (parser, style, layout, paint, input) where practical. **Always add or update
+  (parser, style, layout, paint, input) where practical. Test and fixture
+  content is synthetic: invented names, copy, values and figures only, with no
+  real page's text or details paraphrased closely enough to identify it.
+  **Always add or update
   a golden layout fixture when fixing or changing layout or rendering-engine
   behaviour**, even when unit tests exist. Fixtures live in
   `internal/engine/testdata/pages/` and render through `TestLayoutFixtures`;
@@ -95,9 +98,16 @@ published by the Pages build.
   engine only for standard CSS/HTML behavior.
 - **No debug leftovers.** Temporary `zz_*` debug test files are deleted before
   handing work back.
-- **No site names in the codebase.** Do not mention specific websites in code,
-  comments, tests, commit messages or documentation. Describe behavior
-  generically.
+- **No identifying page content.** Do not mention specific websites in code,
+  comments, tests, fixtures, commit messages or documentation, and do not
+  describe a page closely enough that the site can be inferred without its
+  domain. Unique copy, headings, product names, repository names, prices,
+  plan names, exact figures and other page-specific details identify a site
+  just as clearly as its URL. Describe the behavior and the minimal mechanism
+  generically. Build tests, fixtures and golden pages from synthetic content
+  with invented names, values and copy; never paste a real page's text, labels
+  or pricing into test data. When a real page motivated a fix, keep only the
+  generic reproduction that exercises the engine.
 - **No large files.** A tracked file must stay at or under 2 MB, except the
   generated `vendor/` tree. `.githooks/pre-commit` (installed once with
   `make hooks`) rejects a staged file above the cap, and CI runs the same script

@@ -1,11 +1,11 @@
 
 
 
-    Free                          Basic                         Pro                          Enterprise
+    Small                         Medium                        Large                        Extra
 
-    $0 / month                    $8 / month                    $25 / month                  $119 / month
+    5 GB                          20 GB                         100 GB                       500 GB
 
 
-    Personal use only             Personal use only             Commercial use               Priority support
+    One member                    Small team                    Growing team                 Priority support
 
 
