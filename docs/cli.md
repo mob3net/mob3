@@ -59,7 +59,8 @@ unprotected, green when unlocked, red when locked, gray when unused) or `P`
 opens the profile window, which creates a profile, saves immediately, clears
 history, sets or changes the password, and removes it. Every section the profile
 knows is saved; there are no per-section switches. The profile currently stores
-history, open tabs and settings; cookies and site storage remain memory-only.
+history, open tabs, settings, cookies and `localStorage`; `sessionStorage` and
+caches remain memory-only.
 `-no-profile` skips probing for a run and hides the header action, and `-mcp`,
 `-dump` and `-png` never touch a profile.
 

@@ -70,15 +70,17 @@ profile it creates or updates no configuration, history, cookie, cache, log or
 download file, and closing MOB3 saves nothing.
 
 - History, cookies, `localStorage`/`sessionStorage`, the image cache and all
-  JavaScript state live in memory only unless a profile is in use.
+  JavaScript state live in memory. A profile saves history, cookies and
+  `localStorage`; `sessionStorage` and caches stay memory-only.
 - A profile is one file plus its `profile.lock` at
   `$XDG_STATE_HOME/mob3/profile.bin` (`~/.local/state/mob3/profile.bin` when
   the variable is unset) on Linux, or
   `~/Library/Application Support/mob3/profile.bin` on macOS, or at the path
   passed with `-profile`. `-no-profile` disables probing for a run, and the
   headless modes (`-mcp`, `-dump`, `-png`) never probe or save one.
-- The profile currently stores history, open tabs and settings. Cookies and
-  site storage remain memory-only.
+- The profile stores history, open tabs, settings, cookies and `localStorage`.
+  `sessionStorage`, the image cache and per-tab JavaScript state remain
+  memory-only.
 - The `Profile` header action (P underlined; blue when active and unprotected,
   green when unlocked, red when locked, gray when unused) or `P` creates a
   profile from the running session, saves immediately, clears history, and
@@ -89,7 +91,9 @@ download file, and closing MOB3 saves nothing.
   startup; Esc skips the prompt and leaves the file untouched for that run.
 - Saves are atomic behind an exclusive lock. The directory is 0700 and the file
   0600, and a symlinked or world-writable profile directory is refused.
-- This is convenience, not custody. Encryption keeps a copied file from casual
+- This is convenience, not custody. A profile with cookies keeps logins across
+  restarts, so it is a credential store: anyone with the file and its password
+  can resume those sessions. Encryption keeps a copied file from casual
   inspection; it does not protect a compromised account, same-user malware, or
   a compromised engine. Use full-disk encryption, and do not keep banking,
   webmail or work SSO sessions in a profile.
@@ -103,8 +107,9 @@ download file, and closing MOB3 saves nothing.
 
 ## Cookies and storage
 
-Cookies are session-only and shared by page loads, resources, XHR, `fetch` and
-`document.cookie`. HttpOnly cookies are hidden from JavaScript, and a script
+Cookies are shared by page loads, resources, XHR, `fetch` and `document.cookie`,
+and without a profile they are session-only. HttpOnly cookies are hidden from
+JavaScript, and a script
 cannot replace or delete a server-set HttpOnly cookie. Explicit `SameSite`
 values are enforced: `Strict` cookies are sent only to the same site, `Lax`
 also on top-level `GET`/`HEAD` navigations, and `None` only when `Secure` over
@@ -112,8 +117,10 @@ HTTPS. A cookie with no `SameSite` keeps the legacy send-everywhere behavior.
 Non-GET form submissions carry the submitting page's `Origin`, so a server can
 reject cross-site posts. A `Secure` cookie is accepted only over HTTPS, and the
 `__Secure-`/`__Host-` prefixes are enforced: the former needs `Secure`, the
-latter needs `Secure`, `Path=/` and no `Domain`. `localStorage` and
-`sessionStorage` are in-memory and do not persist across restarts:
+latter needs `Secure`, `Path=/` and no `Domain`. Without a profile, cookies
+are session-only and `localStorage`/`sessionStorage` are in-memory. A profile
+saves cookies (including session cookies) and `localStorage`, so logins can
+resume after a restart; `sessionStorage` still does not persist.
 `localStorage` is shared per origin across tabs, while `sessionStorage` is per
 tab and origin. Each area is capped at 5 MiB and the whole browser context at
 32 MiB. Opaque origins get a private area that is not shared with any other

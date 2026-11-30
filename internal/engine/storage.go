@@ -12,7 +12,17 @@ const (
 	storagePerOriginLimit = 5 << 20
 	// storageTotalLimit bounds every area owned by one browser context.
 	storageTotalLimit = 32 << 20
+	// maxStorageOrigins and maxStorageKeys bound a restored profile so a
+	// crafted file cannot create an unbounded map structure.
+	maxStorageOrigins = 256
+	maxStorageKeys    = 10_000
 )
+
+// LocalStorageEntry is one origin's localStorage area for a profile snapshot.
+type LocalStorageEntry struct {
+	Origin string
+	Data   map[string]string
+}
 
 // ErrStorageQuota reports a write that would exceed a storage area or the
 // browser-context total.
@@ -45,6 +55,9 @@ type StorageBroker struct {
 	localBytes   map[string]int64
 	session      map[storageScope]map[string]string
 	sessionBytes map[storageScope]int64
+
+	lastUsed map[string]uint64
+	seq      uint64
 }
 
 // NewStorageBroker creates the default in-memory storage pools.
@@ -73,6 +86,7 @@ func newStorageBroker(perOrigin, total int64) *StorageBroker {
 		localBytes:   make(map[string]int64),
 		session:      make(map[storageScope]map[string]string),
 		sessionBytes: make(map[storageScope]int64),
+		lastUsed:     make(map[string]uint64),
 	}
 }
 
@@ -93,13 +107,29 @@ func (b *StorageBroker) View(kind StorageKind, tabID uint64, origin protocol.Ori
 	if b == nil {
 		return &StorageView{limit: storagePerOriginLimit, data: make(map[string]string)}
 	}
+	originKey := origin.String()
+	b.touch(originKey)
 	return &StorageView{
 		broker: b,
 		kind:   kind,
 		tabID:  tabID,
-		origin: origin.String(),
+		origin: originKey,
 		limit:  b.perOrigin,
 	}
+}
+
+func (b *StorageBroker) touch(origin string) {
+	b.mu.Lock()
+	b.touchLocked(origin)
+	b.mu.Unlock()
+}
+
+func (b *StorageBroker) touchLocked(origin string) {
+	if b.lastUsed == nil {
+		b.lastUsed = make(map[string]uint64)
+	}
+	b.seq++
+	b.lastUsed[origin] = b.seq
 }
 
 // StorageView is one localStorage or sessionStorage area as seen by a frame.
@@ -301,6 +331,7 @@ func (b *StorageBroker) set(kind StorageKind, scope storageScope, key, value str
 	}
 	m[key] = value
 	b.addBytesLocked(kind, scope, delta)
+	b.touchLocked(scope.origin)
 	return nil
 }
 
@@ -314,6 +345,7 @@ func (b *StorageBroker) delete(kind StorageKind, scope storageScope, key string)
 	}
 	delete(m, key)
 	b.addBytesLocked(kind, scope, -int64(len(key)+len(old)))
+	b.touchLocked(scope.origin)
 }
 
 func (b *StorageBroker) clear(kind StorageKind, scope storageScope) {
@@ -330,6 +362,108 @@ func (b *StorageBroker) clear(kind StorageKind, scope storageScope) {
 		delete(b.session, scope)
 	} else {
 		delete(b.local, scope.origin)
+	}
+	b.touchLocked(scope.origin)
+}
+
+// SnapshotLocal returns localStorage areas in most-recently-used order, keeping
+// entries while their estimated encoded size stays under maxBytes (zero means
+// no app-side limit). Whole origins are skipped, so a large area cannot crowd
+// out everything else.
+func (b *StorageBroker) SnapshotLocal(maxBytes int64) []LocalStorageEntry {
+	if b == nil {
+		return nil
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	type bucket struct {
+		origin string
+		data   map[string]string
+		size   int64
+		used   uint64
+	}
+	buckets := make([]bucket, 0, len(b.local))
+	for origin, data := range b.local {
+		if len(data) == 0 {
+			continue
+		}
+		var size int64
+		for k, v := range data {
+			size += int64(len(k) + len(v))
+		}
+		buckets = append(buckets, bucket{origin: origin, data: data, size: size, used: b.lastUsed[origin]})
+	}
+	sort.Slice(buckets, func(i, j int) bool {
+		if buckets[i].used != buckets[j].used {
+			return buckets[i].used > buckets[j].used
+		}
+		return buckets[i].origin < buckets[j].origin
+	})
+	out := make([]LocalStorageEntry, 0, len(buckets))
+	var used int64
+	for _, bucket := range buckets {
+		if len(out) >= maxStorageOrigins {
+			break
+		}
+		cost := bucket.size + int64(len(bucket.origin)) + 32
+		if maxBytes > 0 && used+cost > maxBytes {
+			continue
+		}
+		data := make(map[string]string, len(bucket.data))
+		for k, v := range bucket.data {
+			data[k] = v
+		}
+		out = append(out, LocalStorageEntry{Origin: bucket.origin, Data: data})
+		used += cost
+	}
+	return out
+}
+
+// RestoreLocal loads profile localStorage through the normal per-origin and
+// total caps. Opaque or malformed origins are ignored.
+func (b *StorageBroker) RestoreLocal(entries []LocalStorageEntry) {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	origins := 0
+	for i := len(entries) - 1; i >= 0; i-- {
+		entry := entries[i]
+		if origins >= maxStorageOrigins {
+			break
+		}
+		origin, ok := protocol.ParseOrigin(entry.Origin)
+		if !ok || origin.IsOpaque() {
+			continue
+		}
+		key := origin.String()
+		if _, exists := b.local[key]; exists {
+			continue
+		}
+		data := make(map[string]string)
+		var size int64
+		keys := 0
+		for k, v := range entry.Data {
+			if k == "" || keys >= maxStorageKeys {
+				continue
+			}
+			cost := int64(len(k) + len(v))
+			if size+cost > b.perOrigin {
+				break
+			}
+			data[k] = v
+			size += cost
+			keys++
+		}
+		if len(data) == 0 || b.total+size > b.totalLimit {
+			continue
+		}
+		b.local[key] = data
+		b.localBytes[key] = size
+		b.total += size
+		b.touchLocked(key)
+		origins++
 	}
 }
 

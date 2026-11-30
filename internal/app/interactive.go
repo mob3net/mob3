@@ -119,7 +119,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		Profile:         ctrl,
 	}
 	if ctrl != nil {
-		ctrl.capture = func() profileState { return captureProfileState(o, loop) }
+		ctrl.capture = func() profileState { return ctrl.captureState(o, loop) }
 		loop.SeedHistory(ctrl.state.History.URLs)
 		presenter.SetProfileStatus(ctrl.State())
 		defer func() {

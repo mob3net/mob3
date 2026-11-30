@@ -581,3 +581,106 @@ func (j *CookieJar) httpOnlyProtectedLocked(u *url.URL, c *http.Cookie) bool {
 	}
 	return false
 }
+
+// StoredCookie is one cookie in a profile snapshot. Expires is Unix seconds;
+// zero marks a session cookie, which is still saved.
+type StoredCookie struct {
+	Domain   string
+	Path     string
+	Name     string
+	Value    string
+	HTTPOnly bool
+	Secure   bool
+	HostOnly bool
+	SameSite int
+	Expires  int64
+}
+
+// Snapshot returns every live cookie in a stable order. Expired cookies are
+// dropped first.
+func (j *CookieJar) Snapshot() []StoredCookie {
+	if j == nil {
+		return nil
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.purgeExpiredLocked(time.Now())
+	out := make([]StoredCookie, 0, len(j.cookies))
+	for id, m := range j.cookies {
+		var expires int64
+		if !m.expires.IsZero() {
+			expires = m.expires.Unix()
+		}
+		out = append(out, StoredCookie{
+			Domain: id.domain, Path: id.path, Name: id.name, Value: m.value,
+			HTTPOnly: m.httpOnly, Secure: m.secure, HostOnly: m.hostOnly,
+			SameSite: int(m.sameSite), Expires: expires,
+		})
+	}
+	sort.Slice(out, func(i, k int) bool {
+		if out[i].Domain != out[k].Domain {
+			return out[i].Domain < out[k].Domain
+		}
+		if out[i].Path != out[k].Path {
+			return out[i].Path < out[k].Path
+		}
+		return out[i].Name < out[k].Name
+	})
+	return out
+}
+
+// Restore adds cookies from a profile snapshot through the normal jar rules,
+// so scope, prefixes and the count/byte caps still apply. Expired cookies are
+// skipped; session cookies are restored as session cookies.
+func (j *CookieJar) Restore(cookies []StoredCookie) {
+	if j == nil {
+		return
+	}
+	now := time.Now()
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	for _, s := range cookies {
+		if s.Name == "" || s.Domain == "" {
+			continue
+		}
+		var expires time.Time
+		if s.Expires != 0 {
+			expires = time.Unix(s.Expires, 0)
+			if !expires.After(now) {
+				continue
+			}
+		}
+		sameSite := http.SameSite(s.SameSite)
+		switch sameSite {
+		case http.SameSiteDefaultMode, http.SameSiteLaxMode, http.SameSiteStrictMode, http.SameSiteNoneMode:
+		default:
+			sameSite = http.SameSiteDefaultMode
+		}
+		c := &http.Cookie{
+			Name: s.Name, Value: s.Value, Path: s.Path,
+			HttpOnly: s.HTTPOnly, Secure: s.Secure,
+			SameSite: sameSite, Expires: expires,
+		}
+		if !s.HostOnly {
+			c.Domain = s.Domain
+		}
+		u := &url.URL{Scheme: "https", Host: s.Domain, Path: s.Path}
+		j.setCookiesLocked(u, []*http.Cookie{c})
+	}
+}
+
+// SnapshotCookies returns the host session's cookies for a profile.
+func (s *Session) SnapshotCookies() []StoredCookie {
+	if s == nil || s.cookies == nil {
+		return nil
+	}
+	return s.cookies.Snapshot()
+}
+
+// RestoreCookies adds profile cookies to the host session.
+func (s *Session) RestoreCookies(cookies []StoredCookie) {
+	if s == nil || s.cookies == nil {
+		return
+	}
+	s.cookies.Restore(cookies)
+}

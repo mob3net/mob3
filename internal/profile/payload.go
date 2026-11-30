@@ -48,8 +48,8 @@ func DefaultSections() []SectionDef {
 		{ID: "settings", Version: 1, DefaultOn: true, MaxBytes: 64 << 10},
 		{ID: "history", Version: 1, DefaultOn: true, MaxBytes: 2 << 20},
 		{ID: "tabs", Version: 1, DefaultOn: true, MaxBytes: 256 << 10},
-		{ID: "cookies", Version: 1, DefaultOn: true, MaxBytes: 4 << 20},
-		{ID: "storage", Version: 1, DefaultOn: true, MaxBytes: 8 << 20},
+		{ID: "cookies", Version: 1, DefaultOn: true, MaxBytes: 6 << 20},
+		{ID: "storage", Version: 1, DefaultOn: true, MaxBytes: 6 << 20},
 		// Reserved for the bookmarks UI; no section is written until then.
 		{ID: "bookmarks", Version: 1, DefaultOn: true, MaxBytes: 1 << 20},
 	}

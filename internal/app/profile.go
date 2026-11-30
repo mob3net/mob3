@@ -12,6 +12,7 @@ import (
 
 	"browser/internal/engine"
 	"browser/internal/frontend"
+	"browser/internal/host"
 	"browser/internal/profile"
 	"browser/internal/protocol"
 )
@@ -32,6 +33,8 @@ type profileController struct {
 	info       frontend.ProfileInfo
 	savedAt    time.Time
 	capture    func() profileState
+	hostSess   *host.Session
+	browser    *engine.BrowserContext
 }
 
 // errNoProfile is returned by actions that need an open profile.
@@ -48,6 +51,33 @@ type profileState struct {
 	Settings storedSettings
 	Tabs     storedTabs
 	History  storedHistory
+	Cookies  storedCookies
+	Storage  storedStorage
+}
+
+type storedCookies struct {
+	Cookies []storedCookie `json:"cookies"`
+}
+
+type storedCookie struct {
+	Domain   string `json:"domain"`
+	Path     string `json:"path"`
+	Name     string `json:"name"`
+	Value    string `json:"value"`
+	HTTPOnly bool   `json:"http_only,omitempty"`
+	Secure   bool   `json:"secure,omitempty"`
+	HostOnly bool   `json:"host_only,omitempty"`
+	SameSite int    `json:"same_site,omitempty"`
+	Expires  int64  `json:"expires,omitempty"`
+}
+
+type storedStorage struct {
+	Origins []storedOrigin `json:"origins"`
+}
+
+type storedOrigin struct {
+	Origin string            `json:"origin"`
+	Data   map[string]string `json:"data,omitempty"`
 }
 
 type storedSettings struct {
@@ -330,7 +360,75 @@ func (c *profileController) applySections(p *profile.Payload, st profileState) e
 	if err := p.Set("history", 1, st.History); err != nil {
 		return err
 	}
+	if err := p.Set("cookies", 1, st.Cookies); err != nil {
+		return err
+	}
+	if err := p.Set("storage", 1, st.Storage); err != nil {
+		return err
+	}
 	return nil
+}
+
+// captureState refreshes settings, tabs and history, then adds the host
+// cookie jar and the parent storage broker.
+func (c *profileController) captureState(o runOptions, loop *frontend.SessionLoop) profileState {
+	st := captureProfileState(o, loop)
+	st.Cookies = storedCookies{Cookies: make([]storedCookie, 0)}
+	if c.hostSess != nil {
+		var bytes int
+		for _, ck := range c.hostSess.SnapshotCookies() {
+			cost := len(ck.Domain) + len(ck.Path) + len(ck.Name) + len(ck.Value) + 32
+			if bytes+cost > 5<<20 {
+				break
+			}
+			bytes += cost
+			st.Cookies.Cookies = append(st.Cookies.Cookies, storedCookie{
+				Domain: ck.Domain, Path: ck.Path, Name: ck.Name, Value: ck.Value,
+				HTTPOnly: ck.HTTPOnly, Secure: ck.Secure, HostOnly: ck.HostOnly,
+				SameSite: ck.SameSite, Expires: ck.Expires,
+			})
+		}
+	}
+	st.Storage = storedStorage{Origins: make([]storedOrigin, 0)}
+	if c.browser != nil {
+		for _, entry := range c.browser.Storage().SnapshotLocal(5 << 20) {
+			data := make(map[string]string, len(entry.Data))
+			for k, v := range entry.Data {
+				data[k] = v
+			}
+			st.Storage.Origins = append(st.Storage.Origins, storedOrigin{Origin: entry.Origin, Data: data})
+		}
+	}
+	return st
+}
+
+// restoreStores loads cookies and localStorage before any session starts.
+func (c *profileController) restoreStores() {
+	if c == nil {
+		return
+	}
+	if c.hostSess != nil {
+		cookies := make([]host.StoredCookie, 0, len(c.state.Cookies.Cookies))
+		for _, ck := range c.state.Cookies.Cookies {
+			cookies = append(cookies, host.StoredCookie{
+				Domain: ck.Domain, Path: ck.Path, Name: ck.Name, Value: ck.Value,
+				HTTPOnly: ck.HTTPOnly, Secure: ck.Secure, HostOnly: ck.HostOnly,
+				SameSite: ck.SameSite, Expires: ck.Expires,
+			})
+		}
+		c.hostSess.RestoreCookies(cookies)
+	}
+	if c.browser != nil {
+		entries := make([]engine.LocalStorageEntry, 0, len(c.state.Storage.Origins))
+		for _, entry := range c.state.Storage.Origins {
+			data := make(map[string]string, len(entry.Data))
+			for k, v := range entry.Data {
+				data[k] = v
+			}
+			entries = append(entries, engine.LocalStorageEntry{Origin: entry.Origin, Data: data})
+		}
+		c.browser.Storage().RestoreLocal(entries)
+	}
 }
 
 // saveOnExit writes the session when a profile was created or unlocked.
@@ -404,9 +502,21 @@ func readProfileState(p *profile.Payload) (profileState, error) {
 			return st, err
 		}
 	}
+	if !ignored["cookies"] {
+		if _, err := p.Decode("cookies", &st.Cookies); err != nil {
+			return st, err
+		}
+	}
+	if !ignored["storage"] {
+		if _, err := p.Decode("storage", &st.Storage); err != nil {
+			return st, err
+		}
+	}
 	st.Settings = normalizeSettings(st.Settings)
 	st.Tabs = normalizeTabs(st.Tabs)
 	st.History = normalizeHistory(st.History)
+	st.Cookies = normalizeCookies(st.Cookies)
+	st.Storage = normalizeStorage(st.Storage)
 	return st, nil
 }
 
@@ -510,6 +620,93 @@ func normalizeHistory(st storedHistory) storedHistory {
 		if restorableURL(u) {
 			out.URLs = append(out.URLs, u)
 		}
+	}
+	return out
+}
+
+const (
+	maxStoredCookies        = 1024
+	maxStoredCookieValue    = 4096
+	maxStoredStorageOrigins = 256
+	maxStoredStorageKeys    = 10_000
+	maxStoredOriginBytes    = 5 << 20
+)
+
+func normalizeCookies(st storedCookies) storedCookies {
+	if len(st.Cookies) == 0 {
+		return storedCookies{}
+	}
+	out := storedCookies{Cookies: make([]storedCookie, 0, len(st.Cookies))}
+	for _, c := range st.Cookies {
+		if len(out.Cookies) >= maxStoredCookies {
+			break
+		}
+		if c.Domain == "" || c.Name == "" {
+			continue
+		}
+		c.Domain = cleanText(c.Domain, 255)
+		c.Path = cleanText(c.Path, 1024)
+		c.Name = cleanText(c.Name, 256)
+		c.Value = cleanCookieValue(c.Value)
+		if c.Domain == "" || c.Name == "" {
+			continue
+		}
+		if c.Expires < 0 {
+			c.Expires = 0
+		}
+		if c.SameSite < 0 || c.SameSite > 4 {
+			c.SameSite = 0
+		}
+		out.Cookies = append(out.Cookies, c)
+	}
+	return out
+}
+
+func cleanCookieValue(value string) string {
+	value = protocol.StripControls(value)
+	if len(value) > maxStoredCookieValue {
+		value = value[:maxStoredCookieValue]
+	}
+	return value
+}
+
+func normalizeStorage(st storedStorage) storedStorage {
+	if len(st.Origins) == 0 {
+		return storedStorage{}
+	}
+	out := storedStorage{Origins: make([]storedOrigin, 0, len(st.Origins))}
+	for _, entry := range st.Origins {
+		if len(out.Origins) >= maxStoredStorageOrigins {
+			break
+		}
+		origin, ok := protocol.ParseOrigin(entry.Origin)
+		if !ok || origin.IsOpaque() {
+			continue
+		}
+		data := make(map[string]string)
+		var size int64
+		keys := 0
+		for k, v := range entry.Data {
+			if k == "" || keys >= maxStoredStorageKeys {
+				continue
+			}
+			k = protocol.StripControls(k)
+			v = protocol.StripControls(v)
+			if k == "" {
+				continue
+			}
+			cost := int64(len(k) + len(v))
+			if size+cost > maxStoredOriginBytes {
+				break
+			}
+			data[k] = v
+			size += cost
+			keys++
+		}
+		if len(data) == 0 {
+			continue
+		}
+		out.Origins = append(out.Origins, storedOrigin{Origin: origin.String(), Data: data})
 	}
 	return out
 }

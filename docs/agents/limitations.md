@@ -3,10 +3,10 @@
 Part of the MOB3 agent guidance. Start at [AGENTS.md](../../AGENTS.md) for the working
 agreement, the non-negotiable constraints and the change protocol.
 
-- **Profile scope:** a profile saves history, open tabs and settings. Cookies,
-  `localStorage`, form drafts and per-tab JavaScript state are not saved, and
-  there is no bookmarks UI yet. A protected profile has no password recovery.
-  Without a profile, nothing is written.
+- **Profile scope:** a profile saves history, open tabs, settings, cookies and
+  `localStorage`. Form drafts, `sessionStorage`, caches and per-tab JavaScript
+  state are not saved, and there is no bookmarks UI yet. A protected profile
+  has no password recovery. Without a profile, nothing is written.
 - JavaScript is a practical subset: CSP is unsupported. ES modules run, and a
   document import map resolves bare specifiers (exact and prefix entries;
   `scopes` are ignored), but module requests are not CORS-checked, there is no
@@ -26,12 +26,13 @@ agreement, the non-negotiable constraints and the change protocol.
   into an unopened menu, drawer or popover (a sort or filter dropdown, an
   overflow menu) is laid out inline; only the page's own CSS can hide it.
   Selector rules using `:defined` are dropped, so a page's SSR "not yet
-  upgraded" hiding rules never apply. Storage
-  and cookies are in-memory only and do not persist; a profile does not include
-  them yet. `localStorage` is shared
+  upgraded" hiding rules never apply. Without a profile, storage and cookies are
+  in-memory only; a profile saves cookies and `localStorage`, while
+  `sessionStorage` remains memory-only. `localStorage` is shared
   per origin across tabs and `sessionStorage` is per tab and origin; each area
   is capped at 5 MiB and the context at 32 MiB, and opaque origins get a
-  private area. Cookies are session-only; an explicit `SameSite` is enforced
+  private area. Without a profile, cookies are session-only; a profile saves
+  them, including session cookies. An explicit `SameSite` is enforced
   (`Strict` same-site only, `Lax` also on top-level GET/HEAD, `None` only when
   Secure over HTTPS), a cookie without one keeps the legacy send-everywhere
   behavior, and there is no `CookieStore` API.

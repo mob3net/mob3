@@ -7,8 +7,9 @@ import (
 
 const helpPageBody = `<h1>MOB3 Help</h1>
 <p class="muted">Version <b>{{VERSION}}</b> · a small terminal browser. Keys are vim-first.</p>
-<p class="muted">MOB3 writes nothing to disk unless an opt-in profile is used.
-Without one, history, cookies, storage and caches stay in memory only.</p>
+<p class="muted">MOB3 writes nothing to disk unless an opt-in profile is used. A
+profile saves history, open tabs, settings, cookies and localStorage;
+sessionStorage and caches stay in memory.</p>
 
 <h2>Command line</h2>
 <p><b>mob3 [flags] [url]</b> opens the start page with no arguments.</p>
@@ -370,7 +371,7 @@ const StartPageHTML = `<!DOCTYPE html>
 <li>Scroll with <b>j</b>/<b>k</b>, <b>Space</b>/<b>b</b>, or the arrow keys.</li>
 <li>Press <b>v</b> to enter Caret mode, then move, select, hover or follow.</li>
 <li>Press <b>?</b> for the full help page.</li>
-<li>History, cookies, storage and caches are memory-only.</li>
+<li>Without a profile, history, cookies, storage and caches are memory-only.</li>
 </ul>
 <form action="about:home" method="get">
 <input type="search" name="q" placeholder="Search or enter address">
