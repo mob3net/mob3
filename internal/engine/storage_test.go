@@ -147,3 +147,59 @@ func TestJSRuntimeOpaqueStorageDoesNotPersist(t *testing.T) {
 		t.Fatalf("opaque storage persisted: %q", got)
 	}
 }
+
+func TestStorageSnapshotRestore(t *testing.T) {
+	b := newStorageBroker(1<<20, 4<<20)
+	origin := storageOrigin(t, "https://example.com")
+	if err := b.View(StorageLocal, 0, origin).Set("a", "1"); err != nil {
+		t.Fatalf("set: %v", err)
+	}
+	if err := b.View(StorageLocal, 0, origin).Set("b", "2"); err != nil {
+		t.Fatalf("set: %v", err)
+	}
+	if err := b.View(StorageSession, 0, origin).Set("s", "x"); err != nil {
+		t.Fatalf("session set: %v", err)
+	}
+	snap := b.SnapshotLocal(0)
+	if len(snap) != 1 || snap[0].Origin != origin.String() {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+	if snap[0].Data["a"] != "1" || snap[0].Data["b"] != "2" {
+		t.Fatalf("data = %+v", snap[0].Data)
+	}
+	restored := newStorageBroker(1<<20, 4<<20)
+	restored.RestoreLocal(snap)
+	v := restored.View(StorageLocal, 0, origin)
+	if got, ok := v.Get("a"); !ok || got != "1" {
+		t.Fatalf("restored a = %q, %v", got, ok)
+	}
+	if _, ok := restored.View(StorageSession, 0, origin).Get("s"); ok {
+		t.Fatal("sessionStorage was restored from a profile")
+	}
+}
+
+func TestStorageSnapshotLRU(t *testing.T) {
+	b := newStorageBroker(1<<20, 4<<20)
+	older := storageOrigin(t, "https://a.example")
+	newer := storageOrigin(t, "https://b.example")
+	b.View(StorageLocal, 0, older).Set("k", "aaaaaaaaaa")
+	b.View(StorageLocal, 0, newer).Set("k", "bbbbbbbbbb")
+	cost := int64(len(newer.String()) + 32 + 1 + 10)
+	snap := b.SnapshotLocal(cost)
+	if len(snap) != 1 || snap[0].Origin != newer.String() {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+	restored := newStorageBroker(1<<20, 4<<20)
+	restored.RestoreLocal(b.SnapshotLocal(0))
+	if got := restored.SnapshotLocal(cost); len(got) != 1 || got[0].Origin != newer.String() {
+		t.Fatalf("restore lost recency: %+v", got)
+	}
+}
+
+func TestStorageRestoreRejectsOpaque(t *testing.T) {
+	b := newStorageBroker(1<<20, 4<<20)
+	b.RestoreLocal([]LocalStorageEntry{{Origin: "null", Data: map[string]string{"k": "v"}}})
+	if got := b.SnapshotLocal(0); len(got) != 0 {
+		t.Fatalf("opaque origin restored: %+v", got)
+	}
+}

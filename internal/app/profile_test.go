@@ -7,7 +7,9 @@ import (
 	"reflect"
 	"testing"
 
+	"browser/internal/engine"
 	"browser/internal/frontend"
+	"browser/internal/host"
 	"browser/internal/profile"
 	"browser/internal/protocol"
 )
@@ -388,5 +390,51 @@ func TestPrepareProfileBusy(t *testing.T) {
 	c := prepareProfile(&o)
 	if c == nil || c.State() != frontend.ProfileBusy {
 		t.Fatalf("controller = %+v", c)
+	}
+}
+
+func TestProfileControllerCookiesAndStorage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	c := newProfileController(path)
+	c.hostSess = host.NewSession()
+	c.browser = engine.NewBrowserContext()
+	c.hostSess.RestoreCookies([]host.StoredCookie{{
+		Domain: "example.com", Path: "/", Name: "sid", Value: "v", HostOnly: true,
+	}})
+	origin := protocol.Origin{Scheme: "https", Host: "example.com"}
+	if err := c.browser.Storage().View(engine.StorageLocal, 0, origin).Set("k", "v"); err != nil {
+		t.Fatalf("set storage: %v", err)
+	}
+	c.capture = func() profileState { return c.captureState(runOptions{Zoom: "100"}, nil) }
+	if err := c.Create(nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	defer c.Close()
+
+	loaded, err := profile.Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	st, err := readProfileState(loaded.Payload())
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if len(st.Cookies.Cookies) != 1 || st.Cookies.Cookies[0].Name != "sid" {
+		t.Fatalf("cookies = %+v", st.Cookies)
+	}
+	if len(st.Storage.Origins) != 1 || st.Storage.Origins[0].Data["k"] != "v" {
+		t.Fatalf("storage = %+v", st.Storage)
+	}
+
+	again := newProfileController(path)
+	again.state = st
+	again.hostSess = host.NewSession()
+	again.browser = engine.NewBrowserContext()
+	again.restoreStores()
+	if got := again.hostSess.SnapshotCookies(); len(got) != 1 || got[0].Name != "sid" {
+		t.Fatalf("restored cookies = %+v", got)
+	}
+	if got, ok := again.browser.Storage().View(engine.StorageLocal, 0, origin).Get("k"); !ok || got != "v" {
+		t.Fatalf("restored storage = %q, %v", got, ok)
 	}
 }

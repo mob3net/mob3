@@ -48,6 +48,11 @@ func execute(o runOptions, ctrl *profileController) int {
 		}
 	}
 	browserContext := engine.NewBrowserContext()
+	if ctrl != nil {
+		ctrl.hostSess = hostSess
+		ctrl.browser = browserContext
+		ctrl.restoreStores()
+	}
 	budget, ok := engine.ParseLayoutBudget(o.LayoutBudget)
 	if !ok {
 		fmt.Fprintf(os.Stderr, "mob3: invalid -layout-budget %q (use low, standard, high or none)\n", o.LayoutBudget)

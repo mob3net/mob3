@@ -11,8 +11,7 @@ overview, not a file-by-file reference.
 - **A terminal cell is the layout unit.** Pages are laid out in columns and rows
   and painted as ANSI, not as a pixel surface.
 - **Opt-in persistence.** History, cookies, storage, caches and logs live in
-  memory. Nothing is saved unless a profile is explicitly used, and the profile
-  is the only application file.
+  memory unless a profile is used. Nothing else is saved.
 - **Idle stays idle.** No polling, prefetching or perpetual repaint loops. A
   background tab pauses its timers and image work.
 - **Fault isolation where it is cheap.** Interactive tabs and MCP get their
@@ -192,8 +191,9 @@ across tabs and `sessionStorage` is per tab and origin. The engine keeps a
 memory-only page cache for back/forward restoration.
 
 MOB3 writes no application files unless a profile is used. A profile is one
-file plus its lock, owned by the parent process; it holds history, open tabs and
-settings, while cookies and site storage are still memory-only. Documents come
+file plus its lock, owned by the parent process; it holds history, open tabs,
+settings, cookies and `localStorage`, while `sessionStorage` and caches stay
+memory-only. Documents come
 from the network or `about:` pages; `file:` URLs are rejected, and `data:` is
 only an inline subresource. Apart from the profile, the only filesystem access
 is what the Go TLS, DNS and timezone libraries do, plus the self-exec used for

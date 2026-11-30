@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"browser/internal/protocol"
 )
@@ -339,5 +340,53 @@ func TestFetchAppliesSameSiteAndStoresCookies(t *testing.T) {
 	got := cookieNames(j.RequestCookies(target, "GET", RequestCookiePolicy{TopSite: "https://example.net"}))
 	if !strings.Contains(got, "fresh") {
 		t.Fatalf("response cookie was not stored: %q", got)
+	}
+}
+
+func TestCookieSnapshotRestore(t *testing.T) {
+	j := NewCookieJar()
+	u, _ := url.Parse("https://example.com/a")
+	expires := time.Now().Add(time.Hour).Truncate(time.Second)
+	j.SetCookies(u, []*http.Cookie{
+		{Name: "sid", Value: "secret", Path: "/", HttpOnly: true, Secure: true,
+			SameSite: http.SameSiteLaxMode, Expires: expires},
+		{Name: "theme", Value: "dark", Path: "/"},
+	})
+	snap := j.Snapshot()
+	if len(snap) != 2 {
+		t.Fatalf("snapshot = %+v", snap)
+	}
+	restored := NewCookieJar()
+	restored.Restore(snap)
+	views := restored.CookieViews(u)
+	if len(views) != 2 {
+		t.Fatalf("views = %+v", views)
+	}
+	byName := map[string]protocol.CookieView{}
+	for _, v := range views {
+		byName[v.Name] = v
+	}
+	sid := byName["sid"]
+	if !sid.HttpOnly || !sid.Secure || sid.SameSite != "lax" || !sid.Expires.Equal(expires) {
+		t.Fatalf("sid = %+v", sid)
+	}
+	if byName["theme"].Expires != (time.Time{}) {
+		t.Fatalf("session cookie expiry = %v", byName["theme"].Expires)
+	}
+	for _, c := range restored.DocumentCookies(u) {
+		if c.Name == "sid" {
+			t.Fatal("HttpOnly cookie became script-visible")
+		}
+	}
+}
+
+func TestCookieRestoreSkipsExpired(t *testing.T) {
+	j := NewCookieJar()
+	j.Restore([]StoredCookie{{
+		Domain: "example.com", Path: "/", Name: "old", Value: "x",
+		HostOnly: true, Expires: time.Now().Add(-time.Hour).Unix(),
+	}})
+	if got := j.Snapshot(); len(got) != 0 {
+		t.Fatalf("expired cookie restored: %+v", got)
 	}
 }

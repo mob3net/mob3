@@ -17,9 +17,9 @@ agreement, the non-negotiable constraints and the change protocol.
   unavailable, and amber when in use. A protected file is unlocked before the
   terminal enters its normal screen; Esc or Ctrl-C runs the session without
   persistence and leaves the file untouched, and an unprotected profile loads
-  without a prompt. On exit the profile saves history, open tabs and settings;
-  cookies and site storage stay memory-only. `-no-profile` hides the action,
-  and headless modes never touch a profile.
+  without a prompt. On exit the profile saves history, open tabs, settings,
+  cookies and `localStorage`; `sessionStorage` and caches stay memory-only.
+  `-no-profile` hides the action, and headless modes never touch a profile.
 - **Chrome:** a browser-like top bar, two rows on terminals at least five rows
   tall (one row on shorter terminals). The toolbar row holds `← Back`,
   `→`, `⟳`, `⌂`, the page title, and `? Help` / `Profile` / `⚙` pinned to the
@@ -961,8 +961,9 @@ agreement, the non-negotiable constraints and the change protocol.
   `location.href`,
   `location.assign`/`replace`/`reload` is queued until the script or callback
   finishes, then starts a normal load. `<meta http-equiv="refresh">` redirects
-  are followed immediately. Storage and the cookie jar are in-memory only and
-  a profile does not include them yet; nothing else is persisted. `XMLHttpRequest` and `fetch` use the shared cookie jar
+  are followed immediately. Without a profile, storage and the cookie jar are
+  in-memory only. A profile saves cookies and `localStorage`; `sessionStorage`
+  stays memory-only. `XMLHttpRequest` and `fetch` use the shared cookie jar
   and User-Agent but are synchronous under the hood. There is no CSP; ES modules
   are loaded by the page loader, and `history.back`/`forward` are stubs.
 - **Dump mode with JS:** `-dump` runs scripts and `DOMContentLoaded`/`load`

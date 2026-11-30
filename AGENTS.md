@@ -165,12 +165,13 @@ published by the Pages build.
   application file unless the user opts in to a profile: pass `-profile PATH`,
   create one from the header profile action, or leave an existing profile at
   the standard location. A profile is one file plus its lock file and the only
-  application storage; it holds history, open tabs and settings (cookies and
-  site storage are still memory-only). Without a profile, closing MOB3 saves
-  nothing: no configuration, bookmark, certificate, cache, history, log or
-  download files, and no local page files (`file:` URLs are rejected and bare
-  paths are never probed). `-no-profile` disables probing for a run, and the
-  headless modes (`-mcp`, `-dump`, `-png`) never probe or save a profile.
+  application storage; it holds history, open tabs, settings, cookies and
+  `localStorage` (`sessionStorage` and caches stay memory-only). Without a
+  profile, closing MOB3 saves nothing: no configuration, bookmark, certificate,
+  cache, history, log or download files, and no local page files (`file:` URLs
+  are rejected and bare paths are never probed). `-no-profile` disables probing
+  for a run, and the headless modes (`-mcp`, `-dump`, `-png`) never probe or
+  save a profile.
   Documents come from the network or `about:`; `data:` is accepted only as an
   inline subresource, never as a page. The download popup only copies a `curl`
   command. The memory footer uses Go's runtime statistics, not `/proc`.
