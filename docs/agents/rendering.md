@@ -300,7 +300,9 @@ agreement, the non-negotiable constraints and the change protocol.
   While a modal window, popup, front-end menu or hint overlay is open the page
   is rebuilt without scaled text and restored when it closes, so terminal-side
   glyphs cannot paint over the modal, menu or hint letters; this is the text
-  counterpart of native images falling back to half-block art. A JavaScript
+  counterpart of native images falling back to half-block art. Front-end fills
+  and glyph writes clear the image cell flag and the old rune, so the mono
+  `▒` fallback cannot bleed through a menu or popup either. A JavaScript
   dialog rebuilds and pushes the plain frame before the engine blocks waiting
   for its answer, because that blocked loop cannot rebuild on the next draw.
 - **No font files:** the terminal font is used for all glyphs; font size affects

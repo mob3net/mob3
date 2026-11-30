@@ -765,7 +765,13 @@ func (c *chromeCanvas) fill(x, y, w, h int, bg protocol.Color) {
 	for yy := y0; yy < y1; yy++ {
 		row := yy * c.w
 		for xx := x0; xx < x1; xx++ {
-			c.cells[row+xx].BG = bg
+			cell := &c.cells[row+xx]
+			cell.BG = bg
+			cell.R = ' '
+			cell.FG = protocol.Color{}
+			cell.Attrs = 0
+			cell.Run = 0
+			cell.Flags &^= protocol.CellCont | protocol.CellImg | protocol.CellSkip
 		}
 	}
 }
@@ -806,12 +812,15 @@ func (c *chromeCanvas) put(x, y int, r rune, fg protocol.Color, attrs uint8) {
 	cell.R = r
 	cell.FG = fg
 	cell.Attrs = attrs
-	cell.Flags &^= protocol.CellCont
+	cell.Run = 0
+	cell.Flags &^= protocol.CellCont | protocol.CellImg | protocol.CellSkip
 	if rw == 2 {
 		next := &c.cells[y*c.w+x+1]
 		next.R = 0
 		next.FG = fg
 		next.BG = cell.BG
+		next.Run = 0
+		next.Flags &^= protocol.CellImg | protocol.CellSkip
 		next.Flags |= protocol.CellCont
 	}
 }

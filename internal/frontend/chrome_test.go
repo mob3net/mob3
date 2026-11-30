@@ -748,9 +748,19 @@ func TestChoiceCursorOnActiveRows(t *testing.T) {
 	st.MenuIndex = 1
 	st.ViewFlags = protocol.ViewFlagFixed
 	c := newCanvas(st.Width, st.Height)
+	for i := range c.cells {
+		c.cells[i].Flags |= protocol.CellImg
+	}
 	layout := DrawMenu(c, st)
 	if !arrow(c, layout.BoxX+1, layout.BoxY+3) {
 		t.Fatal("menu did not mark the active row")
+	}
+	for y := layout.BoxY; y < layout.BoxY+layout.BoxH; y++ {
+		for x := layout.BoxX; x < layout.BoxX+layout.BoxW; x++ {
+			if c.cells[y*c.w+x].Flags&protocol.CellImg != 0 {
+				t.Fatalf("menu kept an image cell at %d,%d", x, y)
+			}
+		}
 	}
 	if arrow(c, layout.BoxX+1, layout.BoxY+2) {
 		t.Fatal("menu marked an inactive row")
@@ -775,5 +785,20 @@ func TestChoiceCursorOnActiveRows(t *testing.T) {
 	profileLayout := DrawProfile(c, st, profileView)
 	if !arrow(c, profileLayout.BoxX+1, profileLayout.BoxY+3) {
 		t.Fatal("profile did not mark the active row")
+	}
+}
+
+func TestCanvasFillClearsImageFlags(t *testing.T) {
+	c := newCanvas(8, 2)
+	c.cells[0] = protocol.Cell{R: 'x', Run: 2, Attrs: protocol.AttrBold, Flags: protocol.CellImg | protocol.CellSkip}
+	c.fill(0, 0, 8, 1, colModalBG)
+	if got := c.cells[0]; got.R != ' ' || got.Run != 0 || got.Attrs != 0 || got.Flags != 0 {
+		t.Fatalf("filled image cell = %+v", got)
+	}
+
+	c.cells[c.w] = protocol.Cell{R: 'x', Run: 2, Flags: protocol.CellImg | protocol.CellSkip}
+	c.put(0, 1, 'a', colModalBG, 0)
+	if got := c.cells[c.w]; got.R != 'a' || got.Run != 0 || got.Flags != 0 {
+		t.Fatalf("overwritten image cell = %+v", got)
 	}
 }
