@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"browser/internal/protocol"
+	"browser/internal/textwidth"
 )
 
 type fakeProfileControl struct {
@@ -220,6 +221,24 @@ func TestProfileWindowDeleteProfile(t *testing.T) {
 	}
 }
 
+func TestProfileEditLabelFits(t *testing.T) {
+	view := &ProfileView{
+		Rows:      []profileRow{{Label: "Change password"}},
+		Editing:   true,
+		EditLabel: "Confirm password: ",
+		EditValue: "abcd",
+	}
+	for _, width := range []int{80, 40, 30} {
+		layout := LayoutProfile(protocol.State{Width: width, Height: 24}, view)
+		if layout.BoxW <= 0 {
+			t.Fatalf("width %d: no layout", width)
+		}
+		if want := textwidth.StringWidth("Confirm password: "); layout.LabelW < want {
+			t.Fatalf("width %d: labelW = %d, want %d", width, layout.LabelW, want)
+		}
+	}
+}
+
 func TestProfileWindowBusyShowsNotice(t *testing.T) {
 	ctrl := newFakeProfile(ProfileBusy)
 	tab := profileTestTab(ctrl)
@@ -240,15 +259,23 @@ func TestProfileWindowBusyShowsNotice(t *testing.T) {
 	}
 }
 
-func TestProfileWindowLockedHasNoCreate(t *testing.T) {
+func TestProfileWindowLockedShowsNotice(t *testing.T) {
 	ctrl := newFakeProfile(ProfileLocked)
 	tab := profileTestTab(ctrl)
 	tab.profileOverlay.start(tab)
-	if len(tab.profileOverlay.rows) != 1 {
-		t.Fatalf("rows = %d", len(tab.profileOverlay.rows))
+	if tab.profileOverlay.isOpen() {
+		t.Fatal("locked profile opened the select window")
 	}
-	if tab.profileOverlay.rows[0].Action != profileActionNone {
-		t.Fatal("locked profile offered an action")
+	if !tab.noticeOverlay.isOpen() {
+		t.Fatal("locked profile did not open a notice")
+	}
+	if !strings.Contains(tab.noticeOverlay.noticeView.Message, "locked") {
+		t.Fatalf("message = %q", tab.noticeOverlay.noticeView.Message)
+	}
+	// A page state event must not close a front-end-only notice.
+	tab.noticeOverlay.applyState(tab, protocol.State{KeysEngine: false})
+	if !tab.noticeOverlay.isOpen() {
+		t.Fatal("local notice closed on an engine state")
 	}
 }
 

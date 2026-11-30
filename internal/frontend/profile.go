@@ -145,9 +145,14 @@ func (w *profileOverlay) start(l *Tab) {
 		l.showStatus("Profile disabled for this run")
 		return
 	}
-	if l.Profile.State() == ProfileBusy {
+	switch l.Profile.State() {
+	case ProfileBusy:
 		l.noticeOverlay.startLocal(l, "Profile",
 			"The profile is in use by another MOB3. This session will not be saved.")
+		return
+	case ProfileLocked:
+		l.noticeOverlay.startLocal(l, "Profile",
+			"The profile is locked for this run. Restart MOB3 to unlock it.")
 		return
 	}
 	if w.active || l.dialogOverlay.isOpen() {
@@ -712,8 +717,13 @@ func LayoutProfile(st protocol.State, v *ProfileView) ProfileLayout {
 			labelW = n
 		}
 	}
-	if labelW > inner/2 {
-		labelW = inner / 2
+	if v.Editing {
+		if n := textwidth.StringWidth(v.EditLabel); n > labelW {
+			labelW = n
+		}
+	}
+	if max := inner - 8; labelW > max {
+		labelW = max
 	}
 	if labelW < 1 {
 		labelW = 1
