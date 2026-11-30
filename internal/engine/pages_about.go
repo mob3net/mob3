@@ -82,7 +82,7 @@ The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
 <tr><td><b>Y</b></td><td>copy the whole rendered page as plain text, without colors or browser chrome, for pasting into a bug report; the first line carries URL, sizes, zoom and modes</td></tr>
 <tr><td><b>Ctrl-Y</b></td><td>copy only the page rows visible at the current scroll, with the same metadata line</td></tr>
 <tr><td><b>H</b> / <b>Ctrl-H</b></td><td>session history overlay; Enter restores an entry</td></tr>
-<tr><td><b>P</b></td><td>open the profile window: create a profile, save now, and set/change/remove a password</td></tr>
+<tr><td><b>P</b></td><td>open the profile window: create a profile, save now, clear history, and set/change/remove a password</td></tr>
 <tr><td><b>t</b> / <b>Ctrl-T</b></td><td>open a new tab at the end; the URL prompt is focused and empty</td></tr>
 <tr><td><b>W</b> / <b>Ctrl-W</b></td><td>close the active tab and return to the previously used tab; closing the last tab exits without confirmation, and the URL prompt keeps Ctrl-W for word delete</td></tr>
 <tr><td><b>Ctrl-N</b> / <b>Ctrl-P</b></td><td>next / previous tab, stopping at the first and last; <b>Alt-Right</b> / <b>Alt-Left</b> and <b>l</b> / <b>h</b> work too</td></tr>

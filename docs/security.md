@@ -81,9 +81,9 @@ download file, and closing MOB3 saves nothing.
   site storage remain memory-only.
 - The `Profile` header action (P underlined; blue when active and unprotected,
   green when unlocked, red when locked, gray when unused) or `P` creates a
-  profile from the running session, saves immediately, and sets, changes or
-  removes its password. Every section the profile knows is saved; there are no
-  per-section switches.
+  profile from the running session, saves immediately, clears history, and
+  sets, changes or removes its password. Every section the profile knows is
+  saved; there are no per-section switches.
 - It may be unprotected (plaintext JSON at mode 0600) or protected
   (AES-256-GCM under a PBKDF2-derived key). A protected file is unlocked at
   startup; Esc skips the prompt and leaves the file untouched for that run.

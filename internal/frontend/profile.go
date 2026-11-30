@@ -52,6 +52,7 @@ const (
 	profileActionCreatePlain
 	profileActionCreateProtected
 	profileActionSaveNow
+	profileActionClearHistory
 	profileActionSetPassword
 	profileActionChangePassword
 	profileActionRemovePassword
@@ -270,11 +271,13 @@ func (w *profileOverlay) buildRows(l *Tab) []profileRow {
 	case ProfileUnprotected:
 		rows = append(rows,
 			profileRow{Label: "Save now", Action: profileActionSaveNow},
+			profileRow{Label: "Clear history", Action: profileActionClearHistory},
 			profileRow{Label: "Set password", Action: profileActionSetPassword},
 		)
 	case ProfileUnlocked:
 		rows = append(rows,
 			profileRow{Label: "Save now", Action: profileActionSaveNow},
+			profileRow{Label: "Clear history", Action: profileActionClearHistory},
 			profileRow{Label: "Change password", Action: profileActionChangePassword},
 			profileRow{Label: "Remove password", Action: profileActionRemovePassword},
 		)
@@ -424,6 +427,11 @@ func (w *profileOverlay) activate(l *Tab) {
 			w.status = "Saved."
 		}
 		w.sync(l)
+	case profileActionClearHistory:
+		w.mode = profileModeConfirm
+		w.confirmAction = profileActionClearHistory
+		w.confirmText = "Clear browsing history? The saved list is cleared too."
+		w.sync(l)
 	case profileActionSetPassword:
 		w.beginInput(profileActionSetPassword, 0, "New password: ")
 	case profileActionChangePassword:
@@ -554,7 +562,8 @@ func (w *profileOverlay) create(l *Tab, password []byte) {
 }
 
 func (w *profileOverlay) applyConfirm(l *Tab) {
-	if w.confirmAction == profileActionRemovePassword {
+	switch w.confirmAction {
+	case profileActionRemovePassword:
 		err := l.Profile.RemovePassword(w.pendingCurrent)
 		w.mode = profileModeMenu
 		w.confirmAction = profileActionNone
@@ -563,6 +572,15 @@ func (w *profileOverlay) applyConfirm(l *Tab) {
 			w.err = profileErrorText(err)
 		} else {
 			w.status = "Password removed."
+		}
+	case profileActionClearHistory:
+		l.clearHistory()
+		w.mode = profileModeMenu
+		w.confirmAction = profileActionNone
+		if err := l.Profile.SaveNow(); err != nil {
+			w.err = profileErrorText(err)
+		} else {
+			w.status = "History cleared."
 		}
 	}
 	w.confirmText = ""
