@@ -260,9 +260,20 @@ and evicts the least recently used ones.
 ## Home and search
 
 `-home` sets the page opened at startup and by the `⌂` toolbar button. The
-`-search` template receives the URL-escaped query in `%s`; the default uses the
-server-rendered DuckDuckGo HTML endpoint. An empty value disables search
-fallback, so only URL-like input navigates.
+`-search` template receives the URL-escaped query in `%s`. The default uses the
+server-rendered DuckDuckGo HTML endpoint:
+
+```sh
+mob3 -search 'https://html.duckduckgo.com/html/?q=%s'
+```
+
+To use Bing's server-rendered results instead:
+
+```sh
+mob3 -search 'https://www.bing.com/search?q=%s'
+```
+
+An empty value disables search fallback, so only URL-like input navigates.
 
 ## Automation
 
