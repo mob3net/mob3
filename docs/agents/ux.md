@@ -14,9 +14,10 @@ agreement, the non-negotiable constraints and the change protocol.
   history, Clear cookies, Set/Change/Remove password, and Delete profile. Clear
   history empties the visited list and the saved copy immediately; Clear cookies
   empties the live jar and the saved copy, logging out of every site; Delete
-  removes the profile file and stops saving. The active tab's Back/Forward stack
-  stays. Everything the profile knows is saved. The action is gray with no
-  profile, blue
+  removes the profile file and stops saving. Confirmations default to no:
+  `y`/`Y` accepts; Enter, Esc or any dismiss key cancels. The active tab's
+  Back/Forward stack stays. Everything the profile knows is saved. The action is
+  gray with no profile, blue
   when active and unprotected, green when unlocked, red when locked or
   unavailable, and amber when in use. A protected file is unlocked before the
   terminal enters its normal screen; Esc or Ctrl-C runs the session without
