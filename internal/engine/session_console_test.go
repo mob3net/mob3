@@ -331,7 +331,7 @@ func TestConsoleYCopiesActiveSection(t *testing.T) {
 	}
 }
 
-func TestConsoleClearSiteStorage(t *testing.T) {
+func TestConsoleClearSiteData(t *testing.T) {
 	b := newTestSession(60, 15)
 	b.URL = mustParse(t, "https://example.com/page")
 	b.consoleOpen = true
@@ -340,10 +340,19 @@ func TestConsoleClearSiteStorage(t *testing.T) {
 	session := b.storageFor(StorageSession, origin)
 	local.Set("a", "1")
 	session.Set("b", "2")
-	other := b.storageFor(StorageLocal, protocol.OriginOf(mustParse(t, "https://other.example/")))
+	otherOrigin := protocol.OriginOf(mustParse(t, "https://other.example/"))
+	other := b.storageFor(StorageLocal, otherOrigin)
 	other.Set("c", "3")
 
-	b.applyConsoleAction(protocol.ConsoleAction{Op: protocol.ConsoleClearStorage})
+	host := b.loader.Host
+	if !host.SetDocumentCookieRaw(b.URL, "sid=1; Path=/") {
+		t.Fatal("set cookie")
+	}
+	if !host.SetDocumentCookieRaw(mustParse(t, "https://other.example/"), "sid=2; Path=/") {
+		t.Fatal("set other cookie")
+	}
+
+	b.applyConsoleAction(protocol.ConsoleAction{Op: protocol.ConsoleClearSiteData})
 
 	if got := local.Snapshot(); len(got) != 0 {
 		t.Fatalf("localStorage = %+v", got)
@@ -353,5 +362,11 @@ func TestConsoleClearSiteStorage(t *testing.T) {
 	}
 	if got := other.Snapshot(); got["c"] != "3" {
 		t.Fatalf("other origin = %+v", got)
+	}
+	if got := host.CookieViews(b.URL); len(got) != 0 {
+		t.Fatalf("cookies = %+v", got)
+	}
+	if got := host.CookieViews(mustParse(t, "https://other.example/")); len(got) != 1 {
+		t.Fatalf("other cookies = %+v", got)
 	}
 }

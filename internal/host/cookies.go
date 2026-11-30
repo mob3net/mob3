@@ -699,6 +699,53 @@ func (s *Session) RestoreCookies(cookies []StoredCookie) {
 	s.cookies.Restore(cookies)
 }
 
+// ClearForURL removes every cookie that applies to u. The cookie jar's normal
+// domain and path matching decides the set.
+func (j *CookieJar) ClearForURL(u *url.URL) {
+	if j == nil || u == nil {
+		return
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	j.purgeExpiredLocked(time.Now())
+	type removal struct {
+		id cookieIdentity
+		m  cookieMeta
+	}
+	var remove []removal
+	for id, m := range j.cookies {
+		if cookieApplies(u, id, m) {
+			remove = append(remove, removal{id: id, m: m})
+		}
+	}
+	for _, r := range remove {
+		j.bytes -= cookieSize(r.id, r.m.value)
+		delete(j.cookies, r.id)
+		path := r.id.path
+		if path == "" {
+			path = "/"
+		}
+		cu := &url.URL{Scheme: "https", Host: r.id.domain, Path: path}
+		del := &http.Cookie{Name: r.id.name, Path: r.id.path, MaxAge: -1}
+		if !r.m.hostOnly {
+			del.Domain = r.id.domain
+		}
+		j.all.SetCookies(cu, []*http.Cookie{del})
+		j.visible.SetCookies(cu, []*http.Cookie{del})
+	}
+	if j.bytes < 0 {
+		j.bytes = 0
+	}
+}
+
+// ClearCookiesForURL drops the cookies that apply to one URL.
+func (s *Session) ClearCookiesForURL(u *url.URL) {
+	if s == nil || s.cookies == nil {
+		return
+	}
+	s.cookies.ClearForURL(u)
+}
+
 // ClearCookies drops every cookie from the host session.
 func (s *Session) ClearCookies() {
 	if s == nil || s.cookies == nil {

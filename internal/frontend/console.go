@@ -22,8 +22,8 @@ const (
 
 const (
 	consoleFooter    = " Click/Tab/h/l: section · : input · j/k d/u: scroll · Space/b: page · g/G: ends · y: copy all · q: quit · Esc: close "
-	storageFooter    = " Tab: section · j/k: scroll · y: copy · X: clear storage · q: quit "
-	clearStorageText = " Clear this site's storage? y/N "
+	storageFooter    = " Tab: section · j/k: scroll · y: copy · X: clear site data · q: quit "
+	clearStorageText = " Clear this site's cookies and storage? y/N "
 	consoleHint      = "JavaScript input"
 	toolsHint        = "Tools: help · form · links · requests · logs · source · snapshot"
 	consoleCloseIcon = " × "
@@ -469,7 +469,7 @@ func (w *consoleOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 			w.present(l)
 			if l.Session != nil {
 				_ = l.Session.Send(protocol.Command{Body: protocol.ConsoleAction{
-					Op: protocol.ConsoleClearStorage, Pane: w.consolePane,
+					Op: protocol.ConsoleClearSiteData, Pane: w.consolePane,
 				}})
 			}
 			w.request(l, false)

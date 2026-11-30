@@ -406,3 +406,35 @@ func TestCookieClear(t *testing.T) {
 		t.Fatalf("document cookies = %+v", got)
 	}
 }
+
+func TestCookieClearForURL(t *testing.T) {
+	j := NewCookieJar()
+	page, _ := url.Parse("https://example.com/app/page")
+	other, _ := url.Parse("https://other.example/app/page")
+	j.SetCookies(page, []*http.Cookie{
+		{Name: "sid", Value: "1", Path: "/", HttpOnly: true},
+		{Name: "scoped", Value: "2", Path: "/app"},
+		{Name: "elsewhere", Value: "3", Path: "/other"},
+		{Name: "shared", Value: "4", Path: "/", Domain: ".example.com"},
+	})
+	j.SetCookies(other, []*http.Cookie{{Name: "other", Value: "5", Path: "/"}})
+
+	if got := cookieNames(j.Cookies(page)); got != "scoped,shared,sid" {
+		t.Fatalf("before = %q", got)
+	}
+	j.ClearForURL(page)
+	if got := cookieNames(j.Cookies(page)); got != "" {
+		t.Fatalf("after = %q, want none", got)
+	}
+	// A cookie whose path does not match the page is neither listed nor cleared.
+	sibling, _ := url.Parse("https://example.com/other/page")
+	if got := cookieNames(j.Cookies(sibling)); got != "elsewhere" {
+		t.Fatalf("path-mismatched cookie = %q", got)
+	}
+	if got := cookieNames(j.Cookies(other)); got != "other" {
+		t.Fatalf("other host = %q", got)
+	}
+	if views := j.CookieViews(page); len(views) != 0 {
+		t.Fatalf("views = %+v", views)
+	}
+}

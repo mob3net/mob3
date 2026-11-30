@@ -66,6 +66,7 @@ type Host interface {
 	DocumentCookieValues(u *url.URL) []CookieView
 	SetDocumentCookieRaw(u *url.URL, raw string) bool
 	CookieViews(u *url.URL) []CookieView
+	ClearCookiesForURL(u *url.URL)
 
 	SetCertSource(source string) error
 	CertSource() string

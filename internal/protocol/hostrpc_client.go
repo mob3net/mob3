@@ -331,6 +331,10 @@ func (h *RemoteHost) CookieViews(u *url.URL) []CookieView {
 	return result.Cookies
 }
 
+func (h *RemoteHost) ClearCookiesForURL(u *url.URL) {
+	_, _ = h.call(context.Background(), HostCall{Op: HostOpClearCookiesForURL, URL: urlString(u)})
+}
+
 func (h *RemoteHost) SetCertSource(source string) error {
 	_, err := h.call(context.Background(), HostCall{Op: HostOpSetCertSource, Source: source})
 	return err

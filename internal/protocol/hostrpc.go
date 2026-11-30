@@ -37,6 +37,7 @@ const (
 	HostOpDocumentCookieValues
 	HostOpSetDocumentCookieRaw
 	HostOpCookieViews
+	HostOpClearCookiesForURL
 	HostOpSetCertSource
 	HostOpCertSource
 	// HostOpCancel cancels the call with the same ID. It has no result.

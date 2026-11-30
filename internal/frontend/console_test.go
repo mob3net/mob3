@@ -7,7 +7,7 @@ import (
 	"browser/internal/protocol"
 )
 
-func TestConsoleClearStorageConfirm(t *testing.T) {
+func TestConsoleClearSiteDataConfirm(t *testing.T) {
 	rec := &recordSession{}
 	tab := &Tab{Session: rec}
 	tab.consoleOverlay.consoleActive = true
@@ -15,7 +15,7 @@ func TestConsoleClearStorageConfirm(t *testing.T) {
 	tab.consoleOverlay.consoleView.Width = 80
 	tab.consoleOverlay.consoleView.Height = 24
 
-	if !strings.Contains(tab.consoleOverlay.ui().Footer, "X: clear storage") {
+	if !strings.Contains(tab.consoleOverlay.ui().Footer, "X: clear site data") {
 		t.Fatalf("footer = %q", tab.consoleOverlay.ui().Footer)
 	}
 	tab.consoleOverlay.handleKey(tab, "X")
@@ -34,7 +34,7 @@ func TestConsoleClearStorageConfirm(t *testing.T) {
 	tab.consoleOverlay.handleKey(tab, "y")
 	found := false
 	for _, cmd := range rec.cmds {
-		if a, ok := cmd.Body.(protocol.ConsoleAction); ok && a.Op == protocol.ConsoleClearStorage {
+		if a, ok := cmd.Body.(protocol.ConsoleAction); ok && a.Op == protocol.ConsoleClearSiteData {
 			found = true
 		}
 	}

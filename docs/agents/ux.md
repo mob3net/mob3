@@ -902,8 +902,9 @@ agreement, the non-negotiable constraints and the change protocol.
   without dragging a terminal selection, and the console footer hint
   advertises `y: copy all` instead of the old Shift-drag note. While the input
   row is focused `y` is ordinary text. In the Storage section, `X` asks
-  `Clear this site's storage? y/N` and then clears the origin's `localStorage`
-  and the current tab's `sessionStorage`; cookies are not touched. The `×` in
+  `Clear this site's cookies and storage? y/N` and then clears the cookies the
+  section lists, the origin's `localStorage` and the current tab's
+  `sessionStorage`, so the page is logged out. The `×` in
   the console menu closes the console the same way `Esc` does (including the
   usual exit hint); the console footer carries no close icon of its own.
   The JS log and input draft reset when a new page is successfully applied,

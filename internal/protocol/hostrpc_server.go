@@ -165,6 +165,8 @@ func (s *HostServer) dispatch(ctx context.Context, call HostCall) HostResult {
 		result.Bool = s.host.SetDocumentCookieRaw(parseURLString(call.URL), call.CookieRaw)
 	case HostOpCookieViews:
 		result.Cookies = s.host.CookieViews(parseURLString(call.URL))
+	case HostOpClearCookiesForURL:
+		s.host.ClearCookiesForURL(parseURLString(call.URL))
 	case HostOpSetCertSource:
 		err = s.host.SetCertSource(call.Source)
 	case HostOpCertSource:

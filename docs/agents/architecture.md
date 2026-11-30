@@ -340,7 +340,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/download.go` | Download curl hint state and input, layout and drawing. |
 | `internal/frontend/notice.go` | Informational notice state and input, layout and drawing. |
 | `internal/frontend/hints.go` | Hint state and input, prefix matching and overlay painting, including the red generated labels for dismiss mode. |
-| `internal/frontend/console.go` | Console view, per-section scroll, input, history, quit and find state, the confirmed site-storage clear; layout, renderer, input row, tabs, HTML highlight plus the shared find bar, window requests and console overlay stacking. |
+| `internal/frontend/console.go` | Console view, per-section scroll, input, history, quit and find state, the confirmed site-data clear; layout, renderer, input row, tabs, HTML highlight plus the shared find bar, window requests and console overlay stacking. |
 | `internal/frontend/find.go` | In-page find bar state, results status and its footer row. |
 | `internal/frontend/findbar.go` | Shared find query, caret and key handling for the page find bar and the console HTML find bar; the engine owns matching. |
 | `internal/frontend/listnav.go` | Shared list-selection movement for the history, view/zoom menu, select popup and Config window: the line/top/bottom subset of the movement key table plus clamped index moves. |

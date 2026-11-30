@@ -505,11 +505,15 @@ func (s *Session) storageView(kind StorageKind, f *Frame) protocol.Storage {
 	return s.storageFor(kind, origin)
 }
 
-// clearSiteStorage empties localStorage and sessionStorage for the current
-// page's origin; other origins and other tabs' sessionStorage are untouched.
-func (s *Session) clearSiteStorage() {
+// clearSiteData empties the current site's cookies and its origin's
+// localStorage and sessionStorage. Other origins and other tabs'
+// sessionStorage are untouched.
+func (s *Session) clearSiteData() {
 	if s.URL == nil {
 		return
+	}
+	if s.loader != nil && s.loader.Host != nil {
+		s.loader.Host.ClearCookiesForURL(s.URL)
 	}
 	origin := protocol.OriginOf(s.URL)
 	if origin.IsOpaque() {
