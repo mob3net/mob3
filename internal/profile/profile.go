@@ -26,8 +26,9 @@ const (
 	// MinPasswordLen is the shortest accepted profile password. A numeric PIN
 	// is allowed on purpose; the UI warns below 12 characters.
 	MinPasswordLen = 4
-	// MaxFileBytes caps the whole file, encrypted or not.
-	MaxFileBytes = 8 << 20
+	// MaxFileBytes caps the whole file, encrypted or not, before decryption
+	// and parsing. The registry budgets stay below it.
+	MaxFileBytes = 16 << 20
 	// keyLen is the AES-256 key size derived from the password.
 	keyLen = 32
 )
