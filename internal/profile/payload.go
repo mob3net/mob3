@@ -8,7 +8,7 @@ import (
 
 const (
 	payloadSchema   = 1
-	maxSectionBytes = 4 << 20
+	maxSectionBytes = 8 << 20
 	maxSections     = 64
 )
 
@@ -49,7 +49,7 @@ func DefaultSections() []SectionDef {
 		{ID: "history", Version: 1, DefaultOn: true, MaxBytes: 2 << 20},
 		{ID: "tabs", Version: 1, DefaultOn: true, MaxBytes: 256 << 10},
 		{ID: "cookies", Version: 1, DefaultOn: true, MaxBytes: 4 << 20},
-		{ID: "storage", Version: 1, DefaultOn: true, MaxBytes: 4 << 20},
+		{ID: "storage", Version: 1, DefaultOn: true, MaxBytes: 8 << 20},
 		// Reserved for the bookmarks UI; no section is written until then.
 		{ID: "bookmarks", Version: 1, DefaultOn: true, MaxBytes: 1 << 20},
 	}

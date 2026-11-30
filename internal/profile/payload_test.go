@@ -252,3 +252,27 @@ func TestTooManySections(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestDefaultSectionBudgetsFit(t *testing.T) {
+	total := 0
+	seen := make(map[string]bool)
+	for _, def := range DefaultSections() {
+		if def.ID == "" {
+			t.Fatal("empty section id")
+		}
+		if seen[def.ID] {
+			t.Fatalf("duplicate section id %q", def.ID)
+		}
+		seen[def.ID] = true
+		if def.Version <= 0 {
+			t.Fatalf("section %q has no version", def.ID)
+		}
+		if def.MaxBytes <= 0 || def.MaxBytes > maxSectionBytes {
+			t.Fatalf("section %q budget %d out of range", def.ID, def.MaxBytes)
+		}
+		total += def.MaxBytes
+	}
+	if total > maxPayloadBytes {
+		t.Fatalf("section budgets total %d, over the %d payload cap", total, maxPayloadBytes)
+	}
+}
