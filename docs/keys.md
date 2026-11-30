@@ -193,7 +193,7 @@ uploads are unsupported.
 - Click in the prompt to move the caret.
 - Click the zoom badge at the right end of the URL row to open the zoom window
   and choose a preset.
-- Click `←`, `→`, `⟳`, `⌂`, History, Help, `⚿ Profile` or `⚙` in the toolbar.
+- Click `←`, `→`, `⟳`, `⌂`, History, Help, `Profile` or `⚙` in the toolbar.
 - Right click a link to copy its URL (OSC 52); elsewhere it does nothing.
 - Any click dismisses the quit confirmation, like `Esc`.
 - The mouse back/forward buttons navigate.

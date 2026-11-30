@@ -140,6 +140,11 @@ func (w *profileOverlay) start(l *Tab) {
 		l.showStatus("Profile disabled for this run")
 		return
 	}
+	if l.Profile.State() == ProfileBusy {
+		l.noticeOverlay.startLocal(l, "Profile",
+			"The profile is in use by another MOB3. This session will not be saved.")
+		return
+	}
 	if w.active || l.dialogOverlay.isOpen() {
 		return
 	}
@@ -426,6 +431,7 @@ func (w *profileOverlay) activate(l *Tab) {
 	case profileActionRemovePassword:
 		w.beginInput(profileActionRemovePassword, 0, "Current password: ")
 	}
+	w.sync(l)
 }
 
 func (w *profileOverlay) beginInput(action profileAction, step int, label string) {
@@ -457,6 +463,7 @@ func (w *profileOverlay) commitInput(l *Tab) {
 		w.confirmText = "Remove the password? The profile becomes readable."
 		w.sync(l)
 	}
+	w.sync(l)
 }
 
 func (w *profileOverlay) commitNewPassword(l *Tab, value []byte) {
@@ -811,15 +818,19 @@ func profileErrorText(err error) string {
 	return msg
 }
 
-// profileColor maps the header action state to its foreground color.
+// profileColor maps the header action state to its foreground color. An active
+// profile without a password is blue, an unlocked protected one is green, a
+// locked or unavailable one is red, and an unused one is gray.
 func profileColor(state ProfileState) protocol.Color {
 	switch state {
-	case ProfileUnprotected, ProfileUnlocked:
-		return colHeaderFG
-	case ProfileLocked, ProfileBusy:
-		return colWarnFG
-	case ProfileUnavailable:
-		return colErrorFG
+	case ProfileUnprotected:
+		return colHeaderBlue
+	case ProfileUnlocked:
+		return colHeaderGreen
+	case ProfileLocked, ProfileUnavailable:
+		return colHeaderRed
+	case ProfileBusy:
+		return colHeaderAmber
 	}
-	return colTabDimFG
+	return colHeaderGray
 }

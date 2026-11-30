@@ -17,6 +17,10 @@ type noticeOverlay struct {
 	noticeActive bool
 	noticeView   NoticeView
 	noticeBase   protocol.State
+	// local marks a front-end-only notice. It has no engine-side modal, so
+	// engine state events must not close it and closing must not send
+	// ModalClose.
+	local bool
 }
 
 func (w *noticeOverlay) isOpen() bool       { return w.noticeActive }
@@ -25,6 +29,7 @@ func (w *noticeOverlay) persistent() bool   { return false }
 
 func (w *noticeOverlay) reset(l *Tab) {
 	w.noticeActive = false
+	w.local = false
 	if l.Presenter != nil {
 		l.Presenter.SetNotice(nil)
 	}
@@ -40,9 +45,17 @@ func (w *noticeOverlay) install(l *Tab) bool {
 func (w *noticeOverlay) start(l *Tab, v protocol.Notice) {
 	l.dismissOverlays()
 	w.noticeActive = true
+	w.local = false
 	w.noticeView = NoticeView{Title: v.Title, Message: v.Message}
 	w.noticeBase = l.State.Page
 	w.sync(l)
+}
+
+// startLocal opens a notice that belongs to the front end rather than to an
+// engine modal. It stays open until the user dismisses it.
+func (w *noticeOverlay) startLocal(l *Tab, title, message string) {
+	w.start(l, protocol.Notice{Title: title, Message: message})
+	w.local = true
 }
 
 func (w *noticeOverlay) sync(l *Tab) {
@@ -71,11 +84,19 @@ func (w *noticeOverlay) close(l *Tab) {
 		l.Presenter.SetState(w.noticeBase)
 		_ = l.Presenter.Refresh()
 	}
-	_ = l.Session.Send(protocol.Command{Body: protocol.ModalClose{Kind: protocol.ModalNotice}})
+	if !w.local && l.Session != nil {
+		_ = l.Session.Send(protocol.Command{Body: protocol.ModalClose{Kind: protocol.ModalNotice}})
+	}
+	w.local = false
 }
 
 func (w *noticeOverlay) applyState(l *Tab, st protocol.State) bool {
 	w.noticeBase = st
+	if w.local {
+		nextPageState(l, st)
+		w.sync(l)
+		return true
+	}
 	if !st.KeysEngine {
 		w.close(l)
 		return true
