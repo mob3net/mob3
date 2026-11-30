@@ -2793,3 +2793,23 @@ func TestAttributesShrinkOnRemoveAttributeNode(t *testing.T) {
 		t.Fatalf("element attributes = %v", v)
 	}
 }
+
+func TestWindowOpenSelfNeedsNoUserActivation(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, "")
+	b := newTestSession(80, 24)
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.Page = page
+	b.startJS(page)
+
+	v, err := b.JS.RunCode("self", `window.open("/same", "_self") === window`)
+	if err != nil || !v.ToBoolean() {
+		t.Fatalf("window.open _self = %v, %v", v, err)
+	}
+	if got := b.JS.PendingNav(); got != "https://example.com/same" {
+		t.Fatalf("_self navigation = %q", got)
+	}
+	if sink.url != "" {
+		t.Fatalf("_self opened a tab: %q", sink.url)
+	}
+}

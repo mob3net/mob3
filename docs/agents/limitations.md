@@ -46,8 +46,9 @@ agreement, the non-negotiable constraints and the change protocol.
   English-only subset without full CLDR locale data. `document.write` is
   supported for document fragments. JS history navigation is stubbed.
   `window.open` opens one new foreground tab from a user click or key press and
-  returns a live stub; a link with `target="_blank"` or a named target opens a
-  new tab too. `window.opener`, named-window reuse and cross-tab scripting are
+  returns a live stub; `_self`/`_top`/`_parent` navigate the current tab without
+  a gesture, and a link with `target="_blank"` or a named target opens a new tab
+  too. `window.opener`, named-window reuse and cross-tab scripting are
   unavailable, and headless automation has no tabs. Plain
   same-origin `location` redirects and meta refresh work; local files are not
   supported, so `file:` URLs are rejected. Canvas is a feature-detection stub

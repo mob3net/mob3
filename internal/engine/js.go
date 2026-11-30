@@ -689,7 +689,7 @@ func (j *jsRuntime) consumeUserActivation() bool {
 // blocked. Named targets are not reused because MOB3 has no cross-tab window
 // objects; _self, _top and _parent navigate the current tab.
 func (j *jsRuntime) openWindow(call sobek.FunctionCall) sobek.Value {
-	if !j.consumeUserActivation() || j.page == nil {
+	if j.page == nil {
 		return sobek.Null()
 	}
 	raw := strings.TrimSpace(call.Argument(0).String())
@@ -723,10 +723,14 @@ func (j *jsRuntime) openWindow(call sobek.FunctionCall) sobek.Value {
 	}
 	switch target {
 	case "_self", "_top", "_parent":
+		// A self-navigation is not a popup, so it needs no transient
+		// activation.
 		j.requestNavigation(u.String())
 		return j.winObj
 	}
-	if j.host == nil {
+	// New tabs and windows are popups: one gesture opens one, and a call
+	// outside a gesture is blocked.
+	if !j.consumeUserActivation() || j.host == nil {
 		return sobek.Null()
 	}
 	j.host.OpenTab(u.String())

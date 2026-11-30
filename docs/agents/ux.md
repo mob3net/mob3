@@ -66,7 +66,8 @@ agreement, the non-negotiable constraints and the change protocol.
   click on a tab closes it, closing the active tab returns to the most recently
   used remaining tab, and closing the last tab exits immediately without the
   quit prompt. A click-triggered `window.open` opens one new tab and selects
-  it; calls without a user gesture are blocked. A link with `target="_blank"` or
+  it; new-tab calls without a user gesture are blocked, while `_self`, `_top`
+  and `_parent` navigate the current tab without one. A link with `target="_blank"` or
   a named target also opens and selects a new tab directly after the current
   one, while `_self`, `_top` and `_parent` stay in the current tab. There is no `window.opener`, named-window
   reuse or cross-tab scripting. While an overlay, dialog, hint or the console is open it owns the

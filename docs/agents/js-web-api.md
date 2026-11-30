@@ -75,13 +75,14 @@ Works well:
 - Window utilities include `document.currentScript` and a reflected
   `script.type`; both are needed by ordinary bootstraps that remove themselves
   or inject a module entry point.
-- `window.open(url)` opens one new foreground tab directly after the current tab from a click, a content key
-  press or the console input. Transient activation lasts five seconds and the call consumes it, so a
-  gesture opens one tab; calls outside a gesture are blocked and return `null`.
-  It returns a minimal live window stub with `closed`, no-op
+- `window.open(url)` opens one new foreground tab directly after the current
+  tab from a click, a content key press or the console input. New-tab calls
+  need transient activation: it lasts five seconds and the call consumes it, so
+  one gesture opens one tab, and calls outside a gesture are blocked and return
+  `null`. It returns a minimal live window stub with `closed`, no-op
   `close`/`focus`/`blur`/`postMessage` and `location.href`. `_self`, `_top` and
-  `_parent` navigate the current tab; other targets open a new tab each time,
-  since named windows are not reused. `window.opener`, cross-tab messaging and
+  `_parent` navigate the current tab without needing a gesture; other targets
+  open a new tab each time, since named windows are not reused. `window.opener`, cross-tab messaging and
   `about:` targets other than `about:blank` are not supported, and `-mcp` has
   no tabs.
 
