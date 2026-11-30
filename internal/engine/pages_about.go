@@ -379,7 +379,6 @@ const StartPageHTML = `<!DOCTYPE html>
 <input type="search" name="q" placeholder="Search or enter address">
 <button type="submit">Go</button>
 </form>
-<p><b>Warning:</b> MOB3 is not a secure browser in any way. Do not use it for passwords, accounts, payments or confidential data.</p>
 </article></body></html>`
 
 func BlockedPageHTML(rawURL, reason string, status int) string {
@@ -394,8 +393,8 @@ JavaScript/WASM, fingerprinting and browser APIs.</p>
 <p>Detected: <b>` + EscapeHTML(reason) + `</b> (HTTP ` + strconv.Itoa(status) + `).</p>
 <p class="try"><a href="about:retry">Try anyway</a> — reload this URL without block
 detection and run the challenge page's scripts. This is a one-shot bypass; the
-site may still refuse access. Challenge pages can run arbitrary script, and
-MOB3 is not a secure browser, so only do this if you trust the site.</p>
+site may still refuse access. Challenge pages can run arbitrary script, so only
+retry if you trust the site.</p>
 <p>The requested page was not loaded. Try a different source, use the site's
 direct or alternative URL, or open it in a full browser.</p>
 <p>URL: <b>` + EscapeHTML(rawURL) + `</b></p>`

@@ -4,11 +4,7 @@ MOB3 is a terminal browser with a headless MCP mode, so it fits anywhere a
 graphical browser does not: SSH sessions, containers, CI runners, remote
 servers and AI agents. It is small and text-focused, not a full browser engine,
 so the best results come from content pages, docs and server-rendered HTML; see
-[site support](sites.md).
-
-Remember that MOB3 is **not a secure browser**: no sandboxing, no site
-isolation, no CSP. Use it for reading and automation, never for passwords,
-accounts, payments or confidential data. See [security](security.md).
+[site support](sites.md). See [security](security.md) for the trust model.
 
 ## Developers and sysadmins
 

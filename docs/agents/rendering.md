@@ -259,8 +259,8 @@ agreement, the non-negotiable constraints and the change protocol.
   per character and line heights keep their normal rows. Percentages stay
   relative to the CSS viewport, which narrows or widens with the ratio, and
   media queries and script-visible viewport sizes follow it, so responsive
-  pages reflow. Zoom is memory-only session state shared by every page,
-  including pages restored from the back/forward cache. The URL row always
+  pages reflow. Zoom is session state shared by every page and saved with a
+  profile, including pages restored from the back/forward cache. The URL row always
   shows the current zoom as a clickable ` 100% ` badge at its far right (one
   space on each side); clicking it opens a centered Zoom window listing the
   presets, which can be chosen with the mouse or arrow keys and `Enter`, and

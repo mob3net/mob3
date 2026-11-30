@@ -32,7 +32,8 @@ Works well:
   the native constructor alone.
 - Storage: in-memory `localStorage`/`sessionStorage` (`getItem`/`setItem`/
   `removeItem`/`clear`, `length`, and named property get/set/delete) and
-  `document.cookie`.
+  `document.cookie`. `localStorage` and cookies are saved with a profile;
+  `sessionStorage` is not.
 - Canvas: `getContext("2d")` is a no-op context with the common method surface;
   no pixels and no WebGL.
 - Native `<dialog>` open/close state: `open`, `returnValue`, `show()`,

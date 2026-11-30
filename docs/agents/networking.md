@@ -4,8 +4,9 @@ Part of the MOB3 agent guidance. Start at [AGENTS.md](../../AGENTS.md) for the w
 agreement, the non-negotiable constraints and the change protocol.
 
 - Cookie jar and redirects via `net/http`; the page’s final URL is kept for
-  relative links and records it for the front-end history lookup. The jar is memory-only, uses the public suffix
-  list for domain scoping, and is shared by page loads, resources, XHR, fetch
+  relative links and records it for the front-end history lookup. The jar lives
+  in memory and is restored from and saved to an opt-in profile. It uses the public suffix
+  list for domain scoping and is shared by page loads, resources, XHR, fetch
   and `document.cookie`. HttpOnly cookies are hidden from JavaScript through a
   separate visible jar, and a script may neither replace nor delete a
   server-set HttpOnly cookie. SameSite is enforced for explicitly declared

@@ -11,10 +11,6 @@ a fraction of the CPU and memory of a mainstream browser. See
 [architecture](architecture.md) for the process model, package boundaries and
 the tradeoffs behind the design.
 
-> **Warning:** MOB3 is **not a secure browser**. It has no sandboxing, process
-> or site isolation, CSP enforcement, certificate UI or security audit. Do not
-> use it for passwords, accounts, payments or confidential data.
-
 ## Quick start
 
 Download an archive from

@@ -790,14 +790,14 @@ agreement, the non-negotiable constraints and the change protocol.
   `contentType`, `referrer`, `lastModified`, `adoptedStyleSheets`,
   `embeds`/`plugins`, `fullscreenEnabled`, `createComment`,
   `elementFromPoint`/`elementsFromPoint`, `document.write`/`writeln`,
-  `document.cookie`, and in-memory `localStorage`/`sessionStorage` are
-  available. Storage supports `getItem`/`setItem`/`removeItem`/`clear`/`key`/
+  `document.cookie`, and `localStorage`/`sessionStorage` are available. Storage
+  supports `getItem`/`setItem`/`removeItem`/`clear`/`key`/
   `length` plus named property reads, writes and `delete` against the same
-  map. `document.cookie` reads and writes the same in-memory session jar
+  map. `document.cookie` reads and writes the same jar
   as HTTP requests, honors Domain/Path/Expires/Max-Age/Secure and hides
   HttpOnly cookies; it also cannot replace or delete a server-set HttpOnly
-  cookie. `navigator.cookieEnabled` is true. Cookies are not
-  persisted. `XMLHttpRequest` supports
+  cookie. `navigator.cookieEnabled` is true. Cookies and `localStorage` are
+  saved with a profile; `sessionStorage` is not. `XMLHttpRequest` supports
   basic HTTP methods, headers, `responseText`/`response` (text/
   json/arraybuffer), status and callbacks. Same-origin requests always work;
   cross-origin requests are limited to simple CORS requests (GET/HEAD/POST
@@ -915,7 +915,7 @@ agreement, the non-negotiable constraints and the change protocol.
   lists the current page's cookies, including HttpOnly cookies, one per line:
   `name=value`, `[HttpOnly]`/`[Secure]`/`[SameSite=…]` flags, the domain (a
   leading dot marks a domain cookie), path, and `session` or
-  `expires YYYY-MM-DD`. The in-memory `localStorage`/`sessionStorage`
+  `expires YYYY-MM-DD`. The live `localStorage`/`sessionStorage`
   key/value pairs follow; long values wrap with a hanging indent to the console
   width, while `y` copies them unwrapped.
   HTML shows the raw decoded page source (pre-JavaScript DOM, wrapped to the
