@@ -163,8 +163,8 @@ published by the Pages build.
   payments or confidential data.
 - **No unsolicited filesystem I/O.** The binary writes nothing and reads no
   application file unless the user opts in to a profile: pass `-profile PATH`,
-  or leave an existing profile at the standard location. A profile is one file
-  plus its lock file and the only
+  create one from the header profile action, or leave an existing profile at
+  the standard location. A profile is one file plus its lock file and the only
   application storage; it holds history, open tabs and settings (cookies and
   site storage are still memory-only). Without a profile, closing MOB3 saves
   nothing: no configuration, bookmark, certificate, cache, history, log or

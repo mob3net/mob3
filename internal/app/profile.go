@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"browser/internal/engine"
 	"browser/internal/frontend"
@@ -19,11 +20,28 @@ import (
 // independent so a hand-edited profile cannot exceed either bound.
 const maxRestoredTabs = 12
 
-// profileRun is one loaded profile held open for the interactive run.
-type profileRun struct {
-	store *profile.Profile
-	lock  *profile.Lock
-	state profileState
+// profileController is the app-owned profile surface. It owns the file, the
+// lock and the save lifecycle; the front end only renders it.
+type profileController struct {
+	path       string
+	status     frontend.ProfileState
+	store      *profile.Profile
+	lock       *profile.Lock
+	state      profileState
+	baseFields map[string]string
+	info       frontend.ProfileInfo
+	savedAt    time.Time
+	capture    func() profileState
+}
+
+// errNoProfile is returned by actions that need an open profile.
+var errNoProfile = errors.New("no profile is open")
+
+func newProfileController(path string) *profileController {
+	return &profileController{
+		path:   path,
+		status: frontend.ProfileOff,
+	}
 }
 
 type profileState struct {
@@ -83,9 +101,10 @@ var tokenFlag = map[string]string{
 }
 
 // prepareProfile probes, locks and loads the profile before the terminal
-// enters its normal screen. Any failure leaves the run ephemeral and prints one
-// notice; it never overwrites the file.
-func prepareProfile(o *runOptions) *profileRun {
+// enters its normal screen. It always returns a controller unless profiles are
+// disabled or no standard path can be resolved, so the header action can offer
+// creation later. Failures leave the run ephemeral and never overwrite a file.
+func prepareProfile(o *runOptions) *profileController {
 	if o.NoProfile {
 		return nil
 	}
@@ -98,51 +117,246 @@ func prepareProfile(o *runOptions) *profileRun {
 			return nil
 		}
 	}
+	c := newProfileController(path)
+
 	fi, err := os.Stat(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			if explicitPath {
-				profileNotice("no profile at %q; this session will not be saved.", path)
+				profileNotice("no profile at %q; use the profile action to create it.", path)
 			}
-			return nil
+			c.refreshInfo()
+			return c
 		}
+		c.unavailable("cannot read the profile")
 		profileNotice("cannot read profile %q: %s; this session will not be saved.", path, cleanError(err))
-		return nil
+		return c
 	}
 	if !fi.Mode().IsRegular() {
+		c.unavailable("not a regular file")
 		profileNotice("profile %q is not a regular file; this session will not be saved.", path)
-		return nil
+		return c
 	}
 
 	lock, err := profile.LockDir(filepath.Dir(path))
 	if err != nil {
 		if errors.Is(err, profile.ErrLocked) {
+			c.status = frontend.ProfileBusy
+			c.info.Message = "In use by another MOB3."
 			profileNotice("profile %q is in use by another MOB3; this session will not be saved.", path)
 		} else {
+			c.unavailable("cannot use the profile")
 			profileNotice("cannot use profile %q: %s; this session will not be saved.", path, cleanError(err))
 		}
-		return nil
+		return c
 	}
 	p, err := profile.Load(path)
 	if err != nil {
 		lock.Close()
+		c.unavailable("cannot load the profile")
 		profileNotice("cannot load profile %q: %s; this session will not be saved.", path, cleanError(err))
-		return nil
+		return c
 	}
 	if p.Kind() == profile.KindProtected {
 		if !unlockProfile(p) {
 			lock.Close()
-			return nil
+			c.status = frontend.ProfileLocked
+			c.info.Message = "Locked for this run."
+			return c
 		}
 	}
 	st, err := readProfileState(p.Payload())
 	if err != nil {
 		lock.Close()
+		c.unavailable("damaged profile")
 		profileNotice("profile %q is damaged: %s; this session will not be saved.", path, cleanError(err))
-		return nil
+		return c
+	}
+	c.store = p
+	c.lock = lock
+	c.state = st
+	c.baseFields = copyFields(st.Settings.Fields)
+	if p.Kind() == profile.KindProtected {
+		c.status = frontend.ProfileUnlocked
+	} else {
+		c.status = frontend.ProfileUnprotected
 	}
 	applyProfileState(o, st)
-	return &profileRun{store: p, lock: lock, state: st}
+	c.refreshInfo()
+	return c
+}
+
+func (c *profileController) unavailable(message string) {
+	if c == nil {
+		return
+	}
+	c.status = frontend.ProfileUnavailable
+	c.info.Path = c.path
+	c.info.Message = message
+}
+
+func (c *profileController) refreshInfo() {
+	if c == nil {
+		return
+	}
+	c.info.Path = c.path
+	c.info.Size = 0
+	if fi, err := os.Stat(c.path); err == nil && fi.Mode().IsRegular() {
+		c.info.Size = fi.Size()
+		if c.savedAt.IsZero() {
+			c.info.Saved = fi.ModTime().Format("15:04")
+		}
+	}
+	if !c.savedAt.IsZero() {
+		c.info.Saved = c.savedAt.Format("15:04")
+	}
+}
+
+func (c *profileController) State() frontend.ProfileState {
+	if c == nil {
+		return frontend.ProfileOff
+	}
+	return c.status
+}
+
+func (c *profileController) Info() frontend.ProfileInfo {
+	if c == nil {
+		return frontend.ProfileInfo{}
+	}
+	return c.info
+}
+
+func (c *profileController) Create(password []byte) error {
+	if c == nil {
+		return errNoProfile
+	}
+	if c.status != frontend.ProfileOff {
+		return errors.New("a profile already exists")
+	}
+	if c.capture == nil {
+		return errors.New("the session is not ready")
+	}
+	lock, err := profile.LockDir(filepath.Dir(c.path))
+	if err != nil {
+		if errors.Is(err, profile.ErrLocked) {
+			c.status = frontend.ProfileBusy
+			c.info.Message = "In use by another MOB3."
+		} else {
+			c.unavailable("cannot use the profile")
+		}
+		return err
+	}
+	payload := profile.NewPayload()
+	if err := c.applySections(payload, c.capture()); err != nil {
+		lock.Close()
+		return err
+	}
+	p, err := profile.Create(c.path, payload, password)
+	if err != nil {
+		lock.Close()
+		switch {
+		case errors.Is(err, profile.ErrWeakPassword):
+			// Keep the off state so the user can retry.
+		case errors.Is(err, profile.ErrExists):
+			c.status = frontend.ProfileUnavailable
+			c.info.Message = "A profile appeared; restart to unlock it."
+		default:
+			c.unavailable("cannot create the profile")
+		}
+		return err
+	}
+	c.store = p
+	c.lock = lock
+	if len(password) > 0 {
+		c.status = frontend.ProfileUnlocked
+	} else {
+		c.status = frontend.ProfileUnprotected
+	}
+	c.info.Message = ""
+	c.savedAt = time.Now()
+	c.refreshInfo()
+	return nil
+}
+
+func (c *profileController) SaveNow() error {
+	if c == nil || c.store == nil {
+		return errNoProfile
+	}
+	if c.capture == nil {
+		return errors.New("the session is not ready")
+	}
+	if err := c.applySections(c.store.Payload(), c.capture()); err != nil {
+		return err
+	}
+	if err := c.store.Save(); err != nil {
+		return err
+	}
+	c.savedAt = time.Now()
+	c.refreshInfo()
+	return nil
+}
+
+func (c *profileController) SetPassword(current, next []byte) error {
+	if c == nil || c.store == nil {
+		return errNoProfile
+	}
+	if err := c.store.SetPassword(current, next); err != nil {
+		return err
+	}
+	c.status = frontend.ProfileUnlocked
+	c.savedAt = time.Now()
+	c.refreshInfo()
+	return nil
+}
+
+func (c *profileController) RemovePassword(current []byte) error {
+	if c == nil || c.store == nil {
+		return errNoProfile
+	}
+	if err := c.store.RemovePassword(current); err != nil {
+		return err
+	}
+	c.status = frontend.ProfileUnprotected
+	c.savedAt = time.Now()
+	c.refreshInfo()
+	return nil
+}
+
+// applySections refreshes every saved section from the live session.
+func (c *profileController) applySections(p *profile.Payload, st profileState) error {
+	if p == nil {
+		return profile.ErrCorrupt
+	}
+	settings := st.Settings
+	settings.Fields = mergeFields(c.baseFields, st.Settings.Fields)
+	if err := p.Set("settings", 1, settings); err != nil {
+		return err
+	}
+	c.baseFields = settings.Fields
+	if err := p.Set("tabs", 1, st.Tabs); err != nil {
+		return err
+	}
+	if err := p.Set("history", 1, st.History); err != nil {
+		return err
+	}
+	return nil
+}
+
+// saveOnExit writes the session when a profile was created or unlocked.
+func (c *profileController) saveOnExit() error {
+	if c == nil || c.store == nil {
+		return nil
+	}
+	return c.SaveNow()
+}
+
+// Close releases the profile lock. It is safe to call more than once.
+func (c *profileController) Close() {
+	if c == nil || c.lock == nil {
+		return
+	}
+	c.lock.Close()
+	c.lock = nil
 }
 
 // unlockProfile prompts up to three times. Esc or Ctrl-C skips the profile.
@@ -217,6 +431,33 @@ func normalizeSettings(st storedSettings) storedSettings {
 		st.Fields = fields
 	}
 	return st
+}
+
+func copyFields(src map[string]string) map[string]string {
+	if len(src) == 0 {
+		return nil
+	}
+	dst := make(map[string]string, len(src))
+	for k, v := range src {
+		dst[k] = v
+	}
+	return dst
+}
+
+// mergeFields keeps stored settings that this run did not change and lets a
+// live config-window change win.
+func mergeFields(base, changes map[string]string) map[string]string {
+	if len(base) == 0 && len(changes) == 0 {
+		return nil
+	}
+	out := make(map[string]string, len(base)+len(changes))
+	for k, v := range base {
+		out[k] = v
+	}
+	for k, v := range changes {
+		out[k] = v
+	}
+	return out
 }
 
 func normalizeTabs(st storedTabs) storedTabs {

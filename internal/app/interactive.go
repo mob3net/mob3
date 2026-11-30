@@ -13,9 +13,9 @@ import (
 // runInteractive boots the terminal session after flags, loader and shared
 // browser context are ready. It falls back to the one-shot dump path when the
 // terminal cannot enter raw mode.
-func runInteractive(o runOptions, pr *profileRun, hostSess *host.Session, loader *engine.Loader, loaderConfig engine.LoaderConfig, browserContext *engine.BrowserContext, graphicsMode frontend.GraphicsMode, budget engine.LayoutBudget, zoomFactor float64) int {
-	if pr != nil {
-		defer pr.lock.Close()
+func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Session, loader *engine.Loader, loaderConfig engine.LoaderConfig, browserContext *engine.BrowserContext, graphicsMode frontend.GraphicsMode, budget engine.LayoutBudget, zoomFactor float64) int {
+	if ctrl != nil {
+		defer ctrl.Close()
 	}
 	stdin := os.Stdin
 	state, err := frontend.MakeRaw(stdin)
@@ -75,7 +75,7 @@ func runInteractive(o runOptions, pr *profileRun, hostSess *host.Session, loader
 	})
 
 	top, contentH := frontend.ContentBounds(h)
-	loopTabs, activeTab, err := openInitialTabs(&o, pr, tabs, loader, w, h, top, contentH)
+	loopTabs, activeTab, err := openInitialTabs(&o, ctrl, tabs, loader, w, h, top, contentH)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mob3: session: %s\n", cleanError(err))
 		leaveTerminal(os.Stdout, kittyKeys, presenter)
@@ -116,12 +116,17 @@ func runInteractive(o runOptions, pr *profileRun, hostSess *host.Session, loader
 
 		GraphicsModes:   graphicsModesFor(graphicsMode),
 		CurrentGraphics: graphicsMode,
+		Profile:         ctrl,
 	}
-	if pr != nil {
-		loop.SeedHistory(pr.state.History.URLs)
+	if ctrl != nil {
+		ctrl.capture = func() profileState { return captureProfileState(o, loop) }
+		loop.SeedHistory(ctrl.state.History.URLs)
+		presenter.SetProfileStatus(ctrl.State())
 		defer func() {
-			saveErr = saveProfile(pr.store, captureProfileState(o, loop))
+			saveErr = ctrl.saveOnExit()
 		}()
+	} else {
+		presenter.SetProfileHidden(true)
 	}
 	if err := loop.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "mob3: %s\n", cleanError(err))
@@ -133,8 +138,8 @@ func runInteractive(o runOptions, pr *profileRun, hostSess *host.Session, loader
 // openInitialTabs opens the explicit target, or restores the saved tab list
 // around its active tab. Non-active restored tabs start on about:blank and load
 // only when selected, so restoring many tabs does not fetch them all at once.
-func openInitialTabs(o *runOptions, pr *profileRun, tabs *interactiveTabs, loader *engine.Loader, w, h, contentTop, contentHeight int) ([]*frontend.Tab, *frontend.Tab, error) {
-	if pr == nil || o.TargetSet || len(pr.state.Tabs.Tabs) == 0 {
+func openInitialTabs(o *runOptions, ctrl *profileController, tabs *interactiveTabs, loader *engine.Loader, w, h, contentTop, contentHeight int) ([]*frontend.Tab, *frontend.Tab, error) {
+	if ctrl == nil || o.TargetSet || len(ctrl.state.Tabs.Tabs) == 0 {
 		tab, err := tabs.openWithLoader(1, w, h, contentTop, contentHeight, o.Target, loader)
 		if err != nil {
 			return nil, nil, err
@@ -142,8 +147,8 @@ func openInitialTabs(o *runOptions, pr *profileRun, tabs *interactiveTabs, loade
 		return []*frontend.Tab{tab}, tab, nil
 	}
 
-	saved := pr.state.Tabs.Tabs
-	activeIndex := pr.state.Tabs.Active
+	saved := ctrl.state.Tabs.Tabs
+	activeIndex := ctrl.state.Tabs.Active
 	if activeIndex < 0 || activeIndex >= len(saved) {
 		activeIndex = 0
 	}

@@ -160,7 +160,11 @@ func (w *promptOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	}
 	st := l.State.Page
 	x, y := ev.X-1, ev.Y-1
-	for _, hit := range LayoutChromeWithTabs(st, l.TabBar, l.TabOffset).Hits {
+	state := ProfileOff
+	if l.Profile != nil {
+		state = l.Profile.State()
+	}
+	for _, hit := range layoutChromeWithTabs(st, l.TabBar, l.TabOffset, l.Profile != nil, profileColor(state)).Hits {
 		if x < hit.X || x >= hit.X+hit.W || y < hit.Y || y >= hit.Y+hit.H {
 			continue
 		}

@@ -23,6 +23,7 @@ const (
 	ChromeHitURL
 	ChromeHitHelp
 	ChromeHitConfig
+	ChromeHitProfile
 	ChromeHitZoom
 	ChromeHitConsole
 	ChromeHitJS
@@ -133,7 +134,7 @@ func footerStateParts(s string) []footerStatePart {
 }
 
 func LayoutChrome(st protocol.State) ChromeLayout {
-	return LayoutChromeWithTabs(st, nil, 0)
+	return layoutChromeWithTabs(st, nil, 0, true, colHeaderFG)
 }
 
 // LayoutChromeWithTabs is LayoutChrome with tab labels sharing the toolbar
@@ -141,6 +142,12 @@ func LayoutChrome(st protocol.State) ChromeLayout {
 // offset selects the first visible tab. The centered page title is used only
 // while no tab views are available.
 func LayoutChromeWithTabs(st protocol.State, tabs []TabView, offset int) ChromeLayout {
+	return layoutChromeWithTabs(st, tabs, offset, true, colHeaderFG)
+}
+
+// layoutChromeWithTabs is the shared implementation. showProfile hides the
+// profile action for -no-profile runs; profileFG colors it by state.
+func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showProfile bool, profileFG protocol.Color) ChromeLayout {
 	w, h, rows := st.Width, st.Height, st.HeaderRows
 	if w <= 0 || h <= 0 || rows <= 0 || rows >= h {
 		return ChromeLayout{}
@@ -185,9 +192,13 @@ func LayoutChromeWithTabs(st protocol.State, tabs []TabView, offset int) ChromeL
 	}
 	homeLabel := " ⌂ "
 	configLabel := " ⚙ "
+	profileLabel := " ⚿ Profile "
+	profileMnemonic := true
 	if w < 80 {
 		backLabel = " ← "
 		helpLabel = " ? "
+		profileLabel = " ⚿ "
+		profileMnemonic = false
 	}
 	fieldBG := colURLBG
 	if st.PromptActive {
@@ -239,6 +250,21 @@ func LayoutChromeWithTabs(st protocol.State, tabs []TabView, offset int) ChromeL
 		return x + bw
 	}
 
+	drawProfileButton := func(x, y int) int {
+		bw := textwidth.StringWidth(profileLabel)
+		if bw < 1 || x+bw > w || y < 0 || y >= rows {
+			return x
+		}
+		g.fill(x, y, bw, 1, colButtonBG)
+		if profileMnemonic {
+			g.underlinedRune(x, y, profileLabel, 'P', profileFG, protocol.AttrBold)
+		} else {
+			g.text(x, y, profileLabel, profileFG, protocol.AttrBold)
+		}
+		out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitProfile, X: x, Y: y, W: bw, H: 1})
+		return x + bw
+	}
+
 	if rows >= 2 {
 		x := 0
 		if w >= 24 {
@@ -253,22 +279,31 @@ func LayoutChromeWithTabs(st protocol.State, tabs []TabView, offset int) ChromeL
 		} else if w >= 12 {
 			x = drawButton(x, 0, homeLabel, ChromeHitHome, colButtonBG, colHeaderFG)
 		}
-		helpW, configW := 0, 0
+		helpW, configW, profileW := 0, 0, 0
 		if w >= 6 {
 			helpW = textwidth.StringWidth(helpLabel)
 			configW = textwidth.StringWidth(configLabel)
+			if showProfile {
+				profileW = textwidth.StringWidth(profileLabel)
+			}
 		}
-		for x+helpW+configW > w {
+		for x+helpW+configW+profileW > w {
 			if helpW > 0 {
 				helpW = 0
+			} else if profileW > 0 {
+				profileW = 0
 			} else {
 				configW = 0
 			}
 		}
 		configX := w - configW
-		helpX := configX - helpW
+		profileX := configX - profileW
+		helpX := profileX - helpW
 		if room := helpX - x; room > 0 {
 			drawTabStrip(g, &out, x, 0, room, tabs, offset, title)
+		}
+		if profileW > 0 {
+			drawProfileButton(profileX, 0)
 		}
 		if helpW > 0 {
 			drawButton(helpX, 0, helpLabel, ChromeHitHelp, colButtonBG, colHeaderFG)
@@ -302,21 +337,30 @@ func LayoutChromeWithTabs(st protocol.State, tabs []TabView, offset int) ChromeL
 		} else if w >= 12 {
 			x = drawButton(x, 0, homeLabel, ChromeHitHome, colButtonBG, colHeaderFG)
 		}
-		helpW, configW := 0, 0
+		helpW, configW, profileW := 0, 0, 0
 		if w >= 6 {
 			helpW = textwidth.StringWidth(helpLabel)
 			configW = textwidth.StringWidth(configLabel)
+			if showProfile {
+				profileW = textwidth.StringWidth(profileLabel)
+			}
 		}
-		for x+helpW+configW > w {
+		for x+helpW+configW+profileW > w {
 			if helpW > 0 {
 				helpW = 0
+			} else if profileW > 0 {
+				profileW = 0
 			} else {
 				configW = 0
 			}
 		}
-		urlW := w - x - helpW - configW
+		urlW := w - x - helpW - configW - profileW
 		if urlW < 1 {
 			helpW = 0
+			urlW = w - x - configW - profileW
+		}
+		if urlW < 1 {
+			profileW = 0
 			urlW = w - x - configW
 		}
 		if urlW < 1 {
@@ -334,11 +378,17 @@ func LayoutChromeWithTabs(st protocol.State, tabs []TabView, offset int) ChromeL
 		if zoom != "" {
 			drawButton(x+urlW, 0, zoom, ChromeHitZoom, colButtonBG, colHeaderFG)
 		}
+		configX := w - configW
+		profileX := configX - profileW
+		helpX := profileX - helpW
+		if profileW > 0 {
+			drawProfileButton(profileX, 0)
+		}
 		if helpW > 0 {
-			drawButton(w-configW-helpW, 0, helpLabel, ChromeHitHelp, colButtonBG, colHeaderFG)
+			drawButton(helpX, 0, helpLabel, ChromeHitHelp, colButtonBG, colHeaderFG)
 		}
 		if configW > 0 {
-			drawButton(w-configW, 0, configLabel, ChromeHitConfig, colButtonBG, colHeaderFG)
+			drawButton(configX, 0, configLabel, ChromeHitConfig, colButtonBG, colHeaderFG)
 		}
 	}
 

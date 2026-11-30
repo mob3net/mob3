@@ -79,6 +79,10 @@ download file, and closing MOB3 saves nothing.
   headless modes (`-mcp`, `-dump`, `-png`) never probe or save one.
 - The profile currently stores history, open tabs and settings. Cookies and
   site storage remain memory-only.
+- The `⚿ Profile` header action (P underlined) or `P` creates a profile from
+  the running session, saves immediately, and sets, changes or removes its
+  password. Every section the profile knows is saved; there are no per-section
+  switches.
 - It may be unprotected (plaintext JSON at mode 0600) or protected
   (AES-256-GCM under a PBKDF2-derived key). A protected file is unlocked at
   startup; Esc skips the prompt and leaves the file untouched for that run.

@@ -3,17 +3,24 @@
 Part of the MOB3 agent guidance. Start at [AGENTS.md](../../AGENTS.md) for the working
 agreement, the non-negotiable constraints and the change protocol.
 
-- **Profile (opt-in):** when a profile exists at the standard path or is named
-  with `-profile`, a protected file is unlocked before the terminal enters its
-  normal screen. The prompt has no echo; Esc or Ctrl-C runs the session without
+- **Profile (opt-in):** the `⚿ Profile` header action left of the gear (with
+  the `P` underlined, shortening to the key icon when narrow), or `P`, opens
+  the profile window. With no file it offers Create (plain or with a password),
+  snapshotting the running session; with a profile it offers Save now,
+  Set/Change/Remove password. Everything the profile knows is saved. The icon is
+  dim with no profile, normal when unprotected or unlocked, amber when locked
+  or in use, and red when unavailable. A protected file is unlocked before the
+  terminal enters its normal screen; Esc or Ctrl-C runs the session without
   persistence and leaves the file untouched, and an unprotected profile loads
   without a prompt. On exit the profile saves history, open tabs and settings;
-  cookies and site storage stay memory-only. `-no-profile` skips probing for a
-  run, and headless modes never touch a profile.
+  cookies and site storage stay memory-only. `-no-profile` hides the action,
+  and headless modes never touch a profile.
 - **Chrome:** a browser-like top bar, two rows on terminals at least five rows
   tall (one row on shorter terminals). The toolbar row holds `← Back`,
-  `→`, `⟳`, `⌂`, the page title, and `? Help` / `⚙` pinned to the far right;
-  forward, reload, home and config are icon-only. While a page is loading, the reload icon becomes `×` and clicking it
+  `→`, `⟳`, `⌂`, the page title, and `? Help` / `⚿ Profile` / `⚙` pinned to the
+  far right; the `P` in Profile is underlined. forward, reload, home, profile
+  and config are icon-only. Below 80 columns the help label shrinks, and at
+  very narrow widths help drops first, then the profile action, then the gear. While a page is loading, the reload icon becomes `×` and clicking it
   cancels the in-flight load exactly like `Esc` (status `Stopped loading`),
   then the reload icon returns. The URL row is a full-width field that becomes the editable
   `Open: …` prompt with a cursor marker while the prompt is open. A clickable
