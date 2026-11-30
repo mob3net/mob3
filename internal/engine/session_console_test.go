@@ -330,3 +330,28 @@ func TestConsoleYCopiesActiveSection(t *testing.T) {
 		t.Fatalf("HTML copy = %q", sink.text)
 	}
 }
+
+func TestConsoleClearSiteStorage(t *testing.T) {
+	b := newTestSession(60, 15)
+	b.URL = mustParse(t, "https://example.com/page")
+	b.consoleOpen = true
+	origin := protocol.OriginOf(b.URL)
+	local := b.storageFor(StorageLocal, origin)
+	session := b.storageFor(StorageSession, origin)
+	local.Set("a", "1")
+	session.Set("b", "2")
+	other := b.storageFor(StorageLocal, protocol.OriginOf(mustParse(t, "https://other.example/")))
+	other.Set("c", "3")
+
+	b.applyConsoleAction(protocol.ConsoleAction{Op: protocol.ConsoleClearStorage})
+
+	if got := local.Snapshot(); len(got) != 0 {
+		t.Fatalf("localStorage = %+v", got)
+	}
+	if got := session.Snapshot(); len(got) != 0 {
+		t.Fatalf("sessionStorage = %+v", got)
+	}
+	if got := other.Snapshot(); got["c"] != "3" {
+		t.Fatalf("other origin = %+v", got)
+	}
+}

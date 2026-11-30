@@ -901,9 +901,11 @@ agreement, the non-negotiable constraints and the change protocol.
   request list, storage, or the Tools scrollback, so long output can be taken
   without dragging a terminal selection, and the console footer hint
   advertises `y: copy all` instead of the old Shift-drag note. While the input
-  row is focused `y` is ordinary text. The `×` in the console menu closes the
-  console the same way `Esc` does (including the usual exit hint); the console
-  footer carries no close icon of its own.
+  row is focused `y` is ordinary text. In the Storage section, `X` asks
+  `Clear this site's storage? y/N` and then clears the origin's `localStorage`
+  and the current tab's `sessionStorage`; cookies are not touched. The `×` in
+  the console menu closes the console the same way `Esc` does (including the
+  usual exit hint); the console footer carries no close icon of its own.
   The JS log and input draft reset when a new page is successfully applied,
   before that page's scripts run; failed loads keep the previous page's log.
   Requests list status, method, size, kind and URL (plain text, not clickable)

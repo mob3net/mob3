@@ -486,17 +486,35 @@ func (b *StorageBroker) RestoreLocal(entries []LocalStorageEntry) {
 }
 
 // storageView resolves the frame's origin against the tab's storage provider.
-func (s *Session) storageView(kind StorageKind, f *Frame) protocol.Storage {
+func (s *Session) storageFor(kind StorageKind, origin protocol.Origin) protocol.Storage {
 	if s.browser == nil {
 		s.browser = NewBrowserContext()
-	}
-	origin := protocol.Origin{Opaque: true}
-	if f != nil {
-		origin = f.Origin()
 	}
 	provider := s.browser.storageProvider
 	if provider == nil {
 		provider = storageProvider{broker: s.browser.Storage()}
 	}
 	return provider.View(kind, s.tabID, origin)
+}
+
+func (s *Session) storageView(kind StorageKind, f *Frame) protocol.Storage {
+	origin := protocol.Origin{Opaque: true}
+	if f != nil {
+		origin = f.Origin()
+	}
+	return s.storageFor(kind, origin)
+}
+
+// clearSiteStorage empties localStorage and sessionStorage for the current
+// page's origin; other origins and other tabs' sessionStorage are untouched.
+func (s *Session) clearSiteStorage() {
+	if s.URL == nil {
+		return
+	}
+	origin := protocol.OriginOf(s.URL)
+	if origin.IsOpaque() {
+		return
+	}
+	s.storageFor(StorageLocal, origin).Clear()
+	s.storageFor(StorageSession, origin).Clear()
 }

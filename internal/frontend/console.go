@@ -22,6 +22,8 @@ const (
 
 const (
 	consoleFooter    = " Click/Tab/h/l: section · : input · j/k d/u: scroll · Space/b: page · g/G: ends · y: copy all · q: quit · Esc: close "
+	storageFooter    = " Tab: section · j/k: scroll · y: copy · X: clear storage · q: quit "
+	clearStorageText = " Clear this site's storage? y/N "
 	consoleHint      = "JavaScript input"
 	toolsHint        = "Tools: help · form · links · requests · logs · source · snapshot"
 	consoleCloseIcon = " × "
@@ -37,22 +39,23 @@ const consoleLoadingLine = "(opening console…)"
 // the active section, scroll, input, history and quit state; the engine only
 // supplies the requested section window.
 type consoleOverlay struct {
-	consoleActive     bool
-	consoleView       protocol.ConsoleView
-	consoleViewURL    string
-	consolePane       int
-	consoleStart      [consolePaneCount]int
-	consoleTotal      [consolePaneCount]int
-	consoleFollow     [consolePaneCount]bool
-	consoleEdit       bool
-	consoleText       string
-	consoleCursor     int
-	consoleHist       [consolePaneCount]lineHistory
-	consoleQuit       bool
-	consoleFindActive bool
-	consoleFind       findBar
-	consoleFindLine   int
-	consoleFindSet    bool
+	consoleActive       bool
+	consoleView         protocol.ConsoleView
+	consoleViewURL      string
+	consolePane         int
+	consoleStart        [consolePaneCount]int
+	consoleTotal        [consolePaneCount]int
+	consoleFollow       [consolePaneCount]bool
+	consoleEdit         bool
+	consoleText         string
+	consoleCursor       int
+	consoleHist         [consolePaneCount]lineHistory
+	consoleQuit         bool
+	consoleConfirmClear bool
+	consoleFindActive   bool
+	consoleFind         findBar
+	consoleFindLine     int
+	consoleFindSet      bool
 }
 
 func (w *consoleOverlay) isOpen() bool { return w.consoleActive }
@@ -61,6 +64,7 @@ func (w *consoleOverlay) reset(l *Tab) {
 	w.consoleActive = false
 	w.consoleEdit = false
 	w.consoleQuit = false
+	w.consoleConfirmClear = false
 	w.consoleFindActive = false
 	w.consoleFindSet = false
 }
@@ -90,6 +94,7 @@ func (w *consoleOverlay) deactivate() {
 	w.consoleActive = false
 	w.consoleEdit = false
 	w.consoleQuit = false
+	w.consoleConfirmClear = false
 	w.consoleFindActive = false
 	w.consoleFindSet = false
 	w.consoleFind.reset()
@@ -122,6 +127,7 @@ func (w *consoleOverlay) open(l *Tab) {
 	w.consoleText = ""
 	w.consoleCursor = 0
 	w.consoleQuit = false
+	w.consoleConfirmClear = false
 	w.consoleFindActive = false
 	w.consoleFindSet = false
 	w.consoleFind.reset()
@@ -224,6 +230,12 @@ func (w *consoleOverlay) ui() ConsoleUI {
 		hint = toolsHint
 	}
 	footer := consoleFooter
+	if w.consolePane == consolePaneStorage {
+		footer = storageFooter
+	}
+	if w.consoleConfirmClear {
+		footer = clearStorageText
+	}
 	if w.consoleQuit {
 		footer = " " + quitPrompt
 	}
@@ -450,6 +462,23 @@ func (w *consoleOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 			return true, false
 		}
 	}
+	if w.consoleConfirmClear {
+		switch k {
+		case "y", "Y":
+			w.consoleConfirmClear = false
+			w.present(l)
+			if l.Session != nil {
+				_ = l.Session.Send(protocol.Command{Body: protocol.ConsoleAction{
+					Op: protocol.ConsoleClearStorage, Pane: w.consolePane,
+				}})
+			}
+			w.request(l, false)
+		default:
+			w.consoleConfirmClear = false
+			w.present(l)
+		}
+		return true, false
+	}
 	if w.consoleEdit {
 		switch k {
 		case "esc":
@@ -527,6 +556,11 @@ func (w *consoleOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	case "y":
 		l.expectClipboard()
 		_ = l.Session.Send(protocol.Command{Body: protocol.ConsoleAction{Op: protocol.ConsoleCopy, Pane: w.consolePane}})
+	case "X":
+		if w.consolePane == consolePaneStorage {
+			w.consoleConfirmClear = true
+			w.present(l)
+		}
 	case "/", "ctrl-f":
 		if w.consolePane == consolePaneHTML {
 			w.consoleFindActive = true
@@ -552,7 +586,7 @@ func (w *consoleOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 // so a click cannot reach the page underneath.
 func (w *consoleOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	v := w.consoleView
-	if v.Width <= 0 || v.Height <= 0 || w.consoleQuit || w.consoleFindActive {
+	if v.Width <= 0 || v.Height <= 0 || w.consoleQuit || w.consoleConfirmClear || w.consoleFindActive {
 		return true
 	}
 	if ev.Wheel != 0 {

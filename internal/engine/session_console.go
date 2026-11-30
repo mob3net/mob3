@@ -189,6 +189,8 @@ func (b *Session) applyConsoleAction(v protocol.ConsoleAction) {
 		b.runConsoleInput(v.Pane, v.Text)
 	case protocol.ConsoleCopy:
 		b.copyConsole(v.Pane)
+	case protocol.ConsoleClearStorage:
+		b.clearSiteStorage()
 	}
 }
 

@@ -340,6 +340,9 @@ const (
 	ConsoleWindow
 	ConsoleInput
 	ConsoleCopy
+	// ConsoleClearStorage clears localStorage and sessionStorage for the
+	// current page's origin and tab.
+	ConsoleClearStorage
 )
 
 // ConsoleAction applies one console operation.
