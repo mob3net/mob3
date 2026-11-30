@@ -1,9 +1,17 @@
 package frontend
 
+import "strings"
+
 // historyLogLimit bounds the shared visited-page list. Per-tab back/forward
 // stacks keep their own entries; this list is for the history overlay and the
 // rendered about:history page.
 const historyLogLimit = 500
+
+// isAboutURL reports whether raw names a built-in page. Built-in pages are not
+// browsing history.
+func isAboutURL(raw string) bool {
+	return strings.HasPrefix(strings.ToLower(raw), "about:")
+}
 
 // historyLog is the browser-wide visited-page list. Entries are appended in
 // visit order and displayed newest first by the history overlay.
@@ -40,7 +48,10 @@ func (h *historyLog) Seed(urls []string) {
 		start = len(urls) - historyLogLimit
 	}
 	for i, u := range urls[start:] {
-		if !validDisplayURL(u) {
+		if !validDisplayURL(u) || isAboutURL(u) {
+			continue
+		}
+		if n := len(h.entries); n > 0 && h.entries[n-1].url == u {
 			continue
 		}
 		h.entries = append(h.entries, historyEntry{id: ^uint64(0) - uint64(i), url: u})
@@ -50,9 +61,11 @@ func (h *historyLog) Seed(urls []string) {
 	}
 }
 
-// Upsert replaces an entry with the same ID or appends a new visit.
+// Upsert replaces an entry with the same ID or appends a new visit. Built-in
+// about: pages and a visit to the URL already at the tail are skipped, so a
+// reload or a returned commit does not add a duplicate entry.
 func (h *historyLog) Upsert(entry historyEntry) {
-	if h == nil {
+	if h == nil || entry.url == "" || isAboutURL(entry.url) {
 		return
 	}
 	for i := range h.entries {
@@ -60,6 +73,9 @@ func (h *historyLog) Upsert(entry historyEntry) {
 			h.entries[i] = entry
 			return
 		}
+	}
+	if n := len(h.entries); n > 0 && h.entries[n-1].url == entry.url {
+		return
 	}
 	h.entries = append(h.entries, entry)
 	if len(h.entries) > historyLogLimit {

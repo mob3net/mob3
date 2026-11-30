@@ -28,7 +28,6 @@ type Snapshot struct {
 	// Settings holds only config-window changes made in this run.
 	Settings    map[protocol.ConfigField]string
 	Dark        bool
-	NoJS        bool
 	ZoomPercent int
 	Graphics    GraphicsMode
 }
@@ -124,7 +123,6 @@ func (l *SessionLoop) Snapshot() Snapshot {
 	}
 	if l.Active != nil {
 		out.Dark = l.Active.State.Page.Flags&protocol.StateDark != 0
-		out.NoJS = l.Active.State.Page.Flags&protocol.StateNoJS != 0
 	}
 	out.ZoomPercent = l.zoomPercent
 	if out.ZoomPercent == 0 {

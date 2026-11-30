@@ -14,7 +14,7 @@ func TestSnapshotCapturesSession(t *testing.T) {
 			Title:       "A",
 			Scroll:      7,
 			ZoomPercent: 125,
-			Flags:       protocol.StateDark | protocol.StateNoJS,
+			Flags:       protocol.StateDark,
 		},
 	}}
 	deferred := &Tab{
@@ -50,8 +50,8 @@ func TestSnapshotCapturesSession(t *testing.T) {
 	if snap.Settings[protocol.ConfigNoPDF] != "on" {
 		t.Fatalf("settings = %v", snap.Settings)
 	}
-	if !snap.Dark || !snap.NoJS {
-		t.Fatalf("dark=%v nojs=%v", snap.Dark, snap.NoJS)
+	if !snap.Dark {
+		t.Fatalf("dark=%v", snap.Dark)
 	}
 	if snap.ZoomPercent != 125 || snap.Graphics != GraphicsBlocks {
 		t.Fatalf("zoom=%d graphics=%v", snap.ZoomPercent, snap.Graphics)
@@ -79,14 +79,50 @@ func TestSnapshotCapsTabsAroundActive(t *testing.T) {
 
 func TestSeedHistoryFiltersAndBounds(t *testing.T) {
 	l := &SessionLoop{}
-	l.SeedHistory([]string{"https://example.com/a", "file:///nope", "https://example.com/b"})
+	l.SeedHistory([]string{
+		"https://example.com/a",
+		"about:home",
+		"https://example.com/a",
+		"https://example.com/b",
+		"https://example.com/b",
+		"file:///nope",
+		"https://example.com/c",
+	})
 	log := l.ensureHistory()
 	entries := log.Entries()
-	if len(entries) != 2 {
+	if len(entries) != 3 {
 		t.Fatalf("entries = %d", len(entries))
 	}
-	if entries[0].url != "https://example.com/a" || entries[1].url != "https://example.com/b" {
+	want := []string{"https://example.com/a", "https://example.com/b", "https://example.com/c"}
+	for i, u := range want {
+		if entries[i].url != u {
+			t.Fatalf("entry %d = %q, want %q", i, entries[i].url, u)
+		}
+	}
+}
+
+func TestHistoryLogSkipsAboutAndRepeats(t *testing.T) {
+	log := newHistoryLog()
+	log.Upsert(historyEntry{id: 1, url: "about:home"})
+	log.Upsert(historyEntry{id: 2, url: "https://example.com/a"})
+	log.Upsert(historyEntry{id: 3, url: "https://example.com/a"})
+	log.Upsert(historyEntry{id: 4, url: "https://example.com/b"})
+	log.Upsert(historyEntry{id: 5, url: "https://example.com/a"})
+	entries := log.Entries()
+	if len(entries) != 3 {
 		t.Fatalf("entries = %+v", entries)
+	}
+	want := []string{"https://example.com/a", "https://example.com/b", "https://example.com/a"}
+	for i, u := range want {
+		if entries[i].url != u {
+			t.Fatalf("entry %d = %q, want %q", i, entries[i].url, u)
+		}
+	}
+	// Updating an existing ID still works.
+	log.Upsert(historyEntry{id: 2, url: "https://example.com/a", scroll: 7})
+	entries = log.Entries()
+	if entries[0].id != 2 || entries[0].scroll != 7 {
+		t.Fatalf("update = %+v", entries[0])
 	}
 }
 
