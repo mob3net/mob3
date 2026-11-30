@@ -37,6 +37,8 @@ type ProfileControl interface {
 	Info() ProfileInfo
 	Create(password []byte) error
 	SaveNow() error
+	ClearCookies() error
+	Delete() error
 	SetPassword(current, next []byte) error
 	RemovePassword(current []byte) error
 }
@@ -53,6 +55,8 @@ const (
 	profileActionCreateProtected
 	profileActionSaveNow
 	profileActionClearHistory
+	profileActionClearCookies
+	profileActionDeleteProfile
 	profileActionSetPassword
 	profileActionChangePassword
 	profileActionRemovePassword
@@ -272,14 +276,18 @@ func (w *profileOverlay) buildRows(l *Tab) []profileRow {
 		rows = append(rows,
 			profileRow{Label: "Save now", Action: profileActionSaveNow},
 			profileRow{Label: "Clear history", Action: profileActionClearHistory},
+			profileRow{Label: "Clear cookies", Action: profileActionClearCookies},
 			profileRow{Label: "Set password", Action: profileActionSetPassword},
+			profileRow{Label: "Delete profile", Action: profileActionDeleteProfile},
 		)
 	case ProfileUnlocked:
 		rows = append(rows,
 			profileRow{Label: "Save now", Action: profileActionSaveNow},
 			profileRow{Label: "Clear history", Action: profileActionClearHistory},
+			profileRow{Label: "Clear cookies", Action: profileActionClearCookies},
 			profileRow{Label: "Change password", Action: profileActionChangePassword},
 			profileRow{Label: "Remove password", Action: profileActionRemovePassword},
+			profileRow{Label: "Delete profile", Action: profileActionDeleteProfile},
 		)
 	}
 	switch state {
@@ -432,6 +440,16 @@ func (w *profileOverlay) activate(l *Tab) {
 		w.confirmAction = profileActionClearHistory
 		w.confirmText = "Clear browsing history? The saved list is cleared too."
 		w.sync(l)
+	case profileActionClearCookies:
+		w.mode = profileModeConfirm
+		w.confirmAction = profileActionClearCookies
+		w.confirmText = "Clear all cookies? The saved cookies are cleared too."
+		w.sync(l)
+	case profileActionDeleteProfile:
+		w.mode = profileModeConfirm
+		w.confirmAction = profileActionDeleteProfile
+		w.confirmText = "Delete the profile file? This cannot be undone."
+		w.sync(l)
 	case profileActionSetPassword:
 		w.beginInput(profileActionSetPassword, 0, "New password: ")
 	case profileActionChangePassword:
@@ -581,6 +599,22 @@ func (w *profileOverlay) applyConfirm(l *Tab) {
 			w.err = profileErrorText(err)
 		} else {
 			w.status = "History cleared."
+		}
+	case profileActionClearCookies:
+		w.mode = profileModeMenu
+		w.confirmAction = profileActionNone
+		if err := l.Profile.ClearCookies(); err != nil {
+			w.err = profileErrorText(err)
+		} else {
+			w.status = "Cookies cleared."
+		}
+	case profileActionDeleteProfile:
+		w.mode = profileModeMenu
+		w.confirmAction = profileActionNone
+		if err := l.Profile.Delete(); err != nil {
+			w.err = profileErrorText(err)
+		} else {
+			w.status = "Profile deleted."
 		}
 	}
 	w.confirmText = ""

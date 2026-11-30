@@ -6,7 +6,9 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Profile scope:** a profile saves history, open tabs, settings, cookies and
   `localStorage`. Form drafts, `sessionStorage`, caches and per-tab JavaScript
   state are not saved, and there is no bookmarks UI yet. A protected profile
-  has no password recovery. Without a profile, nothing is written.
+  has no password recovery. Deleting a profile removes the file but is not a
+  secure erase, so backups or sync copies may remain. Without a profile, nothing
+  is written.
 - JavaScript is a practical subset: CSP is unsupported. ES modules run, and a
   document import map resolves bare specifiers (exact and prefix entries;
   `scopes` are ignored), but module requests are not CORS-checked, there is no

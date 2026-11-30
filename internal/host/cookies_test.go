@@ -390,3 +390,19 @@ func TestCookieRestoreSkipsExpired(t *testing.T) {
 		t.Fatalf("expired cookie restored: %+v", got)
 	}
 }
+
+func TestCookieClear(t *testing.T) {
+	j := NewCookieJar()
+	u, _ := url.Parse("https://example.com/")
+	j.SetCookies(u, []*http.Cookie{{Name: "sid", Value: "v", Path: "/"}})
+	j.Clear()
+	if got := j.Snapshot(); len(got) != 0 {
+		t.Fatalf("snapshot = %+v", got)
+	}
+	if got := j.Cookies(u); len(got) != 0 {
+		t.Fatalf("cookies = %+v", got)
+	}
+	if got := j.DocumentCookies(u); len(got) != 0 {
+		t.Fatalf("document cookies = %+v", got)
+	}
+}

@@ -669,6 +669,20 @@ func (j *CookieJar) Restore(cookies []StoredCookie) {
 	}
 }
 
+// Clear drops every cookie, including HttpOnly and session cookies.
+func (j *CookieJar) Clear() {
+	if j == nil {
+		return
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	options := &cookiejar.Options{PublicSuffixList: publicsuffix.List}
+	j.all, _ = cookiejar.New(options)
+	j.visible, _ = cookiejar.New(options)
+	j.cookies = make(map[cookieIdentity]cookieMeta)
+	j.bytes = 0
+}
+
 // SnapshotCookies returns the host session's cookies for a profile.
 func (s *Session) SnapshotCookies() []StoredCookie {
 	if s == nil || s.cookies == nil {
@@ -683,4 +697,12 @@ func (s *Session) RestoreCookies(cookies []StoredCookie) {
 		return
 	}
 	s.cookies.Restore(cookies)
+}
+
+// ClearCookies drops every cookie from the host session.
+func (s *Session) ClearCookies() {
+	if s == nil || s.cookies == nil {
+		return
+	}
+	s.cookies.Clear()
 }

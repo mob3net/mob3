@@ -318,6 +318,38 @@ func (c *profileController) SaveNow() error {
 	return nil
 }
 
+// ClearCookies empties the live cookie jar and saves the empty list.
+func (c *profileController) ClearCookies() error {
+	if c == nil || c.store == nil {
+		return errNoProfile
+	}
+	if c.hostSess != nil {
+		c.hostSess.ClearCookies()
+	}
+	return c.SaveNow()
+}
+
+// Delete removes the profile file and lock, then returns the run to the
+// unconfigured state. The in-memory session keeps running but is not saved.
+func (c *profileController) Delete() error {
+	if c == nil || c.store == nil || c.lock == nil {
+		return errNoProfile
+	}
+	if err := os.Remove(c.path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	c.lock.Close()
+	c.lock = nil
+	_ = os.Remove(filepath.Join(filepath.Dir(c.path), "profile.lock"))
+	c.store = nil
+	c.status = frontend.ProfileOff
+	c.state = profileState{}
+	c.baseFields = nil
+	c.savedAt = time.Time{}
+	c.info = frontend.ProfileInfo{Path: c.path}
+	return nil
+}
+
 func (c *profileController) SetPassword(current, next []byte) error {
 	if c == nil || c.store == nil {
 		return errNoProfile
