@@ -402,20 +402,22 @@ func (w *profileOverlay) handleInputKey(l *Tab, k string) (handled bool) {
 		cur = len(text)
 	}
 	w.inputCursor = cur
+	w.err = ""
 	w.sync(l)
 	return true
 }
 
 func (w *profileOverlay) handleConfirmKey(l *Tab, k string) (handled bool) {
 	switch k {
-	case "y", "Y", "enter":
+	case "y", "Y":
 		w.applyConfirm(l)
 		return true
-	case "n", "N", "esc", "q", "ctrl-c":
+	case "n", "N", "enter", "esc", "q", "ctrl-c":
 		w.mode = profileModeMenu
 		w.confirmText = ""
 		w.confirmAction = profileActionNone
 		w.clearPending()
+		w.err = ""
 		w.sync(l)
 		return true
 	}
@@ -594,6 +596,7 @@ func (w *profileOverlay) applyConfirm(l *Tab) {
 		if err != nil {
 			w.err = profileErrorText(err)
 		} else {
+			w.err = ""
 			w.status = "Password removed."
 		}
 	case profileActionClearHistory:
@@ -603,6 +606,7 @@ func (w *profileOverlay) applyConfirm(l *Tab) {
 		if err := l.Profile.SaveNow(); err != nil {
 			w.err = profileErrorText(err)
 		} else {
+			w.err = ""
 			w.status = "History cleared."
 		}
 	case profileActionClearCookies:
@@ -611,6 +615,7 @@ func (w *profileOverlay) applyConfirm(l *Tab) {
 		if err := l.Profile.ClearCookies(); err != nil {
 			w.err = profileErrorText(err)
 		} else {
+			w.err = ""
 			w.status = "Cookies cleared."
 		}
 	case profileActionDeleteProfile:
@@ -619,6 +624,7 @@ func (w *profileOverlay) applyConfirm(l *Tab) {
 		if err := l.Profile.Delete(); err != nil {
 			w.err = profileErrorText(err)
 		} else {
+			w.err = ""
 			w.status = "Profile deleted."
 		}
 	}
@@ -827,16 +833,28 @@ func DrawProfile(c *chromeCanvas, st protocol.State, v *ProfileView) ProfileLayo
 			rowFG, protocol.AttrBold)
 	}
 
+	inner := layout.BoxW - 4
 	hint := " ↑↓ move · Enter select · Esc close "
+	if inner < 36 {
+		hint = " ↑↓ · Enter · Esc "
+	}
 	hintFG := fg
 	switch {
 	case v.Confirm:
-		hint = " " + v.ConfirmText + " [y/N] "
+		suffix := " [y/N] "
+		room := inner - 1 - textwidth.StringWidth(suffix)
+		if room < 0 {
+			room = 0
+		}
+		hint = " " + textwidth.Truncate(v.ConfirmText, room) + suffix
 		hintFG = rgb(0x9a, 0x5b, 0x00)
 	case v.Editing:
 		hint = " Enter accept · Esc cancel "
+		if inner < 28 {
+			hint = " Enter · Esc "
+		}
 		if v.Status != "" {
-			hint = " " + v.Status + " · Enter accept · Esc cancel "
+			hint += "· " + v.Status + " "
 		}
 	case v.Err != "":
 		hint = " ! " + v.Err
