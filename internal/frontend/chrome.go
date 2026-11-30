@@ -313,9 +313,9 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 				configW = 0
 			}
 		}
-		configX := w - configW
-		profileX := configX - profileW
-		helpX := profileX - helpW
+		profileX := w - profileW
+		configX := profileX - configW
+		helpX := configX - helpW
 		if room := helpX - x; room > 0 {
 			drawTabStrip(g, &out, x, 0, room, tabs, offset, title)
 		}
@@ -395,9 +395,9 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 		if zoom != "" {
 			drawButton(x+urlW, 0, zoom, ChromeHitZoom, colButtonBG, colHeaderFG)
 		}
-		configX := w - configW
-		profileX := configX - profileW
-		helpX := profileX - helpW
+		profileX := w - profileW
+		configX := profileX - configW
+		helpX := configX - helpW
 		if profileW > 0 {
 			drawProfileButton(profileX, 0)
 		}

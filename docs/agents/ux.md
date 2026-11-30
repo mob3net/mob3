@@ -3,7 +3,7 @@
 Part of the MOB3 agent guidance. Start at [AGENTS.md](../../AGENTS.md) for the working
 agreement, the non-negotiable constraints and the change protocol.
 
-- **Profile (opt-in):** the `Profile` header action left of `Config` (with the
+- **Profile (opt-in):** the `Profile` header action at the far right (with the
   `P` underlined; blue when active and unprotected, green when unlocked, red
   when locked, gray when unused; shortening to `P` when narrow), or `P`, opens
   the profile window. When another MOB3 holds the profile, the action shows a
@@ -27,8 +27,8 @@ agreement, the non-negotiable constraints and the change protocol.
   `-no-profile` hides the action, and headless modes never touch a profile.
 - **Chrome:** a browser-like top bar, two rows on terminals at least five rows
   tall (one row on shorter terminals). The toolbar row holds `← Back`,
-  `→`, `⟳`, `⌂`, the page title, and `? Help` / `Profile` / `Config` pinned to
-  the far right; the `P` in Profile and the `C` in Config are underlined.
+  `→`, `⟳`, `⌂`, the page title, and `? Help` / `Config` / `Profile` pinned to
+  the far right; the `C` in Config and the `P` in Profile are underlined.
   Forward, reload and home are icon-only; Profile and Config are text actions.
   Below 80 columns the help label shrinks, Profile and Config shrink to `P` and
   `C`, and at very narrow widths help drops first, then Profile, then Config. While a page is loading, the reload icon becomes `×` and clicking it

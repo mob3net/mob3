@@ -174,6 +174,30 @@ func TestConfigChromeLabel(t *testing.T) {
 	}
 }
 
+func TestHeaderActionOrder(t *testing.T) {
+	layout := LayoutChrome(chromeState())
+	var help, config, profile ChromeHit
+	for _, h := range layout.Hits {
+		switch h.Kind {
+		case ChromeHitHelp:
+			help = h
+		case ChromeHitConfig:
+			config = h
+		case ChromeHitProfile:
+			profile = h
+		}
+	}
+	if help.W == 0 || config.W == 0 || profile.W == 0 {
+		t.Fatal("missing header action")
+	}
+	if !(help.X < config.X && config.X < profile.X) {
+		t.Fatalf("order help=%d config=%d profile=%d", help.X, config.X, profile.X)
+	}
+	if profile.X+profile.W != layout.Width {
+		t.Fatalf("profile ends at %d, want %d", profile.X+profile.W, layout.Width)
+	}
+}
+
 func TestLayoutChromeHits(t *testing.T) {
 	hits := LayoutChrome(chromeState()).Hits
 	want := []ChromeHitKind{ChromeHitBack, ChromeHitForward, ChromeHitReload, ChromeHitHome, ChromeHitURL, ChromeHitZoom, ChromeHitGraphics, ChromeHitJS, ChromeHitDark, ChromeHitReader, ChromeHitConsole, ChromeHitProfile}
