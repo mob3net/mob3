@@ -51,10 +51,9 @@ type profileState struct {
 }
 
 type storedSettings struct {
-	Fields   map[string]string `json:"fields,omitempty"`
-	Dark     bool              `json:"dark,omitempty"`
-	Zoom     int               `json:"zoom,omitempty"`
-	Graphics string            `json:"graphics,omitempty"`
+	Fields map[string]string `json:"fields,omitempty"`
+	Dark   bool              `json:"dark,omitempty"`
+	Zoom   int               `json:"zoom,omitempty"`
 }
 
 type storedTabs struct {
@@ -75,29 +74,21 @@ type storedHistory struct {
 // Config field tokens are stable names, not the numeric protocol values, so
 // reordering the enum cannot change a stored profile.
 var configFieldToken = map[protocol.ConfigField]string{
-	protocol.ConfigNoJS:         "no-js",
-	protocol.ConfigNoPDF:        "no-pdf",
-	protocol.ConfigIgnoreBlocks: "ignore-blocks",
-	protocol.ConfigHome:         "home",
-	protocol.ConfigMemLimit:     "mem-limit",
-	protocol.ConfigLayoutBudget: "layout-budget",
-	protocol.ConfigTextScale:    "text-scale",
-	protocol.ConfigUserAgent:    "user-agent",
-	protocol.ConfigSearch:       "search",
-	protocol.ConfigCerts:        "certs",
+	protocol.ConfigNoJS:      "no-js",
+	protocol.ConfigNoPDF:     "no-pdf",
+	protocol.ConfigHome:      "home",
+	protocol.ConfigTextScale: "text-scale",
+	protocol.ConfigUserAgent: "user-agent",
+	protocol.ConfigSearch:    "search",
 }
 
 var tokenFlag = map[string]string{
-	"no-js":         "no-js",
-	"no-pdf":        "no-pdf",
-	"ignore-blocks": "ignore-blocks",
-	"home":          "home",
-	"mem-limit":     "mem-limit",
-	"layout-budget": "layout-budget",
-	"text-scale":    "text-scale",
-	"user-agent":    "ua",
-	"search":        "search",
-	"certs":         "certs",
+	"no-js":      "no-js",
+	"no-pdf":     "no-pdf",
+	"home":       "home",
+	"text-scale": "text-scale",
+	"user-agent": "ua",
+	"search":     "search",
 }
 
 // prepareProfile probes, locks and loads the profile before the terminal
@@ -532,11 +523,6 @@ func applyProfileState(o *runOptions, st profileState) {
 	if !o.Explicit["zoom"] && st.Settings.Zoom >= 25 && st.Settings.Zoom <= 200 {
 		o.Zoom = strconv.Itoa(st.Settings.Zoom)
 	}
-	if !o.Explicit["graphics"] {
-		if g := normalizeGraphics(st.Settings.Graphics); g != "" {
-			o.Graphics = g
-		}
-	}
 	for token, value := range st.Settings.Fields {
 		flagName, ok := tokenFlag[token]
 		if !ok || o.Explicit[flagName] {
@@ -548,18 +534,15 @@ func applyProfileState(o *runOptions, st profileState) {
 
 func applyStoredField(o *runOptions, token, value string) {
 	switch token {
-	case "no-js", "no-pdf", "ignore-blocks":
+	case "no-js", "no-pdf":
 		on, ok := storedOnOff(value)
 		if !ok {
 			return
 		}
-		switch token {
-		case "no-js":
+		if token == "no-js" {
 			o.NoJS = on
-		case "no-pdf":
+		} else {
 			o.NoPDF = on
-		case "ignore-blocks":
-			o.IgnoreBlocks = on
 		}
 	case "home":
 		value = strings.TrimSpace(value)
@@ -567,15 +550,6 @@ func applyStoredField(o *runOptions, token, value string) {
 			value = "about:home"
 		}
 		o.Home = value
-	case "mem-limit":
-		mb, err := strconv.Atoi(strings.TrimSpace(value))
-		if err == nil && mb >= 0 {
-			o.MemLimit = mb
-		}
-	case "layout-budget":
-		if budget, ok := engine.ParseLayoutBudget(value); ok {
-			o.LayoutBudget = budget.Name
-		}
 	case "text-scale":
 		switch strings.ToLower(strings.TrimSpace(value)) {
 		case "off", "none", "false":
@@ -587,11 +561,6 @@ func applyStoredField(o *runOptions, token, value string) {
 		o.UA = value
 	case "search":
 		o.Search = value
-	case "certs":
-		switch strings.ToLower(strings.TrimSpace(value)) {
-		case "system", "embedded":
-			o.Certs = strings.ToLower(strings.TrimSpace(value))
-		}
 	}
 }
 
@@ -603,36 +572,6 @@ func storedOnOff(value string) (bool, bool) {
 		return false, true
 	}
 	return false, false
-}
-
-func normalizeGraphics(value string) string {
-	switch strings.ToLower(strings.TrimSpace(value)) {
-	case "none", "off":
-		return "none"
-	case "auto":
-		return "auto"
-	case "blocks", "block":
-		return "blocks"
-	case "kitty":
-		return "kitty"
-	case "iterm", "iterm2", "iterm-2":
-		return "iterm"
-	}
-	return ""
-}
-
-func graphicsLabel(mode frontend.GraphicsMode) string {
-	switch mode {
-	case frontend.GraphicsNone:
-		return "none"
-	case frontend.GraphicsBlocks:
-		return "blocks"
-	case frontend.GraphicsKitty:
-		return "kitty"
-	case frontend.GraphicsITerm:
-		return "iterm"
-	}
-	return "auto"
 }
 
 func restorableURL(raw string) bool {
@@ -675,18 +614,11 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 			st.Settings.Zoom = int(pct + 0.5)
 		}
 	}
-	st.Settings.Graphics = graphicsLabel(snap.Graphics)
-	st.Settings.Fields = make(map[string]string, len(snap.Settings)+1)
+	st.Settings.Fields = make(map[string]string, len(snap.Settings))
 	for field, value := range snap.Settings {
 		if token, ok := configFieldToken[field]; ok {
 			st.Settings.Fields[token] = value
 		}
-	}
-	// The effective scripting state includes the J toggle.
-	if snap.NoJS {
-		st.Settings.Fields["no-js"] = "on"
-	} else {
-		st.Settings.Fields["no-js"] = "off"
 	}
 	for _, tab := range snap.Tabs {
 		st.Tabs.Tabs = append(st.Tabs.Tabs, storedTab{URL: tab.URL, Title: tab.Title, Scroll: tab.Scroll})

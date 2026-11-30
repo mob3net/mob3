@@ -84,8 +84,10 @@ agreement, the non-negotiable constraints and the change protocol.
   window. Toggles and choices apply immediately; a text value applies when the
   edit is committed. A rejected value keeps the current setting and shows the
   reason in the window. `certs` accepts only `system` and `embedded`:
-  certificate files are not supported. Changes apply for the session and are
-  saved with a profile. The window
+  certificate files are not supported. Home, search, user agent, PDF viewer,
+  text scaling and JavaScript changes are saved with a profile; the certificate
+  store, blocklist override, memory limit and layout budget apply to the
+  session only. The window
   works over any page, including reader mode, and `about:config?...` queries
   carry no settings. Page links to `about:config` ask the front end to open the
   same window.
@@ -259,8 +261,9 @@ agreement, the non-negotiable constraints and the change protocol.
   reload reuses the last method and body. The back/forward page cache is
   cleared because cached pages carry the previous mode's DOM and runtime.
   The footer reports `JavaScript off — press J to re-enable` or
-  `JavaScript on`; `-no-js` and the config window set the starting state, and
-  the effective state is saved with a profile. The JS console remains available
+  `JavaScript on`; `-no-js` and the config window set the starting state. A
+  config-window change is saved with a profile; `J` applies to the session
+  only. The JS console remains available
   through `!` and the `>_` icon, showing that scripting is disabled when a
   command is entered.
 - **Reader mode:** `R` or the footer `Reader:on`/`Reader:off` label toggles an
