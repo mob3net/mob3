@@ -295,6 +295,11 @@ func (l *Tab) navigate(target string) {
 		l.configOverlay.start(l)
 		return
 	}
+	l.PendingTitle = ""
+	l.PendingURL = ""
+	l.RestoreScroll = 0
+	l.scrollArmed = false
+	l.TargetURL = target
 	l.recordHistoryScroll()
 	if isAboutHistory(target) {
 		l.sendHistorySnapshot()
@@ -327,6 +332,7 @@ func (l *Tab) historyForward() {
 
 func (l *Tab) restoreCurrent() {
 	e := l.history[l.historyIndex]
+	l.TargetURL = e.url
 	if isAboutHistory(e.url) {
 		l.sendHistorySnapshot()
 	}

@@ -237,6 +237,9 @@ const (
 	// StateKeyboardSelection reports that the engine is in caret or range
 	// mode, so the front end must route h/l to it instead of switching tabs.
 	StateKeyboardSelection
+	// StateNoJS reports that page scripting is disabled for the session, so
+	// the front end can persist the effective setting after a J toggle.
+	StateNoJS
 )
 
 // MenuKind identifies a front-end-owned choice window.

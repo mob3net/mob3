@@ -17,6 +17,7 @@ in `internal/protocol`; this section records ownership.
 | `internal/textedit` | Shared single-line text editing for form fields, the URL prompt, JS dialogs, find and console inputs. Standard library only. |
 | `internal/textwidth` | Shared terminal-cell text arithmetic: rune/string widths and the wide-rune table, truncation, padding, tail windows and wrapping. Standard library only. |
 | `internal/movekeys` | Shared movement table and line/half/page step deltas for page and console scrolling, the wheel direction, and the line/top/bottom subset used by list selection. Standard library only. |
+| `internal/profile` | The opt-in profile file: default-path resolution, unprotected and PBKDF2/AES-GCM formats, atomic replacement, exclusive locking, size caps and the versioned section payload. Standard library only; owned by `app`. |
 | `internal/engine` | HTML/CSS parsing and style, document loading through `protocol.Host`, layout, paint into a content-rect frame, sobek and the DOM, PDF text extraction, image and SVG decoding, find, selection, hints, reader, dark palette. |
 | `internal/host` | HTTP/S, TLS and certificates, cookie jar, resource cache, runtime settings and the request log. Session back/forward history lives in the front end, the download/curl hint is presentation, and the engine keeps only a memory-only page cache. |
 | `internal/frontend` | Terminal raw mode and key/mouse decoding, chrome and dialogs, session history, ANSI encoding, kitty/iTerm2 placement, PNG output, clipboard. |
@@ -25,11 +26,12 @@ in `internal/protocol`; this section records ownership.
 Allowed imports:
 
 ```
-app         -> engine, host, frontend, protocol
+app         -> engine, host, frontend, protocol, profile
 frontend    -> protocol, textedit, textwidth, movekeys
 engine      -> protocol, textedit, textwidth, movekeys
 host        -> protocol
 protocol    -> standard library only
+profile     -> standard library only
 textedit    -> standard library only
 textwidth   -> standard library only
 movekeys    -> standard library only
@@ -327,6 +329,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/prompt.go` | URL/command prompt state and input, line editing, recall history, visible window and mouse caret mapping. |
 | `internal/frontend/linehistory.go` | Shell-style recall list for the URL prompt and console input rows: bounded entries, consecutive-duplicate removal, draft preservation and Up/Down. |
 | `internal/frontend/history.go` | Front-end-owned session history and displayed URL ledger: entries, each tab's own back/forward stack and scroll tracking, the shared visited-page log, host-attested URL lookup, validated `HistoryCommit` scroll updates, `about:history` snapshot and back/forward restore requests. |
+| `internal/frontend/snapshot.go` | The profile snapshot: bounded tab/URL/scroll list centered on the active tab, the visited list, config-window changes, and effective dark/JS/zoom/graphics state. Also seeds saved history before the loop starts. |
 | `internal/frontend/history_overlay.go` | Front-end history overlay state and input: builds the newest-first popup from the shared visited-page log, handles keys/mouse through the shared choice layout, and opens the selected URL in the current tab. |
 | `internal/frontend/chrome.go` | Normal-page header/footer layout from `protocol.State`, header/footer hit regions, `ContentBounds` (the front-end-owned content rectangle) and the scrollbar painter hook. A focused page form still sends keys through the engine but does not hand it chrome. |
 | `internal/frontend/menu.go` | View/zoom menu state and input, full-screen dimmed choice box, row/close hit regions. |
@@ -365,9 +368,11 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/app/automation_transport.go` | MCP protocol client and `automationHandler`; `engine.Automation` is the handler implementation. The client caches a transport or engine-crash failure so later report-only calls return the same error without waiting on a closed session. |
 | `internal/engine/session_loop.go` | `Serve`/`handleCommand` wrappers, the out-of-band abort generation, the cancellable context for synchronous script requests, the front-end hint/modal/select result appliers and pending-frame emission. Abort cancels in-flight script requests and the active load/PDF parse, and interrupts the running runtime directly. `AbortSession` is also the generation checked by synchronous style/layout, so Esc can stop a long layout without waiting for the command loop. The transport loop and command dispatch live in `serve.go`/`commands.go`. |
 | `internal/app/execute.go` | Mode dispatch only: process memory limit, interactive detection, host and shared browser-context construction, certificate/budget/zoom validation, then MCP, dump or interactive. Each mode constructs the engine loader it needs. The build version is `internal/app.Version`. |
-| `internal/app/run_options.go` | The validated `runOptions` surface, `onOff` and `cleanError`. |
+| `internal/app/profile.go` | Profile probing and lifecycle: default-path and `-profile` resolution, lock, unlock, section encode/decode, settings precedence over flags, tab/history snapshots and the atomic save on exit. |
+| `internal/app/profile_prompt.go` | The no-echo profile password prompt (Esc or Ctrl-C skips). |
+| `internal/app/run_options.go` | The validated `runOptions` surface, explicit-flag tracking for profile precedence, `onOff` and `cleanError`. |
 | `internal/app/graphics.go` | Native graphics detection, engine capabilities and the `i`-key graphics-mode cycle. |
-| `internal/app/interactive.go` | Interactive session boot: terminal raw mode/size/cell detection, `SessionConfig`, presenter, start/cleanup sequences, key/signal goroutines, `Init`/`Navigate` and the session loop. Falls back to dump when raw mode is unavailable. |
+| `internal/app/interactive.go` | Interactive session boot: terminal raw mode/size/cell detection, `SessionConfig`, presenter, restored-tab opening, start/cleanup sequences, key/signal goroutines, `Init`/`Navigate` and the session loop. Falls back to dump when raw mode is unavailable. |
 | `internal/app/interactive_tabs.go` | Interactive tab registry: creates a loader and one `tabBackend` per tab, keeps the tab-to-backend map, and exposes graceful close and force kill to the session loop. A close that exceeds the grace period is force-discarded. |
 | `internal/app/interactive_backend.go` | `tabBackend` interface and the in-process implementation. `Kill` abandons a wedged handler without waiting, and release runs later if it returns. |
 | `internal/app/process_worker.go` | Engine worker mode: parses the normal CLI flags, opens the host and storage RPC clients, and serves one tab session or one automation handler over the page protocol until the parent closes the pipes. The worker kind comes from the parent's config. |

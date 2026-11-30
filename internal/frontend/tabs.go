@@ -64,6 +64,12 @@ type SessionLoop struct {
 	zoomPercent   int
 	history       *historyLog
 	tabHistory    []*Tab // previously active tabs, most recent first
+
+	// Settings records config-window changes made in this run, so the app can
+	// persist them. Values are the engine's own strings ("on", "off", ...).
+	Settings map[protocol.ConfigField]string
+	// seedHistory holds URLs restored before the loop starts.
+	seedHistory []string
 }
 
 // Run processes keys, resizes and every tab's events until it quits or the
@@ -234,8 +240,11 @@ func (l *SessionLoop) handleEvent(tab *Tab, ev protocol.Event) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if st, ok := ev.Body.(protocol.State); ok && st.ZoomPercent > 0 {
-		l.zoomPercent = st.ZoomPercent
+	if st, ok := ev.Body.(protocol.State); ok {
+		l.restoreScroll(l.Active, st)
+		if st.ZoomPercent > 0 {
+			l.zoomPercent = st.ZoomPercent
+		}
 	}
 	if l.revealPending {
 		if _, ok := ev.Body.(protocol.State); ok {
@@ -359,6 +368,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 	if tab == nil {
 		return
 	}
+	tab.SettingsChanged = l.noteSetting
 	tab.Actions = TabActions{
 		Select:            l.selectTab,
 		Cycle:             l.cycleTab,
@@ -381,8 +391,40 @@ func (l *SessionLoop) sendGraphics(tab *Tab) {
 func (l *SessionLoop) ensureHistory() *historyLog {
 	if l.history == nil {
 		l.history = newHistoryLog()
+		if len(l.seedHistory) > 0 {
+			l.history.Seed(l.seedHistory)
+			l.seedHistory = nil
+		}
 	}
 	return l.history
+}
+
+// noteSetting records a config-window change for the profile snapshot.
+func (l *SessionLoop) noteSetting(field protocol.ConfigField, value string) {
+	if l.Settings == nil {
+		l.Settings = make(map[protocol.ConfigField]string)
+	}
+	l.Settings[field] = value
+}
+
+// restoreScroll applies a saved scroll position once the restored load has
+// started and settled, so an early loading state cannot scroll the old page.
+func (l *SessionLoop) restoreScroll(tab *Tab, st protocol.State) {
+	if tab == nil || tab.RestoreScroll <= 0 {
+		return
+	}
+	if st.Loading {
+		tab.scrollArmed = true
+		return
+	}
+	if !tab.scrollArmed {
+		return
+	}
+	to := tab.RestoreScroll
+	tab.RestoreScroll, tab.scrollArmed = 0, false
+	if tab.Session != nil {
+		_ = tab.Session.Send(protocol.Command{Body: protocol.Scroll{To: to, HasTo: true}})
+	}
 }
 
 func (l *SessionLoop) cycleGraphics() {
@@ -733,6 +775,15 @@ func (l *SessionLoop) activateTab(index int) {
 	_ = l.resizeTab(target)
 	l.revealPending = l.needsResize(target)
 	l.setVisible(target, true)
+	if target.PendingURL != "" {
+		url := target.PendingURL
+		target.PendingURL = ""
+		target.RestoreScroll = target.PendingScroll
+		target.PendingScroll = 0
+		target.scrollArmed = false
+		target.TargetURL = url
+		_ = target.Session.Send(protocol.Command{Body: protocol.Navigate{URL: url, Push: true}})
+	}
 	l.revealActiveTab(l.tabViews())
 	l.syncTabBar()
 	if l.Presenter != nil {

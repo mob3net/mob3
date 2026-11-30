@@ -25,7 +25,7 @@ func loaderConfigFor(o runOptions, graphicsMode frontend.GraphicsMode, interacti
 }
 
 // execute runs one MOB3 invocation after flag parsing and validation.
-func execute(o runOptions) int {
+func execute(o runOptions, pr *profileRun) int {
 	if o.MemLimit > 0 {
 		debug.SetMemoryLimit(int64(o.MemLimit) << 20)
 	}
@@ -73,5 +73,5 @@ func execute(o runOptions) int {
 	if !interactive {
 		return runDump(o, loader, budget, zoomFactor)
 	}
-	return runInteractive(o, hostSess, loader, loaderConfig, browserContext, graphicsMode, budget, zoomFactor)
+	return runInteractive(o, pr, hostSess, loader, loaderConfig, browserContext, graphicsMode, budget, zoomFactor)
 }

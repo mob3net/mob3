@@ -7,8 +7,8 @@ import (
 
 const helpPageBody = `<h1>MOB3 Help</h1>
 <p class="muted">Version <b>{{VERSION}}</b> · a small terminal browser. Keys are vim-first.</p>
-<p class="muted">MOB3 keeps history, cookies, storage and caches in memory only.
-Nothing is written to disk.</p>
+<p class="muted">MOB3 writes nothing to disk unless an opt-in profile is used.
+Without one, history, cookies, storage and caches stay in memory only.</p>
 
 <h2>Command line</h2>
 <p><b>mob3 [flags] [url]</b> opens the start page with no arguments.</p>
@@ -38,6 +38,8 @@ Nothing is written to disk.</p>
 <tr><td><b>-certs</b> string</td><td>TLS trust store: system or embedded (default "system")</td></tr>
 <tr><td><b>-mcp</b></td><td>run the MCP automation server on stdin/stdout; its engine runs in a child process by default</td></tr>
 <tr><td><b>-process</b> string</td><td>engine placement: per-tab (one child process per interactive tab or MCP session) or single (one process; lowest memory) (default "per-tab")</td></tr>
+<tr><td><b>-profile</b> string</td><td>load an existing profile file (default: the standard location when a profile exists); interactive mode only</td></tr>
+<tr><td><b>-no-profile</b></td><td>do not load or save a profile for this run</td></tr>
 <tr><td><b>-version</b></td><td>print the version and exit</td></tr>
 <tr><td><b>-h</b>, <b>-help</b></td><td>print the flags and exit</td></tr>
 </table>
@@ -314,12 +316,13 @@ func HelpPageHTML(version string) string {
 		strings.Replace(helpPageBody, "{{VERSION}}", EscapeHTML(version), 1))
 }
 
-// HistoryPageHTML renders the in-memory session history as clickable links.
+// HistoryPageHTML renders the session history as clickable links.
 func HistoryPageHTML(urls []string, current int) string {
 	var b strings.Builder
 	b.WriteString(`<h1>Session history</h1>
-<p>Pages visited in this session, most recent first. History is kept in
-memory only and disappears when MOB3 exits.</p>
+<p>Recently visited pages, most recent first. Without a profile this list is
+kept in memory only and disappears when MOB3 exits; a profile saves the URL
+list.</p>
 `)
 	const limit = 50
 	start := 0

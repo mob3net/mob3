@@ -161,18 +161,25 @@ published by the Pages build.
   trust model. This warning stays prominent in `README.md` and on the built-in
   start and help pages. Never present MOB3 as safe for passwords, accounts,
   payments or confidential data.
-- **No filesystem I/O.** The binary must not read or write files: no
-  configuration, bookmark, certificate, cache, history, log or download files,
-  and no local page files (`file:` URLs are rejected and bare paths are never
-  probed). Documents come from the network or `about:`; `data:` is accepted
-  only as an inline subresource, never as a page, and every cache and piece of
-  state is memory-only; closing MOB3 saves nothing. The
-  download popup only copies a `curl` command. The memory footer uses Go's
-  runtime statistics, not `/proc`. OS-level reads by Go's TLS, DNS and timezone
-  libraries, `os.Executable`/self-exec for the per-tab and MCP process
-  transport, and anonymous pipes between those processes are the only
-  filesystem access and are not application storage. Do not add automatic
-  disk caching or restore-on-start behavior.
+- **No unsolicited filesystem I/O.** The binary writes nothing and reads no
+  application file unless the user opts in to a profile: pass `-profile PATH`,
+  or leave an existing profile at the standard location. A profile is one file
+  plus its lock file and the only
+  application storage; it holds history, open tabs and settings (cookies and
+  site storage are still memory-only). Without a profile, closing MOB3 saves
+  nothing: no configuration, bookmark, certificate, cache, history, log or
+  download files, and no local page files (`file:` URLs are rejected and bare
+  paths are never probed). `-no-profile` disables probing for a run, and the
+  headless modes (`-mcp`, `-dump`, `-png`) never probe or save a profile.
+  Documents come from the network or `about:`; `data:` is accepted only as an
+  inline subresource, never as a page. The download popup only copies a `curl`
+  command. The memory footer uses Go's runtime statistics, not `/proc`.
+  OS-level reads by Go's TLS, DNS and timezone libraries,
+  `os.Executable`/self-exec for the per-tab and MCP process transport, and
+  anonymous pipes between those processes are not application storage. Do not
+  add automatic disk caching, prefetching or restore-on-start behavior outside
+  the opt-in profile. The engine keeps no filesystem access; the parent owns
+  the profile.
 - **Dependency policy.** Standard library plus the approved
   `github.com/grafana/sobek` JavaScript engine (maintained `goja` fork adding ES
   module records and dynamic imports), the pure-Go SVG renderer
@@ -257,6 +264,9 @@ published by the Pages build.
   scrolling and the line/top/bottom subset of list selection: key lookup, line,
   half-page and page step deltas, and the wheel-step direction. Standard library
   only.
+- `internal/profile/` — the opt-in profile file: default-path resolution, outer
+  format, PBKDF2/AES-GCM, atomic replacement, exclusive locking, size caps and
+  the versioned section payload. Standard library only; owned by `app`.
 - **Target boundary.** The code splits into `internal/protocol` (wire types,
   portable stream mux, single-stream page/host dispatcher, serializable host
   and storage RPC, liveness Ping/Pong, codec, shared-state ports and limits;
@@ -264,7 +274,8 @@ published by the Pages build.
   `internal/textedit` (pure
   line editing; standard library only), `internal/textwidth` (pure
   terminal-cell text arithmetic; standard library only), `internal/movekeys`
-  (pure viewport movement; standard library only), `internal/engine` (HTML,
+  (pure viewport movement; standard library only), `internal/profile`
+  (opt-in profile storage; standard library only), `internal/engine` (HTML,
   CSS, layout, paint, JS/DOM, PDF, images, document loading, find, selection,
   hints, reader),
   `internal/host` (network, cookies, cache, certificates, settings, request
@@ -272,10 +283,11 @@ published by the Pages build.
   images, dialogs) and `internal/app` (wiring). Session back/forward history
   lives in the front end and the download/curl hint is presentation; the
   engine keeps only a memory-only page cache. MOB3 keeps no global visited list
-  or download history. The allowed
-  imports are `app` → `engine`, `host`, `frontend`, `protocol`, and each of
-  `engine`, `frontend` → `protocol`, `textedit`, `textwidth`, `movekeys`,
-  plus `host` → `protocol`; the
+  or download history outside the opt-in profile. The allowed
+  imports are `app` → `engine`, `host`, `frontend`, `protocol`, `profile`, and
+  each of `engine`, `frontend` → `protocol`, `textedit`, `textwidth`,
+  `movekeys`, plus `host` → `protocol`; `internal/profile` imports only the
+  standard library. The
   front end and the host never
   import `engine`, and `engine` never imports `frontend`, `host`, `net` or
   `syscall`. A dependency test enforces the graph. The front end never names an

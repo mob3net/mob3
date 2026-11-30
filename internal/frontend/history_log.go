@@ -13,6 +13,27 @@ type historyLog struct {
 
 func newHistoryLog() *historyLog { return &historyLog{} }
 
+// Seed prepends saved visits. Seed entries use IDs far above the engine's
+// process-wide sequence so a real visit can never overwrite one by accident.
+func (h *historyLog) Seed(urls []string) {
+	if h == nil || len(urls) == 0 {
+		return
+	}
+	start := 0
+	if len(urls) > historyLogLimit {
+		start = len(urls) - historyLogLimit
+	}
+	for i, u := range urls[start:] {
+		if !validDisplayURL(u) {
+			continue
+		}
+		h.entries = append(h.entries, historyEntry{id: ^uint64(0) - uint64(i), url: u})
+	}
+	if len(h.entries) > historyLogLimit {
+		h.entries = append([]historyEntry(nil), h.entries[len(h.entries)-historyLogLimit:]...)
+	}
+}
+
 // Upsert replaces an entry with the same ID or appends a new visit.
 func (h *historyLog) Upsert(entry historyEntry) {
 	if h == nil {

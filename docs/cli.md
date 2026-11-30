@@ -39,11 +39,31 @@ falls back to dump mode and prints the rendered page.
 | `-search string` | DuckDuckGo HTML endpoint | Search URL template with `%s`; empty disables the fallback |
 | `-certs string` | `system` | TLS trust store: `system` or `embedded` |
 | `-process string` | `per-tab` | Engine placement: `per-tab` (one child engine process per interactive tab or MCP session) or `single` (one process; lowest memory, debugging and constrained hosts) |
+| `-profile string` | standard location | Load an existing profile file. The default is `$XDG_STATE_HOME/mob3/profile.bin` (`~/.local/state/mob3/profile.bin`) on Linux or `~/Library/Application Support/mob3/profile.bin` on macOS. Interactive mode only |
+| `-no-profile` | off | Do not load or save a profile for this run |
 | `-mcp` | off | Run the MCP automation server on stdin/stdout |
 | `-version` | | Print the version and exit |
 | `-h`, `-help` | | Print flags and exit |
 
 Run `mob3 -h` for the exact defaults in your build.
+
+## Profiles
+
+MOB3 is memory-only unless a profile exists. With no profile it writes nothing
+and closing it saves nothing.
+
+A profile is one file plus its `profile.lock`. `-profile PATH` opens an existing
+file; without the flag MOB3 probes the standard location and uses it when
+present. The profile currently stores history, open tabs and settings; cookies
+and site storage remain memory-only. `-no-profile` skips probing for a run, and
+`-mcp`, `-dump` and `-png` never touch a profile.
+
+A profile may be unprotected (plaintext JSON, mode 0600) or protected with a
+password. A protected file is unlocked before the browser starts; Esc skips the
+prompt and runs without persistence for that session. The file is replaced
+atomically behind an exclusive lock, and a symlinked or world-writable profile
+directory is refused. See [Security and privacy](security.md#persistence-opt-in)
+for what this does and does not protect.
 
 ## Process placement
 
@@ -188,7 +208,7 @@ represents, not the text size: body text keeps one cell per character and its
 normal line height, while fixed pixel widths, spacing, borders, images and
 kitty scaled large headings grow or shrink. The CSS viewport follows the ratio,
 so responsive pages reflow. It applies to dump, PNG and MCP runs, is editable in
-the config window, and is never persisted. In the interactive browser the URL row
+the config window, and is saved with a profile. In the interactive browser the URL row
 always shows the current level as a clickable badge at its far right; clicking
 it opens a window for choosing a preset with the mouse or arrow keys and
 `Enter`.
@@ -292,8 +312,8 @@ The `⚙` toolbar icon, or typing `about:config`, opens a settings window over
 the current page. It lists only the options that can change at runtime:
 JavaScript, the PDF viewer, blocklist overrides, the home page, the memory
 limit, the layout budget, zoom, text scaling, the user agent, the search URL
-and the certificate store. Startup and dump-only options are not shown, and
-nothing is persisted.
+and the certificate store. Startup and dump-only options are not shown. Changes
+apply for the session and are saved with a profile.
 
 Use `↑`/`↓` to choose a row, `Enter` or `Space` to toggle a checkbox or cycle a
 choice, `Enter` to edit a text value, and `Esc` to close. Toggles and choices

@@ -3,6 +3,10 @@
 Part of the MOB3 agent guidance. Start at [AGENTS.md](../../AGENTS.md) for the working
 agreement, the non-negotiable constraints and the change protocol.
 
+- **Profile scope:** a profile saves history, open tabs and settings. Cookies,
+  `localStorage`, form drafts and per-tab JavaScript state are not saved, and
+  there is no bookmarks UI yet. A protected profile has no password recovery.
+  Without a profile, nothing is written.
 - JavaScript is a practical subset: CSP is unsupported. ES modules run, and a
   document import map resolves bare specifiers (exact and prefix entries;
   `scopes` are ignored), but module requests are not CORS-checked, there is no
@@ -23,7 +27,8 @@ agreement, the non-negotiable constraints and the change protocol.
   overflow menu) is laid out inline; only the page's own CSS can hide it.
   Selector rules using `:defined` are dropped, so a page's SSR "not yet
   upgraded" hiding rules never apply. Storage
-  and cookies are in-memory only and do not persist. `localStorage` is shared
+  and cookies are in-memory only and do not persist; a profile does not include
+  them yet. `localStorage` is shared
   per origin across tabs and `sessionStorage` is per tab and origin; each area
   is capped at 5 MiB and the context at 32 MiB, and opaque origins get a
   private area. Cookies are session-only; an explicit `SameSite` is enforced
@@ -157,7 +162,7 @@ agreement, the non-negotiable constraints and the change protocol.
   There is no horizontal scrolling, so zoomed-in fixed-width content can clip
   on the right instead of scrolling sideways, and bitmaps decoded before a
   zoom-out can be upscaled. Zoom starts at `-zoom N`, is editable in the
-  config window, and is never persisted.
+  config window, and is saved with a profile.
 - PDF support is text only. Pages are extracted, never rasterized: figures,
   images, chart art, shadings, annotations and link targets do not appear,
   scanned documents show no text, and encrypted (password-protected) files are

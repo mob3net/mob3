@@ -107,6 +107,8 @@ mob3 -dark -reader 'https://en.wikipedia.org/wiki/Vim_(text_editor)'
 ```
 See all available options with -h flag. Every flag and default is listed in the [command-line reference](docs/cli.md).
 
+Profiles are opt-in. `-profile PATH` opens an existing profile; without the flag MOB3 uses the standard location when a profile is already there. A profile saves history, open tabs and settings — cookies and site storage stay in memory — in one file. Without one, MOB3 writes nothing; Esc at the password prompt runs the session without a profile. See [security](docs/security.md#persistence-opt-in).
+
 Capture a PNG screenshot:
 
 ```sh

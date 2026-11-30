@@ -10,8 +10,9 @@ overview, not a file-by-file reference.
   executable is the browser, the per-tab worker and the MCP server.
 - **A terminal cell is the layout unit.** Pages are laid out in columns and rows
   and painted as ANSI, not as a pixel surface.
-- **Memory-only operation.** History, cookies, storage, caches and logs live in
-  memory. Closing MOB3 saves nothing.
+- **Opt-in persistence.** History, cookies, storage, caches and logs live in
+  memory. Nothing is saved unless a profile is explicitly used, and the profile
+  is the only application file.
 - **Idle stays idle.** No polling, prefetching or perpetual repaint loops. A
   background tab pauses its timers and image work.
 - **Fault isolation where it is cheap.** Interactive tabs and MCP get their
@@ -190,10 +191,13 @@ The parent also owns the storage broker: `localStorage` is shared by origin
 across tabs and `sessionStorage` is per tab and origin. The engine keeps a
 memory-only page cache for back/forward restoration.
 
-MOB3 writes no application files. Documents come from the network or `about:`
-pages; `file:` URLs are rejected, and `data:` is only an inline subresource. The
-only filesystem access is what the Go TLS, DNS and timezone libraries do, plus
-the self-exec used for worker processes.
+MOB3 writes no application files unless a profile is used. A profile is one
+file plus its lock, owned by the parent process; it holds history, open tabs and
+settings, while cookies and site storage are still memory-only. Documents come
+from the network or `about:` pages; `file:` URLs are rejected, and `data:` is
+only an inline subresource. Apart from the profile, the only filesystem access
+is what the Go TLS, DNS and timezone libraries do, plus the self-exec used for
+worker processes. The engine keeps no filesystem access.
 
 The host applies a local-network guard for subresources, upgrades or blocks
 mixed content and reports blocked requests in the console. This is not a
@@ -221,7 +225,7 @@ page large results instead of returning them without bound.
 | A separate engine process per tab | Extra process memory and startup work; `-mem-limit` is per process in this mode. |
 | A text-first CSS and JavaScript subset | Modern JavaScript-heavy apps may render partially or not at all. |
 | Terminal-cell layout | Approximate CSS; not a pixel-perfect browser. |
-| Memory-only state | Nothing survives a close, by design. |
+| Opt-in persistence | Nothing survives a close unless a profile is used; the profile holds history, tabs and settings, and is plaintext unless protected. |
 | Images off by default | The fastest configuration is also the one without pictures. |
 | Text PDFs | Scanned pages, figures and annotations are not rendered. |
 | No sandbox or site isolation | The architecture is not a security boundary. |

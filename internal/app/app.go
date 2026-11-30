@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"browser/internal/engine"
+	"browser/internal/frontend"
 )
 
 // Version is the MOB3 release version reported by -version. It is set at
@@ -48,6 +49,8 @@ func Run(args []string) int {
 	layoutBudget := fs.String("layout-budget", "standard", "layout limits: low, standard, high or none")
 	zoomFlag := fs.String("zoom", "100", "layout zoom percent from 25 to 200 (e.g. 150 or 150%)")
 	processMode := fs.String("process", "per-tab", "engine process placement: per-tab (one child engine process per interactive tab or MCP session) or single (one process; lowest memory and constrained hosts)")
+	profilePath := fs.String("profile", "", "load an existing profile file (default: the standard location when a profile exists)")
+	noProfile := fs.Bool("no-profile", false, "do not load or save a profile for this run")
 	mcpMode := fs.Bool("mcp", false, "run the MCP automation server on stdin/stdout")
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: %s [flags] [url]\n\n", os.Args[0])
@@ -109,10 +112,36 @@ func Run(args []string) int {
 		Reader: *reader, Dark: *dark, IgnoreBlocks: *ignoreBlocks,
 		Home: *home, TextScale: *textScale, MemLimit: *memLimit,
 		LayoutBudget: *layoutBudget, Zoom: *zoomFlag, MCP: *mcpMode,
-		Process: placement, Target: start,
+		Process: placement, Target: start, Profile: *profilePath,
+		NoProfile: *noProfile, TargetSet: fs.NArg() > 0,
+	}
+	o.Explicit = make(map[string]bool)
+	fs.Visit(func(f *flag.Flag) { o.Explicit[f.Name] = true })
+	if o.Explicit["g"] {
+		o.Explicit["graphics"] = true
+	}
+	if o.Profile != "" && o.NoProfile {
+		fmt.Fprintln(os.Stderr, "mob3: -profile and -no-profile are mutually exclusive")
+		return 2
 	}
 	if os.Getenv(processWorkerEnv) == "1" {
 		return runProcessWorker(o)
 	}
-	return execute(o)
+	interactive := !o.Dump && !o.PNG && !o.MCP &&
+		frontend.IsTTY(os.Stdin) && frontend.IsTTY(os.Stdout)
+	if o.Profile != "" && !interactive {
+		fmt.Fprintln(os.Stderr, "mob3: -profile is only available in interactive mode")
+		return 2
+	}
+	var pr *profileRun
+	if interactive {
+		pr = prepareProfile(&o)
+		if pr != nil && !o.TargetSet {
+			o.Target = o.Home
+			if strings.TrimSpace(o.Target) == "" {
+				o.Target = "about:home"
+			}
+		}
+	}
+	return execute(o, pr)
 }
