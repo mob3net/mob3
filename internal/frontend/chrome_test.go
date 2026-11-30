@@ -53,6 +53,81 @@ func TestLayoutChromeHeaderAndFooter(t *testing.T) {
 	}
 }
 
+func TestChromeURLInsecureMark(t *testing.T) {
+	cases := []struct {
+		name, url, mark, scheme string
+	}{
+		{"http", "http://example.com/", "!", "http://"},
+		{"uppercase", "HTTP://example.com/", "!", "HTTP://"},
+		{"https", "https://example.com/", "", ""},
+		{"about", "about:home", "", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			st := chromeState()
+			st.URL = tc.url
+			layout := LayoutChrome(st)
+			row := layout.Header[st.Width : 2*st.Width]
+			var text strings.Builder
+			for _, c := range row {
+				if c.R != 0 {
+					text.WriteRune(c.R)
+				}
+			}
+			want := " " + tc.mark
+			if tc.mark != "" {
+				want += " "
+			}
+			want += tc.scheme
+			if !strings.HasPrefix(text.String(), want) {
+				t.Fatalf("URL row = %q, want prefix %q", text.String(), want)
+			}
+			if tc.mark == "" {
+				for x, c := range row {
+					if c.FG == colHeaderRed {
+						t.Fatalf("unmarked URL has a red cell at %d: %+v", x, c)
+					}
+				}
+				return
+			}
+			if row[1].R != '!' || row[1].FG != colHeaderRed {
+				t.Fatalf("marker cell = %+v, want a red !", row[1])
+			}
+			schemeX := 1 + textwidth.StringWidth(tc.mark) + 1
+			for i, r := range []rune(tc.scheme) {
+				c := row[schemeX+i]
+				if c.R != r || c.FG != colHeaderRed || c.Attrs&protocol.AttrBold == 0 {
+					t.Fatalf("scheme cell %d = %+v, want %q", i, c, r)
+				}
+			}
+			bodyX := schemeX + textwidth.StringWidth(tc.scheme)
+			if body := row[bodyX]; body.R != 'e' || body.FG != colHeaderFG || body.Attrs&protocol.AttrBold != 0 {
+				t.Fatalf("URL body cell = %+v, want the base colour", body)
+			}
+		})
+	}
+}
+
+func TestChromeURLInsecureMarkNarrowField(t *testing.T) {
+	st := chromeState()
+	st.Width = 15
+	st.URL = "http://example.com/"
+	layout := LayoutChrome(st)
+	row := layout.Header[st.Width : 2*st.Width]
+	fieldW := st.Width - textwidth.StringWidth(st.ZoomLabel)
+	for x, c := range row {
+		if c.FG == colHeaderRed && x >= fieldW {
+			t.Fatalf("warning colour leaked into the zoom badge at %d: %+v", x, c)
+		}
+		if x >= fieldW && c.BG != colButtonBG {
+			t.Fatalf("zoom badge cell %d was overdrawn: %+v", x, c)
+		}
+	}
+	if row[1].R != '!' || row[1].FG != colHeaderRed {
+		t.Fatalf("narrow field lost the red marker: %+v", row[1])
+	}
+}
+
 func TestFooterStatePartsHandlePadding(t *testing.T) {
 	text := "Graphics:none    JavaScript:on    Dark:on    Reader:on    MEM 18MB"
 	parts := footerStateParts(text)

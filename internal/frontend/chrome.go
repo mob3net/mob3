@@ -95,6 +95,18 @@ var (
 	colWhite       = rgb(0xff, 0xff, 0xff)
 )
 
+// insecureMark returns the scheme prefix and marker for a plaintext http URL.
+// The marker is part of the text so the warning survives -no-color output.
+// https gets no mark: the address bar flags plaintext rather than claiming a
+// secure page.
+func insecureMark(raw string) (scheme, mark string) {
+	i := strings.Index(raw, "://")
+	if i <= 0 || i > 16 || !strings.EqualFold(raw[:i], "http") {
+		return "", ""
+	}
+	return raw[:i+3], "!"
+}
+
 // LayoutChrome builds the normal-page header and footer from the state
 // snapshot. The engine still composes the same cells for overlays and tests;
 // this function is the front-end-owned path.
@@ -240,7 +252,21 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 			}
 			g.text(cx, y, tail, colHeaderFG, protocol.AttrBold)
 		} else {
-			g.text(x, y, textwidth.Fit(" "+url+" ", width), colHeaderFG, 0)
+			scheme, mark := insecureMark(url)
+			prefix := " "
+			if mark != "" {
+				prefix += mark + " "
+			}
+			g.text(x, y, textwidth.Fit(prefix+url+" ", width), colHeaderFG, 0)
+			// Colour each part only when it fits whole, so a narrow field
+			// never paints over the ellipsis or the zoom badge. The marker
+			// stays red even when the scheme is already truncated.
+			if mark != "" && 1+textwidth.StringWidth(mark) <= width {
+				g.text(x+1, y, mark, colHeaderRed, protocol.AttrBold)
+			}
+			if scheme != "" && textwidth.StringWidth(prefix+scheme) <= width {
+				g.text(x+textwidth.StringWidth(prefix), y, scheme, colHeaderRed, protocol.AttrBold)
+			}
 		}
 		out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitURL, X: x, Y: y, W: width, H: 1})
 	}
