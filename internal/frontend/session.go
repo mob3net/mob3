@@ -82,6 +82,9 @@ type Tab struct {
 	// SettingsChanged reports a config-window change so the session loop can
 	// persist it.
 	SettingsChanged func(protocol.ConfigField, string)
+	// Profile is the app-owned profile controller. A nil controller hides the
+	// header action and the P key.
+	Profile ProfileControl
 
 	// Each window owns its state in the file for its subsystem. windowStack
 	// derives the shared dispatch order from each window's layer.
@@ -92,6 +95,7 @@ type Tab struct {
 	noticeOverlay
 	selectOverlay
 	configOverlay
+	profileOverlay
 	historyOverlay
 	dialogOverlay
 	promptOverlay
@@ -602,6 +606,9 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 		return send(protocol.App{Action: protocol.AppStatusDetails})
 	case "S":
 		return send(protocol.App{Action: protocol.AppDownload})
+	case "P":
+		l.profileOverlay.start(l)
+		return true, false
 	case "!":
 		l.consoleOverlay.toggle(l)
 		return true, false
@@ -940,6 +947,9 @@ func (l *Tab) activateChromeHit(hit ChromeHit) {
 		body = protocol.Navigate{URL: "about:help", Push: true}
 	case ChromeHitConfig:
 		l.configOverlay.start(l)
+		return
+	case ChromeHitProfile:
+		l.profileOverlay.start(l)
 		return
 	case ChromeHitURL:
 		l.promptOverlay.start(l, false)

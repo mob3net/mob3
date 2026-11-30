@@ -54,9 +54,14 @@ and closing it saves nothing.
 
 A profile is one file plus its `profile.lock`. `-profile PATH` opens an existing
 file; without the flag MOB3 probes the standard location and uses it when
-present. The profile currently stores history, open tabs and settings; cookies
-and site storage remain memory-only. `-no-profile` skips probing for a run, and
-`-mcp`, `-dump` and `-png` never touch a profile.
+present. The `⚿ Profile` header action (P underlined) or `P` opens the profile
+window, which creates a
+profile, saves immediately, sets or changes the password, and removes it. Every
+section the profile knows is saved; there are no per-section switches.
+The profile currently stores history,
+open tabs and settings; cookies and site storage remain memory-only.
+`-no-profile` skips probing for a run and hides the header action, and `-mcp`,
+`-dump` and `-png` never touch a profile.
 
 A profile may be unprotected (plaintext JSON, mode 0600) or protected with a
 password. A protected file is unlocked before the browser starts; Esc skips the

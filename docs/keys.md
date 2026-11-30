@@ -37,6 +37,7 @@ key, mouse and form reference for the running build.
 | `Y` | Copy the whole rendered page as plain text (no colors or browser chrome) for pasting into a bug report; the first line is a `#` metadata line with URL, sizes, zoom and modes |
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
 | `H` | Session history |
+| `P` | Profile window: create a profile, save now, set/change/remove a password |
 | `t` / `Ctrl-T` | Open a new tab at the end with an empty URL prompt |
 | `W` / `Ctrl-W` | Close the active tab and return to the previously used tab; closing the last tab exits without confirmation |
 | `Ctrl-N` / `Ctrl-P` (or `Alt-Right` / `Alt-Left`, `l` / `h`) | Next / previous tab without wrapping |
@@ -58,8 +59,8 @@ character and lines keep their normal height, so text stays readable while
 fixed pixel widths, padding, borders, images and kitty scaled large headings
 grow or shrink. The CSS viewport shrinks or grows with the ratio, so responsive
 pages reflow and percentage columns keep filling the terminal. Zoom lasts for
-the session and applies to every page, including pages restored from the
-back/forward cache. The URL row always shows the current level as a clickable
+the session and a profile saves it for the next run; it applies to every page,
+including pages restored from the back/forward cache. The URL row always shows the current level as a clickable
 badge at its far right; clicking it opens a window where a preset can be chosen
 with the mouse, the arrow keys or the mouse wheel, then `Enter`.
 
@@ -192,7 +193,7 @@ uploads are unsupported.
 - Click in the prompt to move the caret.
 - Click the zoom badge at the right end of the URL row to open the zoom window
   and choose a preset.
-- Click `←`, `→`, `⟳`, `⌂`, History, Help or `⚙` in the toolbar.
+- Click `←`, `→`, `⟳`, `⌂`, History, Help, `⚿ Profile` or `⚙` in the toolbar.
 - Right click a link to copy its URL (OSC 52); elsewhere it does nothing.
 - Any click dismisses the quit confirmation, like `Esc`.
 - The mouse back/forward buttons navigate.

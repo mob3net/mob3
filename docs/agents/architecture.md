@@ -334,6 +334,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/chrome.go` | Normal-page header/footer layout from `protocol.State`, header/footer hit regions, `ContentBounds` (the front-end-owned content rectangle) and the scrollbar painter hook. A focused page form still sends keys through the engine but does not hand it chrome. |
 | `internal/frontend/menu.go` | View/zoom menu state and input, full-screen dimmed choice box, row/close hit regions. |
 | `internal/frontend/config.go` | Front-end settings window: fixed mutable-row definitions, engine value snapshots, inline text editing, immediate toggles/choices, layout and drawing. |
+| `internal/frontend/profile.go` | Front-end profile window: `ProfileControl` seam, action rows, masked password steps, confirmations, layout and drawing. The app owns the file and the crypto. |
 | `internal/frontend/dialog.go` | JS alert/confirm/prompt state and input, modal layout, prompt editing and answer routing. |
 | `internal/frontend/select.go` | Page select popup state and input, layout and `SelectResult` answer. |
 | `internal/frontend/download.go` | Download curl hint state and input, layout and drawing. |
@@ -368,7 +369,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/app/automation_transport.go` | MCP protocol client and `automationHandler`; `engine.Automation` is the handler implementation. The client caches a transport or engine-crash failure so later report-only calls return the same error without waiting on a closed session. |
 | `internal/engine/session_loop.go` | `Serve`/`handleCommand` wrappers, the out-of-band abort generation, the cancellable context for synchronous script requests, the front-end hint/modal/select result appliers and pending-frame emission. Abort cancels in-flight script requests and the active load/PDF parse, and interrupts the running runtime directly. `AbortSession` is also the generation checked by synchronous style/layout, so Esc can stop a long layout without waiting for the command loop. The transport loop and command dispatch live in `serve.go`/`commands.go`. |
 | `internal/app/execute.go` | Mode dispatch only: process memory limit, interactive detection, host and shared browser-context construction, certificate/budget/zoom validation, then MCP, dump or interactive. Each mode constructs the engine loader it needs. The build version is `internal/app.Version`. |
-| `internal/app/profile.go` | Profile probing and lifecycle: default-path and `-profile` resolution, lock, unlock, section encode/decode, settings precedence over flags, tab/history snapshots and the atomic save on exit. |
+| `internal/app/profile.go` | Profile controller: default-path and `-profile` resolution, lock, unlock, create-from-session, settings precedence over flags, tab/history snapshots, password management and the atomic save on exit. |
 | `internal/app/profile_prompt.go` | The no-echo profile password prompt (Esc or Ctrl-C skips). |
 | `internal/app/run_options.go` | The validated `runOptions` surface, explicit-flag tracking for profile precedence, `onOff` and `cleanError`. |
 | `internal/app/graphics.go` | Native graphics detection, engine capabilities and the `i`-key graphics-mode cycle. |

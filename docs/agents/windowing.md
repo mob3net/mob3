@@ -30,7 +30,7 @@ mob3 frontend
  │    │    └── console: console view and input row
  │    └── window stack, paint order bottom to top:
  │         hint letters -> find bar -> URL prompt -> link preview  [inline chrome]
- │         -> menu -> history -> config -> select -> notice
+ │         -> menu -> history -> config -> profile -> select -> notice
  │         -> download -> dialog -> crash view                      [window painters]
  ├── tab 2 screen
  │    └── same shape, its own windows
@@ -45,7 +45,8 @@ engine page and the front-end console. The tab strip is page header chrome, not
 a window.
 
 The stack is the input order too, topmost first: crash view, dialog, download,
-notice, select, config, history, menu, link preview, URL prompt, find bar, hint.
+notice, select, profile, config, history, menu, link preview, URL prompt, find
+bar, hint.
 The crash view is paint-only and exists only for a dead tab; the dead tab's
 keys, including scrolling the crash view, are handled by the tab rather than by
 a window. The hint, find bar, URL
@@ -61,7 +62,7 @@ modal.
 - **Surface:** the content underneath the windows. The surfaces are the page and
   the full-screen console. A surface fills the terminal and owns its scroll and
   input when no window claims the event.
-- **Window:** a dialog, menu, settings window, history list, URL prompt, find
+- **Window:** a dialog, menu, settings window, profile window, history list, URL prompt, find
   bar, download hint, notice, select popup, link preview or hint layer. Each
   window has:
   - a layer (z-index),
@@ -109,7 +110,7 @@ where the page and console compete for the same event.
 | URL prompt | Front-end prompt | Front-end prompt field | Page underneath | Header URL row |
 | Find bar | Front-end find bar | Footer find row | Page underneath | Footer row |
 | JS dialog | Dialog modal | Dialog modal | None until answered | Drawn over the page or console; engine waits for the answer |
-| Menu, config, history, select, download, notice | Front-end window | Front-end window | Window itself | Painted over the current surface; modal dismissal rules apply |
+| Menu, config, profile, history, select, download, notice | Front-end window | Front-end window | Window itself | Painted over the current surface; modal dismissal rules apply |
 | Hints, link preview | Page-scoped overlay | Page-scoped overlay | Page | Painted over the page; dismissed by its own keys or pointer |
 
 The page engine owns page content, form focus and the content rectangle. The

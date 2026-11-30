@@ -68,6 +68,9 @@ type SessionLoop struct {
 	// Settings records config-window changes made in this run, so the app can
 	// persist them. Values are the engine's own strings ("on", "off", ...).
 	Settings map[protocol.ConfigField]string
+	// Profile is the app-owned controller shown by the header action. Nil
+	// hides the action for -no-profile.
+	Profile ProfileControl
 	// seedHistory holds URLs restored before the loop starts.
 	seedHistory []string
 }
@@ -369,6 +372,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		return
 	}
 	tab.SettingsChanged = l.noteSetting
+	tab.Profile = l.Profile
 	tab.Actions = TabActions{
 		Select:            l.selectTab,
 		Cycle:             l.cycleTab,

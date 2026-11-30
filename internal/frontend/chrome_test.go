@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"browser/internal/protocol"
+	"browser/internal/textwidth"
 )
 
 func chromeState() protocol.State {
@@ -68,9 +69,51 @@ func TestFooterStatePartsHandlePadding(t *testing.T) {
 	}
 }
 
+func TestProfileChromeLabel(t *testing.T) {
+	st := chromeState()
+	layout := LayoutChrome(st)
+	var hit ChromeHit
+	found := false
+	for _, h := range layout.Hits {
+		if h.Kind == ChromeHitProfile {
+			hit, found = h, true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("profile action missing")
+	}
+	if want := textwidth.StringWidth(" ⚿ Profile "); hit.W != want {
+		t.Fatalf("wide profile width = %d, want %d", hit.W, want)
+	}
+	idx := hit.Y*layout.Width + hit.X + 3
+	if idx >= len(layout.Header) {
+		t.Fatal("profile label outside the header")
+	}
+	if cell := layout.Header[idx]; cell.R != 'P' || cell.Attrs&protocol.AttrUnderline == 0 {
+		t.Fatalf("mnemonic cell = %q attrs %d", cell.R, cell.Attrs)
+	}
+
+	st.Width = 60
+	layout = LayoutChrome(st)
+	found = false
+	for _, h := range layout.Hits {
+		if h.Kind == ChromeHitProfile {
+			hit, found = h, true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("narrow profile action missing")
+	}
+	if want := textwidth.StringWidth(" ⚿ "); hit.W != want {
+		t.Fatalf("narrow profile width = %d, want %d", hit.W, want)
+	}
+}
+
 func TestLayoutChromeHits(t *testing.T) {
 	hits := LayoutChrome(chromeState()).Hits
-	want := []ChromeHitKind{ChromeHitBack, ChromeHitForward, ChromeHitReload, ChromeHitHome, ChromeHitURL, ChromeHitZoom, ChromeHitGraphics, ChromeHitJS, ChromeHitDark, ChromeHitReader, ChromeHitConsole}
+	want := []ChromeHitKind{ChromeHitBack, ChromeHitForward, ChromeHitReload, ChromeHitHome, ChromeHitURL, ChromeHitZoom, ChromeHitGraphics, ChromeHitJS, ChromeHitDark, ChromeHitReader, ChromeHitConsole, ChromeHitProfile}
 	seen := map[ChromeHitKind]bool{}
 	for _, h := range hits {
 		seen[h.Kind] = true

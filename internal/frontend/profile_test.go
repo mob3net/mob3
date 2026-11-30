@@ -1,0 +1,213 @@
+package frontend
+
+import (
+	"strings"
+	"testing"
+
+	"browser/internal/protocol"
+)
+
+type fakeProfileControl struct {
+	state ProfileState
+	pass  []byte
+	saves int
+}
+
+func (f *fakeProfileControl) State() ProfileState { return f.state }
+func (f *fakeProfileControl) Info() ProfileInfo {
+	return ProfileInfo{Path: "/tmp/example/profile.bin", Size: 2048, Saved: "10:00"}
+}
+func (f *fakeProfileControl) Create(pass []byte) error {
+	f.pass = append([]byte(nil), pass...)
+	if len(pass) > 0 {
+		f.state = ProfileUnlocked
+	} else {
+		f.state = ProfileUnprotected
+	}
+	return nil
+}
+func (f *fakeProfileControl) SaveNow() error { f.saves++; return nil }
+func (f *fakeProfileControl) SetPassword(current, next []byte) error {
+	f.state = ProfileUnlocked
+	return nil
+}
+func (f *fakeProfileControl) RemovePassword(current []byte) error {
+	f.state = ProfileUnprotected
+	return nil
+}
+
+func newFakeProfile(state ProfileState) *fakeProfileControl {
+	return &fakeProfileControl{state: state}
+}
+
+func profileTestTab(ctrl ProfileControl) *Tab {
+	tab := &Tab{Profile: ctrl}
+	tab.State.Page = protocol.State{Width: 100, Height: 30}
+	return tab
+}
+
+func TestProfileWindowCreatePlain(t *testing.T) {
+	ctrl := newFakeProfile(ProfileOff)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	if !tab.profileOverlay.isOpen() {
+		t.Fatal("profile window did not open")
+	}
+	if got := len(tab.profileOverlay.rows); got != 2 {
+		t.Fatalf("rows = %d", got)
+	}
+	tab.profileOverlay.handleKey(tab, "enter")
+	if ctrl.state != ProfileUnprotected {
+		t.Fatalf("state = %v", ctrl.state)
+	}
+	if len(ctrl.pass) != 0 {
+		t.Fatalf("password = %q", ctrl.pass)
+	}
+}
+
+func TestProfileWindowCreateProtected(t *testing.T) {
+	ctrl := newFakeProfile(ProfileOff)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	tab.profileOverlay.handleKey(tab, "down")
+	tab.profileOverlay.handleKey(tab, "enter")
+	for _, k := range []string{"a", "b", "c", "d"} {
+		tab.profileOverlay.handleKey(tab, k)
+	}
+	if !strings.Contains(tab.profileOverlay.view.Status, "Short password") {
+		t.Fatalf("short-password warning missing: %q", tab.profileOverlay.view.Status)
+	}
+	tab.profileOverlay.handleKey(tab, "enter")
+	if !tab.profileOverlay.view.Editing {
+		t.Fatal("expected the confirm step")
+	}
+	for _, k := range []string{"a", "b", "c", "d"} {
+		tab.profileOverlay.handleKey(tab, k)
+	}
+	tab.profileOverlay.handleKey(tab, "enter")
+	if string(ctrl.pass) != "abcd" {
+		t.Fatalf("password = %q", ctrl.pass)
+	}
+	if ctrl.state != ProfileUnlocked {
+		t.Fatalf("state = %v", ctrl.state)
+	}
+}
+
+func TestProfileWindowMismatchRewinds(t *testing.T) {
+	ctrl := newFakeProfile(ProfileOff)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	tab.profileOverlay.handleKey(tab, "down")
+	tab.profileOverlay.handleKey(tab, "enter")
+	for _, k := range []string{"a", "b", "c", "d"} {
+		tab.profileOverlay.handleKey(tab, k)
+	}
+	tab.profileOverlay.handleKey(tab, "enter")
+	for _, k := range []string{"a", "b", "c", "e"} {
+		tab.profileOverlay.handleKey(tab, k)
+	}
+	tab.profileOverlay.handleKey(tab, "enter")
+	if ctrl.state != ProfileOff {
+		t.Fatalf("mismatch created a profile: %v", ctrl.state)
+	}
+	if tab.profileOverlay.inputStep != 0 {
+		t.Fatalf("step = %d, want 0", tab.profileOverlay.inputStep)
+	}
+	if tab.profileOverlay.err == "" {
+		t.Fatal("expected an error message")
+	}
+}
+
+func TestProfileWindowSaveNow(t *testing.T) {
+	ctrl := newFakeProfile(ProfileUnprotected)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	tab.profileOverlay.handleKey(tab, "enter") // Save now
+	if ctrl.saves != 1 {
+		t.Fatalf("saves = %d", ctrl.saves)
+	}
+	if tab.profileOverlay.status != "Saved." {
+		t.Fatalf("status = %q", tab.profileOverlay.status)
+	}
+}
+
+func TestProfileWindowLockedHasNoCreate(t *testing.T) {
+	ctrl := newFakeProfile(ProfileLocked)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	if len(tab.profileOverlay.rows) != 1 {
+		t.Fatalf("rows = %d", len(tab.profileOverlay.rows))
+	}
+	if tab.profileOverlay.rows[0].Action != profileActionNone {
+		t.Fatal("locked profile offered an action")
+	}
+}
+
+func TestProfileWindowNilControl(t *testing.T) {
+	tab := profileTestTab(nil)
+	tab.profileOverlay.start(tab)
+	if tab.profileOverlay.isOpen() {
+		t.Fatal("window opened without a controller")
+	}
+}
+
+func TestProfileKeyAndChromeOpenWindow(t *testing.T) {
+	ctrl := newFakeProfile(ProfileUnprotected)
+	tab := &Tab{Session: &recordSession{}, Profile: ctrl}
+	tab.State.Page = protocol.State{Width: 100, Height: 30}
+	if _, err := tab.handleInput("P"); err != nil {
+		t.Fatalf("key: %v", err)
+	}
+	if !tab.profileOverlay.isOpen() {
+		t.Fatal("P did not open the profile window")
+	}
+	tab.profileOverlay.close(tab)
+	tab.activateChromeHit(ChromeHit{Kind: ChromeHitProfile})
+	if !tab.profileOverlay.isOpen() {
+		t.Fatal("profile hit did not open the profile window")
+	}
+}
+
+func TestChromeHidesProfileAction(t *testing.T) {
+	st := chromeState()
+	with := LayoutChrome(st)
+	if !hasChromeHit(with, ChromeHitProfile) {
+		t.Fatal("profile action missing")
+	}
+	hidden := layoutChromeWithTabs(st, nil, 0, false, colHeaderFG)
+	if hasChromeHit(hidden, ChromeHitProfile) {
+		t.Fatal("profile action was not hidden")
+	}
+}
+
+func hasChromeHit(layout ChromeLayout, kind ChromeHitKind) bool {
+	for _, hit := range layout.Hits {
+		if hit.Kind == kind {
+			return true
+		}
+	}
+	return false
+}
+
+func TestDrawProfile(t *testing.T) {
+	ctrl := newFakeProfile(ProfileUnlocked)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	st := tab.State.Page
+	cells := make([]protocol.Cell, st.Width*st.Height)
+	canvas := &chromeCanvas{w: st.Width, h: st.Height, cells: cells}
+	layout := DrawProfile(canvas, st, &tab.profileOverlay.view)
+	if layout.BoxW <= 0 || layout.BoxH <= 0 {
+		t.Fatalf("layout = %+v", layout)
+	}
+	found := false
+	for _, cell := range cells {
+		if cell.R == 'P' {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("profile title was not painted")
+	}
+}

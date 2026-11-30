@@ -133,15 +133,15 @@ func Run(args []string) int {
 		fmt.Fprintln(os.Stderr, "mob3: -profile is only available in interactive mode")
 		return 2
 	}
-	var pr *profileRun
+	var ctrl *profileController
 	if interactive {
-		pr = prepareProfile(&o)
-		if pr != nil && !o.TargetSet {
+		ctrl = prepareProfile(&o)
+		if ctrl != nil && !o.TargetSet {
 			o.Target = o.Home
 			if strings.TrimSpace(o.Target) == "" {
 				o.Target = "about:home"
 			}
 		}
 	}
-	return execute(o, pr)
+	return execute(o, ctrl)
 }

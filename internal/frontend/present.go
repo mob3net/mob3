@@ -58,6 +58,9 @@ type Presenter struct {
 	dialog        *DialogView
 	selectView    *SelectView
 	configView    *ConfigView
+	profileView   *ProfileView
+	profileStatus ProfileState
+	showProfile   bool
 	history       *historyView
 	download      *DownloadView
 	notice        *NoticeView
@@ -76,7 +79,7 @@ type Presenter struct {
 // NewPresenter creates a presenter for one terminal. color selects SGR output;
 // monochrome output keeps text attributes so links stay visible.
 func NewPresenter(out io.Writer, color bool) *Presenter {
-	p := &Presenter{out: out, color: color}
+	p := &Presenter{out: out, color: color, showProfile: true}
 	p.resetWindows()
 	return p
 }
@@ -202,6 +205,7 @@ func (p *Presenter) ResetForTab() {
 	p.dialog = nil
 	p.selectView = nil
 	p.configView = nil
+	p.profileView = nil
 	p.history = nil
 	p.download = nil
 	p.notice = nil
@@ -272,6 +276,40 @@ func (p *Presenter) SetConfig(v *ConfigView) {
 	p.setViewWindow(layerConfig, v != nil, func(c *chromeCanvas, st protocol.State) {
 		DrawConfig(c, st, v)
 	})
+	p.prev = nil
+}
+
+// SetProfile installs or clears the profile window.
+func (p *Presenter) SetProfile(v *ProfileView) {
+	if p == nil {
+		return
+	}
+	p.profileView = v
+	p.setViewWindow(layerProfile, v != nil, func(c *chromeCanvas, st protocol.State) {
+		DrawProfile(c, st, v)
+	})
+	p.prev = nil
+}
+
+// SetProfileStatus updates the header action color and forces a chrome repaint.
+func (p *Presenter) SetProfileStatus(state ProfileState) {
+	if p == nil || p.profileStatus == state {
+		return
+	}
+	p.profileStatus = state
+	p.prev = nil
+}
+
+// SetProfileHidden hides the header action, for -no-profile.
+func (p *Presenter) SetProfileHidden(hidden bool) {
+	if p == nil {
+		return
+	}
+	show := !hidden
+	if p.showProfile == show {
+		return
+	}
+	p.showProfile = show
 	p.prev = nil
 }
 
@@ -410,7 +448,7 @@ func (p *Presenter) composePageFrame(content protocol.Frame) (protocol.Frame, in
 		st.Height != content.H+st.HeaderRows+1 {
 		return content, 0, false
 	}
-	layout := LayoutChromeWithTabs(st, p.tabs, p.tabOffset)
+	layout := layoutChromeWithTabs(st, p.tabs, p.tabOffset, p.showProfile, profileColor(p.profileStatus))
 	if len(layout.Header) != st.Width*st.HeaderRows || len(layout.Footer) != st.Width {
 		return content, 0, false
 	}

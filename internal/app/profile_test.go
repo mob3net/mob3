@@ -1,6 +1,8 @@
 package app
 
 import (
+	"errors"
+	"os"
 	"path/filepath"
 	"reflect"
 	"testing"
@@ -211,5 +213,175 @@ func TestReadProfileStateSkipsNewerSection(t *testing.T) {
 	}
 	if !st.Settings.Dark {
 		t.Fatal("settings section was not read")
+	}
+}
+
+func testCapture() profileState {
+	return profileState{
+		Settings: storedSettings{
+			Fields:   map[string]string{"no-js": "on"},
+			Dark:     true,
+			Zoom:     125,
+			Graphics: "blocks",
+		},
+		Tabs:    storedTabs{Tabs: []storedTab{{URL: "https://example.com/", Title: "Example"}}, Active: 0},
+		History: storedHistory{URLs: []string{"https://example.com/"}},
+	}
+}
+
+func TestProfileControllerCreateAndSave(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	c := newProfileController(path)
+	c.capture = testCapture
+	if err := c.Create(nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	defer c.Close()
+	if c.State() != frontend.ProfileUnprotected {
+		t.Fatalf("state = %v", c.State())
+	}
+	if c.Info().Size <= 0 {
+		t.Fatal("info size was not refreshed")
+	}
+	loaded, err := profile.Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	st, err := readProfileState(loaded.Payload())
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if !st.Settings.Dark || st.Settings.Zoom != 125 || st.Settings.Graphics != "blocks" {
+		t.Fatalf("settings = %+v", st.Settings)
+	}
+	if len(st.Tabs.Tabs) != 1 || st.Tabs.Tabs[0].URL != "https://example.com/" {
+		t.Fatalf("tabs = %+v", st.Tabs)
+	}
+	if len(st.History.URLs) != 1 {
+		t.Fatalf("history = %v", st.History.URLs)
+	}
+}
+
+func TestProfileControllerWeakPassword(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	c := newProfileController(path)
+	c.capture = testCapture
+	if err := c.Create([]byte("abc")); !errors.Is(err, profile.ErrWeakPassword) {
+		t.Fatalf("err = %v", err)
+	}
+	if c.State() != frontend.ProfileOff {
+		t.Fatalf("state = %v", c.State())
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("weak password created a file")
+	}
+}
+
+func TestProfileControllerProtected(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	c := newProfileController(path)
+	c.capture = testCapture
+	if err := c.Create([]byte("abcd")); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	defer c.Close()
+	if c.State() != frontend.ProfileUnlocked {
+		t.Fatalf("state = %v", c.State())
+	}
+	if err := c.SetPassword([]byte("wrong"), []byte("efgh")); !errors.Is(err, profile.ErrWrongPassword) {
+		t.Fatalf("wrong current: %v", err)
+	}
+	if err := c.SetPassword([]byte("abcd"), []byte("efgh")); err != nil {
+		t.Fatalf("set password: %v", err)
+	}
+	if err := c.RemovePassword([]byte("efgh")); err != nil {
+		t.Fatalf("remove password: %v", err)
+	}
+	if c.State() != frontend.ProfileUnprotected {
+		t.Fatalf("state = %v", c.State())
+	}
+}
+
+func TestProfileControllerNoProfile(t *testing.T) {
+	c := newProfileController("")
+	if err := c.SaveNow(); !errors.Is(err, errNoProfile) {
+		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestPrepareProfileOff(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	o := runOptions{Profile: path, Explicit: map[string]bool{}}
+	c := prepareProfile(&o)
+	if c == nil || c.State() != frontend.ProfileOff {
+		t.Fatalf("controller = %+v", c)
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("probing created a file")
+	}
+}
+
+func TestPrepareProfileAppliesSettings(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	payload := profile.NewPayload()
+	if err := payload.Set("settings", 1, storedSettings{
+		Dark: true, Zoom: 150,
+		Fields: map[string]string{"home": "https://example.com/"},
+	}); err != nil {
+		t.Fatalf("set: %v", err)
+	}
+	if _, err := profile.Create(path, payload, nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	o := runOptions{
+		Profile: path, Zoom: "100", Graphics: "none", Dark: false,
+		Explicit: map[string]bool{},
+	}
+	c := prepareProfile(&o)
+	if c == nil {
+		t.Fatal("no controller")
+	}
+	defer c.Close()
+	if c.State() != frontend.ProfileUnprotected {
+		t.Fatalf("state = %v", c.State())
+	}
+	if !o.Dark || o.Zoom != "150" {
+		t.Fatalf("dark=%v zoom=%q", o.Dark, o.Zoom)
+	}
+
+	// A save with no config-window changes must keep the stored fields.
+	c.capture = func() profileState { return profileState{} }
+	if err := c.SaveNow(); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	reloaded, err := profile.Load(path)
+	if err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	again, err := readProfileState(reloaded.Payload())
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if got := again.Settings.Fields["home"]; got != "https://example.com/" {
+		t.Fatalf("home field = %q", got)
+	}
+}
+
+func TestPrepareProfileBusy(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "profile.bin")
+	payload := profile.NewPayload()
+	if _, err := profile.Create(path, payload, nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	lock, err := profile.LockDir(dir)
+	if err != nil {
+		t.Fatalf("lock: %v", err)
+	}
+	defer lock.Close()
+	o := runOptions{Profile: path, Explicit: map[string]bool{}}
+	c := prepareProfile(&o)
+	if c == nil || c.State() != frontend.ProfileBusy {
+		t.Fatalf("controller = %+v", c)
 	}
 }
