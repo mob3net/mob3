@@ -8,9 +8,11 @@ import (
 )
 
 type fakeProfileControl struct {
-	state ProfileState
-	pass  []byte
-	saves int
+	state      ProfileState
+	pass       []byte
+	saves      int
+	cookiesOut int
+	deleted    bool
 }
 
 func (f *fakeProfileControl) State() ProfileState { return f.state }
@@ -27,6 +29,15 @@ func (f *fakeProfileControl) Create(pass []byte) error {
 	return nil
 }
 func (f *fakeProfileControl) SaveNow() error { f.saves++; return nil }
+func (f *fakeProfileControl) ClearCookies() error {
+	f.cookiesOut++
+	return nil
+}
+func (f *fakeProfileControl) Delete() error {
+	f.deleted = true
+	f.state = ProfileOff
+	return nil
+}
 func (f *fakeProfileControl) SetPassword(current, next []byte) error {
 	f.state = ProfileUnlocked
 	return nil
@@ -161,6 +172,51 @@ func TestProfileWindowClearHistory(t *testing.T) {
 	}
 	if tab.profileOverlay.status != "History cleared." {
 		t.Fatalf("status = %q", tab.profileOverlay.status)
+	}
+}
+
+func TestProfileWindowClearCookies(t *testing.T) {
+	ctrl := newFakeProfile(ProfileUnprotected)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	// Save now, Clear history, Clear cookies.
+	for i := 0; i < 2; i++ {
+		tab.profileOverlay.handleKey(tab, "down")
+	}
+	tab.profileOverlay.handleKey(tab, "enter")
+	if !tab.profileOverlay.view.Confirm {
+		t.Fatal("expected a confirmation")
+	}
+	tab.profileOverlay.handleKey(tab, "y")
+	if ctrl.cookiesOut != 1 {
+		t.Fatalf("clear calls = %d", ctrl.cookiesOut)
+	}
+	if tab.profileOverlay.status != "Cookies cleared." {
+		t.Fatalf("status = %q", tab.profileOverlay.status)
+	}
+}
+
+func TestProfileWindowDeleteProfile(t *testing.T) {
+	ctrl := newFakeProfile(ProfileUnprotected)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	// Save now, Clear history, Clear cookies, Set password, Delete.
+	for i := 0; i < 4; i++ {
+		tab.profileOverlay.handleKey(tab, "down")
+	}
+	tab.profileOverlay.handleKey(tab, "enter")
+	if !tab.profileOverlay.view.Confirm {
+		t.Fatal("expected a confirmation")
+	}
+	tab.profileOverlay.handleKey(tab, "y")
+	if !ctrl.deleted || ctrl.state != ProfileOff {
+		t.Fatalf("deleted=%v state=%v", ctrl.deleted, ctrl.state)
+	}
+	if tab.profileOverlay.status != "Profile deleted." {
+		t.Fatalf("status = %q", tab.profileOverlay.status)
+	}
+	if len(tab.profileOverlay.rows) != 2 {
+		t.Fatalf("rows after delete = %d", len(tab.profileOverlay.rows))
 	}
 }
 

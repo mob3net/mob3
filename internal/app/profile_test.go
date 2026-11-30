@@ -441,3 +441,46 @@ func TestProfileControllerCookiesAndStorage(t *testing.T) {
 		t.Fatalf("restored storage = %q, %v", got, ok)
 	}
 }
+
+func TestProfileControllerClearCookiesAndDelete(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	c := newProfileController(path)
+	c.hostSess = host.NewSession()
+	c.hostSess.RestoreCookies([]host.StoredCookie{{
+		Domain: "example.com", Path: "/", Name: "sid", Value: "v", HostOnly: true,
+	}})
+	c.capture = func() profileState { return c.captureState(runOptions{Zoom: "100"}, nil) }
+	if err := c.Create(nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	defer c.Close()
+	if err := c.ClearCookies(); err != nil {
+		t.Fatalf("clear cookies: %v", err)
+	}
+	if got := c.hostSess.SnapshotCookies(); len(got) != 0 {
+		t.Fatalf("live cookies = %+v", got)
+	}
+	loaded, err := profile.Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	st, err := readProfileState(loaded.Payload())
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if len(st.Cookies.Cookies) != 0 {
+		t.Fatalf("saved cookies = %+v", st.Cookies)
+	}
+	if err := c.Delete(); err != nil {
+		t.Fatalf("delete: %v", err)
+	}
+	if c.State() != frontend.ProfileOff {
+		t.Fatalf("state = %v", c.State())
+	}
+	if _, err := os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("profile file still exists")
+	}
+	if err := c.SaveNow(); !errors.Is(err, errNoProfile) {
+		t.Fatalf("save after delete = %v", err)
+	}
+}
