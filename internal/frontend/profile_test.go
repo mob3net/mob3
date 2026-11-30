@@ -71,6 +71,12 @@ func TestProfileWindowCreateProtected(t *testing.T) {
 	tab.profileOverlay.start(tab)
 	tab.profileOverlay.handleKey(tab, "down")
 	tab.profileOverlay.handleKey(tab, "enter")
+	if !tab.profileOverlay.view.Editing {
+		t.Fatal("password field did not open until a keystroke")
+	}
+	if tab.profileOverlay.view.EditLabel != "New password: " {
+		t.Fatalf("label = %q", tab.profileOverlay.view.EditLabel)
+	}
 	for _, k := range []string{"a", "b", "c", "d"} {
 		tab.profileOverlay.handleKey(tab, k)
 	}
@@ -80,6 +86,9 @@ func TestProfileWindowCreateProtected(t *testing.T) {
 	tab.profileOverlay.handleKey(tab, "enter")
 	if !tab.profileOverlay.view.Editing {
 		t.Fatal("expected the confirm step")
+	}
+	if tab.profileOverlay.view.EditLabel != "Confirm password: " {
+		t.Fatalf("confirm label = %q", tab.profileOverlay.view.EditLabel)
 	}
 	for _, k := range []string{"a", "b", "c", "d"} {
 		tab.profileOverlay.handleKey(tab, k)
@@ -128,6 +137,26 @@ func TestProfileWindowSaveNow(t *testing.T) {
 	}
 	if tab.profileOverlay.status != "Saved." {
 		t.Fatalf("status = %q", tab.profileOverlay.status)
+	}
+}
+
+func TestProfileWindowBusyShowsNotice(t *testing.T) {
+	ctrl := newFakeProfile(ProfileBusy)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	if tab.profileOverlay.isOpen() {
+		t.Fatal("busy profile opened the select window")
+	}
+	if !tab.noticeOverlay.isOpen() {
+		t.Fatal("busy profile did not open a notice")
+	}
+	if !strings.Contains(tab.noticeOverlay.noticeView.Message, "in use by another MOB3") {
+		t.Fatalf("message = %q", tab.noticeOverlay.noticeView.Message)
+	}
+	// A page state event must not close a front-end-only notice.
+	tab.noticeOverlay.applyState(tab, protocol.State{KeysEngine: false})
+	if !tab.noticeOverlay.isOpen() {
+		t.Fatal("local notice closed on an engine state")
 	}
 }
 

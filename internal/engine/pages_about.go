@@ -216,7 +216,7 @@ only; startup and dump-only options are not shown.</p>
 <tr><td>click a console tab</td><td>switch console sections; <b>y</b> copies the active section</td></tr>
 <tr><td>click the console input row</td><td>focus the JavaScript or Tools input</td></tr>
 <tr><td>click the ⚙ icon</td><td>open the settings window</td></tr>
-<tr><td>click the ⚿ Profile action</td><td>open the profile window</td></tr>
+<tr><td>click the Profile action</td><td>open the profile window</td></tr>
 <tr><td>click the × or the dimmed backdrop</td><td>close the modal</td></tr>
 <tr><td>wheel over a select window</td><td>scroll the option list</td></tr>
 <tr><td>hover over a select option</td><td>move the highlighted option</td></tr>

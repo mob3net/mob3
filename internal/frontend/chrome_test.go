@@ -83,10 +83,10 @@ func TestProfileChromeLabel(t *testing.T) {
 	if !found {
 		t.Fatal("profile action missing")
 	}
-	if want := textwidth.StringWidth(" ⚿ Profile "); hit.W != want {
+	if want := textwidth.StringWidth(" Profile "); hit.W != want {
 		t.Fatalf("wide profile width = %d, want %d", hit.W, want)
 	}
-	idx := hit.Y*layout.Width + hit.X + 3
+	idx := hit.Y*layout.Width + hit.X + 1
 	if idx >= len(layout.Header) {
 		t.Fatal("profile label outside the header")
 	}
@@ -106,8 +106,29 @@ func TestProfileChromeLabel(t *testing.T) {
 	if !found {
 		t.Fatal("narrow profile action missing")
 	}
-	if want := textwidth.StringWidth(" ⚿ "); hit.W != want {
+	if want := textwidth.StringWidth(" P "); hit.W != want {
 		t.Fatalf("narrow profile width = %d, want %d", hit.W, want)
+	}
+}
+
+func TestProfileColor(t *testing.T) {
+	if got := profileColor(ProfileUnprotected); got != colHeaderBlue {
+		t.Fatalf("unprotected = %+v", got)
+	}
+	if got := profileColor(ProfileUnlocked); got != colHeaderGreen {
+		t.Fatalf("unlocked = %+v", got)
+	}
+	if got := profileColor(ProfileLocked); got != colHeaderRed {
+		t.Fatalf("locked = %+v", got)
+	}
+	if got := profileColor(ProfileUnavailable); got != colHeaderRed {
+		t.Fatalf("unavailable = %+v", got)
+	}
+	if got := profileColor(ProfileBusy); got != colHeaderAmber {
+		t.Fatalf("busy = %+v", got)
+	}
+	if got := profileColor(ProfileOff); got != colHeaderGray {
+		t.Fatalf("off = %+v", got)
 	}
 }
 
