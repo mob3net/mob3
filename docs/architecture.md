@@ -10,8 +10,9 @@ overview, not a file-by-file reference.
   executable is the browser, the per-tab worker and the MCP server.
 - **A terminal cell is the layout unit.** Pages are laid out in columns and rows
   and painted as ANSI, not as a pixel surface.
-- **Opt-in persistence.** History, cookies, storage, caches and logs live in
-  memory unless a profile is used. Nothing else is saved.
+- **Opt-in persistence.** History, cookies, `localStorage`, caches and logs live
+  in memory. A profile saves history, cookies and `localStorage`; `sessionStorage`,
+  caches and logs stay memory-only.
 - **Idle stays idle.** No polling, prefetching or perpetual repaint loops. A
   background tab pauses its timers and image work.
 - **Fault isolation where it is cheap.** Interactive tabs and MCP get their
@@ -173,8 +174,8 @@ run in document order, ES modules and import maps are supported, and external
 scripts require a JavaScript MIME type.
 
 The API surface is a practical subset: DOM queries and mutation, events, forms,
-timers, `fetch`/XHR through the host broker, in-memory storage, cookies and
-common compatibility shims. There is no WebGL, no worker execution, no real
+timers, `fetch`/XHR through the host broker, storage and cookies, and common
+compatibility shims. There is no WebGL, no worker execution, no real
 canvas pixels, no live `MutationObserver`, and no real iframe browsing context.
 A liveness watchdog can interrupt a long-running script; a native regular
 expression that cannot be interrupted is a documented limit.
@@ -225,7 +226,7 @@ page large results instead of returning them without bound.
 | A separate engine process per tab | Extra process memory and startup work; `-mem-limit` is per process in this mode. |
 | A text-first CSS and JavaScript subset | Modern JavaScript-heavy apps may render partially or not at all. |
 | Terminal-cell layout | Approximate CSS; not a pixel-perfect browser. |
-| Opt-in persistence | Nothing survives a close unless a profile is used; the profile holds history, tabs and settings, and is plaintext unless protected. |
+| Opt-in persistence | Nothing survives a close unless a profile is used; the profile holds history, tabs, settings, cookies and `localStorage`, and is plaintext unless protected. |
 | Images off by default | The fastest configuration is also the one without pictures. |
 | Text PDFs | Scanned pages, figures and annotations are not rendered. |
 | No sandbox or site isolation | The architecture is not a security boundary. |

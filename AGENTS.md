@@ -158,9 +158,8 @@ published by the Pages build.
   Tab separation is logical only (separate JS runtimes and origin checks).
   The default engine child process is fault isolation, not a security
   boundary: tabs still share the parent host, storage broker and address space
-  trust model. This warning stays prominent in `README.md` and on the built-in
-  start and help pages. Never present MOB3 as safe for passwords, accounts,
-  payments or confidential data.
+  trust model. The security page carries this warning. Never present MOB3 as
+  safe for passwords, accounts, payments or confidential data.
 - **No unsolicited filesystem I/O.** The binary writes nothing and reads no
   application file unless the user opts in to a profile: pass `-profile PATH`,
   create one from the header profile action, or leave an existing profile at
