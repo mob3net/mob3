@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "sections": {
+    "settings": {"v": 1, "data": {"dark": false}},
+    "future": {"v": 7, "data": {"kept": true, "labels": ["invented"]}}
+  }
+}

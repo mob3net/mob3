@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sections": {
+    "settings": {
+      "v": 1,
+      "data": {
+        "dark": true,
+        "zoom": 125
+      }
+    },
+    "history": {
+      "v": 1,
+      "data": [
+        {"url": "https://example.com/doc", "title": "Example document"}
+      ]
+    }
+  }
+}
