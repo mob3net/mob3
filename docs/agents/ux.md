@@ -85,9 +85,9 @@ agreement, the non-negotiable constraints and the change protocol.
   edit is committed. A rejected value keeps the current setting and shows the
   reason in the window. `certs` accepts only `system` and `embedded`:
   certificate files are not supported. Home, search, user agent, PDF viewer,
-  text scaling and JavaScript changes are saved with a profile; the certificate
-  store, blocklist override, memory limit and layout budget apply to the
-  session only. The window
+  text scaling, JavaScript and graphics mode changes are saved with a profile,
+  as are dark mode and zoom; the certificate store, blocklist override, memory
+  limit and layout budget apply to the session only. The window
   works over any page, including reader mode, and `about:config?...` queries
   carry no settings. Page links to `about:config` ask the front end to open the
   same window.

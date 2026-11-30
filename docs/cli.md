@@ -319,9 +319,9 @@ the current page. It lists only the options that can change at runtime:
 JavaScript, the PDF viewer, blocklist overrides, the home page, the memory
 limit, the layout budget, zoom, text scaling, the user agent, the search URL
 and the certificate store. Startup and dump-only options are not shown. Home,
-search URL, user agent, PDF viewer, text scaling, JavaScript, dark mode and zoom
-are saved with a profile; the certificate store, blocklist override, memory
-limit and layout budget apply to the session only.
+search URL, user agent, PDF viewer, text scaling, JavaScript, dark mode, zoom
+and graphics mode are saved with a profile; the certificate store, blocklist
+override, memory limit and layout budget apply to the session only.
 
 Use `↑`/`↓` to choose a row, `Enter` or `Space` to toggle a checkbox or cycle a
 choice, `Enter` to edit a text value, and `Esc` to close. Toggles and choices

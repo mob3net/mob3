@@ -186,9 +186,10 @@ keeps at most 500 back/forward entries.</p>
 current page. Use <b>↑</b>/<b>↓</b> to choose a row, <b>Enter</b> or
 <b>Space</b> to toggle a checkbox or cycle a choice, <b>Enter</b> to edit a
 text value, and <b>Esc</b> to close. Home, search, user agent, PDF viewer, text
-scaling and JavaScript changes are saved with a profile, as are dark mode and
-zoom. The certificate store, blocklist override, memory limit and layout budget
-apply to this session only. Startup and dump-only options are not shown.</p>
+scaling, JavaScript and graphics mode changes are saved with a profile, as are
+dark mode and zoom. The certificate store, blocklist override, memory limit and
+layout budget apply to this session only. Startup and dump-only options are not
+shown.</p>
 
 <h2>Mouse</h2>
 <table>

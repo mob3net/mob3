@@ -81,9 +81,10 @@ type storedOrigin struct {
 }
 
 type storedSettings struct {
-	Fields map[string]string `json:"fields,omitempty"`
-	Dark   bool              `json:"dark,omitempty"`
-	Zoom   int               `json:"zoom,omitempty"`
+	Fields   map[string]string `json:"fields,omitempty"`
+	Dark     bool              `json:"dark,omitempty"`
+	Zoom     int               `json:"zoom,omitempty"`
+	Graphics string            `json:"graphics,omitempty"`
 }
 
 type storedTabs struct {
@@ -720,6 +721,11 @@ func applyProfileState(o *runOptions, st profileState) {
 	if !o.Explicit["zoom"] && st.Settings.Zoom >= 25 && st.Settings.Zoom <= 200 {
 		o.Zoom = strconv.Itoa(st.Settings.Zoom)
 	}
+	if !o.Explicit["graphics"] {
+		if g := normalizeGraphics(st.Settings.Graphics); g != "" {
+			o.Graphics = g
+		}
+	}
 	for token, value := range st.Settings.Fields {
 		flagName, ok := tokenFlag[token]
 		if !ok || o.Explicit[flagName] {
@@ -771,6 +777,36 @@ func storedOnOff(value string) (bool, bool) {
 	return false, false
 }
 
+func normalizeGraphics(value string) string {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "none", "off":
+		return "none"
+	case "auto":
+		return "auto"
+	case "blocks", "block":
+		return "blocks"
+	case "kitty":
+		return "kitty"
+	case "iterm", "iterm2", "iterm-2":
+		return "iterm"
+	}
+	return ""
+}
+
+func graphicsLabel(mode frontend.GraphicsMode) string {
+	switch mode {
+	case frontend.GraphicsNone:
+		return "none"
+	case frontend.GraphicsBlocks:
+		return "blocks"
+	case frontend.GraphicsKitty:
+		return "kitty"
+	case frontend.GraphicsITerm:
+		return "iterm"
+	}
+	return "auto"
+}
+
 func restorableURL(raw string) bool {
 	if raw == "" || len(raw) > 4096 {
 		return false
@@ -811,6 +847,7 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 			st.Settings.Zoom = int(pct + 0.5)
 		}
 	}
+	st.Settings.Graphics = graphicsLabel(snap.Graphics)
 	st.Settings.Fields = make(map[string]string, len(snap.Settings))
 	for field, value := range snap.Settings {
 		if token, ok := configFieldToken[field]; ok {
