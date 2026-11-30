@@ -1401,6 +1401,9 @@ func (j *jsRuntime) FireWindowEvent(typ string) {
 	}
 	ev := &jsEvent{typ: typ, target: j.winObj, path: []sobek.Value{j.winObj}}
 	evObj := j.eventObject(ev)
+	if typ == "load" {
+		j.fireBodyOnLoad(evObj, ev)
+	}
 	j.callList(j.winListeners, typ, j.winObj, evObj, ev)
 	if typ == "load" && j.winOnLoad != nil {
 		if fn, ok := sobek.AssertFunction(j.winOnLoad); ok {
@@ -1409,7 +1412,28 @@ func (j *jsRuntime) FireWindowEvent(typ string) {
 	}
 }
 
+// fireBodyOnLoad runs the body element's onload content attribute. HTML treats
+// it as a Window load handler, so `this` is the window, and an explicit
+// window.onload assignment replaces it.
+func (j *jsRuntime) fireBodyOnLoad(evObj sobek.Value, ev *jsEvent) {
+	if j.winOnLoad != nil || j.page == nil || j.page.Root == nil {
+		return
+	}
+	body := j.page.Root.FindFirst("body")
+	if body == nil {
+		return
+	}
+	j.inlineHandlerWithThis(body, "onload", j.winObj, evObj, ev)
+}
+
 func (j *jsRuntime) inlineHandler(n *Node, attr string, evObj sobek.Value, ev *jsEvent) {
+	j.inlineHandlerWithThis(n, attr, j.wrap(n), evObj, ev)
+}
+
+// inlineHandlerWithThis runs a node's event handler content attribute with an
+// explicit `this` value, so window-level handlers such as body onload receive
+// the window rather than the element.
+func (j *jsRuntime) inlineHandlerWithThis(n *Node, attr string, this sobek.Value, evObj sobek.Value, ev *jsEvent) {
 	code := strings.TrimSpace(n.Attr(attr))
 	if code == "" {
 		return
@@ -1424,7 +1448,7 @@ func (j *jsRuntime) inlineHandler(n *Node, attr string, evObj sobek.Value, ev *j
 	if !ok {
 		return
 	}
-	res, ok := j.call(fn, j.wrap(n), evObj)
+	res, ok := j.call(fn, this, evObj)
 	if ok && res != nil && !sobek.IsUndefined(res) && !res.ToBoolean() {
 		if ev != nil {
 			ev.prevented = true

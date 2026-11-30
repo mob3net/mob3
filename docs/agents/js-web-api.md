@@ -22,7 +22,8 @@ Works well:
 - Events: Event/CustomEvent/UI/Mouse/Keyboard/Focus/Input/Pointer/Error/
   Message/Progress constructors, `createEvent`, bubbling `dispatchEvent`,
   `preventDefault`, `composedPath` on scripted and browser-generated events,
-  `element.click()`.
+  `element.click()`, inline `onclick`, and `<body onload>` as a window load
+  handler.
 - Network: `fetch`, `Headers`/`Request`/`Response`, `XMLHttpRequest`, cookies,
   same-origin, simple CORS cross-origin requests and `fetch` with
   `mode: "no-cors"` (opaque response), `URL`/`URLSearchParams`. An

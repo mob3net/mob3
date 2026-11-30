@@ -42,7 +42,9 @@ agreement, the non-negotiable constraints and the change protocol.
   supported, so `file:` URLs are rejected. Canvas is a feature-detection stub
   with no pixels or
   WebGL, `MutationObserver` never reports mutations, and `MessageChannel`
-  delivery is timer-based.
+  delivery is timer-based. Inline event-handler content attributes are limited
+  to `onclick` and `<body onload>`; other handlers such as `oninput`,
+  `onsubmit` and `onerror` are not run.
   Apps requiring missing APIs (for example Google search) may still show their
   no-JavaScript fallback.
 - **JS watchdog:** the 2-second interrupt is observed by sobek's bytecode

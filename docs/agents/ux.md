@@ -898,7 +898,8 @@ agreement, the non-negotiable constraints and the change protocol.
   `JavaScript:Err` instead.
 - **JavaScript events and timers:** `addEventListener`/`removeEventListener`
   on nodes, `document` and `window`; bubbling `click`; inline `onclick`
-  attributes and the `onclick` property; `DOMContentLoaded` and `load`.
+  attributes and the `onclick` property; `DOMContentLoaded` and `load`, with a
+  `<body onload>` attribute run as a window load handler.
   Following a link by keyboard or mouse dispatches its `click` handlers first;
   a handler that returns false or calls `preventDefault()` suppresses
   navigation, so `href="#" onclick="…; return false"` actions work from `f`,

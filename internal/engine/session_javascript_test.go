@@ -1094,6 +1094,38 @@ func TestJSDOMContentLoaded(t *testing.T) {
 	}
 }
 
+func TestJSBodyOnLoad(t *testing.T) {
+	page := newJSPage(`<html><body onload="document.body.setAttribute('data-load', this === window ? 'window' : 'element')"></body></html>`, "")
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if got := AttrValue(page.Root.FindFirst("body"), "data-load"); got != "window" {
+		t.Fatalf("body onload this = %q, want window", got)
+	}
+}
+
+func TestJSBodyOnLoadQueuesNavigation(t *testing.T) {
+	page := newJSPage(`<html><body onload="location.href='/next'"></body></html>`, "")
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if got := b.JS.PendingNav(); !strings.HasSuffix(got, "/next") {
+		t.Fatalf("pending navigation = %q, want /next", got)
+	}
+}
+
+func TestJSBodyOnLoadReplacedByWindowOnLoad(t *testing.T) {
+	page := newJSPage(`<html><body onload="document.body.setAttribute('data-body', 'ran')"></body></html>`,
+		`window.onload = function () { document.body.setAttribute("data-window", "ran"); };`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	body := page.Root.FindFirst("body")
+	if body.HasAttr("data-body") {
+		t.Fatal("body onload ran after window.onload replaced it")
+	}
+	if got := AttrValue(body, "data-window"); got != "ran" {
+		t.Fatalf("window.onload = %q, want ran", got)
+	}
+}
+
 func TestJSDisabledPropertyReflectsAttribute(t *testing.T) {
 	page := newJSPage(`<html><body><button id="b" disabled>Allow</button></body></html>`,
 		`var b = document.getElementById("b");
