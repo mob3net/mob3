@@ -33,11 +33,11 @@ func TestApplyProfileState(t *testing.T) {
 			"layout-budget": "high",
 			"certs":         "embedded",
 		},
-		Dark: true, Zoom: 150,
+		Dark: true, Zoom: 150, Graphics: "blocks",
 	}}
 	applyProfileState(&o, st)
-	if !o.Dark || o.Zoom != "150" {
-		t.Fatalf("dark=%v zoom=%q", o.Dark, o.Zoom)
+	if !o.Dark || o.Zoom != "150" || o.Graphics != "blocks" {
+		t.Fatalf("dark=%v zoom=%q graphics=%q", o.Dark, o.Zoom, o.Graphics)
 	}
 	if !o.NoJS || !o.NoPDF {
 		t.Fatalf("toggles: js=%v pdf=%v", o.NoJS, o.NoPDF)
@@ -49,25 +49,25 @@ func TestApplyProfileState(t *testing.T) {
 		t.Fatalf("text=%q ua=%q search=%q", o.TextScale, o.UA, o.Search)
 	}
 	// Policy and environment settings are no longer persisted.
-	if o.IgnoreBlocks || o.MemLimit != 0 || o.LayoutBudget != "standard" || o.Certs != "system" || o.Graphics != "none" {
+	if o.IgnoreBlocks || o.MemLimit != 0 || o.LayoutBudget != "standard" || o.Certs != "system" {
 		t.Fatalf("removed fields were applied: %+v", o)
 	}
 }
 
 func TestApplyProfileStateFlagsWin(t *testing.T) {
 	o := runOptions{
-		Zoom: "100", Dark: false, NoJS: false,
+		Zoom: "100", Graphics: "none", Dark: false, NoJS: false,
 		Explicit: map[string]bool{
-			"dark": true, "zoom": true, "no-js": true,
+			"dark": true, "zoom": true, "graphics": true, "no-js": true,
 		},
 	}
 	st := profileState{Settings: storedSettings{
 		Fields: map[string]string{"no-js": "on", "home": "https://example.com/"},
-		Dark:   true, Zoom: 150,
+		Dark:   true, Zoom: 150, Graphics: "blocks",
 	}}
 	applyProfileState(&o, st)
-	if o.Dark || o.Zoom != "100" || o.NoJS {
-		t.Fatalf("flags were overridden: dark=%v zoom=%q nojs=%v", o.Dark, o.Zoom, o.NoJS)
+	if o.Dark || o.Zoom != "100" || o.Graphics != "none" || o.NoJS {
+		t.Fatalf("flags were overridden: dark=%v zoom=%q graphics=%q nojs=%v", o.Dark, o.Zoom, o.Graphics, o.NoJS)
 	}
 	if o.Home != "https://example.com/" {
 		t.Fatalf("unset flag was not restored: home=%q", o.Home)
@@ -75,16 +75,16 @@ func TestApplyProfileStateFlagsWin(t *testing.T) {
 }
 
 func TestApplyProfileStateRejectsInvalid(t *testing.T) {
-	o := runOptions{Zoom: "100", TextScale: "auto", Explicit: map[string]bool{}}
+	o := runOptions{Zoom: "100", Graphics: "none", TextScale: "auto", Explicit: map[string]bool{}}
 	st := profileState{Settings: storedSettings{
 		Fields: map[string]string{
 			"no-js":      "maybe",
 			"text-scale": "sideways",
 		},
-		Zoom: 5,
+		Zoom: 5, Graphics: "plasma",
 	}}
 	applyProfileState(&o, st)
-	if o.Zoom != "100" || o.TextScale != "auto" || o.NoJS {
+	if o.Zoom != "100" || o.Graphics != "none" || o.TextScale != "auto" || o.NoJS {
 		t.Fatalf("invalid values applied: %+v", o)
 	}
 }
@@ -138,14 +138,15 @@ func TestCaptureProfileState(t *testing.T) {
 	}}
 	loop := &frontend.SessionLoop{
 		Tabs: []*frontend.Tab{active}, Active: active,
-		Settings: map[protocol.ConfigField]string{protocol.ConfigNoJS: "on"},
+		CurrentGraphics: frontend.GraphicsBlocks,
+		Settings:        map[protocol.ConfigField]string{protocol.ConfigNoJS: "on"},
 	}
 	st := captureProfileState(runOptions{Zoom: "100"}, loop)
 	if !st.Settings.Dark || st.Settings.Fields["no-js"] != "on" {
 		t.Fatalf("settings = %+v", st.Settings)
 	}
-	if st.Settings.Zoom != 125 {
-		t.Fatalf("zoom=%d", st.Settings.Zoom)
+	if st.Settings.Zoom != 125 || st.Settings.Graphics != "blocks" {
+		t.Fatalf("zoom=%d graphics=%q", st.Settings.Zoom, st.Settings.Graphics)
 	}
 	if len(st.Tabs.Tabs) != 1 || st.Tabs.Active != 0 {
 		t.Fatalf("tabs = %+v", st.Tabs)
@@ -170,9 +171,10 @@ func TestSaveAndReadProfileState(t *testing.T) {
 	}
 	want := profileState{
 		Settings: storedSettings{
-			Fields: map[string]string{"no-js": "on", "home": "https://example.com/"},
-			Dark:   true,
-			Zoom:   125,
+			Fields:   map[string]string{"no-js": "on", "home": "https://example.com/"},
+			Dark:     true,
+			Zoom:     125,
+			Graphics: "blocks",
 		},
 		Tabs: storedTabs{
 			Tabs:   []storedTab{{URL: "https://example.com/", Title: "Example", Scroll: 4}},
@@ -227,9 +229,10 @@ func TestReadProfileStateSkipsNewerSection(t *testing.T) {
 func testCapture() profileState {
 	return profileState{
 		Settings: storedSettings{
-			Fields: map[string]string{"no-js": "on"},
-			Dark:   true,
-			Zoom:   125,
+			Fields:   map[string]string{"no-js": "on"},
+			Dark:     true,
+			Zoom:     125,
+			Graphics: "blocks",
 		},
 		Tabs:    storedTabs{Tabs: []storedTab{{URL: "https://example.com/", Title: "Example"}}, Active: 0},
 		History: storedHistory{URLs: []string{"https://example.com/"}},
@@ -258,7 +261,7 @@ func TestProfileControllerCreateAndSave(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read: %v", err)
 	}
-	if !st.Settings.Dark || st.Settings.Zoom != 125 {
+	if !st.Settings.Dark || st.Settings.Zoom != 125 || st.Settings.Graphics != "blocks" {
 		t.Fatalf("settings = %+v", st.Settings)
 	}
 	if len(st.Tabs.Tabs) != 1 || st.Tabs.Tabs[0].URL != "https://example.com/" {
