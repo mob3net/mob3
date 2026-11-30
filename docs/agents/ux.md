@@ -7,8 +7,9 @@ agreement, the non-negotiable constraints and the change protocol.
   `P` underlined; blue when active and unprotected, green when unlocked, red
   when locked, gray when unused; shortening to `P` when narrow), or `P`, opens
   the profile window. When another MOB3 holds the profile, the action shows a
-  simple message box instead of a selectable window; it stays until Enter, Esc
-  or a click dismisses it. With no file it offers Create (plain or with a password),
+  simple message box instead of a selectable window; a locked profile shows a
+  message asking for a restart. Either message stays until Enter, Esc or a
+  click dismisses it. With no file it offers Create (plain or with a password),
   snapshotting the running session; with a profile it offers Save now, Clear
   history, Clear cookies, Set/Change/Remove password, and Delete profile. Clear
   history empties the visited list and the saved copy immediately; Clear cookies
