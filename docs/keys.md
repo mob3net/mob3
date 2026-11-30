@@ -38,6 +38,7 @@ key, mouse and form reference for the running build.
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
 | `H` | Session history |
 | `P` | Profile window: create a profile, save now, clear history or cookies, delete the profile, and set/change/remove a password |
+| `C` | Open the config window |
 | `t` / `Ctrl-T` | Open a new tab at the end with an empty URL prompt |
 | `W` / `Ctrl-W` | Close the active tab and return to the previously used tab; closing the last tab exits without confirmation |
 | `Ctrl-N` / `Ctrl-P` (or `Alt-Right` / `Alt-Left`, `l` / `h`) | Next / previous tab without wrapping |
@@ -193,7 +194,7 @@ uploads are unsupported.
 - Click in the prompt to move the caret.
 - Click the zoom badge at the right end of the URL row to open the zoom window
   and choose a preset.
-- Click `←`, `→`, `⟳`, `⌂`, History, Help, `Profile` or `⚙` in the toolbar.
+- Click `←`, `→`, `⟳`, `⌂`, History, Help, `Profile` or `Config` in the toolbar.
 - Right click a link to copy its URL (OSC 52); elsewhere it does nothing.
 - Any click dismisses the quit confirmation, like `Esc`.
 - The mouse back/forward buttons navigate.

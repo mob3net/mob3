@@ -547,7 +547,7 @@ func LayoutConfig(st protocol.State, v *ConfigView) ConfigLayout {
 		rects = append(rects, protocol.Rect{X: x + 1, Y: y + 2 + i, W: boxW - 2, H: 1})
 	}
 	return ConfigLayout{
-		Title: "Settings", Index: active, Top: top,
+		Title: "Config", Index: active, Top: top,
 		BoxX: x, BoxY: y, BoxW: boxW, BoxH: boxH,
 		LabelW: labelW, ValueX: x + 2 + labelW + 2, ValueW: valueW,
 		Rects: rects,

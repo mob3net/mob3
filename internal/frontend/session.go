@@ -609,6 +609,9 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 	case "P":
 		l.profileOverlay.start(l)
 		return true, false
+	case "C":
+		l.configOverlay.start(l)
+		return true, false
 	case "!":
 		l.consoleOverlay.toggle(l)
 		return true, false

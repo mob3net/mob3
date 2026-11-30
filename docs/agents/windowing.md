@@ -9,7 +9,7 @@ first migration stages are landed: key, mouse, state, install and close
 dispatch come from the tab's `windowStack` layers instead of a fixed list
 position, and the presenter composes a base surface (page or full-screen
 console) and then paints an ordered `windowPainter` list. A dialog, menu or
-settings window is therefore painted over whatever surface is current.
+Config window is therefore painted over whatever surface is current.
 
 The goal remains one per-tab screen composed from a base surface and an ordered
 stack of windows. The console stays full-screen; the pane split was tried and
@@ -62,7 +62,7 @@ modal.
 - **Surface:** the content underneath the windows. The surfaces are the page and
   the full-screen console. A surface fills the terminal and owns its scroll and
   input when no window claims the event.
-- **Window:** a dialog, menu, settings window, profile window, history list, URL prompt, find
+- **Window:** a dialog, menu, Config window, profile window, history list, URL prompt, find
   bar, download hint, notice, select popup, link preview or hint layer. Each
   window has:
   - a layer (z-index),
