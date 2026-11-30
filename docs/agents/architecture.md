@@ -230,7 +230,7 @@ child of the MCP server; `-process=single` keeps them in one process.
   (`frontend.Tab`, `frontend/session.go`), normal header/footer composition,
   header/footer and scrollbar mouse input, base shell keys, local quit confirmation, the
   URL/vim prompt, the page find bar, the view/zoom windows, JS dialogs, the
-  select popup, the settings window, download/notice modals, link hints and
+  select popup, the Config window, download/notice modals, link hints and
   console view/scroll/input/history/quit/find. It also owns the session history list, current
   index, scroll offsets, the `about:history` display snapshot and the
   content-rectangle geometry (`ContentBounds` → `Init`/`Resize`); the engine
@@ -333,7 +333,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/history_overlay.go` | Front-end history overlay state and input: builds the newest-first popup from the shared visited-page log, handles keys/mouse through the shared choice layout, and opens the selected URL in the current tab. |
 | `internal/frontend/chrome.go` | Normal-page header/footer layout from `protocol.State`, header/footer hit regions, `ContentBounds` (the front-end-owned content rectangle) and the scrollbar painter hook. A focused page form still sends keys through the engine but does not hand it chrome. |
 | `internal/frontend/menu.go` | View/zoom menu state and input, full-screen dimmed choice box, row/close hit regions. |
-| `internal/frontend/config.go` | Front-end settings window: fixed mutable-row definitions, engine value snapshots, inline text editing, immediate toggles/choices, layout and drawing. |
+| `internal/frontend/config.go` | Front-end Config window: fixed mutable-row definitions, engine value snapshots, inline text editing, immediate toggles/choices, layout and drawing. |
 | `internal/frontend/profile.go` | Front-end profile window: `ProfileControl` seam, action rows, confirmed clear-history/clear-cookies/delete actions, masked password steps, confirmations, layout and drawing. The app owns the file and the crypto. |
 | `internal/frontend/dialog.go` | JS alert/confirm/prompt state and input, modal layout, prompt editing and answer routing. |
 | `internal/frontend/select.go` | Page select popup state and input, layout and `SelectResult` answer. |
@@ -343,7 +343,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/console.go` | Console view, per-section scroll, input, history, quit and find state; layout, renderer, input row, tabs, HTML highlight plus the shared find bar, window requests and console overlay stacking. |
 | `internal/frontend/find.go` | In-page find bar state, results status and its footer row. |
 | `internal/frontend/findbar.go` | Shared find query, caret and key handling for the page find bar and the console HTML find bar; the engine owns matching. |
-| `internal/frontend/listnav.go` | Shared list-selection movement for the history, view/zoom menu, select popup and settings window: the line/top/bottom subset of the movement key table plus clamped index moves. |
+| `internal/frontend/listnav.go` | Shared list-selection movement for the history, view/zoom menu, select popup and Config window: the line/top/bottom subset of the movement key table plus clamped index moves. |
 | `internal/frontend/clipboard.go` | Clipboard policy and OSC 52 encoding: a one-shot permission set by user copy actions, a 100 KiB cap, control/format sanitization and a visible "Clipboard unavailable" failure. |
 | `internal/frontend/mouse.go` | Aliases to the shared protocol mouse event, button constants and SGR/X10/token codecs. |
 | `internal/protocol/mouse.go` | Shared terminal mouse event, button constants, SGR/X10 decoding and token encoding. |
@@ -398,7 +398,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/engine/pdf_object.go` | PDF object lexer, classic/xref-stream/object-stream cross-reference loading, damaged-xref recovery, and the stream filters (Flate, LZW, ASCIIHex, ASCII85, RunLength, TIFF/PNG predictors) with parse budgets. The deadline and requesting context are checked in the catalog scan, xref rows, object-stream members and predictor rows. |
 | `internal/engine/pdf_text.go` | PDF page tree, content-stream interpreter for text operators and form XObjects, font widths and encodings (WinAnsi/MacRoman, `/Differences`, `/ToUnicode` CMaps), inline-image skipping, and line/column reconstruction into styled spans. Page content is charged against a document-wide retained-content budget. |
 | `internal/engine/pdf_document.go` | PDF document model on `Page.PDF`, per-page HTML assembly with page rules and `Page n of N` labels, title/metadata, note messages, and panic containment. |
-| `internal/engine/session_config.go` | Runtime config model and validated apply path for the front-end settings window. |
+| `internal/engine/session_config.go` | Runtime config model and validated apply path for the front-end Config window. |
 | `internal/engine/session_shell_core.go`, `session.go` | The single `Session` type: content and shell state, input resolution and the `about:config` request to the front end, hint/status effects around a rebuild, mode toggles, scrolling and link focus, hover chain, link following, notices/downloads, anchor scrolling and `EscapeHTML`. |
 | `internal/engine/session_chrome.go` | Content-only draw path: paints the page rectangle, control/selection/find highlights and image placements, then emits the frame. Footer text/level for `State`, status levels, graphics cycling and the memory readout remain here. |
 | `internal/engine/session_shell_state.go` | `protocol.State` snapshot and the engine-side view of the front-end content rectangle (`contentRect`, `headerRows`, `viewport`). The front end computes the rectangle; the legacy derivation remains for direct callers and tests. |

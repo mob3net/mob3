@@ -132,6 +132,48 @@ func TestProfileColor(t *testing.T) {
 	}
 }
 
+func TestConfigChromeLabel(t *testing.T) {
+	st := chromeState()
+	layout := LayoutChrome(st)
+	var hit ChromeHit
+	found := false
+	for _, h := range layout.Hits {
+		if h.Kind == ChromeHitConfig {
+			hit, found = h, true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("config action missing")
+	}
+	if want := textwidth.StringWidth(" Config "); hit.W != want {
+		t.Fatalf("wide config width = %d, want %d", hit.W, want)
+	}
+	idx := hit.Y*layout.Width + hit.X + 1
+	if idx >= len(layout.Header) {
+		t.Fatal("config label outside the header")
+	}
+	if cell := layout.Header[idx]; cell.R != 'C' || cell.Attrs&protocol.AttrUnderline == 0 {
+		t.Fatalf("config mnemonic = %q attrs %d", cell.R, cell.Attrs)
+	}
+
+	st.Width = 60
+	layout = LayoutChrome(st)
+	found = false
+	for _, h := range layout.Hits {
+		if h.Kind == ChromeHitConfig {
+			hit, found = h, true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("narrow config action missing")
+	}
+	if want := textwidth.StringWidth(" C "); hit.W != want {
+		t.Fatalf("narrow config width = %d, want %d", hit.W, want)
+	}
+}
+
 func TestLayoutChromeHits(t *testing.T) {
 	hits := LayoutChrome(chromeState()).Hits
 	want := []ChromeHitKind{ChromeHitBack, ChromeHitForward, ChromeHitReload, ChromeHitHome, ChromeHitURL, ChromeHitZoom, ChromeHitGraphics, ChromeHitJS, ChromeHitDark, ChromeHitReader, ChromeHitConsole, ChromeHitProfile}

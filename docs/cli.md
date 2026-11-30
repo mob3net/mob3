@@ -315,8 +315,8 @@ and tools.
 
 ## `about:config`
 
-The `⚙` toolbar icon, or typing `about:config`, opens a settings window over
-the current page. It lists only the options that can change at runtime:
+The `Config` toolbar action (C underlined), `C`, or typing `about:config`,
+opens the Config window over the current page. It lists only the options that can change at runtime:
 JavaScript, the PDF viewer, blocklist overrides, the home page, the memory
 limit, the layout budget, zoom, text scaling, the user agent, the search URL
 and the certificate store. Startup and dump-only options are not shown. Home,

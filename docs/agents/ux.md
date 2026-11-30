@@ -3,7 +3,7 @@
 Part of the MOB3 agent guidance. Start at [AGENTS.md](../../AGENTS.md) for the working
 agreement, the non-negotiable constraints and the change protocol.
 
-- **Profile (opt-in):** the `Profile` header action left of the gear (with the
+- **Profile (opt-in):** the `Profile` header action left of `Config` (with the
   `P` underlined; blue when active and unprotected, green when unlocked, red
   when locked, gray when unused; shortening to `P` when narrow), or `P`, opens
   the profile window. When another MOB3 holds the profile, the action shows a
@@ -27,11 +27,11 @@ agreement, the non-negotiable constraints and the change protocol.
   `-no-profile` hides the action, and headless modes never touch a profile.
 - **Chrome:** a browser-like top bar, two rows on terminals at least five rows
   tall (one row on shorter terminals). The toolbar row holds `← Back`,
-  `→`, `⟳`, `⌂`, the page title, and `? Help` / `Profile` / `⚙` pinned to the
-  far right; the `P` in Profile is underlined. forward, reload, home and config
-  are icon-only, and Profile is a text action. Below 80 columns the help label
-  shrinks, Profile shortens to `P`, and at very narrow widths help drops first,
-  then the profile action, then the gear. While a page is loading, the reload icon becomes `×` and clicking it
+  `→`, `⟳`, `⌂`, the page title, and `? Help` / `Profile` / `Config` pinned to
+  the far right; the `P` in Profile and the `C` in Config are underlined.
+  Forward, reload and home are icon-only; Profile and Config are text actions.
+  Below 80 columns the help label shrinks, Profile and Config shrink to `P` and
+  `C`, and at very narrow widths help drops first, then Profile, then Config. While a page is loading, the reload icon becomes `×` and clicking it
   cancels the in-flight load exactly like `Esc` (status `Stopped loading`),
   then the reload icon returns. The URL row is a full-width field that becomes the editable
   `Open: …` prompt with a cursor marker while the prompt is open. A clickable
@@ -73,15 +73,15 @@ agreement, the non-negotiable constraints and the change protocol.
   tab stays in the bar as `Crashed`, shows the sanitized reason in a scrollable
   content view, and does not stop the others. New tabs from
   `t`/`Ctrl-T`, the `+` button and help open at the end with an empty
-  focused URL prompt when no target is given; config opens a settings window on
+  focused URL prompt when no target is given; config opens the Config window on
   the current tab instead. A link opened in a background tab
   is inserted directly after the active tab. Graphics mode, zoom and terminal
   cell size are browser-wide. The `MEM` readout is the active engine process:
   the whole browser process in `-process=single`, or the active tab's child
   engine in `-process=per-tab`. It is not the sum of the parent and all
   children.
-- **Config:** the `⚙` toolbar icon or a typed `about:config` opens a
-  front-end settings window over the current page. It lists only the mutable
+- **Config:** the `Config` toolbar action (C underlined), `C`, or a typed
+  `about:config` opens a front-end Config window over the current page. It lists only the mutable
   options (no-js, no-pdf, ignore-blocks, home, mem-limit, layout-budget, zoom,
   text-scale, ua, search, certs); startup and dump-only options are not shown.
   Rows are chosen with `↑`/`↓` (or the mouse), `Enter`/`Space` toggles a
@@ -134,11 +134,12 @@ agreement, the non-negotiable constraints and the change protocol.
   500-entry log. The URL list is saved with a profile.
 - **Toolbar responsiveness:** back uses a full label at 80+ columns; forward
   (`→`), reload (`⟳`), and home (`⌂`) are always icon-only.
-  Help uses a full label at 80+ columns and an icon below; the config gear
-  (`⚙`) is always an icon. Below 24 columns hide back/forward/reload so the URL
-  field stays usable; home remains visible down to 12 columns; below 6 hide
-  help and config. Every toolbar item is clickable via per-frame button hit
-  regions including the row coordinate.
+  Help uses a full label at 80+ columns; Profile and Config are text actions
+  with `P` and `C` underlined, shrinking to `P` and `C` below 80 columns. Below
+  24 columns hide back/forward/reload so the URL field stays usable; home
+  remains visible down to 12 columns; below 6 hide help, Profile and Config.
+  Every toolbar item is clickable via per-frame button hit regions including the
+  row coordinate.
 - **Keys (vim-first):** Vim-style bindings are the preferred convention and
   take priority over browser-style alternatives. `f` follows links; `Tab` and
   `Enter` remain fallbacks. Tabs use `t`/`Ctrl-T` to open, `W`/`Ctrl-W` to

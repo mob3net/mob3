@@ -155,6 +155,13 @@ func TestConfigOverlayMouseRowsAndClose(t *testing.T) {
 	}
 }
 
+func TestConfigWindowTitle(t *testing.T) {
+	layout := LayoutConfig(chromeState(), &ConfigView{Rows: []ConfigRowView{{Label: "JavaScript", Value: "on"}}})
+	if layout.Title != "Config" {
+		t.Fatalf("title = %q", layout.Title)
+	}
+}
+
 func TestNavigateAboutConfigOpensSettings(t *testing.T) {
 	loop, s := configTestTab()
 	loop.navigate("about:config?home=https%3A%2F%2Fexample.com%2F")

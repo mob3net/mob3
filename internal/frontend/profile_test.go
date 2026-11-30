@@ -395,6 +395,17 @@ func TestProfileWindowNilControl(t *testing.T) {
 	}
 }
 
+func TestConfigKeyOpensWindow(t *testing.T) {
+	tab := &Tab{Session: &recordSession{}}
+	tab.State.Page = protocol.State{Width: 100, Height: 30}
+	if _, err := tab.handleInput("C"); err != nil {
+		t.Fatalf("key: %v", err)
+	}
+	if !tab.configOverlay.isOpen() {
+		t.Fatal("C did not open the config window")
+	}
+}
+
 func TestProfileKeyAndChromeOpenWindow(t *testing.T) {
 	ctrl := newFakeProfile(ProfileUnprotected)
 	tab := &Tab{Session: &recordSession{}, Profile: ctrl}
