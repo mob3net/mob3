@@ -99,7 +99,9 @@ agreement, the non-negotiable constraints and the change protocol.
   certificate files are not supported. Home, search, user agent, PDF viewer,
   text scaling, JavaScript and graphics mode changes are saved with a profile,
   as are dark mode and zoom; the certificate store, blocklist override, memory
-  limit and layout budget apply to the session only. The window
+  limit and layout budget apply to the session only. Every choice window
+  (Config, Profile, Zoom, select and history) puts `›` in the left padding of
+  the active row, so the cursor stays visible with colors off. The window
   works over any page, including reader mode, and `about:config?...` queries
   carry no settings. Page links to `about:config` ask the front end to open the
   same window.

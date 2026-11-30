@@ -589,6 +589,9 @@ func DrawConfig(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout 
 			rowBG, rowFG = activeBG, activeFG
 		}
 		c.fill(layout.BoxX+1, y, layout.BoxW-2, 1, rowBG)
+		if idx == layout.Index {
+			c.text(layout.BoxX+1, y, choiceCursor, rowFG, protocol.AttrBold)
+		}
 		c.text(layout.BoxX+2, y,
 			textwidth.Pad(textwidth.Truncate(row.Label, layout.LabelW), layout.LabelW),
 			rowFG, protocol.AttrBold)

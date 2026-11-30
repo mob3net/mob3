@@ -739,3 +739,41 @@ func TestResizeCommandCarriesContentGeometry(t *testing.T) {
 		t.Fatalf("resize command = %#v, want %#v", got, want)
 	}
 }
+
+func TestChoiceCursorOnActiveRows(t *testing.T) {
+	st := chromeState()
+	arrow := func(c *chromeCanvas, x, y int) bool { return c.cells[y*c.w+x].R == '›' }
+
+	st.Menu = protocol.MenuView
+	st.MenuIndex = 1
+	st.ViewFlags = protocol.ViewFlagFixed
+	c := newCanvas(st.Width, st.Height)
+	layout := DrawMenu(c, st)
+	if !arrow(c, layout.BoxX+1, layout.BoxY+3) {
+		t.Fatal("menu did not mark the active row")
+	}
+	if arrow(c, layout.BoxX+1, layout.BoxY+2) {
+		t.Fatal("menu marked an inactive row")
+	}
+
+	selectView := &SelectView{Options: []string{"One", "Two", "Three"}, Selected: 1, Index: 1}
+	c = newCanvas(st.Width, st.Height)
+	selectLayout := DrawSelect(c, st, selectView)
+	if !arrow(c, selectLayout.BoxX+1, selectLayout.BoxY+3) {
+		t.Fatal("select did not mark the active row")
+	}
+
+	configView := &ConfigView{Rows: []ConfigRowView{{Label: "JavaScript", Value: "on"}, {Label: "Zoom", Value: "100%"}}, Index: 1}
+	c = newCanvas(st.Width, st.Height)
+	configLayout := DrawConfig(c, st, configView)
+	if !arrow(c, configLayout.BoxX+1, configLayout.BoxY+3) {
+		t.Fatal("config did not mark the active row")
+	}
+
+	profileView := &ProfileView{Rows: []profileRow{{Label: "Save now"}, {Label: "Clear history"}}, Index: 0}
+	c = newCanvas(st.Width, st.Height)
+	profileLayout := DrawProfile(c, st, profileView)
+	if !arrow(c, profileLayout.BoxX+1, profileLayout.BoxY+3) {
+		t.Fatal("profile did not mark the active row")
+	}
+}

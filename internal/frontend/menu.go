@@ -356,6 +356,10 @@ func DrawSelect(c *chromeCanvas, st protocol.State, view *SelectView) MenuLayout
 	return layout
 }
 
+// choiceCursor marks the active row in every choice window. It sits in the
+// left padding so it costs no layout width and stays visible without color.
+const choiceCursor = "›"
+
 func drawChoiceLayout(c *chromeCanvas, layout MenuLayout) {
 	if layout.BoxW <= 0 || layout.BoxH <= 0 {
 		return
@@ -377,6 +381,9 @@ func drawChoiceLayout(c *chromeCanvas, layout MenuLayout) {
 		}
 		y := layout.BoxY + 2 + i
 		c.fill(layout.BoxX+1, y, layout.BoxW-2, 1, rowBG)
+		if idx == layout.Active {
+			c.text(layout.BoxX+1, y, choiceCursor, rowFG, protocol.AttrBold)
+		}
 		c.text(layout.BoxX+2, y, textwidth.Pad(textwidth.Truncate(row.Marker+row.Label, inner), inner), rowFG, protocol.AttrBold)
 	}
 	c.text(layout.BoxX+2, layout.BoxY+layout.BoxH-2,
