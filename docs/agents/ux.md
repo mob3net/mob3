@@ -9,10 +9,12 @@ agreement, the non-negotiable constraints and the change protocol.
   the profile window. When another MOB3 holds the profile, the action shows a
   simple message box instead of a selectable window; it stays until Enter, Esc
   or a click dismisses it. With no file it offers Create (plain or with a password),
-  snapshotting the running session; with a profile it offers Save now,
-  Set/Change/Remove password. Everything the profile knows is saved. The icon is
-  dim with no profile, normal when unprotected or unlocked, amber when locked
-  or in use, and red when unavailable. A protected file is unlocked before the
+  snapshotting the running session; with a profile it offers Save now, Clear
+  history, Set/Change/Remove password. Clear history empties the visited list and
+  the saved copy immediately; the active tab's Back/Forward stack stays.
+  Everything the profile knows is saved. The action is gray with no profile, blue
+  when active and unprotected, green when unlocked, red when locked or
+  unavailable, and amber when in use. A protected file is unlocked before the
   terminal enters its normal screen; Esc or Ctrl-C runs the session without
   persistence and leaves the file untouched, and an unprotected profile loads
   without a prompt. On exit the profile saves history, open tabs and settings;

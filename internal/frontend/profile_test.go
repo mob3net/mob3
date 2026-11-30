@@ -140,6 +140,30 @@ func TestProfileWindowSaveNow(t *testing.T) {
 	}
 }
 
+func TestProfileWindowClearHistory(t *testing.T) {
+	ctrl := newFakeProfile(ProfileUnprotected)
+	tab := profileTestTab(ctrl)
+	tab.historyLog = newHistoryLog()
+	tab.historyLog.Seed([]string{"https://example.com/"})
+	tab.profileOverlay.start(tab)
+	// Save now, Clear history, Set password.
+	tab.profileOverlay.handleKey(tab, "down")
+	tab.profileOverlay.handleKey(tab, "enter")
+	if !tab.profileOverlay.view.Confirm {
+		t.Fatal("expected a confirmation")
+	}
+	tab.profileOverlay.handleKey(tab, "y")
+	if got := len(tab.historyLog.Entries()); got != 0 {
+		t.Fatalf("history entries = %d", got)
+	}
+	if ctrl.saves != 1 {
+		t.Fatalf("saves = %d", ctrl.saves)
+	}
+	if tab.profileOverlay.status != "History cleared." {
+		t.Fatalf("status = %q", tab.profileOverlay.status)
+	}
+}
+
 func TestProfileWindowBusyShowsNotice(t *testing.T) {
 	ctrl := newFakeProfile(ProfileBusy)
 	tab := profileTestTab(ctrl)

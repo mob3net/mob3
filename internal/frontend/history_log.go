@@ -13,6 +13,22 @@ type historyLog struct {
 
 func newHistoryLog() *historyLog { return &historyLog{} }
 
+// Clear drops every visited entry.
+func (h *historyLog) Clear() {
+	if h == nil {
+		return
+	}
+	h.entries = nil
+}
+
+// clearHistory drops the browser-wide visited list that the history overlay
+// and the saved profile use.
+func (l *Tab) clearHistory() {
+	if l.historyLog != nil {
+		l.historyLog.Clear()
+	}
+}
+
 // Seed prepends saved visits. Seed entries use IDs far above the engine's
 // process-wide sequence so a real visit can never overwrite one by accident.
 func (h *historyLog) Seed(urls []string) {

@@ -692,7 +692,7 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 		st.Tabs.Tabs = append(st.Tabs.Tabs, storedTab{URL: tab.URL, Title: tab.Title, Scroll: tab.Scroll})
 	}
 	st.Tabs.Active = snap.Active
-	st.History.URLs = append([]string(nil), snap.History...)
+	st.History.URLs = append([]string{}, snap.History...)
 	return st
 }
 
