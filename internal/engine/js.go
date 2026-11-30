@@ -120,6 +120,9 @@ type jsRuntime struct {
 	// modules loads ES modules for this page. It is nil until the first module
 	// script is evaluated.
 	modules *jsModuleLoader
+	// dynScripts counts scripts inserted through the DOM after parsing, so a
+	// page that keeps inserting them cannot exceed the per-page script cap.
+	dynScripts int
 
 	storageLocal       *sobek.Object
 	storageSession     *sobek.Object

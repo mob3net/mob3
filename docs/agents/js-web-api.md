@@ -56,6 +56,17 @@ Works well:
   load a linked graph with real namespaces and `import.meta.url`. Relative and
   absolute specifiers work, and bare package specifiers resolve through the
   document import map (exact and trailing-slash entries; scopes ignored).
+- Dynamic scripts (`js_dynamic.go`): a `<script>` element inserted through a DOM
+  method after parsing runs once it is connected to the document — inline and
+  `src` classic scripts, inline and `src` modules, with the same MIME rule and
+  cache as parser scripts. `script.type` reflects its attribute so
+  `createElement("script"); script.type = "module"` works, and
+  `document.currentScript` names the running script. Insertion is synchronous,
+  `nomodule` is skipped, and the page-wide script cap applies. `defer`/`async`
+  ordering is still ignored.
+- Window utilities include `document.currentScript` and an accessible
+  `script.type`; both are needed by ordinary bootstraps that remove themselves
+  or inject a module entry point.
 
 Form IDL (supported subset and gaps):
 - Working: `value` on `input`/`textarea`/`select` (reading a select returns
@@ -124,8 +135,8 @@ Intentional limits of the shims:
 - Inline `style` exposes `transition`/`transform`, animation properties and
   their vendor-prefixed aliases so libraries' CSS feature detection succeeds,
   but transitions and animations are not rendered.
-- Dynamically inserted `<script>` elements do not execute, and `defer`/`async`
-  ordering is ignored: every script runs after load in document order.
+- `defer`/`async` ordering is ignored: parser scripts run after load in
+  document order. Dynamically inserted scripts run synchronously at insertion.
 
 Known unsupported families (do not present these as available):
 - Platform: WebAssembly, real Workers/SharedWorker/ServiceWorker threads

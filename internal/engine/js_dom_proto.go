@@ -236,11 +236,21 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		j.markDirty()
 	})
 	j.protoAccessor(p, "type", func(n *Node) sobek.Value {
+		// HTMLScriptElement.type reflects the attribute so a script created by
+		// document.createElement("script") can declare itself a module.
+		if n.Tag == "script" {
+			return j.vm.ToValue(AttrValue(n, "type"))
+		}
 		if typ := formControlType(n); typ != "" {
 			return j.vm.ToValue(typ)
 		}
 		return sobek.Undefined()
 	}, func(n *Node, v sobek.Value) {
+		if n.Tag == "script" {
+			j.setAttr(n, "type", v.String())
+			j.markDirty()
+			return
+		}
 		if j.setFormControlType(n, v.String()) {
 			j.markDirty()
 		}
@@ -528,6 +538,7 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		}
 		insertNode(n, child, nil)
 		j.markDirty()
+		j.runInsertedScript(child)
 		return call.Argument(0)
 	})
 	j.protoMethod(p, "insertBefore", func(n *Node, call sobek.FunctionCall) sobek.Value {
@@ -537,6 +548,7 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		}
 		insertNode(n, child, j.unwrap(call.Argument(1)))
 		j.markDirty()
+		j.runInsertedScript(child)
 		return call.Argument(0)
 	})
 	j.protoMethod(p, "replaceChild", func(n *Node, call sobek.FunctionCall) sobek.Value {
@@ -548,6 +560,7 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		insertNode(n, child, old)
 		detach(old)
 		j.markDirty()
+		j.runInsertedScript(child)
 		return call.Argument(1)
 	})
 	j.protoMethod(p, "removeChild", func(n *Node, call sobek.FunctionCall) sobek.Value {

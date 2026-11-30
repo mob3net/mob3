@@ -30,6 +30,7 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		}
 		insertNode(root, child, nil)
 		j.markDirty()
+		j.runInsertedScript(child)
 		return call.Argument(0)
 	})
 	j.method(o, "insertBefore", func(call sobek.FunctionCall) sobek.Value {
@@ -39,6 +40,7 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		}
 		insertNode(root, child, j.unwrap(call.Argument(1)))
 		j.markDirty()
+		j.runInsertedScript(child)
 		return call.Argument(0)
 	})
 	j.method(o, "replaceChild", func(call sobek.FunctionCall) sobek.Value {
@@ -50,6 +52,7 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		insertNode(root, child, old)
 		detach(old)
 		j.markDirty()
+		j.runInsertedScript(child)
 		return call.Argument(1)
 	})
 	j.method(o, "removeChild", func(call sobek.FunctionCall) sobek.Value {
@@ -121,6 +124,12 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 	j.accessor(o, "body", func() sobek.Value { return j.wrap(body) }, nil)
 	j.accessor(o, "head", func() sobek.Value { return j.wrap(head) }, nil)
 	j.accessor(o, "defaultView", func() sobek.Value { return j.winObj }, nil)
+	j.accessor(o, "currentScript", func() sobek.Value {
+		if j.currentScript != nil {
+			return j.currentScript
+		}
+		return sobek.Null()
+	}, nil)
 	_ = o.Set("implementation", j.implementationObject())
 	j.accessor(o, "title", func() sobek.Value {
 		if title == nil {
