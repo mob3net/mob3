@@ -53,6 +53,7 @@ type JSHost interface {
 	ShowConfirm(msg string) bool
 	ShowPrompt(msg, def string) (string, bool)
 	ShowUploadNotice()
+	OpenTab(url string)
 	QueueFormSubmit(form *Node)
 	ActivateNode(n *Node)
 	RequestFormSubmit(form, submitter *Node)

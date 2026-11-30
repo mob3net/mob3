@@ -2658,3 +2658,99 @@ func TestJSFetchRequestObjectNoCORS(t *testing.T) {
 		t.Fatalf("title = %q, want %q", page.Title, want)
 	}
 }
+
+func TestWindowOpenNeedsUserActivation(t *testing.T) {
+	page := newJSPage(`<html><body><button id="go" onclick="window.open('/from-click')">go</button></body></html>`, "")
+	b := newTestSession(80, 24)
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.Page = page
+	b.startJS(page)
+
+	v, err := b.JS.RunCode("blocked", `window.open("/blocked") === null`)
+	if err != nil || !v.ToBoolean() {
+		t.Fatalf("unactivated window.open = %v, %v", v, err)
+	}
+	if sink.url != "" {
+		t.Fatalf("blocked popup opened %q", sink.url)
+	}
+
+	btn := page.Root.FindFirst("button")
+	if btn == nil {
+		t.Fatal("button missing")
+	}
+	b.JS.DispatchClick(btn)
+	if sink.url != "https://example.com/from-click" || !sink.foreground {
+		t.Fatalf("click popup = %q foreground=%v", sink.url, sink.foreground)
+	}
+
+	// One gesture opens one tab.
+	v, err = b.JS.RunCode("again", `window.open("/again") === null`)
+	if err != nil || !v.ToBoolean() {
+		t.Fatalf("second unactivated window.open = %v, %v", v, err)
+	}
+	if sink.url != "https://example.com/from-click" {
+		t.Fatalf("second popup replaced the first: %q", sink.url)
+	}
+}
+
+func TestWindowOpenReturnsLiveStub(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, "")
+	b := newTestSession(80, 24)
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.Page = page
+	b.startJS(page)
+	b.JS.NoteUserActivation()
+	v, err := b.JS.RunCode("open", `(function(){var w = window.open("/next"); return w !== null && w.closed === false && w.location.href;})()`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.String(); got != "https://example.com/next" {
+		t.Fatalf("window.open result = %q", got)
+	}
+	if sink.url != "https://example.com/next" || !sink.foreground {
+		t.Fatalf("opened %q foreground=%v", sink.url, sink.foreground)
+	}
+}
+
+func TestWindowOpenTargets(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, "")
+	b := newTestSession(80, 24)
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.Page = page
+	b.startJS(page)
+
+	b.JS.NoteUserActivation()
+	v, err := b.JS.RunCode("self", `window.open("/same", "_self") === window`)
+	if err != nil || !v.ToBoolean() {
+		t.Fatalf("window.open _self = %v, %v", v, err)
+	}
+	if got := b.JS.PendingNav(); got != "https://example.com/same" {
+		t.Fatalf("_self navigation = %q", got)
+	}
+	if sink.url != "" {
+		t.Fatalf("_self opened a tab: %q", sink.url)
+	}
+
+	for _, raw := range []string{"javascript:alert(1)", "about:home", "data:text/html,x"} {
+		b.JS.NoteUserActivation()
+		v, err := b.JS.RunCode("bad", `window.open("`+raw+`") === null`)
+		if err != nil || !v.ToBoolean() {
+			t.Fatalf("%s accepted: %v, %v", raw, v, err)
+		}
+	}
+	if sink.url != "" {
+		t.Fatalf("unsafe target opened %q", sink.url)
+	}
+
+	b.JS.NoteUserActivation()
+	v, err = b.JS.RunCode("blank", `window.open("about:blank") !== null`)
+	if err != nil || !v.ToBoolean() {
+		t.Fatalf("about:blank = %v, %v", v, err)
+	}
+	if sink.url != "about:blank" {
+		t.Fatalf("about:blank opened %q", sink.url)
+	}
+}

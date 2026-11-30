@@ -159,7 +159,9 @@ launch.</p>
 label toggles scripting for the rest of the session and reloads the page, so
 the no-script fallback is shown immediately. Start with <b>-no-js</b> to begin
 with scripting disabled. The current state stays visible in the footer;
-<b>JavaScript:Err</b> means a script failed. Shorter footer values are padded
+<b>JavaScript:Err</b> means a script failed. A click can open a new tab with
+<b>window.open</b>; calls without a click or key press are blocked. Shorter
+footer values are padded
 with spaces so labels keep a fixed width. A page's
 load-time scripts share
 an 8-second budget and a 2,000-script cap; the running script is interrupted and
@@ -267,11 +269,12 @@ radios, selects, date/time/month/week, range and color fields work. GET and
 urlencoded POST forms submit; multipart and file uploads are not supported.</p>
 
 <h2>Try it</h2>
-<p>These links run JavaScript in this page:</p>
+<p>These links run JavaScript in this page; the last opens a new tab:</p>
 <ul>
 <li><a href="#" onclick="alert('Hello from MOB3!'); return false;">show an alert</a></li>
 <li><a href="#" onclick="return confirm('Do you like MOB3?')">ask a yes/no question</a></li>
 <li><a href="#" onclick="var n = prompt('What is your name?', 'friend'); if (n) { alert('Hello, ' + n + '!'); } return false;">ask for a name</a></li>
+<li><a href="#" onclick="window.open('https://mob3.net/'); return false;">open a new tab</a></li>
 </ul>
 <h3>Download and upload</h3>
 <p><a href="https://mob3.net/index.html" download="index.html">Download a sample file</a>

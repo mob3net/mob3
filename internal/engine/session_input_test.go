@@ -10,6 +10,7 @@ import (
 
 type openTabSink struct {
 	url           string
+	foreground    bool
 	previewURL    string
 	previewTarget int
 }
@@ -17,7 +18,7 @@ type openTabSink struct {
 func (s *openTabSink) Send(ev protocol.Event) error {
 	switch v := ev.Body.(type) {
 	case protocol.OpenTab:
-		s.url = v.URL
+		s.url, s.foreground = v.URL, v.Foreground
 	case protocol.LinkPreview:
 		s.previewURL, s.previewTarget = v.URL, v.Target
 	}

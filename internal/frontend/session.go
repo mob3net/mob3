@@ -465,8 +465,14 @@ func (l *Tab) applyEvent(ev protocol.Event) (bool, error) {
 	case protocol.HistoryCommit:
 		l.applyHistoryCommit(v)
 	case protocol.OpenTab:
-		if l.Actions.OpenTabBackground != nil && validDisplayURL(v.URL) {
-			l.Actions.OpenTabBackground(v.URL)
+		if validDisplayURL(v.URL) {
+			if v.Foreground {
+				if l.Actions.NewTabURL != nil {
+					l.Actions.NewTabURL(v.URL)
+				}
+			} else if l.Actions.OpenTabBackground != nil {
+				l.Actions.OpenTabBackground(v.URL)
+			}
 		}
 	case protocol.LinkPreview:
 		if validDisplayURL(v.URL) {

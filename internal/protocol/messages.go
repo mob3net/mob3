@@ -561,10 +561,12 @@ type HistoryCommit struct {
 
 func (HistoryCommit) eventKind() Kind { return EvHistoryCommit }
 
-// OpenTab asks the front end to open URL in a background tab. It backs
-// middle-click on a link and does not change the active tab.
+// OpenTab asks the front end to open URL in a new tab. Middle-click on a link
+// uses a background tab; window.open asks for a foreground tab and the front
+// end selects it.
 type OpenTab struct {
-	URL string
+	URL        string
+	Foreground bool
 }
 
 func (OpenTab) eventKind() Kind { return EvOpenTab }

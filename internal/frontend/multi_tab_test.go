@@ -1065,3 +1065,32 @@ func TestScrollTabsClampsTheWindow(t *testing.T) {
 		}
 	}
 }
+
+func TestOpenTabEventOpensForegroundTab(t *testing.T) {
+	tab := &Tab{Stderr: io.Discard}
+	opened := ""
+	foreground := false
+	tab.Actions = TabActions{
+		NewTabURL:         func(url string) { opened, foreground = url, true },
+		OpenTabBackground: func(url string) { opened, foreground = url, false },
+	}
+	if _, err := tab.applyEvent(protocol.Event{Body: protocol.OpenTab{URL: "https://example.test/popup", Foreground: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if opened != "https://example.test/popup" || !foreground {
+		t.Fatalf("foreground tab = %q %v", opened, foreground)
+	}
+	if _, err := tab.applyEvent(protocol.Event{Body: protocol.OpenTab{URL: "https://example.test/background"}}); err != nil {
+		t.Fatal(err)
+	}
+	if opened != "https://example.test/background" || foreground {
+		t.Fatalf("background tab = %q %v", opened, foreground)
+	}
+	opened = ""
+	if _, err := tab.applyEvent(protocol.Event{Body: protocol.OpenTab{URL: "javascript:alert(1)", Foreground: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if opened != "" {
+		t.Fatalf("unsafe URL opened: %q", opened)
+	}
+}

@@ -280,6 +280,9 @@ func (b *Session) runConsoleInput(pane int, src string) {
 		b.logJS("error", "JavaScript is disabled — press J to enable")
 		return
 	}
+	// Typing in the console is an explicit user action, so window.open from
+	// an expression is allowed just as it is from a click.
+	b.JS.NoteUserActivation()
 	v, err := b.JS.RunCode("console", src)
 	if err != nil {
 		b.logJS("error", err.Error())

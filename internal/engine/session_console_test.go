@@ -395,3 +395,16 @@ func TestConsoleClearCache(t *testing.T) {
 		t.Fatalf("after clear: used %d entries %d", used, entries)
 	}
 }
+
+func TestConsoleWindowOpenOpensTab(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, "")
+	b := newTestSession(80, 24)
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.Page = page
+	b.startJS(page)
+	b.runConsoleInput(consoleLogs, `window.open("/console-popup")`)
+	if sink.url != "https://example.com/console-popup" || !sink.foreground {
+		t.Fatalf("console popup = %q foreground=%v", sink.url, sink.foreground)
+	}
+}

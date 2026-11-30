@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"net/url"
 	"runtime"
 	"runtime/debug"
 	"sort"
@@ -82,9 +83,12 @@ type jsRuntime struct {
 	start             time.Time
 	pendingNav        string
 	pendingReplace    bool
-	pendingForm       *jsFormSubmission
-	dialogActive      atomic.Bool
-	moduleErr         bool
+	// activationUntil is the end of the transient user-activation window that
+	// a click or a content key grants to window.open.
+	activationUntil time.Time
+	pendingForm     *jsFormSubmission
+	dialogActive    atomic.Bool
+	moduleErr       bool
 	// inFlight counts guarded calls. The memory sampler only interrupts while
 	// one is running, so an idle tick cannot poison the next invocation.
 	inFlight atomic.Int32
@@ -658,6 +662,92 @@ func (j *jsRuntime) locationObject() *sobek.Object {
 	return o
 }
 
+// userActivationWindow is the transient-activation lifetime browsers give a
+// click or key press. window.open consumes it, so one gesture opens one tab.
+const userActivationWindow = 5 * time.Second
+
+// NoteUserActivation records a trusted click or content key for window.open.
+func (j *jsRuntime) NoteUserActivation() {
+	if j == nil {
+		return
+	}
+	j.activationUntil = time.Now().Add(userActivationWindow)
+}
+
+func (j *jsRuntime) consumeUserActivation() bool {
+	if j == nil || j.activationUntil.IsZero() || time.Now().After(j.activationUntil) {
+		return false
+	}
+	j.activationUntil = time.Time{}
+	return true
+}
+
+// openWindow implements window.open as Firefox on Android does: one popup
+// becomes one new foreground tab, and a call outside a user gesture is
+// blocked. Named targets are not reused because MOB3 has no cross-tab window
+// objects; _self, _top and _parent navigate the current tab.
+func (j *jsRuntime) openWindow(call sobek.FunctionCall) sobek.Value {
+	if !j.consumeUserActivation() || j.page == nil {
+		return sobek.Null()
+	}
+	raw := strings.TrimSpace(call.Argument(0).String())
+	target := strings.ToLower(strings.TrimSpace(call.Argument(1).String()))
+	if raw == "" {
+		raw = "about:blank"
+	}
+	base := j.page.Base
+	if base == nil {
+		base = j.page.URL
+	}
+	var u *url.URL
+	var err error
+	if base != nil {
+		u, err = base.Parse(raw)
+	} else {
+		u, err = url.Parse(raw)
+	}
+	if err != nil || u == nil {
+		return sobek.Null()
+	}
+	switch strings.ToLower(u.Scheme) {
+	case "http", "https":
+	case "about":
+		// Web content may open a blank tab, not an internal page.
+		if !strings.EqualFold(strings.TrimSpace(u.Opaque+u.Path), "blank") {
+			return sobek.Null()
+		}
+	default:
+		return sobek.Null()
+	}
+	switch target {
+	case "_self", "_top", "_parent":
+		j.requestNavigation(u.String())
+		return j.winObj
+	}
+	if j.host == nil {
+		return sobek.Null()
+	}
+	j.host.OpenTab(u.String())
+	return j.openWindowStub(u)
+}
+
+// openWindowStub is the minimal WindowProxy window.open returns. It reports
+// itself live so popup checks pass; cross-tab scripting is not available.
+func (j *jsRuntime) openWindowStub(u *url.URL) sobek.Value {
+	o := j.vm.NewObject()
+	j.accessor(o, "closed", func() sobek.Value { return j.vm.ToValue(false) }, nil)
+	noop := j.vm.ToValue(func(sobek.FunctionCall) sobek.Value { return sobek.Undefined() })
+	for _, name := range []string{"close", "focus", "blur", "postMessage"} {
+		_ = o.Set(name, noop)
+	}
+	loc := j.vm.NewObject()
+	_ = loc.Set("href", u.String())
+	_ = loc.Set("assign", noop)
+	_ = loc.Set("replace", noop)
+	_ = o.Set("location", loc)
+	return o
+}
+
 // requestNavigation queues a JS-initiated navigation until the current script
 // or callback has finished; navigating reentrantly would stop the runtime
 // mid-execution.
@@ -1084,7 +1174,7 @@ func (j *jsRuntime) windowObject() *sobek.Object {
 	for _, name := range []string{"focus", "blur", "stop", "close", "postMessage"} {
 		_ = o.Set(name, windowNoop)
 	}
-	_ = o.Set("open", j.vm.ToValue(func(sobek.FunctionCall) sobek.Value { return sobek.Null() }))
+	_ = o.Set("open", j.vm.ToValue(j.openWindow))
 	_ = o.Set("getComputedStyle", j.vm.ToValue(func(call sobek.FunctionCall) sobek.Value {
 		return j.computedStyleObject(j.unwrap(call.Argument(0)))
 	}))
@@ -1464,6 +1554,7 @@ func (j *jsRuntime) inlineHandlerWithThis(n *Node, attr string, this sobek.Value
 // dispatchClick runs click handlers for n. It returns true when default
 // navigation should be suppressed.
 func (j *jsRuntime) DispatchClick(n *Node) bool {
+	j.NoteUserActivation()
 	return j.FireNodeEvent(n, "click")
 }
 

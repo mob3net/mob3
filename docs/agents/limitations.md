@@ -45,7 +45,10 @@ agreement, the non-negotiable constraints and the change protocol.
   `AbortController` only cancels fetches that have
   not started. `Intl` is an
   English-only subset without full CLDR locale data. `document.write` is
-  supported for document fragments. JS history navigation is stubbed. Plain
+  supported for document fragments. JS history navigation is stubbed.
+  `window.open` opens one new foreground tab from a user click or key press and
+  returns a live stub, but `window.opener`, named-window reuse and cross-tab
+  scripting are unavailable, and headless automation has no tabs. Plain
   same-origin `location` redirects and meta refresh work; local files are not
   supported, so `file:` URLs are rejected. Canvas is a feature-detection stub
   with no pixels or

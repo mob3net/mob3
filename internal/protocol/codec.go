@@ -306,6 +306,7 @@ func AppendEvent(dst []byte, ev Event, lim Limits) ([]byte, error) {
 	case OpenTab:
 		kind = EvOpenTab
 		e.str(v.URL)
+		e.bool(v.Foreground)
 	case LinkPreview:
 		kind = EvLinkPreview
 		e.str(v.URL)
@@ -634,7 +635,7 @@ func DecodeEvent(src []byte, lim Limits) (Event, []byte, error) {
 	case EvHistoryCommit:
 		body = HistoryCommit{EntryID: d.u64(), URL: d.str(), Scroll: d.i32(), Push: d.bool()}
 	case EvOpenTab:
-		body = OpenTab{URL: d.str()}
+		body = OpenTab{URL: d.str(), Foreground: d.bool()}
 	case EvLinkPreview:
 		body = LinkPreview{URL: d.str(), Target: d.i32()}
 	case EvDownload:

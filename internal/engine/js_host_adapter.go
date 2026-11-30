@@ -58,6 +58,7 @@ func (h frameJSHost) ShowPrompt(msg, def string) (string, bool) {
 	return h.b.showPrompt(msg, def)
 }
 func (h frameJSHost) ShowUploadNotice()          { h.b.showUploadNotice() }
+func (h frameJSHost) OpenTab(url string)         { h.b.emitOpenTab(url, true) }
 func (h frameJSHost) QueueFormSubmit(form *Node) { h.b.queueFormSubmit(form) }
 func (h frameJSHost) ActivateNode(n *Node)       { h.b.activateDefault(n) }
 func (h frameJSHost) RequestFormSubmit(form, submitter *Node) {

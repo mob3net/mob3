@@ -133,7 +133,7 @@ func (b *Session) followCaretLink(newTab bool) {
 			b.status = "Link has no address"
 			return
 		}
-		b.emitOpenTab(href)
+		b.emitOpenTab(href, false)
 		b.status = b.selectionStatus("Opened link in a new tab")
 		return
 	}

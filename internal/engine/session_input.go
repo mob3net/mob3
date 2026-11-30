@@ -39,12 +39,13 @@ func (b *Session) liveNode(n *Node) bool {
 	return false
 }
 
-// emitOpenTab asks the front end to open a link in a background tab.
-func (b *Session) emitOpenTab(url string) {
+// emitOpenTab asks the front end to open a link in a new tab. Foreground tabs
+// are selected; middle-click and hint requests stay in the background.
+func (b *Session) emitOpenTab(url string, foreground bool) {
 	if b == nil || b.sessionOut == nil || url == "" {
 		return
 	}
-	_ = b.sessionOut.Send(protocol.Event{Body: protocol.OpenTab{URL: url}})
+	_ = b.sessionOut.Send(protocol.Event{Body: protocol.OpenTab{URL: url, Foreground: foreground}})
 }
 
 // emitLinkPreview asks the front end to show a link destination.
@@ -274,7 +275,7 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 			if n := b.nodeAt(x, docY); n != nil {
 				if a := NearestAnchor(n); a != nil {
 					if href := strings.TrimSpace(a.Attr("href")); href != "" {
-						b.emitOpenTab(b.resolveHref(href))
+						b.emitOpenTab(b.resolveHref(href), false)
 					}
 				}
 			}
@@ -335,6 +336,9 @@ func (b *Session) HandleKey(k string) bool {
 // handlePageKey routes keys that belong to page content, forms, links, find
 // navigation and viewport movement.
 func (b *Session) handlePageKey(k string) bool {
+	if b.JS != nil {
+		b.JS.NoteUserActivation()
+	}
 	if b.Forms.InputFocus != nil {
 		return b.handleInputKey(k)
 	}

@@ -65,7 +65,9 @@ agreement, the non-negotiable constraints and the change protocol.
   shared presenter. Closing releases the transport and budget share; a middle
   click on a tab closes it, closing the active tab returns to the most recently
   used remaining tab, and closing the last tab exits immediately without the
-  quit prompt. While an overlay, dialog, hint or the console is open it owns the
+  quit prompt. A click-triggered `window.open` opens one new tab and selects
+  it; calls without a user gesture are blocked, and there is no `window.opener`,
+  named-window reuse or cross-tab scripting. While an overlay, dialog, hint or the console is open it owns the
   keyboard and pointer, so tab switching (bar clicks, keyboard cycling, number
   keys) and middle-click closing wait until it is dismissed; the URL prompt and
   find bar hand a click on another chrome control to that control in the same
