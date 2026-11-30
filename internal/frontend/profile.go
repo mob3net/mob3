@@ -38,6 +38,7 @@ type ProfileControl interface {
 	Create(password []byte) error
 	SaveNow() error
 	ClearCookies() error
+	ClearStorage() error
 	Delete() error
 	SetPassword(current, next []byte) error
 	RemovePassword(current []byte) error
@@ -56,6 +57,7 @@ const (
 	profileActionSaveNow
 	profileActionClearHistory
 	profileActionClearCookies
+	profileActionClearStorage
 	profileActionDeleteProfile
 	profileActionSetPassword
 	profileActionChangePassword
@@ -282,6 +284,7 @@ func (w *profileOverlay) buildRows(l *Tab) []profileRow {
 			profileRow{Label: "Save now", Action: profileActionSaveNow},
 			profileRow{Label: "Clear history", Action: profileActionClearHistory},
 			profileRow{Label: "Clear cookies", Action: profileActionClearCookies},
+			profileRow{Label: "Clear storage", Action: profileActionClearStorage},
 			profileRow{Label: "Set password", Action: profileActionSetPassword},
 			profileRow{Label: "Delete profile", Action: profileActionDeleteProfile},
 		)
@@ -290,6 +293,7 @@ func (w *profileOverlay) buildRows(l *Tab) []profileRow {
 			profileRow{Label: "Save now", Action: profileActionSaveNow},
 			profileRow{Label: "Clear history", Action: profileActionClearHistory},
 			profileRow{Label: "Clear cookies", Action: profileActionClearCookies},
+			profileRow{Label: "Clear storage", Action: profileActionClearStorage},
 			profileRow{Label: "Change password", Action: profileActionChangePassword},
 			profileRow{Label: "Remove password", Action: profileActionRemovePassword},
 			profileRow{Label: "Delete profile", Action: profileActionDeleteProfile},
@@ -451,6 +455,11 @@ func (w *profileOverlay) activate(l *Tab) {
 		w.mode = profileModeConfirm
 		w.confirmAction = profileActionClearCookies
 		w.confirmText = "Clear all cookies? The saved cookies are cleared too."
+		w.sync(l)
+	case profileActionClearStorage:
+		w.mode = profileModeConfirm
+		w.confirmAction = profileActionClearStorage
+		w.confirmText = "Clear localStorage? The saved copy is cleared too."
 		w.sync(l)
 	case profileActionDeleteProfile:
 		w.mode = profileModeConfirm
@@ -617,6 +626,15 @@ func (w *profileOverlay) applyConfirm(l *Tab) {
 		} else {
 			w.err = ""
 			w.status = "Cookies cleared."
+		}
+	case profileActionClearStorage:
+		w.mode = profileModeMenu
+		w.confirmAction = profileActionNone
+		if err := l.Profile.ClearStorage(); err != nil {
+			w.err = profileErrorText(err)
+		} else {
+			w.err = ""
+			w.status = "Storage cleared."
 		}
 	case profileActionDeleteProfile:
 		w.mode = profileModeMenu

@@ -13,6 +13,7 @@ type fakeProfileControl struct {
 	pass       []byte
 	saves      int
 	cookiesOut int
+	storageOut int
 	deleted    bool
 }
 
@@ -32,6 +33,10 @@ func (f *fakeProfileControl) Create(pass []byte) error {
 func (f *fakeProfileControl) SaveNow() error { f.saves++; return nil }
 func (f *fakeProfileControl) ClearCookies() error {
 	f.cookiesOut++
+	return nil
+}
+func (f *fakeProfileControl) ClearStorage() error {
+	f.storageOut++
 	return nil
 }
 func (f *fakeProfileControl) Delete() error {
@@ -197,11 +202,32 @@ func TestProfileWindowClearCookies(t *testing.T) {
 	}
 }
 
+func TestProfileWindowClearStorage(t *testing.T) {
+	ctrl := newFakeProfile(ProfileUnprotected)
+	tab := profileTestTab(ctrl)
+	tab.profileOverlay.start(tab)
+	// Save now, Clear history, Clear cookies, Clear storage.
+	for i := 0; i < 3; i++ {
+		tab.profileOverlay.handleKey(tab, "down")
+	}
+	tab.profileOverlay.handleKey(tab, "enter")
+	if !tab.profileOverlay.view.Confirm {
+		t.Fatal("expected a confirmation")
+	}
+	tab.profileOverlay.handleKey(tab, "y")
+	if ctrl.storageOut != 1 {
+		t.Fatalf("clear calls = %d", ctrl.storageOut)
+	}
+	if tab.profileOverlay.status != "Storage cleared." {
+		t.Fatalf("status = %q", tab.profileOverlay.status)
+	}
+}
+
 func TestProfileWindowDeleteProfileCancelOnEnter(t *testing.T) {
 	ctrl := newFakeProfile(ProfileUnprotected)
 	tab := profileTestTab(ctrl)
 	tab.profileOverlay.start(tab)
-	for i := 0; i < 4; i++ {
+	for i := 0; i < 5; i++ {
 		tab.profileOverlay.handleKey(tab, "down")
 	}
 	tab.profileOverlay.handleKey(tab, "enter")
@@ -215,7 +241,7 @@ func TestProfileWindowDeleteProfileCancelOnEnter(t *testing.T) {
 	if tab.profileOverlay.view.Confirm {
 		t.Fatal("confirmation stayed open")
 	}
-	if len(tab.profileOverlay.rows) != 5 {
+	if len(tab.profileOverlay.rows) != 6 {
 		t.Fatalf("rows = %d", len(tab.profileOverlay.rows))
 	}
 }
@@ -224,8 +250,9 @@ func TestProfileWindowDeleteProfile(t *testing.T) {
 	ctrl := newFakeProfile(ProfileUnprotected)
 	tab := profileTestTab(ctrl)
 	tab.profileOverlay.start(tab)
-	// Save now, Clear history, Clear cookies, Set password, Delete.
-	for i := 0; i < 4; i++ {
+	// Save now, Clear history, Clear cookies, Clear storage, Set password,
+	// Delete.
+	for i := 0; i < 5; i++ {
 		tab.profileOverlay.handleKey(tab, "down")
 	}
 	tab.profileOverlay.handleKey(tab, "enter")
@@ -266,8 +293,9 @@ func TestProfileRemovePasswordClearsStaleError(t *testing.T) {
 	ctrl := newFakeProfile(ProfileUnlocked)
 	tab := profileTestTab(ctrl)
 	tab.profileOverlay.start(tab)
-	// Save now, Clear history, Clear cookies, Change password, Remove password.
-	for i := 0; i < 4; i++ {
+	// Save now, Clear history, Clear cookies, Clear storage, Change password,
+	// Remove password.
+	for i := 0; i < 5; i++ {
 		tab.profileOverlay.handleKey(tab, "down")
 	}
 	tab.profileOverlay.handleKey(tab, "enter")

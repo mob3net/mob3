@@ -11,10 +11,12 @@ agreement, the non-negotiable constraints and the change protocol.
   message asking for a restart. Either message stays until Enter, Esc or a
   click dismisses it. With no file it offers Create (plain or with a password),
   snapshotting the running session; with a profile it offers Save now, Clear
-  history, Clear cookies, Set/Change/Remove password, and Delete profile. Clear
-  history empties the visited list and the saved copy immediately; Clear cookies
-  empties the live jar and the saved copy, logging out of every site; Delete
-  removes the profile file and stops saving. Confirmations default to no:
+  history, Clear cookies, Clear storage, Set/Change/Remove password, and Delete
+  profile. Clear history empties the visited list and the saved copy immediately;
+  Clear cookies empties the live jar and the saved copy, logging out of every
+  site; Clear storage empties localStorage for every origin and the saved copy,
+  leaving sessionStorage alone; Delete removes the profile file and stops saving.
+  Confirmations default to no:
   `y`/`Y` accepts; Enter, Esc or any dismiss key cancels. The active tab's
   Back/Forward stack stays. Everything the profile knows is saved. The action is
   gray with no profile, blue

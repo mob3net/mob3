@@ -57,9 +57,9 @@ file; without the flag MOB3 probes the standard location and uses it when
 present. The `Profile` header action (P underlined; blue when active and
 unprotected, green when unlocked, red when locked, gray when unused) or `P`
 opens the profile window, which creates a profile, saves immediately, clears
-history or cookies, deletes the profile, sets or changes the password, and
-removes it. Every section the profile knows is saved; there are no per-section
-switches. The profile currently stores
+history, cookies or storage, deletes the profile, sets or changes the password,
+and removes it. Every section the profile knows is saved; there are no
+per-section switches. The profile currently stores
 history, open tabs, settings, cookies and `localStorage`; `sessionStorage` and
 caches remain memory-only.
 `-no-profile` skips probing for a run and hides the header action, and `-mcp`,

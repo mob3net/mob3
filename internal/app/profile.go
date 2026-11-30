@@ -329,6 +329,17 @@ func (c *profileController) ClearCookies() error {
 	return c.SaveNow()
 }
 
+// ClearStorage empties localStorage and saves the empty list.
+func (c *profileController) ClearStorage() error {
+	if c == nil || c.store == nil {
+		return errNoProfile
+	}
+	if c.browser != nil {
+		c.browser.Storage().ClearLocal()
+	}
+	return c.SaveNow()
+}
+
 // Delete removes the profile file and lock, then returns the run to the
 // unconfigured state. The in-memory session keeps running but is not saved.
 func (c *profileController) Delete() error {

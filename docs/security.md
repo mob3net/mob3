@@ -84,11 +84,14 @@ download file, and closing MOB3 saves nothing.
 - The `Profile` header action (P underlined; blue when active and unprotected,
   green when unlocked, red when locked, gray when unused) or `P` creates a
   profile from the running session, saves immediately, clears history, clears
-  cookies, deletes the profile, and sets, changes or removes its password.
-  Every section the profile knows is saved; there are no per-section switches.
+  cookies, clears storage, deletes the profile, and sets, changes or removes its
+  password. Every section the profile knows is saved; there are no per-section
+  switches.
 - Clearing cookies empties the live jar and the saved copy, which logs out of
-  every site. Deleting the profile removes the file and stops saving; it is an
-  OS delete, not a secure erase, so backups or sync copies may remain.
+  every site. Clearing storage empties `localStorage` for every origin and the
+  saved copy; `sessionStorage` is untouched. Deleting the profile removes the
+  file and stops saving; it is an OS delete, not a secure erase, so backups or
+  sync copies may remain.
 - It may be unprotected (plaintext JSON at mode 0600) or protected
   (AES-256-GCM under a PBKDF2-derived key). A protected file is unlocked at
   startup; Esc skips the prompt and leaves the file untouched for that run.

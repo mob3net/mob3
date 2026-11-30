@@ -203,3 +203,17 @@ func TestStorageRestoreRejectsOpaque(t *testing.T) {
 		t.Fatalf("opaque origin restored: %+v", got)
 	}
 }
+
+func TestStorageClearLocal(t *testing.T) {
+	b := newStorageBroker(1<<20, 4<<20)
+	origin := storageOrigin(t, "https://example.com")
+	b.View(StorageLocal, 0, origin).Set("k", "v")
+	b.View(StorageSession, 0, origin).Set("s", "x")
+	b.ClearLocal()
+	if got := b.SnapshotLocal(0); len(got) != 0 {
+		t.Fatalf("local storage = %+v", got)
+	}
+	if got, ok := b.View(StorageSession, 0, origin).Get("s"); !ok || got != "x" {
+		t.Fatalf("session storage = %q, %v", got, ok)
+	}
+}

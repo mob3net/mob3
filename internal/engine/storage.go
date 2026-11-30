@@ -419,6 +419,24 @@ func (b *StorageBroker) SnapshotLocal(maxBytes int64) []LocalStorageEntry {
 	return out
 }
 
+// ClearLocal drops every localStorage area. sessionStorage is per tab and is
+// not touched.
+func (b *StorageBroker) ClearLocal() {
+	if b == nil {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for _, size := range b.localBytes {
+		b.total -= size
+	}
+	if b.total < 0 {
+		b.total = 0
+	}
+	b.local = make(map[string]map[string]string)
+	b.localBytes = make(map[string]int64)
+}
+
 // RestoreLocal loads profile localStorage through the normal per-origin and
 // total caps. Opaque or malformed origins are ignored.
 func (b *StorageBroker) RestoreLocal(entries []LocalStorageEntry) {

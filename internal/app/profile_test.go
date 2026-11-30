@@ -484,3 +484,35 @@ func TestProfileControllerClearCookiesAndDelete(t *testing.T) {
 		t.Fatalf("save after delete = %v", err)
 	}
 }
+
+func TestProfileControllerClearStorage(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	c := newProfileController(path)
+	c.browser = engine.NewBrowserContext()
+	origin := protocol.Origin{Scheme: "https", Host: "example.com"}
+	if err := c.browser.Storage().View(engine.StorageLocal, 0, origin).Set("k", "v"); err != nil {
+		t.Fatalf("set storage: %v", err)
+	}
+	c.capture = func() profileState { return c.captureState(runOptions{Zoom: "100"}, nil) }
+	if err := c.Create(nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	defer c.Close()
+	if err := c.ClearStorage(); err != nil {
+		t.Fatalf("clear storage: %v", err)
+	}
+	if _, ok := c.browser.Storage().View(engine.StorageLocal, 0, origin).Get("k"); ok {
+		t.Fatal("live localStorage survived the clear")
+	}
+	loaded, err := profile.Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	st, err := readProfileState(loaded.Payload())
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if len(st.Storage.Origins) != 0 {
+		t.Fatalf("saved storage = %+v", st.Storage)
+	}
+}

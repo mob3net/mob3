@@ -37,7 +37,7 @@ key, mouse and form reference for the running build.
 | `Y` | Copy the whole rendered page as plain text (no colors or browser chrome) for pasting into a bug report; the first line is a `#` metadata line with URL, sizes, zoom and modes |
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
 | `H` | Session history |
-| `P` | Profile window: create a profile, save now, clear history or cookies, delete the profile, and set/change/remove a password |
+| `P` | Profile window: create a profile, save now, clear history, cookies or storage, delete the profile, and set/change/remove a password |
 | `C` | Open the config window |
 | `t` / `Ctrl-T` | Open a new tab at the end with an empty URL prompt |
 | `W` / `Ctrl-W` | Close the active tab and return to the previously used tab; closing the last tab exits without confirmation |
