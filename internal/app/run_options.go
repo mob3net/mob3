@@ -24,6 +24,14 @@ type runOptions struct {
 	Process       string
 	MCP           bool
 	Target        string
+
+	// Profile holds the -profile path (empty means the standard location),
+	// NoProfile disables probing and saving, Explicit records the flags the
+	// user set, and TargetSet records a positional URL.
+	Profile   string
+	NoProfile bool
+	Explicit  map[string]bool
+	TargetSet bool
 }
 
 func onOff(v bool) string {

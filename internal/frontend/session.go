@@ -68,6 +68,21 @@ type Tab struct {
 	historyLog   *historyLog
 	AttestedURL  func(entryID uint64) (string, bool)
 
+	// Restored-session state. A lazily restored tab keeps PendingURL until it
+	// becomes active, with PendingTitle shown in its place in the tab bar.
+	// RestoreScroll is applied once the next load settles.
+	PendingURL    string
+	PendingTitle  string
+	PendingScroll int
+	RestoreScroll int
+	scrollArmed   bool
+	// TargetURL is the URL the tab was created with or last asked to load,
+	// used when the profile is saved before the first state arrives.
+	TargetURL string
+	// SettingsChanged reports a config-window change so the session loop can
+	// persist it.
+	SettingsChanged func(protocol.ConfigField, string)
+
 	// Each window owns its state in the file for its subsystem. windowStack
 	// derives the shared dispatch order from each window's layer.
 	linkPreviewOverlay
@@ -154,6 +169,9 @@ func (l *Tab) setFrontendOverlay(open bool) {
 func (l *Tab) BarView(active bool) TabView {
 	title := l.State.Page.Title
 	if title == "" || isNewTabPage(l.State.Page.URL) {
+		title = l.PendingTitle
+	}
+	if title == "" {
 		title = "New Tab"
 	}
 	if l.Dead {
@@ -413,6 +431,9 @@ func (l *Tab) applyEvent(ev protocol.Event) (bool, error) {
 		l.State.Page = v
 		l.State.Scroll = v.Scroll
 		l.State.Native = v.Flags&protocol.StateNativeImages != 0
+		if l.PendingTitle != "" && v.Title != "" && !isNewTabPage(v.URL) {
+			l.PendingTitle = ""
+		}
 		l.recordHistoryScroll()
 		if l.Presenter != nil {
 			l.Presenter.SetState(v)

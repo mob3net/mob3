@@ -63,17 +63,32 @@ Iframes are a permanent non-goal. Iframe elements have inert stub documents,
 and there is no DOM bridge. There is no child browsing context, frame tree or
 cross-frame DOM access, and none is planned.
 
-## No persistence
+## Persistence (opt-in)
 
-The running browser does not create or update configuration, history, cookie,
-cache, log or download files. Closing MOB3 saves nothing.
+The browser is memory-only unless a profile is explicitly used. Without a
+profile it creates or updates no configuration, history, cookie, cache, log or
+download file, and closing MOB3 saves nothing.
 
 - History, cookies, `localStorage`/`sessionStorage`, the image cache and all
-  JavaScript state live in memory only.
+  JavaScript state live in memory only unless a profile is in use.
+- A profile is one file plus its `profile.lock` at
+  `$XDG_STATE_HOME/mob3/profile.bin` (`~/.local/state/mob3/profile.bin` when
+  the variable is unset) on Linux, or
+  `~/Library/Application Support/mob3/profile.bin` on macOS, or at the path
+  passed with `-profile`. `-no-profile` disables probing for a run, and the
+  headless modes (`-mcp`, `-dump`, `-png`) never probe or save one.
+- The profile currently stores history, open tabs and settings. Cookies and
+  site storage remain memory-only.
+- It may be unprotected (plaintext JSON at mode 0600) or protected
+  (AES-256-GCM under a PBKDF2-derived key). A protected file is unlocked at
+  startup; Esc skips the prompt and leaves the file untouched for that run.
+- Saves are atomic behind an exclusive lock. The directory is 0700 and the file
+  0600, and a symlinked or world-writable profile directory is refused.
+- This is convenience, not custody. Encryption keeps a copied file from casual
+  inspection; it does not protect a compromised account, same-user malware, or
+  a compromised engine. Use full-disk encryption, and do not keep banking,
+  webmail or work SSO sessions in a profile.
 - The download popup only shows a `curl` command; it writes nothing.
-- The binary opens no application files for reading or writing: there are no
-  config, bookmark, certificate, cache, history or download files. It writes
-  nothing to disk and never probes or reads a page, bundle or path.
 - OS-level reads by Go's TLS, DNS and timezone libraries are not application
   storage. By default TLS roots come from the platform store; `-certs` can
   switch to the CA bundle compiled into the binary. No PEM file is read.

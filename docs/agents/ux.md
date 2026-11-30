@@ -3,6 +3,13 @@
 Part of the MOB3 agent guidance. Start at [AGENTS.md](../../AGENTS.md) for the working
 agreement, the non-negotiable constraints and the change protocol.
 
+- **Profile (opt-in):** when a profile exists at the standard path or is named
+  with `-profile`, a protected file is unlocked before the terminal enters its
+  normal screen. The prompt has no echo; Esc or Ctrl-C runs the session without
+  persistence and leaves the file untouched, and an unprotected profile loads
+  without a prompt. On exit the profile saves history, open tabs and settings;
+  cookies and site storage stay memory-only. `-no-profile` skips probing for a
+  run, and headless modes never touch a profile.
 - **Chrome:** a browser-like top bar, two rows on terminals at least five rows
   tall (one row on shorter terminals). The toolbar row holds `← Back`,
   `→`, `⟳`, `⌂`, the page title, and `? Help` / `⚙` pinned to the far right;
@@ -64,7 +71,8 @@ agreement, the non-negotiable constraints and the change protocol.
   window. Toggles and choices apply immediately; a text value applies when the
   edit is committed. A rejected value keeps the current setting and shows the
   reason in the window. `certs` accepts only `system` and `embedded`:
-  certificate files are not supported. Changes are never persisted. The window
+  certificate files are not supported. Changes apply for the session and are
+  saved with a profile. The window
   works over any page, including reader mode, and `about:config?...` queries
   carry no settings. Page links to `about:config` ask the front end to open the
   same window.
@@ -103,7 +111,7 @@ agreement, the non-negotiable constraints and the change protocol.
   scroll restoration. `about:history` remains available as a rendered page
   with clickable links. Both use the in-memory browser-wide visited list; the
   overlay and rendered page show the latest 50 entries from a bounded
-  500-entry log. Nothing is persisted.
+  500-entry log. The URL list is saved with a profile.
 - **Toolbar responsiveness:** back uses a full label at 80+ columns; forward
   (`→`), reload (`⟳`), and home (`⌂`) are always icon-only.
   Help uses a full label at 80+ columns and an icon below; the config gear
@@ -238,9 +246,10 @@ agreement, the non-negotiable constraints and the change protocol.
   reload reuses the last method and body. The back/forward page cache is
   cleared because cached pages carry the previous mode's DOM and runtime.
   The footer reports `JavaScript off — press J to re-enable` or
-  `JavaScript on`; `-no-js` and the config window set the starting state and
-  nothing is persisted. The JS console remains available through `!` and the
-  `>_` icon, showing that scripting is disabled when a command is entered.
+  `JavaScript on`; `-no-js` and the config window set the starting state, and
+  the effective state is saved with a profile. The JS console remains available
+  through `!` and the `>_` icon, showing that scripting is disabled when a
+  command is entered.
 - **Reader mode:** `R` or the footer `Reader:on`/`Reader:off` label toggles an
   extracted article view. Extraction runs on the live DOM, prefers
   `<article>`/`<main>`/`role=main`, scores other prose containers, drops
@@ -526,7 +535,8 @@ agreement, the non-negotiable constraints and the change protocol.
   stop after 20 hops with `Redirect loop stopped`; settling a load does not
   refresh the budget, so a timer-driven loop stops too. Any user input or
   navigation command clears the count. Each tab keeps at most 500 back/forward
-  entries, dropping the oldest. Nothing is persisted.
+  entries, dropping the oldest. A profile saves only the current URL and
+  scroll; the back/forward stacks are not restored.
 - **Stopping a page:** `Esc` aborts the in-flight load, PDF parse, script and
   synchronous style/layout pass. A layout stopped by the user keeps the partial
   frame and shows `Page stopped`; reload or navigate to resume. Pages with a
@@ -936,7 +946,7 @@ agreement, the non-negotiable constraints and the change protocol.
   `location.assign`/`replace`/`reload` is queued until the script or callback
   finishes, then starts a normal load. `<meta http-equiv="refresh">` redirects
   are followed immediately. Storage and the cookie jar are in-memory only and
-  nothing is persisted. `XMLHttpRequest` and `fetch` use the shared cookie jar
+  a profile does not include them yet; nothing else is persisted. `XMLHttpRequest` and `fetch` use the shared cookie jar
   and User-Agent but are synchronous under the hood. There is no CSP; ES modules
   are loaded by the page loader, and `history.back`/`forward` are stubs.
 - **Dump mode with JS:** `-dump` runs scripts and `DOMContentLoaded`/`load`

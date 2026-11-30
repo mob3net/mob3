@@ -173,6 +173,9 @@ func (b *Session) stateMessage() protocol.State {
 	if b.BigText {
 		st.Flags |= protocol.StateBigText
 	}
+	if b.NoJS {
+		st.Flags |= protocol.StateNoJS
+	}
 	if b.Selection.Mode != SelectionOff {
 		st.Flags |= protocol.StateKeyboardSelection
 	}

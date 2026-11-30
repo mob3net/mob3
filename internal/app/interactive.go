@@ -7,12 +7,16 @@ import (
 	"browser/internal/engine"
 	"browser/internal/frontend"
 	"browser/internal/host"
+	"browser/internal/protocol"
 )
 
 // runInteractive boots the terminal session after flags, loader and shared
 // browser context are ready. It falls back to the one-shot dump path when the
 // terminal cannot enter raw mode.
-func runInteractive(o runOptions, hostSess *host.Session, loader *engine.Loader, loaderConfig engine.LoaderConfig, browserContext *engine.BrowserContext, graphicsMode frontend.GraphicsMode, budget engine.LayoutBudget, zoomFactor float64) int {
+func runInteractive(o runOptions, pr *profileRun, hostSess *host.Session, loader *engine.Loader, loaderConfig engine.LoaderConfig, browserContext *engine.BrowserContext, graphicsMode frontend.GraphicsMode, budget engine.LayoutBudget, zoomFactor float64) int {
+	if pr != nil {
+		defer pr.lock.Close()
+	}
 	stdin := os.Stdin
 	state, err := frontend.MakeRaw(stdin)
 	if err != nil {
@@ -71,7 +75,7 @@ func runInteractive(o runOptions, hostSess *host.Session, loader *engine.Loader,
 	})
 
 	top, contentH := frontend.ContentBounds(h)
-	tab, err := tabs.openWithLoader(1, w, h, top, contentH, o.Target, loader)
+	loopTabs, activeTab, err := openInitialTabs(&o, pr, tabs, loader, w, h, top, contentH)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mob3: session: %s\n", cleanError(err))
 		leaveTerminal(os.Stdout, kittyKeys, presenter)
@@ -80,12 +84,16 @@ func runInteractive(o runOptions, hostSess *host.Session, loader *engine.Loader,
 	}
 
 	var loop *frontend.SessionLoop
+	var saveErr error
 	cleanup := func() {
 		if loop != nil {
 			loop.CloseAll()
 		}
 		leaveTerminal(os.Stdout, kittyKeys, presenter)
 		frontend.RestoreTerm(stdin, state)
+		if saveErr != nil {
+			fmt.Fprintf(os.Stderr, "mob3: profile not saved: %s\n", cleanError(saveErr))
+		}
 	}
 	defer cleanup()
 
@@ -98,7 +106,7 @@ func runInteractive(o runOptions, hostSess *host.Session, loader *engine.Loader,
 	defer frontend.StopSignalHandlers(winch, quitSig)
 
 	loop = &frontend.SessionLoop{
-		Tabs: []*frontend.Tab{tab}, Active: tab, Presenter: presenter,
+		Tabs: loopTabs, Active: activeTab, Presenter: presenter,
 		Keys: keys, Resize: winch, Quit: quitSig, Stuck: stuck, Failed: failed,
 		OpenTab:      tabs.open,
 		CloseTab:     tabs.close,
@@ -109,9 +117,70 @@ func runInteractive(o runOptions, hostSess *host.Session, loader *engine.Loader,
 		GraphicsModes:   graphicsModesFor(graphicsMode),
 		CurrentGraphics: graphicsMode,
 	}
+	if pr != nil {
+		loop.SeedHistory(pr.state.History.URLs)
+		defer func() {
+			saveErr = saveProfile(pr.store, captureProfileState(o, loop))
+		}()
+	}
 	if err := loop.Run(); err != nil {
 		fmt.Fprintf(os.Stderr, "mob3: %s\n", cleanError(err))
 		return 1
 	}
 	return 0
+}
+
+// openInitialTabs opens the explicit target, or restores the saved tab list
+// around its active tab. Non-active restored tabs start on about:blank and load
+// only when selected, so restoring many tabs does not fetch them all at once.
+func openInitialTabs(o *runOptions, pr *profileRun, tabs *interactiveTabs, loader *engine.Loader, w, h, contentTop, contentHeight int) ([]*frontend.Tab, *frontend.Tab, error) {
+	if pr == nil || o.TargetSet || len(pr.state.Tabs.Tabs) == 0 {
+		tab, err := tabs.openWithLoader(1, w, h, contentTop, contentHeight, o.Target, loader)
+		if err != nil {
+			return nil, nil, err
+		}
+		return []*frontend.Tab{tab}, tab, nil
+	}
+
+	saved := pr.state.Tabs.Tabs
+	activeIndex := pr.state.Tabs.Active
+	if activeIndex < 0 || activeIndex >= len(saved) {
+		activeIndex = 0
+	}
+	out := make([]*frontend.Tab, 0, len(saved))
+	var active *frontend.Tab
+	for i, savedTab := range saved {
+		id := protocol.SessionID(i + 1)
+		var tab *frontend.Tab
+		var err error
+		if i == activeIndex {
+			tab, err = tabs.openWithLoader(id, w, h, contentTop, contentHeight, savedTab.URL, loader)
+		} else {
+			tab, err = tabs.open(id, w, h, contentTop, contentHeight, "about:blank")
+			if err == nil {
+				tab.PendingURL = savedTab.URL
+				tab.PendingScroll = savedTab.Scroll
+			}
+		}
+		if err != nil {
+			if i == activeIndex {
+				return nil, nil, err
+			}
+			continue
+		}
+		tab.PendingTitle = savedTab.Title
+		if i == activeIndex {
+			tab.RestoreScroll = savedTab.Scroll
+			active = tab
+		}
+		out = append(out, tab)
+	}
+	if len(out) == 0 || active == nil {
+		tab, err := tabs.openWithLoader(1, w, h, contentTop, contentHeight, o.Target, loader)
+		if err != nil {
+			return nil, nil, err
+		}
+		return []*frontend.Tab{tab}, tab, nil
+	}
+	return out, active, nil
 }

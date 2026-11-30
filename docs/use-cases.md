@@ -53,8 +53,9 @@ Start with `mob3 -mcp` and the [automation reference](automation.md).
 - **Low-resource environments** — browse on machines with limited memory, CPU
   or graphical capabilities. The project aims to cover most of the features
   people use while using far less CPU and memory than a mainstream browser.
-- **Privacy-conscious browsing** — keep browsing history, cookies, storage and
-  caches in memory only; nothing is written to disk.
+- **Privacy-conscious browsing** — keep history, cookies, storage and caches
+  in memory, or opt in to a single profile; without one, closing MOB3 saves
+  nothing.
 - **Inline image viewing** — view web images directly in compatible terminals
   with `-graphics=auto|kitty|iterm|blocks`.
 

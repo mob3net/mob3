@@ -274,6 +274,7 @@ func (w *configOverlay) commitEdit(l *Tab) {
 	w.sync(l)
 	if value != old && l.Session != nil {
 		_ = l.Session.Send(protocol.Command{Body: protocol.Config{Action: protocol.ConfigSet, Field: def.field, Value: value}})
+		l.noteSetting(def.field, value)
 	}
 }
 
@@ -320,6 +321,7 @@ func (w *configOverlay) change(l *Tab, delta int) {
 	w.sync(l)
 	if l.Session != nil {
 		_ = l.Session.Send(protocol.Command{Body: protocol.Config{Action: protocol.ConfigSet, Field: def.field, Value: next}})
+		l.noteSetting(def.field, next)
 	}
 }
 
@@ -344,6 +346,14 @@ func configFieldKnown(field protocol.ConfigField) bool {
 		}
 	}
 	return false
+}
+
+// noteSetting reports a config-window change to the session loop so it can be
+// persisted in the profile.
+func (l *Tab) noteSetting(field protocol.ConfigField, value string) {
+	if l.SettingsChanged != nil {
+		l.SettingsChanged(field, value)
+	}
 }
 
 func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {

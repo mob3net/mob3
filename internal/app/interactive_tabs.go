@@ -59,6 +59,7 @@ func (t *interactiveTabs) openWithLoader(id protocol.SessionID, w, h, contentTop
 	tab := &frontend.Tab{
 		Session: backend.Session(), SessionID: id, Stderr: os.Stderr,
 		AttestedURL: t.hostSess.AttestedURL,
+		TargetURL:   target,
 	}
 	tab.Session = frontend.NewProbeSession(tab.Session, probeTimeout, probePongTimeout, func() {
 		t.discard(tab)

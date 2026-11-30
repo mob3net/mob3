@@ -21,7 +21,8 @@ mob3 -mcp -width 120 https://en.wikipedia.org/
 - Images are disabled.
 - `-no-js`, `-layout-budget`, `-reader`, `-dark` and search settings
   are honored.
-- History, cookies and storage are in memory only.
+- History, cookies and storage are in memory only; MCP sessions do not probe or
+  save a profile.
 - The automation engine runs in a child process by default, so an engine crash
   does not take down the MCP server or its stdio transport. The in-flight tool
   call and later calls return an `engine crashed` error; the engine is not
