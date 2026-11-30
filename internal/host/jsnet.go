@@ -42,8 +42,10 @@ func (f *Fetcher) JSFetch(ctx context.Context, req protocol.FetchRequest) (proto
 		}
 		headers[h.Name] = h.Value
 	}
-	if crossOrigin && !isSimpleCORSRequest(method, headers) {
-		return out, errors.New("cross-origin request requires CORS preflight (unsupported)")
+	simple := isSimpleCORSRequest(method, headers)
+	needPreflight := crossOrigin && !req.NoCORS && !simple
+	if crossOrigin && req.NoCORS && !simple {
+		return out, errors.New("cross-origin no-cors request must be simple")
 	}
 
 	gen := f.Requests.CurrentPageGeneration()
@@ -69,6 +71,13 @@ func (f *Fetcher) JSFetch(ctx context.Context, req protocol.FetchRequest) (proto
 		ctx = httptrace.WithClientTrace(ctx, &httptrace.ClientTrace{GotConn: guard.check})
 	}
 	guard.setTarget(u)
+	if needPreflight {
+		if err := f.corsPreflight(ctx, u, origin, method, headers); err != nil {
+			f.RecordBlocked(gen, method, u, req.Kind, err)
+			return out, err
+		}
+		guard.setTarget(u)
+	}
 	var reqID int
 	start := time.Now()
 	if req.Kind != "" {
@@ -153,8 +162,11 @@ func (f *Fetcher) JSFetch(ctx context.Context, req protocol.FetchRequest) (proto
 	}
 	out.ContentType = resp.Header.Get("Content-Type")
 	out.Headers = responseHeaders(resp.Header, crossOrigin)
-	if crossOrigin && !req.NoCORS && !corsAllowed(resp.Header.Get("Access-Control-Allow-Origin"), origin) {
-		return out, errors.New("cross-origin response blocked by CORS")
+	if crossOrigin && !req.NoCORS {
+		acao := resp.Header.Get("Access-Control-Allow-Origin")
+		if !corsAllowed(acao, origin) {
+			return out, errors.New("cross-origin response blocked by CORS")
+		}
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResourceSize+1))
 	if err != nil {

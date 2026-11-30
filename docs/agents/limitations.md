@@ -40,8 +40,8 @@ agreement, the non-negotiable constraints and the change protocol.
   behavior, and there is no `CookieStore` API.
   `XMLHttpRequest` and `fetch` are synchronous, support same-origin requests,
   simple CORS cross-origin responses and opaque `no-cors` fetches, and lack
-  streaming/upload progress; CORS preflight and credentialed cross-origin
-  requests are unsupported.
+  streaming/upload progress; credentialed cross-origin requests are
+  unsupported.
   `AbortController` only cancels fetches that have
   not started. `Intl` is an
   English-only subset without full CLDR locale data. `document.write` is

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync"
 	"testing"
 
@@ -222,7 +223,7 @@ func TestJSFetchSameOriginHidesSetCookie(t *testing.T) {
 	}
 }
 
-func TestJSFetchRejectsPreflightAndCORS(t *testing.T) {
+func TestJSFetchRejectsMissingCORS(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte("no cors header"))
 	}))
@@ -362,5 +363,81 @@ func TestFetchDoesNotAttestSubresource(t *testing.T) {
 	}
 	if _, ok := s.AttestedURL(8); ok {
 		t.Fatal("subresource fetch was attested")
+	}
+}
+
+func TestJSFetchPreflightAllowsRequest(t *testing.T) {
+	const origin = "http://other.example"
+	var options, posts int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodOptions {
+			options++
+			if got := r.Header.Get("Origin"); got != origin {
+				t.Errorf("preflight Origin = %q", got)
+			}
+			if got := r.Header.Get("Access-Control-Request-Method"); got != "PUT" {
+				t.Errorf("preflight method = %q", got)
+			}
+			if got := strings.ToLower(r.Header.Get("Access-Control-Request-Headers")); !strings.Contains(got, "x-custom") {
+				t.Errorf("preflight headers = %q", got)
+			}
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Methods", "PUT")
+			w.Header().Set("Access-Control-Allow-Headers", "X-Custom")
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		posts++
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	f := testJSFetcher(t, nil)
+	req := protocol.FetchRequest{
+		URL: srv.URL + "/api", Method: "PUT", Origin: origin,
+		Headers: []protocol.Header{{Name: "X-Custom", Value: "1"}},
+		Purpose: protocol.FetchXHR, Kind: "xhr", PageLocal: true,
+	}
+	resp, err := f.JSFetch(context.Background(), req)
+	if err != nil {
+		t.Fatalf("preflighted request: %v", err)
+	}
+	if string(resp.Body) != "ok" {
+		t.Fatalf("body = %q", resp.Body)
+	}
+	// The grant is cached, so the second call skips OPTIONS.
+	if _, err := f.JSFetch(context.Background(), req); err != nil {
+		t.Fatalf("cached preflight: %v", err)
+	}
+	if options != 1 {
+		t.Fatalf("preflights = %d", options)
+	}
+	if posts != 2 {
+		t.Fatalf("posts = %d", posts)
+	}
+}
+
+func TestJSFetchPreflightDenied(t *testing.T) {
+	const origin = "http://other.example"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodOptions {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Access-Control-Allow-Methods", "PUT")
+			// Missing the requested header grant.
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		_, _ = w.Write([]byte("ok"))
+	}))
+	defer srv.Close()
+	f := testJSFetcher(t, nil)
+	_, err := f.JSFetch(context.Background(), protocol.FetchRequest{
+		URL: srv.URL, Method: "PUT", Origin: origin,
+		Headers: []protocol.Header{{Name: "X-Custom", Value: "1"}},
+		Purpose: protocol.FetchXHR, Kind: "xhr", PageLocal: true,
+	})
+	if err == nil {
+		t.Fatal("preflight without a header grant was accepted")
 	}
 }

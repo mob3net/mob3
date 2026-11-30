@@ -68,11 +68,16 @@ agreement, the non-negotiable constraints and the change protocol.
   same-origin requests (default ports normalized). Simple cross-origin requests
   (GET/HEAD/POST with safelisted headers) are sent with an `Origin` header and
   succeed only when the response carries `Access-Control-Allow-Origin` for the
-  page origin or `*`; cross-origin cookies are not sent. `fetch` with
-  `mode: "no-cors"` is sent without `Origin` and skips the CORS response check;
-  the engine receives an opaque response (status 0, empty body and headers).
-  Non-simple no-cors requests still fail. Preflight, credentialed cross-origin
-  requests and same-origin-to-cross-origin redirects are not supported.
+  page origin or `*`; cross-origin cookies are not sent. A non-simple method or
+  header first sends an `OPTIONS` preflight (no credentials, no redirects),
+  which must return a 2xx with `Access-Control-Allow-Origin`, the requested
+  method in `Access-Control-Allow-Methods`, and each requested header in
+  `Access-Control-Allow-Headers`; a successful grant is cached for five minutes
+  per origin, target, method and header set. `fetch` with `mode: "no-cors"` is
+  sent without `Origin` and skips the CORS response check; the engine receives
+  an opaque response (status 0, empty body and headers). Non-simple no-cors
+  requests still fail. Credentialed cross-origin requests and
+  same-origin-to-cross-origin redirects are not supported.
   CORS cross-origin responses without a matching header fail, so cookies cannot
   be read cross-site through XHR or fetch. Every script request clones the
   session `http.Client` and sets its redirect policy on the copy, because the

@@ -149,9 +149,11 @@ never reads the clipboard. Terminal support for OSC 52 still varies.
 
 Pages can load cross-origin scripts, styles and images like a normal browser,
 and share the cookie jar for those requests. JavaScript `fetch` and
-`XMLHttpRequest` allow same-origin requests and only simple CORS cross-origin
-requests with a matching `Access-Control-Allow-Origin`; preflight and
-credentialed cross-origin requests are unsupported.
+`XMLHttpRequest` allow same-origin requests and CORS cross-origin requests:
+simple requests need a matching `Access-Control-Allow-Origin`, and a non-simple
+method or header additionally needs a valid `OPTIONS` preflight grant.
+Credentialed cross-origin requests are not sent, so another site's cookies do
+not travel with a scripted cross-origin request.
 
 A document loaded from a public `http`/`https` address cannot fetch
 subresources, `fetch` or XHR from loopback, private, link-local, CGNAT,

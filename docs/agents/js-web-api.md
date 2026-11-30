@@ -25,8 +25,10 @@ Works well:
   `element.click()`, inline `onclick`, and `<body onload>` as a window load
   handler.
 - Network: `fetch`, `Headers`/`Request`/`Response`, `XMLHttpRequest`, cookies,
-  same-origin, simple CORS cross-origin requests and `fetch` with
-  `mode: "no-cors"` (opaque response), `URL`/`URLSearchParams`. An
+  same-origin and CORS cross-origin requests (including the OPTIONS preflight a
+  non-simple method or header requires) and `fetch` with `mode: "no-cors"`
+  (opaque response), `URL`/`URLSearchParams`. Credentialed cross-origin
+  requests are not sent. An
   `XMLHttpRequest` is an `EventTarget` (`instanceof` and `addEventListener`/
   `removeEventListener`/`dispatchEvent` on its prototype), so DOM shims leave
   the native constructor alone.
@@ -147,8 +149,8 @@ Known unsupported families (do not present these as available):
   lifecycle callbacks and attribute reactivity, real asynchronous
   Intersection/Resize/Performance observers (observers fire one synthetic
   entry), iframe browsing contexts (inert stub), and video/audio playback.
-- Network/browser: streaming fetch, upload progress, CORS preflight,
-  credentialed cross-origin requests, readable `no-cors` responses (they are
+- Network/browser: streaming fetch, upload progress, credentialed cross-origin
+  requests, readable `no-cors` responses (they are
   opaque: status 0, empty body and headers), `sendBeacon` (the call is accepted
   but delivers nothing),
   full History API (`pushState`/`replaceState` are no-ops, `back`/`forward`

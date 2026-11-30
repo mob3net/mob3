@@ -11,6 +11,7 @@ import (
 	"net/http/httptrace"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -33,6 +34,9 @@ type Fetcher struct {
 	Settings *Settings
 	Requests *RequestLog
 	Cookies  *CookieJar
+
+	preflightMu sync.Mutex
+	preflights  map[string]time.Time
 }
 
 // cookiePolicyFor derives the SameSite context of a request from its page
