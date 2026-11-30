@@ -366,17 +366,16 @@ func (b *Session) requestLinesWidth(width int) []string {
 	return out
 }
 
-// requestCacheSummary is the pinned cache usage line shown below the request
-// list.
+// requestCacheSummary is the cache usage shown in the Requests status row.
 func (b *Session) requestCacheSummary() string {
 	if b.loader == nil || b.loader.Host == nil {
 		return "Cache: unavailable"
 	}
-	used, limit, entries := b.loader.Host.CacheStats()
+	used, limit, _ := b.loader.Host.CacheStats()
 	if limit <= 0 {
-		return fmt.Sprintf("Cache: disabled · %d entries", entries)
+		return "Cache: disabled"
 	}
-	return fmt.Sprintf("Cache: %s / %s · %d entries", humanSize(int(used)), humanSize(int(limit)), entries)
+	return fmt.Sprintf("Cache: %s/%s", humanSize(int(used)), humanSize(int(limit)))
 }
 
 func humanSize(n int) string {
@@ -660,7 +659,8 @@ func (b *Session) htmlLines(width int) []string {
 	if b.htmlPage == b.Page && b.htmlWidth == width && b.htmlCache != nil {
 		return b.htmlCache
 	}
-	var out []string
+	// The source starts one row below the tabs, leaving a blank first row.
+	out := []string{""}
 	for _, raw := range strings.Split(src, "\n") {
 		raw = StripTerminalControls(ExpandTabs(strings.TrimRight(raw, "\r")))
 		if raw == "" {

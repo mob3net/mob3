@@ -219,7 +219,7 @@ shown.</p>
 <tr><td>click the footer &gt;_ icon</td><td>open or close the JS console</td></tr>
 <tr><td>click the <b>×</b> icon</td><td>close the console from its top-right corner</td></tr>
 <tr><td>click a console tab</td><td>switch console sections; <b>y</b> copies the active section</td></tr>
-<tr><td>click the console input row</td><td>focus the JavaScript or Tools input</td></tr>
+<tr><td>click the Logs or Tools input row</td><td>focus the JavaScript or Tools input</td></tr>
 <tr><td>click the Config action</td><td>open the Config window</td></tr>
 <tr><td>click the Profile action</td><td>open the profile window</td></tr>
 <tr><td>click the × or the dimmed backdrop</td><td>close the modal</td></tr>
@@ -312,8 +312,8 @@ to scroll by a line, half a screen or a screen, <b>g</b>/<b>G</b> for the ends,
 and <b>Esc</b> or the <b>×</b> in the console menu to close. <b>y</b>
 copies the whole active tab — the logs, the raw HTML source, the request list
 or the Tools scrollback — because selecting long output by dragging is
-awkward. Use <b>Shift</b>-drag when you only want part of it. In the Storage
-section, <b>X</b> asks to clear the in-memory resource cache. In the Storage
+awkward. Use <b>Shift</b>-drag when you only want part of it. In the Requests
+section, <b>X</b> asks to clear the in-memory resource cache; in the Storage
 section, <b>X</b> asks to clear this site's cookies, localStorage and
 sessionStorage, logging the page out. Script
 <b>alert</b>, <b>confirm</b> and <b>prompt</b> calls open modal dialogs.</p>

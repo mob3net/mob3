@@ -39,9 +39,9 @@ agreement, the non-negotiable constraints and the change protocol.
   Secure over HTTPS), a cookie without one keeps the legacy send-everywhere
   behavior, and there is no `CookieStore` API.
   `XMLHttpRequest` and `fetch` are synchronous, support same-origin requests,
-  simple CORS cross-origin responses and opaque `no-cors` fetches, and lack
-  streaming/upload progress; credentialed cross-origin requests are
-  unsupported.
+  CORS cross-origin responses (with an OPTIONS preflight for non-simple
+  requests) and opaque `no-cors` fetches, and lack streaming/upload progress;
+  credentialed cross-origin requests are unsupported.
   `AbortController` only cancels fetches that have
   not started. `Intl` is an
   English-only subset without full CLDR locale data. `document.write` is

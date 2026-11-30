@@ -802,10 +802,11 @@ agreement, the non-negotiable constraints and the change protocol.
   saved with a profile; `sessionStorage` is not. `XMLHttpRequest` supports
   basic HTTP methods, headers, `responseText`/`response` (text/
   json/arraybuffer), status and callbacks. Same-origin requests always work;
-  cross-origin requests are limited to simple CORS requests (GET/HEAD/POST
-  with safelisted headers) whose response carries `Access-Control-Allow-Origin`
-  for the page origin or `*`. Preflight and cross-origin credentials are not
-  supported, and cross-origin cookies are not sent. It executes synchronously
+  cross-origin requests follow the CORS rules: simple requests need
+  `Access-Control-Allow-Origin` for the page origin or `*`, and a non-simple
+  method or header sends an OPTIONS preflight and applies its method and header
+  grants. Cross-origin credentials are not supported, and cross-origin cookies
+  are not sent. It executes synchronously
   even when `async=true` and
   does not implement streaming, upload progress or timeouts. `fetch` is
   available with `Headers`, `Request` and `Response`; it follows the same
@@ -860,16 +861,16 @@ agreement, the non-negotiable constraints and the change protocol.
   direction waits for a busy engine. The JavaScript input row is part of the
   logs body, pinned to its bottom. Clicking a tab switches sections, and
   `Tab`/`Shift-Tab` or `h`/`l` cycle through the same five tabs.
-  Mouse reporting stays enabled so tabs and the input row can be clicked, and
-  the wheel scrolls the active section (plain terminal drag-selection needs the
-  Shift override). When the input row is not focused, movement uses the same
-  vocabulary as the page: `j`/`k` (also Down/Up or Ctrl-N/P) scroll one line,
-  `d`/`u` or Ctrl-D/U half a screen, `Space`/`b` (also PgDn/PgUp or Ctrl-V) a
-  full screen, and `g`/`G` or Home/End jump to the ends. Steps use the visible
-  section body, so the input and summary rows do not count.
-  `:` or `Enter` (or a click on the input row) focuses the input; typing edits a
-  one-line expression and `Enter` evaluates it in the page runtime under the
-  usual JS timeout/memory guards. The input row supports the same Ctrl/Alt
+  Mouse reporting stays enabled so tabs and the Logs/Tools input row can be
+  clicked, and the wheel scrolls the active section (plain terminal
+  drag-selection needs the Shift override). When the input row is not focused,
+  movement uses the same vocabulary as the page: `j`/`k` (also Down/Up or
+  Ctrl-N/P) scroll one line, `d`/`u` or Ctrl-D/U half a screen, `Space`/`b`
+  (also PgDn/PgUp or Ctrl-V) a full screen, and `g`/`G` or Home/End jump to the
+  ends. Steps use the visible section body, so the status row does not count.
+  `:` or `Enter` (or a click on the Logs/Tools input row) focuses the input;
+  typing edits a one-line expression and `Enter` evaluates it in the page
+  runtime under the usual JS timeout/memory guards. The input row supports the same Ctrl/Alt
   word-motion and word-deletion keys as the URL prompt. It keeps its gray
   background while
   focused. Up/Down or Ctrl-P/Ctrl-N recall earlier inputs from the in-memory
@@ -893,6 +894,14 @@ agreement, the non-negotiable constraints and the change protocol.
   evaluating JavaScript. These commands must never start or wait for a
   navigation, because the interactive event loop owns load results;
   navigational and mutating tools stay in `-mcp`.
+  The console footer is identical in every section, so switching tabs only
+  changes the content. Logs keeps the `JavaScript input` placeholder and Tools
+  lists its commands. Requests puts `Cache: used/limit · X to clear cache` on one
+  status row, Storage shows `X to clear site data`, and HTML shows `/ to search`;
+  all three start one column in. HTML also keeps a blank first row above the
+  source. The footer keeps the shared movement hints (`j/k d/u`, `y`, `q`,
+  `Esc`) and no longer advertises the paging or top/bottom keys, which are
+  still active.
   `Esc` leaves the input row when it is focused and closes the console on the
   next press; `!` closes immediately, and `q` asks to confirm quitting when
   the input row is not focused (`q` is literal text while typing). With the
@@ -913,8 +922,8 @@ agreement, the non-negotiable constraints and the change protocol.
   before that page's scripts run; failed loads keep the previous page's log.
   Requests list status, method, size, kind and URL (plain text, not clickable)
   for the page, CSS, scripts, images, `fetch` and XHR. Cache hits replace the
-  size column with `cached`, and a pinned bottom line shows cache bytes used,
-  total budget and entry count; the list is in memory
+  size column with `cached`, and the status row shows cache bytes used and the
+  total budget next to the clear hint; the list is in memory
   only, resets on navigation and is capped at the latest 512 entries. A
   local-network or mixed-content request blocked by the guard shows as `ERR`
   with its reason; upgraded image requests show the HTTPS URL. Long request and
@@ -926,8 +935,8 @@ agreement, the non-negotiable constraints and the change protocol.
   key/value pairs follow; long values wrap with a hanging indent to the console
   width, while `y` copies them unwrapped.
   HTML shows the raw decoded page source (pre-JavaScript DOM, wrapped to the
-  console width and opening at the top) retained as `Page.RawHTML`, cached per
-  page and width.
+  console width and opening after a blank first row) retained as
+  `Page.RawHTML`, cached per page and width; `/` starts find there.
   Timers and timer-driven redraws pause while the console is open, so a
   terminal selection is not cleared by redraws. A JavaScript alert, confirm or
   prompt opened from the console is drawn over it and owns keyboard and pointer

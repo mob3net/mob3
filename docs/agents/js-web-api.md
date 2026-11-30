@@ -66,7 +66,7 @@ Works well:
   `document.currentScript` names the running script. Insertion is synchronous,
   `nomodule` is skipped, and the page-wide script cap applies. `defer`/`async`
   ordering is still ignored.
-- Window utilities include `document.currentScript` and an accessible
+- Window utilities include `document.currentScript` and a reflected
   `script.type`; both are needed by ordinary bootstraps that remove themselves
   or inject a module entry point.
 

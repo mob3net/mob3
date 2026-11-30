@@ -236,7 +236,11 @@ func TestConsoleStorageWrapsLongValues(t *testing.T) {
 func TestConsoleHTMLShowsRawHTML(t *testing.T) {
 	b := newTestSession(40, 20)
 	b.Page = &Page{RawHTML: "<html>\n<body><p>Hello raw page</p></body>\n</html>"}
-	joined := strings.Join(b.htmlLines(20), "\n")
+	lines := b.htmlLines(20)
+	if len(lines) == 0 || lines[0] != "" {
+		t.Fatalf("first HTML row = %q, want blank", lines)
+	}
+	joined := strings.Join(lines, "\n")
 	if !strings.Contains(joined, "<html>") || !strings.Contains(joined, "Hello raw") {
 		t.Fatalf("HTML lines = %q", joined)
 	}

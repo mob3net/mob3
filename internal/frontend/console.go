@@ -21,13 +21,14 @@ const (
 )
 
 const (
-	consoleFooter    = " Click/Tab/h/l: section · : input · j/k d/u: scroll · Space/b: page · g/G: ends · y: copy all · q: quit · Esc: close "
-	requestsFooter   = " Tab: section · j/k: scroll · y: copy · X: clear cache · q: quit "
-	storageFooter    = " Tab: section · j/k: scroll · y: copy · X: clear site data · q: quit "
+	consoleFooter    = " Click/Tab/h/l: section · : input · j/k d/u: scroll · y: copy all · q: quit · Esc: close "
 	clearCacheText   = " Clear the resource cache? y/N "
 	clearStorageText = " Clear this site's cookies and storage? y/N "
 	consoleHint      = "JavaScript input"
 	toolsHint        = "Tools: help · form · links · requests · logs · source · snapshot"
+	requestsHint     = "X to clear cache"
+	storageHint      = "X to clear site data"
+	htmlHint         = "/ to search"
 	consoleCloseIcon = " × "
 )
 
@@ -236,16 +237,17 @@ func (w *consoleOverlay) present(l *Tab) {
 // ui snapshots the front-end-owned console chrome for the frame renderer.
 func (w *consoleOverlay) ui() ConsoleUI {
 	hint := consoleHint
-	if w.consolePane == consolePaneTools {
+	switch w.consolePane {
+	case consolePaneTools:
 		hint = toolsHint
+	case consolePaneRequests:
+		hint = requestsHint
+	case consolePaneStorage:
+		hint = storageHint
+	case consolePaneHTML:
+		hint = htmlHint
 	}
 	footer := consoleFooter
-	switch w.consolePane {
-	case consolePaneRequests:
-		footer = requestsFooter
-	case consolePaneStorage:
-		footer = storageFooter
-	}
 	if w.consoleConfirmClear && w.consoleClearText != "" {
 		footer = w.consoleClearText
 	}
@@ -282,7 +284,7 @@ func (w *consoleOverlay) size(l *Tab) (int, int) {
 }
 
 // contentRows returns the section body rows requested from the engine,
-// excluding the input row on logs/tools and the summary row on requests.
+// excluding the status row above the footer.
 func (w *consoleOverlay) contentRows(height int) int {
 	return w.contentRowsFor(consoleLayoutFor(height, w.consolePane))
 }
@@ -292,15 +294,11 @@ func (w *consoleOverlay) contentRowsFor(l consoleLayout) int {
 	if rows <= 0 {
 		return 0
 	}
-	switch w.consolePane {
-	case consolePaneLogs, consolePaneTools:
-		if l.inputY >= 0 {
-			rows = l.inputY - l.bodyY
-		}
-	case consolePaneRequests:
-		if rows > 1 {
-			rows--
-		}
+	if l.inputY >= 0 {
+		rows = l.inputY - l.bodyY
+	}
+	if rows < 0 {
+		rows = 0
 	}
 	if rows < 0 {
 		return 0
@@ -637,7 +635,7 @@ func (w *consoleOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 			w.consoleEdit = false
 			w.selectPane(l, pane, true)
 		}
-	case layout.inputY >= 0 && y == layout.inputY:
+	case layout.inputY >= 0 && y == layout.inputY && (w.consolePane == consolePaneLogs || w.consolePane == consolePaneTools):
 		w.focusInput(l)
 	}
 	return true
@@ -688,7 +686,7 @@ func consoleLayoutFor(h, pane int) consoleLayout {
 	if l.bodyRows < 0 {
 		l.bodyRows = 0
 	}
-	if (pane == consolePaneLogs || pane == consolePaneTools) && l.bodyRows > 0 {
+	if l.bodyRows > 0 {
 		l.inputY = l.bodyY + l.bodyRows - 1
 	}
 	return l
@@ -716,7 +714,7 @@ func consoleTabAt(tabs []string, w, x int) int {
 }
 
 // ConsoleUI is the front-end-owned console chrome drawn around a section
-// window: pane, input row, footer and find bar.
+// window: pane, status/input row, footer and find bar.
 type ConsoleUI struct {
 	Pane       int
 	Input      string
@@ -805,22 +803,38 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 				cell.FG = matchFG
 			}
 		}
-		if v.Summary != "" {
-			y := l.bodyY + l.bodyRows - 1
-			c.fill(1, y, maxInt(0, w-2), 1, ftrBG)
-			c.text(1, y, textwidth.Truncate(protocol.StripControls(v.Summary), w-2), rgb(0x8a, 0x9a, 0xaa), 0)
-		}
 		if l.inputY >= 0 {
 			y := l.inputY
 			c.fill(0, y, w, 1, ftrBG)
-			c.text(0, y, "> ", fg, 0)
-			contentW := w - 2
+			statusOnly := ui.Pane == consolePaneRequests || ui.Pane == consolePaneStorage || ui.Pane == consolePaneHTML
+			x0 := 2
+			if statusOnly {
+				x0 = 0
+				line := protocol.StripControls(ui.Hint)
+				if ui.Pane == consolePaneRequests {
+					summary := strings.TrimRight(protocol.StripControls(v.Summary), " ")
+					if summary == "" {
+						line = " " + line
+					} else {
+						line = " " + summary + " · " + line
+					}
+				} else {
+					line = " " + line
+				}
+				c.text(0, y, textwidth.Truncate(line, w), rgb(0x8a, 0x9a, 0xaa), 0)
+			} else {
+				c.text(0, y, "> ", fg, 0)
+			}
+			contentW := w - x0
+			if statusOnly {
+				contentW = 0
+			}
 			if contentW > 0 {
 				input := protocol.StripControls(ui.Input)
 				hint := protocol.StripControls(ui.Hint)
 				if ui.Edit {
 					runes, start, end, cur := promptWindow(input, ui.Cursor, contentW, false)
-					xx := 2
+					xx := x0
 					for i := start; i < end; i++ {
 						if i == cur {
 							if xx < w {
@@ -838,9 +852,9 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 						c.cells[y*w+xx].BG = rgb(0xf8, 0xfa, 0xfc)
 					}
 				} else if input == "" {
-					c.text(2, y, textwidth.Truncate(hint, contentW), rgb(0x8a, 0x9a, 0xaa), 0)
+					c.text(x0, y, textwidth.Truncate(hint, contentW), rgb(0x8a, 0x9a, 0xaa), 0)
 				} else {
-					c.text(2, y, textwidth.Truncate(input, contentW), fg, 0)
+					c.text(x0, y, textwidth.Truncate(input, contentW), fg, 0)
 				}
 			}
 		}
