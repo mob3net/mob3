@@ -137,6 +137,7 @@ type jsRuntime struct {
 	nodeListeners map[*Node]map[string][]jsListener
 	propListeners map[*Node]map[string]jsListener
 	docListeners  map[string][]jsListener
+	attrMaps      map[*Node]*sobek.Object
 	winListeners  map[string][]jsListener
 	winOnLoad     sobek.Value
 
@@ -204,6 +205,7 @@ func NewJSRuntime(host JSHost, page *Page) *jsRuntime {
 		timeout:        jsTimeout,
 		pageBudget:     jsPageBudget,
 		nodes:          make(map[*Node]*sobek.Object),
+		attrMaps:       make(map[*Node]*sobek.Object),
 		rev:            make(map[*sobek.Object]*Node),
 		templates:      make(map[*Node]*Node),
 		customCtors:    make(map[string]*sobek.Object),

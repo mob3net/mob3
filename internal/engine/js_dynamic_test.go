@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 func insertedText(t *testing.T, b *Session, id string) string {
@@ -99,6 +100,9 @@ func TestInsertedExternalScriptRuns(t *testing.T) {
 		}, nil
 	})})
 	b.startJS(page)
+	if !b.JS.Tick(time.Now().Add(time.Second)) {
+		t.Fatal("external script task did not run")
+	}
 	if got := insertedText(t, b, "out"); got != "external" {
 		t.Fatalf("text = %q", got)
 	}

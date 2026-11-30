@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"strconv"
 	"strings"
 
 	"github.com/grafana/sobek"
@@ -19,43 +20,95 @@ func (j *jsRuntime) attributeObject(n *Node, a Attr) *sobek.Object {
 	return o
 }
 
+// attrMapSplice removes one attribute object from a live attributes array and
+// shortens it. React's hydration clears attributes with a `while (attrs.length)
+// removeAttributeNode(attrs[0])` loop, so the collection must shrink with each
+// removal or the loop never ends.
+func (j *jsRuntime) attrMapSplice(m *sobek.Object, attr sobek.Value) bool {
+	if m == nil || attr == nil {
+		return false
+	}
+	length := int(m.Get("length").ToInteger())
+	want := ""
+	if obj := jsObject(attr); obj != nil {
+		if nv := obj.Get("name"); nv != nil {
+			want = nv.String()
+		}
+	}
+	for i := 0; i < length; i++ {
+		v := m.Get(strconv.Itoa(i))
+		match := v != nil && v.SameAs(attr)
+		if !match && want != "" {
+			if obj := jsObject(v); obj != nil {
+				if nv := obj.Get("name"); nv != nil {
+					match = strings.EqualFold(nv.String(), want)
+				}
+			}
+		}
+		if !match {
+			continue
+		}
+		for k := i; k < length-1; k++ {
+			_ = m.Set(strconv.Itoa(k), m.Get(strconv.Itoa(k+1)))
+		}
+		_ = m.Set("length", length-1)
+		return true
+	}
+	return false
+}
+
 // attributesObject returns a NamedNodeMap-like array over the element's
-// attributes. It is rebuilt on each access so later attribute changes are
-// reflected, matching the live DOM map closely enough for libraries.
+// attributes. It is rebuilt on each access; removeAttributeNode also shrinks
+// the array React holds, so its hydration loop terminates.
 func (j *jsRuntime) attributesObject(n *Node) *sobek.Object {
-	attrs := make([]*sobek.Object, len(n.Attrs))
 	vals := make([]interface{}, len(n.Attrs))
 	for i := range n.Attrs {
-		o := j.attributeObject(n, n.Attrs[i])
-		attrs[i] = o
-		vals[i] = o
+		vals[i] = j.attributeObject(n, n.Attrs[i])
 	}
 	m := j.vm.NewArray(vals...)
+	j.attrMaps[n] = m
+	at := func(idx int) sobek.Value {
+		v := m.Get(strconv.Itoa(idx))
+		if v == nil {
+			return sobek.Null()
+		}
+		return v
+	}
 	j.method(m, "item", func(call sobek.FunctionCall) sobek.Value {
 		idx := int(call.Argument(0).ToInteger())
-		if idx >= 0 && idx < len(attrs) {
-			return attrs[idx]
+		if idx >= 0 && idx < int(m.Get("length").ToInteger()) {
+			return at(idx)
 		}
 		return sobek.Null()
 	})
 	j.method(m, "getNamedItem", func(call sobek.FunctionCall) sobek.Value {
 		name := call.Argument(0).String()
-		for i := range n.Attrs {
-			if strings.EqualFold(n.Attrs[i].Key, name) {
-				return attrs[i]
+		for i := 0; i < int(m.Get("length").ToInteger()); i++ {
+			obj := jsObject(at(i))
+			if obj == nil {
+				continue
+			}
+			if nv := obj.Get("name"); nv != nil && strings.EqualFold(nv.String(), name) {
+				return obj
 			}
 		}
 		return sobek.Null()
 	})
 	j.method(m, "removeNamedItem", func(call sobek.FunctionCall) sobek.Value {
 		name := call.Argument(0).String()
-		for i := range attrs {
-			if strings.EqualFold(n.Attrs[i].Key, name) {
-				removed := attrs[i]
-				RemoveAttr(n, n.Attrs[i].Key)
-				j.markDirty()
-				return removed
+		for i := 0; i < int(m.Get("length").ToInteger()); i++ {
+			obj := jsObject(at(i))
+			if obj == nil {
+				continue
 			}
+			nv := obj.Get("name")
+			if nv == nil || !strings.EqualFold(nv.String(), name) {
+				continue
+			}
+			RemoveAttr(n, nv.String())
+			j.attrMapSplice(m, obj)
+			j.markDirty()
+			return obj
 		}
 		return sobek.Null()
 	})
@@ -70,6 +123,11 @@ func (j *jsRuntime) attributesObject(n *Node) *sobek.Object {
 			return sobek.Null()
 		}
 		j.setAttr(n, name.String(), value.String())
+		if !j.attrMapSplice(m, attr) {
+			length := int(m.Get("length").ToInteger())
+			_ = m.Set(strconv.Itoa(length), attr)
+			_ = m.Set("length", length+1)
+		}
 		j.markDirty()
 		return sobek.Null()
 	})

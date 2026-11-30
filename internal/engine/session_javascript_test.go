@@ -2767,3 +2767,29 @@ func TestAnchorTargetReflectsAttribute(t *testing.T) {
 		t.Fatalf("anchor target = %v", v)
 	}
 }
+
+func TestAttributesShrinkOnRemoveAttributeNode(t *testing.T) {
+	page := newJSPage(`<html><body><div id="d" class="a" title="b"></div></body></html>`, `
+		var d = document.getElementById("d");
+		var attrs = d.attributes;
+		globalThis.before = attrs.length;
+		var loops = 0;
+		while (attrs.length && loops < 10) {
+			d.removeAttributeNode(attrs[0]);
+			loops++;
+		}
+		globalThis.after = attrs.length;
+		globalThis.nodeAfter = d.attributes.length;
+	`)
+	b := newTestSession(80, 24)
+	b.startJS(page)
+	if v := b.JS.VM().Get("before"); v == nil || v.ToInteger() == 0 {
+		t.Fatal("test element has no attributes")
+	}
+	if v := b.JS.VM().Get("after"); v == nil || v.ToInteger() != 0 {
+		t.Fatalf("attributes array length = %v", v)
+	}
+	if v := b.JS.VM().Get("nodeAfter"); v == nil || v.ToInteger() != 0 {
+		t.Fatalf("element attributes = %v", v)
+	}
+}

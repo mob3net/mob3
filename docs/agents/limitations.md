@@ -42,8 +42,7 @@ agreement, the non-negotiable constraints and the change protocol.
   CORS cross-origin responses (with an OPTIONS preflight for non-simple
   requests) and opaque `no-cors` fetches, and lack streaming/upload progress;
   credentialed cross-origin requests are unsupported.
-  `AbortController` only cancels fetches that have
-  not started. `Intl` is an
+  `AbortController` only cancels fetches that have not started. `Intl` is an
   English-only subset without full CLDR locale data. `document.write` is
   supported for document fragments. JS history navigation is stubbed.
   `window.open` opens one new foreground tab from a user click or key press and
@@ -234,9 +233,9 @@ agreement, the non-negotiable constraints and the change protocol.
   `2col` class names.
   CSS custom properties support simple `var()` substitution, including
   fallbacks; registered properties and Houdini APIs are not supported. Inline
-  `<style>` rules injected by scripts are collected after load, but dynamically
-  inserted `<link rel=stylesheet>` elements are not fetched, and a style
-  element that is removed or edited keeps its previously parsed rules. The
+  `<style>` rules and dynamically inserted `<link rel=stylesheet>` elements
+  are collected after load, and a style element that is removed or edited
+  keeps its previously parsed rules. The
   inherited property map is shared down the tree and copied only when an
   element declares a custom property itself, so a large `:root` token set
   costs one map per declaring element instead of one full copy per node

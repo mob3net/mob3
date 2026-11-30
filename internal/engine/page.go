@@ -30,6 +30,10 @@ type Page struct {
 	// parsedStyles records the inline <style> elements already represented in
 	// Author, so component CSS injected by scripts is parsed once.
 	parsedStyles map[*Node]string
+	// dynamicSheets records the href already applied for one inserted
+	// <link rel=stylesheet>, so re-inserting the same node does not duplicate
+	// its rules.
+	dynamicSheets map[*Node]string
 }
 
 // Script is one page script in document order. Src is a label for errors.

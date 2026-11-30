@@ -325,6 +325,7 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 	}, nil)
 	for jsName, attrName := range map[string]string{
 		"src": "src", "alt": "alt", "width": "width", "height": "height",
+		"rel": "rel", "as": "as", "crossOrigin": "crossorigin", "media": "media",
 	} {
 		jsName, attrName := jsName, attrName
 		j.protoAccessor(p, jsName, func(n *Node) sobek.Value {
@@ -542,7 +543,8 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		}
 		insertNode(n, child, nil)
 		j.markDirty()
-		j.runInsertedScript(child)
+		j.handleInsertedScript(child)
+		j.runInsertedStylesheet(child)
 		return call.Argument(0)
 	})
 	j.protoMethod(p, "insertBefore", func(n *Node, call sobek.FunctionCall) sobek.Value {
@@ -552,7 +554,8 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		}
 		insertNode(n, child, j.unwrap(call.Argument(1)))
 		j.markDirty()
-		j.runInsertedScript(child)
+		j.handleInsertedScript(child)
+		j.runInsertedStylesheet(child)
 		return call.Argument(0)
 	})
 	j.protoMethod(p, "replaceChild", func(n *Node, call sobek.FunctionCall) sobek.Value {
@@ -564,7 +567,8 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		insertNode(n, child, old)
 		detach(old)
 		j.markDirty()
-		j.runInsertedScript(child)
+		j.handleInsertedScript(child)
+		j.runInsertedStylesheet(child)
 		return call.Argument(1)
 	})
 	j.protoMethod(p, "removeChild", func(n *Node, call sobek.FunctionCall) sobek.Value {
@@ -850,6 +854,9 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		name := attr.Get("name")
 		if name == nil {
 			return sobek.Null()
+		}
+		if m := j.attrMaps[n]; m != nil {
+			j.attrMapSplice(m, call.Argument(0))
 		}
 		for i := range n.Attrs {
 			if strings.EqualFold(n.Attrs[i].Key, name.String()) {

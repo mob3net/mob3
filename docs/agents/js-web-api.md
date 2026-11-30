@@ -63,9 +63,15 @@ Works well:
   `src` classic scripts, inline and `src` modules, with the same MIME rule and
   cache as parser scripts. `script.type` reflects its attribute so
   `createElement("script"); script.type = "module"` works, and
-  `document.currentScript` names the running script. Insertion is synchronous,
-  `nomodule` is skipped, and the page-wide script cap applies. `defer`/`async`
-  ordering is still ignored.
+  `document.currentScript` names the running script. Inline scripts run at
+  insertion; an external `src` script is queued as a task, as browsers load it
+  asynchronously. `nomodule` is skipped, and the page-wide script cap applies.
+  `defer`/`async` ordering is still ignored.
+- Inserted stylesheets (`dynamic_style.go`): a `<link rel=stylesheet>` added
+  through a DOM method is fetched and its rules join the author cascade after
+  the existing rules. A queued `load` event follows insertion so preload
+  helpers that listen after `appendChild` resolve; `rel`, `as`, `crossOrigin`
+  and `media` are reflected properties.
 - Window utilities include `document.currentScript` and a reflected
   `script.type`; both are needed by ordinary bootstraps that remove themselves
   or inject a module entry point.

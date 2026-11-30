@@ -30,7 +30,8 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		}
 		insertNode(root, child, nil)
 		j.markDirty()
-		j.runInsertedScript(child)
+		j.handleInsertedScript(child)
+		j.runInsertedStylesheet(child)
 		return call.Argument(0)
 	})
 	j.method(o, "insertBefore", func(call sobek.FunctionCall) sobek.Value {
@@ -40,7 +41,8 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		}
 		insertNode(root, child, j.unwrap(call.Argument(1)))
 		j.markDirty()
-		j.runInsertedScript(child)
+		j.handleInsertedScript(child)
+		j.runInsertedStylesheet(child)
 		return call.Argument(0)
 	})
 	j.method(o, "replaceChild", func(call sobek.FunctionCall) sobek.Value {
@@ -52,7 +54,8 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		insertNode(root, child, old)
 		detach(old)
 		j.markDirty()
-		j.runInsertedScript(child)
+		j.handleInsertedScript(child)
+		j.runInsertedStylesheet(child)
 		return call.Argument(1)
 	})
 	j.method(o, "removeChild", func(call sobek.FunctionCall) sobek.Value {

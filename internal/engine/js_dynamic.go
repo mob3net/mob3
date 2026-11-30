@@ -8,6 +8,26 @@ import (
 	"github.com/grafana/sobek"
 )
 
+// handleInsertedScript runs a <script> element inserted through a DOM method.
+// Inline scripts run at insertion, as browsers do; an external script is
+// queued as a task because browsers load and execute it asynchronously. The
+// delay also lets the rest of a streamed document finish before a module
+// bootstrap runs.
+func (j *jsRuntime) handleInsertedScript(n *Node) {
+	if j == nil || n == nil || n.Tag != "script" {
+		return
+	}
+	if strings.TrimSpace(n.Attr("src")) == "" {
+		j.runInsertedScript(n)
+		return
+	}
+	fn := j.vm.ToValue(func(sobek.FunctionCall) sobek.Value {
+		j.runInsertedScript(n)
+		return sobek.Undefined()
+	})
+	j.setTimer(sobek.FunctionCall{Arguments: []sobek.Value{fn, j.vm.ToValue(0)}}, false)
+}
+
 // runInsertedScript executes a <script> element that was inserted into the
 // document after parsing. Browsers leave scripts created through innerHTML
 // inert but run ones a DOM method inserts, which is how many applications

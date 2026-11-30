@@ -147,9 +147,9 @@ agreement, the non-negotiable constraints and the change protocol.
   parse time; repeated selector text is parsed once per sheet. This bounds
   CPU/GC cost on generated or hostile CSS. Inline `<style>` elements added or
   changed by scripts after load are collected before the next rebuild and
-  ordered after the existing author rules; a dynamic `<link rel=stylesheet>` is
-  not fetched, and removing or rewriting a style leaves its earlier rules in
-  place.
+  ordered after the existing author rules. A dynamic `<link rel=stylesheet>` is
+  fetched and queued after the existing rules, and removing or rewriting a
+  style leaves its earlier rules in place.
 - **Session resource cache:** CSS, JavaScript and image response bodies plus
   decoded images share a session-only LRU byte cache. Its budget is 3% of
   `-mem-limit`/`GOMEMLIMIT`, or 32 MiB when the process is unlimited, with a
