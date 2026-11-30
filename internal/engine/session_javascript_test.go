@@ -2754,3 +2754,16 @@ func TestWindowOpenTargets(t *testing.T) {
 		t.Fatalf("about:blank opened %q", sink.url)
 	}
 }
+
+func TestAnchorTargetReflectsAttribute(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		var a = document.createElement("a");
+		a.target = "_blank";
+		globalThis.targetAttr = a.getAttribute("target");
+	`)
+	b := newTestSession(80, 24)
+	b.startJS(page)
+	if v := b.JS.VM().Get("targetAttr"); v == nil || v.String() != "_blank" {
+		t.Fatalf("anchor target = %v", v)
+	}
+}

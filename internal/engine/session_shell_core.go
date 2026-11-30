@@ -873,6 +873,25 @@ func (b *Session) followLink(li *LinkInfo) {
 		b.showDownload(target, li.Node.Attr("download"))
 		return
 	}
+	if li.Node != nil {
+		target := strings.ToLower(strings.TrimSpace(li.Node.Attr("target")))
+		if target != "" && target != "_self" && target != "_top" && target != "_parent" {
+			resolved := href
+			if b.Page != nil && b.Page.Base != nil {
+				if u, err := b.Page.Base.Parse(href); err == nil {
+					resolved = u.String()
+				}
+			}
+			// A scripted click cannot open tabs without a user gesture, the
+			// same popup rule window.open follows.
+			if b.JS != nil && !b.JS.consumeUserActivation() {
+				b.status = "Popup blocked"
+				return
+			}
+			b.emitOpenTab(resolved, true)
+			return
+		}
+	}
 	if b.Page != nil && b.Page.Base != nil {
 		if u, err := b.Page.Base.Parse(href); err == nil {
 			if b.URL != nil && sameDocument(u, b.URL) {

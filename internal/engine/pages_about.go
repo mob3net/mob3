@@ -141,7 +141,8 @@ control stays focused for follow-up keys. Links sharing a
 first letter use two adjacent letters. <b>F</b> opens the chosen link in a
 background tab without leaving the current page. <b>p</b> previews the
 destination and waits: <b>Enter</b> follows, <b>y</b> copies, and
-<b>Esc</b>/<b>n</b> cancels. <b>Esc</b> or scrolling dismisses the hints. <b>x</b> uses the same overlay
+<b>Esc</b>/<b>n</b> cancels. A link with <b>target="_blank"</b> opens
+and selects a new tab. <b>Esc</b> or scrolling dismisses the hints. <b>x</b> uses the same overlay
 with red generated letters to close a fixed or sticky box: type its letter to
 remove that box for the current page load.</p>
 

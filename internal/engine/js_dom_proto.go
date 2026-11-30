@@ -214,6 +214,10 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		j.setAttr(n, "href", v.String())
 		j.markDirty()
 	})
+	j.protoAccessor(p, "target", func(n *Node) sobek.Value { return j.vm.ToValue(AttrValue(n, "target")) }, func(n *Node, v sobek.Value) {
+		j.setAttr(n, "target", v.String())
+		j.markDirty()
+	})
 	j.protoAccessor(p, "value", func(n *Node) sobek.Value {
 		if n.Tag == "option" {
 			return j.vm.ToValue(OptionValue(n))

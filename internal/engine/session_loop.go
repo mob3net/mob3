@@ -71,6 +71,9 @@ func (b *Session) applyHintResult(v protocol.HintResult) {
 		b.status = exitHint
 		return
 	}
+	if b.JS != nil {
+		b.JS.NoteUserActivation()
+	}
 	target := v.Target
 	t := b.hintTargetAt(target)
 	top, bottom := b.viewport()

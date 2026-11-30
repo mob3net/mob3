@@ -29,6 +29,7 @@ type TabActions struct {
 	Close             func(index int) (quit bool)
 	New               func()
 	NewTabURL         func(url string)
+	OpenTabForeground func(url string)
 	OpenTabBackground func(url string)
 	Scroll            func(delta int)
 	ToggleGraphics    func()
@@ -467,7 +468,9 @@ func (l *Tab) applyEvent(ev protocol.Event) (bool, error) {
 	case protocol.OpenTab:
 		if validDisplayURL(v.URL) {
 			if v.Foreground {
-				if l.Actions.NewTabURL != nil {
+				if l.Actions.OpenTabForeground != nil {
+					l.Actions.OpenTabForeground(v.URL)
+				} else if l.Actions.NewTabURL != nil {
 					l.Actions.NewTabURL(v.URL)
 				}
 			} else if l.Actions.OpenTabBackground != nil {

@@ -3,6 +3,7 @@ package engine
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"browser/internal/movekeys"
 	"browser/internal/protocol"
@@ -256,5 +257,51 @@ func TestLinkClickRunsHandlerOnce(t *testing.T) {
 	}
 	if got := v.String(); got != "1" {
 		t.Fatalf("click handler ran %s times, want 1", got)
+	}
+}
+
+func TestTargetBlankLinkOpensForegroundTab(t *testing.T) {
+	page := newJSPage(`<html><body><a href="/next" target="_blank">next</a></body></html>`, "")
+	b := newTestSession(80, 24)
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.Page = page
+	b.startJS(page)
+	link := page.Root.FindFirst("a")
+	if link == nil {
+		t.Fatal("link missing")
+	}
+
+	b.JS.NoteUserActivation()
+	b.followLink(&LinkInfo{Node: link, Href: "/next"})
+	if sink.url != "https://example.com/next" || !sink.foreground {
+		t.Fatalf("target=_blank = %q foreground=%v", sink.url, sink.foreground)
+	}
+
+	// A scripted click has no user gesture.
+	b.JS.activationUntil = time.Time{}
+	sink.url = ""
+	b.followLink(&LinkInfo{Node: link, Href: "/next"})
+	if sink.url != "" {
+		t.Fatalf("scripted target=_blank opened %q", sink.url)
+	}
+	if b.status != "Popup blocked" {
+		t.Fatalf("status = %q", b.status)
+	}
+}
+
+func TestScriptedTargetBlankClickBlocked(t *testing.T) {
+	page := newJSPage(`<html><body><a id="l" href="/next" target="_blank">next</a></body></html>`,
+		`document.getElementById("l").click();`)
+	b := newTestSession(80, 24)
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.Page = page
+	b.startJS(page)
+	if sink.url != "" {
+		t.Fatalf("load-time target=_blank opened %q", sink.url)
+	}
+	if b.status != "Popup blocked" {
+		t.Fatalf("status = %q", b.status)
 	}
 }

@@ -379,6 +379,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		Close:             l.closeTab,
 		New:               l.newTab,
 		NewTabURL:         l.newTabURL,
+		OpenTabForeground: l.newTabForeground,
 		OpenTabBackground: l.newTabBackground,
 		Scroll:            l.scrollTabs,
 		ToggleGraphics:    l.cycleGraphics,
@@ -594,6 +595,13 @@ func (l *SessionLoop) newTabURL(target string) {
 // tabs go directly after the current tab; explicit new-tab actions use newTab.
 func (l *SessionLoop) newTabBackground(target string) {
 	l.newTabAt(target, false, true)
+}
+
+// newTabForeground opens target directly after the active tab and selects it.
+// It backs window.open and target="_blank", which stay next to their opener
+// instead of jumping to the end of the strip.
+func (l *SessionLoop) newTabForeground(target string) {
+	l.newTabAt(target, true, true)
 }
 
 func (l *SessionLoop) newTabAt(target string, activate, afterActive bool) {

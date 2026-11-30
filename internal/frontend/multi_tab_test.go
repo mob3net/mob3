@@ -918,6 +918,8 @@ func TestNewTabInsertionOrder(t *testing.T) {
 		{name: "url at end", active: 1, kind: "url", wantInsert: 3},
 		{name: "link after middle", active: 1, kind: "link", wantInsert: 2},
 		{name: "link after last", active: 2, kind: "link", wantInsert: 3},
+		{name: "popup after middle", active: 1, kind: "popup", wantInsert: 2},
+		{name: "popup after last", active: 2, kind: "popup", wantInsert: 3},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -937,6 +939,8 @@ func TestNewTabInsertionOrder(t *testing.T) {
 			switch tc.kind {
 			case "link":
 				loop.newTabBackground("https://example.test/next")
+			case "popup":
+				loop.newTabForeground("https://example.test/popup")
 			case "url":
 				loop.newTabURL("about:help")
 			default:
@@ -945,12 +949,19 @@ func TestNewTabInsertionOrder(t *testing.T) {
 			if len(loop.Tabs) != 4 || loop.Tabs[tc.wantInsert] != opened {
 				t.Fatalf("tab order = %v, want the new tab at %d", tabTitles(loop.Tabs), tc.wantInsert)
 			}
-			if tc.kind == "link" {
+			switch tc.kind {
+			case "link":
 				if loop.Active != tabs[tc.active] {
 					t.Fatal("link tab changed the active tab")
 				}
-			} else if loop.Active != opened {
-				t.Fatal("new tab was not activated")
+			case "popup":
+				if loop.Active != opened {
+					t.Fatal("popup tab was not selected")
+				}
+			default:
+				if loop.Active != opened {
+					t.Fatal("new tab was not activated")
+				}
 			}
 		})
 	}
@@ -1071,7 +1082,7 @@ func TestOpenTabEventOpensForegroundTab(t *testing.T) {
 	opened := ""
 	foreground := false
 	tab.Actions = TabActions{
-		NewTabURL:         func(url string) { opened, foreground = url, true },
+		OpenTabForeground: func(url string) { opened, foreground = url, true },
 		OpenTabBackground: func(url string) { opened, foreground = url, false },
 	}
 	if _, err := tab.applyEvent(protocol.Event{Body: protocol.OpenTab{URL: "https://example.test/popup", Foreground: true}}); err != nil {

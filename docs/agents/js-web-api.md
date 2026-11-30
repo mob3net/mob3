@@ -69,7 +69,7 @@ Works well:
 - Window utilities include `document.currentScript` and a reflected
   `script.type`; both are needed by ordinary bootstraps that remove themselves
   or inject a module entry point.
-- `window.open(url)` opens one new foreground tab from a click, a content key
+- `window.open(url)` opens one new foreground tab directly after the current tab from a click, a content key
   press or the console input. Transient activation lasts five seconds and the call consumes it, so a
   gesture opens one tab; calls outside a gesture are blocked and return `null`.
   It returns a minimal live window stub with `closed`, no-op
