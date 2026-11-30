@@ -901,7 +901,9 @@ agreement, the non-negotiable constraints and the change protocol.
   request list, storage, or the Tools scrollback, so long output can be taken
   without dragging a terminal selection, and the console footer hint
   advertises `y: copy all` instead of the old Shift-drag note. While the input
-  row is focused `y` is ordinary text. In the Storage section, `X` asks
+  row is focused `y` is ordinary text. In the Requests section, `X` asks
+  `Clear the resource cache? y/N` and drops the in-memory cached CSS, JavaScript
+  and images; the request list stays. In the Storage section, `X` asks
   `Clear this site's cookies and storage? y/N` and then clears the cookies the
   section lists, the origin's `localStorage` and the current tab's
   `sessionStorage`, so the page is logged out. The `×` in

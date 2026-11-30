@@ -313,6 +313,7 @@ and <b>Esc</b> or the <b>×</b> in the console menu to close. <b>y</b>
 copies the whole active tab — the logs, the raw HTML source, the request list
 or the Tools scrollback — because selecting long output by dragging is
 awkward. Use <b>Shift</b>-drag when you only want part of it. In the Storage
+section, <b>X</b> asks to clear the in-memory resource cache. In the Storage
 section, <b>X</b> asks to clear this site's cookies, localStorage and
 sessionStorage, logging the page out. Script
 <b>alert</b>, <b>confirm</b> and <b>prompt</b> calls open modal dialogs.</p>

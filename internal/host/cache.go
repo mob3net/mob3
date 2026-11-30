@@ -83,6 +83,19 @@ func (c *ResourceCache) Stats() (used, limit int64, entries int) {
 	return c.size, c.limit, len(c.entries)
 }
 
+// Clear drops every cached subresource and decoded image. The session keeps
+// browsing; nothing here is on disk.
+func (c *ResourceCache) Clear() {
+	if c == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.entries = make(map[string]*list.Element)
+	c.lru.Init()
+	c.size = 0
+}
+
 func (c *ResourceCache) GetBytes(key string) (data []byte, contentType, finalURL string, local, ok bool) {
 	if c == nil {
 		return nil, "", "", false, false

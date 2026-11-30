@@ -343,6 +343,9 @@ const (
 	// ConsoleClearSiteData clears the current site's cookies and the current
 	// origin's localStorage and sessionStorage.
 	ConsoleClearSiteData
+	// ConsoleClearCache drops the in-memory resource cache: raw CSS, JavaScript
+	// and image bodies plus decoded images. Cookies and storage are untouched.
+	ConsoleClearCache
 )
 
 // ConsoleAction applies one console operation.

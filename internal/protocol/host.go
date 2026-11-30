@@ -62,6 +62,7 @@ type Host interface {
 	CacheStats() (used, limit int64, entries int)
 	CacheLimitBytes() int64
 	SetCacheLimitBytes(int64)
+	ClearCache()
 
 	DocumentCookieValues(u *url.URL) []CookieView
 	SetDocumentCookieRaw(u *url.URL, raw string) bool

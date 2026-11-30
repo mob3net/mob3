@@ -160,6 +160,7 @@ func (s *Session) RequestCount() int                         { return s.requests
 func (s *Session) CacheStats() (int64, int64, int) { return s.cache.Stats() }
 func (s *Session) CacheLimitBytes() int64          { return s.cache.LimitBytes() }
 func (s *Session) SetCacheLimitBytes(n int64)      { s.cache.SetLimit(n) }
+func (s *Session) ClearCache()                     { s.cache.Clear() }
 func (s *Session) GetCachedImage(key string) (image.Image, int, bool, bool) {
 	return s.cache.GetImage(key)
 }

@@ -71,9 +71,11 @@ with the mouse, the arrow keys or the mouse wheel, then `Enter`.
 the JavaScript input row, `Tab`/`Shift-Tab` or `h`/`l` switch sections, `j`/`k` and
 `g`/`G` scroll the active section, and `y` copies the whole active section (the
 logs, the raw page HTML, the request list, storage, or the Tools scrollback).
-In the Storage section, `X` clears this site's cookies plus the origin's
-`localStorage` and the current tab's `sessionStorage` after a `y/N` confirmation,
-which also logs the page out.
+In the Requests section, `X` clears the in-memory resource cache after a `y/N`
+confirmation; cookies, storage and the request list are untouched. In the
+Storage section, `X` clears this site's cookies plus the origin's `localStorage`
+and the current tab's `sessionStorage` after a `y/N` confirmation, which also
+logs the page out.
 Clicking a tab switches sections, clicking the input row focuses it, and the
 `×` in the console menu closes it; the wheel scrolls the active section. A JavaScript alert, confirm or prompt opened from the console is
 drawn over it and must be answered before the console takes input again. `Esc`

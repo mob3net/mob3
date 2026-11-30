@@ -1,10 +1,12 @@
 package engine
 
 import (
+	"browser/internal/host"
 	"browser/internal/protocol"
 	"browser/internal/textwidth"
 	"errors"
 	"fmt"
+	"image"
 	"net/http"
 	"strings"
 	"testing"
@@ -368,5 +370,24 @@ func TestConsoleClearSiteData(t *testing.T) {
 	}
 	if got := host.CookieViews(mustParse(t, "https://other.example/")); len(got) != 1 {
 		t.Fatalf("other cookies = %+v", got)
+	}
+}
+
+func TestConsoleClearCache(t *testing.T) {
+	b := newTestSession(60, 15)
+	b.consoleOpen = true
+	h, ok := b.loader.Host.(*host.Session)
+	if !ok {
+		t.Fatalf("host = %T", b.loader.Host)
+	}
+	h.PutCachedImage("cached", image.NewRGBA(image.Rect(0, 0, 2, 2)), 8, false)
+	if used, _, entries := h.CacheStats(); used == 0 || entries != 1 {
+		t.Fatalf("before clear: used %d entries %d", used, entries)
+	}
+
+	b.applyConsoleAction(protocol.ConsoleAction{Op: protocol.ConsoleClearCache})
+
+	if used, _, entries := h.CacheStats(); used != 0 || entries != 0 {
+		t.Fatalf("after clear: used %d entries %d", used, entries)
 	}
 }

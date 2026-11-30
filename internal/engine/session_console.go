@@ -191,6 +191,16 @@ func (b *Session) applyConsoleAction(v protocol.ConsoleAction) {
 		b.copyConsole(v.Pane)
 	case protocol.ConsoleClearSiteData:
 		b.clearSiteData()
+	case protocol.ConsoleClearCache:
+		b.clearCache()
+	}
+}
+
+// clearCache drops the session's in-memory resource cache. Nothing is written
+// to disk, and cookies, storage and the request log are untouched.
+func (b *Session) clearCache() {
+	if b.loader != nil && b.loader.Host != nil {
+		b.loader.Host.ClearCache()
 	}
 }
 

@@ -34,6 +34,7 @@ const (
 	HostOpCacheStats
 	HostOpCacheLimitBytes
 	HostOpSetCacheLimitBytes
+	HostOpClearCache
 	HostOpDocumentCookieValues
 	HostOpSetDocumentCookieRaw
 	HostOpCookieViews

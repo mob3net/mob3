@@ -120,3 +120,24 @@ func TestCacheControlAllows(t *testing.T) {
 		}
 	}
 }
+
+func TestResourceCacheClear(t *testing.T) {
+	c := NewResourceCache(1 << 20)
+	c.PutBytes("css", []byte("body{}"), "text/css", "https://example.test/a.css", false)
+	c.PutImage("img", image.NewRGBA(image.Rect(0, 0, 4, 4)), 16, false)
+	if used, _, entries := c.Stats(); used == 0 || entries != 2 {
+		t.Fatalf("before clear: used %d entries %d", used, entries)
+	}
+	c.Clear()
+	if used, limit, entries := c.Stats(); used != 0 || entries != 0 || limit != 1<<20 {
+		t.Fatalf("after clear: used %d limit %d entries %d", used, limit, entries)
+	}
+	if _, _, _, _, ok := c.GetBytes("css"); ok {
+		t.Fatal("byte entry survived the clear")
+	}
+	// The cache stays usable after a clear.
+	c.PutBytes("new", []byte("x"), "text/plain", "", false)
+	if _, _, entries := c.Stats(); entries != 1 {
+		t.Fatalf("entries after reuse = %d", entries)
+	}
+}

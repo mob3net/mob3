@@ -22,7 +22,9 @@ const (
 
 const (
 	consoleFooter    = " Click/Tab/h/l: section · : input · j/k d/u: scroll · Space/b: page · g/G: ends · y: copy all · q: quit · Esc: close "
+	requestsFooter   = " Tab: section · j/k: scroll · y: copy · X: clear cache · q: quit "
 	storageFooter    = " Tab: section · j/k: scroll · y: copy · X: clear site data · q: quit "
+	clearCacheText   = " Clear the resource cache? y/N "
 	clearStorageText = " Clear this site's cookies and storage? y/N "
 	consoleHint      = "JavaScript input"
 	toolsHint        = "Tools: help · form · links · requests · logs · source · snapshot"
@@ -52,6 +54,8 @@ type consoleOverlay struct {
 	consoleHist         [consolePaneCount]lineHistory
 	consoleQuit         bool
 	consoleConfirmClear bool
+	consoleClearOp      protocol.ConsoleOp
+	consoleClearText    string
 	consoleFindActive   bool
 	consoleFind         findBar
 	consoleFindLine     int
@@ -65,6 +69,8 @@ func (w *consoleOverlay) reset(l *Tab) {
 	w.consoleEdit = false
 	w.consoleQuit = false
 	w.consoleConfirmClear = false
+	w.consoleClearOp = 0
+	w.consoleClearText = ""
 	w.consoleFindActive = false
 	w.consoleFindSet = false
 }
@@ -95,6 +101,8 @@ func (w *consoleOverlay) deactivate() {
 	w.consoleEdit = false
 	w.consoleQuit = false
 	w.consoleConfirmClear = false
+	w.consoleClearOp = 0
+	w.consoleClearText = ""
 	w.consoleFindActive = false
 	w.consoleFindSet = false
 	w.consoleFind.reset()
@@ -128,6 +136,8 @@ func (w *consoleOverlay) open(l *Tab) {
 	w.consoleCursor = 0
 	w.consoleQuit = false
 	w.consoleConfirmClear = false
+	w.consoleClearOp = 0
+	w.consoleClearText = ""
 	w.consoleFindActive = false
 	w.consoleFindSet = false
 	w.consoleFind.reset()
@@ -230,11 +240,14 @@ func (w *consoleOverlay) ui() ConsoleUI {
 		hint = toolsHint
 	}
 	footer := consoleFooter
-	if w.consolePane == consolePaneStorage {
+	switch w.consolePane {
+	case consolePaneRequests:
+		footer = requestsFooter
+	case consolePaneStorage:
 		footer = storageFooter
 	}
-	if w.consoleConfirmClear {
-		footer = clearStorageText
+	if w.consoleConfirmClear && w.consoleClearText != "" {
+		footer = w.consoleClearText
 	}
 	if w.consoleQuit {
 		footer = " " + quitPrompt
@@ -430,6 +443,14 @@ func (w *consoleOverlay) focusInput(l *Tab) {
 	w.present(l)
 }
 
+// confirmClear arms a y/N prompt for the active section's clear action.
+func (w *consoleOverlay) confirmClear(l *Tab, op protocol.ConsoleOp, text string) {
+	w.consoleConfirmClear = true
+	w.consoleClearOp = op
+	w.consoleClearText = text
+	w.present(l)
+}
+
 // hideFind hides the find bar but keeps the query, match state and last line so
 // n/N can continue after Esc without yanking the section.
 func (w *consoleOverlay) hideFind() {
@@ -465,16 +486,21 @@ func (w *consoleOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	if w.consoleConfirmClear {
 		switch k {
 		case "y", "Y":
+			op := w.consoleClearOp
 			w.consoleConfirmClear = false
+			w.consoleClearOp = 0
+			w.consoleClearText = ""
 			w.present(l)
-			if l.Session != nil {
+			if l.Session != nil && op != 0 {
 				_ = l.Session.Send(protocol.Command{Body: protocol.ConsoleAction{
-					Op: protocol.ConsoleClearSiteData, Pane: w.consolePane,
+					Op: op, Pane: w.consolePane,
 				}})
 			}
 			w.request(l, false)
 		default:
 			w.consoleConfirmClear = false
+			w.consoleClearOp = 0
+			w.consoleClearText = ""
 			w.present(l)
 		}
 		return true, false
@@ -557,9 +583,11 @@ func (w *consoleOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		l.expectClipboard()
 		_ = l.Session.Send(protocol.Command{Body: protocol.ConsoleAction{Op: protocol.ConsoleCopy, Pane: w.consolePane}})
 	case "X":
-		if w.consolePane == consolePaneStorage {
-			w.consoleConfirmClear = true
-			w.present(l)
+		switch w.consolePane {
+		case consolePaneRequests:
+			w.confirmClear(l, protocol.ConsoleClearCache, clearCacheText)
+		case consolePaneStorage:
+			w.confirmClear(l, protocol.ConsoleClearSiteData, clearStorageText)
 		}
 	case "/", "ctrl-f":
 		if w.consolePane == consolePaneHTML {
