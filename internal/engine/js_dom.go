@@ -136,6 +136,28 @@ func AttrValue(n *Node, name string) string {
 	return ""
 }
 
+// resolveURLAttr reflects a URL-valued attribute the way the DOM does: the
+// property returns an absolute URL resolved against the document base, while
+// getAttribute keeps the raw value. Missing, empty and unparseable values are
+// returned unchanged.
+func (j *jsRuntime) resolveURLAttr(n *Node, name string) string {
+	raw := strings.TrimSpace(AttrValue(n, name))
+	if raw == "" || j.page == nil {
+		return raw
+	}
+	base := j.page.Base
+	if base == nil {
+		base = j.page.URL
+	}
+	if base == nil {
+		return raw
+	}
+	if u, err := base.Parse(raw); err == nil {
+		return u.String()
+	}
+	return raw
+}
+
 func SetAttr(n *Node, name, value string) {
 	if n == nil {
 		return

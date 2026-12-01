@@ -8,8 +8,9 @@ import (
 // commonly feature-detect or call before doing anything else. They are shaped
 // like the real interfaces but deliberately small: observers report one
 // synthetic entry, workers and performance observers are inert, and the stream
-// type is a simple in-memory reader. Shadow DOM and iframe browsing contexts
-// are still not implemented.
+// type is a simple in-memory reader. A shadow root is a detached tree that
+// holds nodes but is not laid out or matched by page selectors; iframe browsing
+// contexts are still not implemented.
 func (j *jsRuntime) installPlatformStubs() {
 	const script = `
 (function () {
@@ -217,22 +218,52 @@ func (j *jsRuntime) installPlatformStubs() {
 	}
 	define("Path2D", Path2D);
 
-	// A minimal in-memory ReadableStream. fetch bodies are still not streamed.
+	// A minimal in-memory ReadableStream. fetch bodies are still not streamed,
+	// but a read that outruns the producer must stay pending until a chunk is
+	// enqueued or the stream closes; Next.js feeds the initial RSC payload
+	// through one of these after the document has finished parsing.
 	function ReadableStream(source) {
+		var self = this;
 		this._chunks = [];
-		this._closed = false;
+		this._pending = [];
+		this._state = 0; // 0 open, 1 closed, 2 errored
 		this._error = null;
 		this.locked = false;
-		var self = this;
+		function settle() {
+			while (self._pending.length > 0) {
+				if (self._chunks.length > 0) {
+					self._pending.shift().resolve({ value: self._chunks.shift(), done: false });
+				} else if (self._state === 2) {
+					self._pending.shift().reject(self._error);
+				} else if (self._state === 1) {
+					self._pending.shift().resolve({ value: undefined, done: true });
+				} else {
+					break;
+				}
+			}
+		}
 		var controller = {
 			desiredSize: 1,
-			enqueue: function (chunk) { self._chunks.push(chunk); },
-			close: function () { self._closed = true; },
-			error: function (err) { self._error = err; self._closed = true; }
+			enqueue: function (chunk) {
+				if (self._state !== 0) { return; }
+				self._chunks.push(chunk);
+				settle();
+			},
+			close: function () {
+				if (self._state !== 0) { return; }
+				self._state = 1;
+				settle();
+			},
+			error: function (err) {
+				if (self._state !== 0) { return; }
+				self._state = 2;
+				self._error = err;
+				settle();
+			}
 		};
 		this._controller = controller;
 		if (source && typeof source.start === "function") {
-			try { source.start(controller); } catch (e) { self._error = e; self._closed = true; }
+			try { source.start(controller); } catch (e) { controller.error(e); }
 		}
 	}
 	ReadableStream.prototype.getReader = function () {
@@ -243,15 +274,25 @@ func (j *jsRuntime) installPlatformStubs() {
 				if (self._chunks.length > 0) {
 					return Promise.resolve({ value: self._chunks.shift(), done: false });
 				}
-				if (self._error) { return Promise.reject(self._error); }
-				return Promise.resolve({ value: undefined, done: true });
+				if (self._state === 2) { return Promise.reject(self._error); }
+				if (self._state === 1) { return Promise.resolve({ value: undefined, done: true }); }
+				return new Promise(function (resolve, reject) {
+					self._pending.push({ resolve: resolve, reject: reject });
+				});
 			},
-			cancel: function () { self._closed = true; return Promise.resolve(); },
+			cancel: function () { return self.cancel(); },
 			releaseLock: function () { self.locked = false; },
 			closed: Promise.resolve()
 		};
 	};
-	ReadableStream.prototype.cancel = function () { this._closed = true; return Promise.resolve(); };
+	ReadableStream.prototype.cancel = function () {
+		this._state = 1;
+		this._chunks = [];
+		while (this._pending.length > 0) {
+			this._pending.shift().resolve({ value: undefined, done: true });
+		}
+		return Promise.resolve();
+	};
 	ReadableStream.prototype.pipeTo = function () { return Promise.resolve(); };
 	ReadableStream.prototype.tee = function () { return [this, this]; };
 	define("ReadableStream", ReadableStream);

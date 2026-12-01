@@ -28,7 +28,10 @@ agreement, the non-negotiable constraints and the change protocol.
   into an unopened menu, drawer or popover (a sort or filter dropdown, an
   overflow menu) is laid out inline; only the page's own CSS can hide it.
   Selector rules using `:defined` are dropped, so a page's SSR "not yet
-  upgraded" hiding rules never apply. Without a profile, storage and cookies are
+  upgraded" hiding rules never apply. HTML comments are skipped rather than
+  kept as comment nodes, so a streamed React tree loses its Suspense boundary
+  markers and hydrates with a full client render instead of matching the
+  server tree; the page still becomes interactive. Without a profile, storage and cookies are
   in-memory only; a profile saves cookies and `localStorage`, while
   `sessionStorage` remains memory-only. `localStorage` is shared
   per origin across tabs and `sessionStorage` is per tab and origin; each area

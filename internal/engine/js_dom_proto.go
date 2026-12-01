@@ -210,8 +210,12 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		replaceNodeWithText(n, s)
 		j.markDirty()
 	})
-	j.protoAccessor(p, "href", func(n *Node) sobek.Value { return j.vm.ToValue(AttrValue(n, "href")) }, func(n *Node, v sobek.Value) {
+	j.protoAccessor(p, "href", func(n *Node) sobek.Value { return j.vm.ToValue(j.resolveURLAttr(n, "href")) }, func(n *Node, v sobek.Value) {
 		j.setAttr(n, "href", v.String())
+		j.markDirty()
+	})
+	j.protoAccessor(p, "src", func(n *Node) sobek.Value { return j.vm.ToValue(j.resolveURLAttr(n, "src")) }, func(n *Node, v sobek.Value) {
+		j.setAttr(n, "src", v.String())
 		j.markDirty()
 	})
 	j.protoAccessor(p, "target", func(n *Node) sobek.Value { return j.vm.ToValue(AttrValue(n, "target")) }, func(n *Node, v sobek.Value) {
@@ -324,7 +328,7 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		return j.wrap(NearestForm(n))
 	}, nil)
 	for jsName, attrName := range map[string]string{
-		"src": "src", "alt": "alt", "width": "width", "height": "height",
+		"alt": "alt", "width": "width", "height": "height",
 		"rel": "rel", "as": "as", "crossOrigin": "crossorigin", "media": "media",
 	} {
 		jsName, attrName := jsName, attrName
@@ -820,7 +824,27 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 	j.protoAccessor(p, "nodeValue", func(n *Node) sobek.Value { return sobek.Null() }, func(n *Node, _ sobek.Value) {})
 	j.protoAccessor(p, "clientTop", func(n *Node) sobek.Value { return j.vm.ToValue(0) }, nil)
 	j.protoAccessor(p, "clientLeft", func(n *Node) sobek.Value { return j.vm.ToValue(0) }, nil)
-	j.protoAccessor(p, "shadowRoot", func(n *Node) sobek.Value { return sobek.Null() }, nil)
+	j.protoAccessor(p, "shadowRoot", func(n *Node) sobek.Value {
+		if n.ShadowRoot == nil || n.ShadowMode != "open" {
+			return sobek.Null()
+		}
+		return j.wrap(n.ShadowRoot)
+	}, nil)
+	j.protoMethod(p, "attachShadow", func(n *Node, call sobek.FunctionCall) sobek.Value {
+		mode := ""
+		if init, ok := call.Argument(0).(*sobek.Object); ok {
+			mode = init.Get("mode").String()
+		}
+		if mode != "open" && mode != "closed" {
+			panic(j.vm.NewTypeError("attachShadow: mode must be 'open' or 'closed'"))
+		}
+		if n.ShadowRoot != nil {
+			panic(j.vm.NewTypeError("attachShadow: element already hosts a shadow tree"))
+		}
+		n.ShadowRoot = &Node{Type: ElementNode, Tag: "#fragment"}
+		n.ShadowMode = mode
+		return j.wrap(n.ShadowRoot)
+	})
 	j.protoMethod(p, "hasAttributes", func(n *Node, _ sobek.FunctionCall) sobek.Value {
 		return j.vm.ToValue(len(n.Attrs) > 0)
 	})

@@ -544,6 +544,35 @@ func TestJSFetch(t *testing.T) {
 	}
 }
 
+func TestJSFetchURLObject(t *testing.T) {
+	loader := newTestLoader()
+	var gotPath string
+	testSetHTTPClient(loader, &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		gotPath = req.URL.Path
+		h := make(http.Header)
+		h.Set("Content-Type", "text/plain")
+		return &http.Response{
+			StatusCode: 200, Status: "200 OK", Header: h,
+			Body: io.NopCloser(strings.NewReader("url-ok")), Request: req,
+		}, nil
+	})})
+	page := newJSPage(`<html><body></body></html>`, `
+		fetch(new URL("/api/item", location.href))
+			.then(function (r) { return r.text(); })
+			.then(function (s) { document.title = s; })
+			.catch(function (e) { document.title = "error:" + e; });
+	`)
+	b := newTestSession(40, 10)
+	b.loader = loader
+	b.startJS(page)
+	if gotPath != "/api/item" {
+		t.Fatalf("fetch path = %q, want /api/item", gotPath)
+	}
+	if want := "url-ok"; page.Title != want {
+		t.Fatalf("title = %q, want %q (logs %v, status %q)", page.Title, want, b.jsLog, b.status)
+	}
+}
+
 // Set-Cookie must stay invisible to script even on a same-origin response, so
 // fetch/XHR cannot defeat HttpOnly.
 func TestJSFetchSameOriginHidesSetCookie(t *testing.T) {
@@ -978,7 +1007,7 @@ func TestJSSessionGlobals(t *testing.T) {
 	`)
 	b := newTestSession(40, 10)
 	b.startJS(page)
-	want := "number:IMG:x.png:example.com:function"
+	want := "number:IMG:https://example.com/x.png:example.com:function"
 	if page.Title != want {
 		t.Fatalf("title = %q, want %q", page.Title, want)
 	}
@@ -2347,6 +2376,21 @@ func TestPlatformStubs(t *testing.T) {
 	}
 	if v := j.VM().Get("__stream"); v == nil || v.String() != "a:true" {
 		t.Fatalf("ReadableStream result = %v", v)
+	}
+
+	// A read that outruns the producer stays pending until a chunk arrives.
+	check(`(function () {
+		var c, s = new ReadableStream({ start: function (x) { c = x; } });
+		var r = s.getReader();
+		r.read().then(function (x) { window.__late = x.value; });
+		setTimeout(function () { c.enqueue("late"); }, 0);
+		return "started";
+	})()`, "started")
+	for i := 0; i < 10 && j.VM().Get("__late") == nil; i++ {
+		j.Tick(time.Now().Add(time.Second))
+	}
+	if v := j.VM().Get("__late"); v == nil || v.String() != "late" {
+		t.Fatalf("pending ReadableStream read = %v", v)
 	}
 
 	// IntersectionObserver reports one synthetic intersecting entry.

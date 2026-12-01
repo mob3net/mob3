@@ -63,6 +63,12 @@ type Node struct {
 	// Parsed HTML elements leave it empty and are resolved from their tag.
 	Namespace string
 
+	// ShadowRoot and ShadowMode hold the detached tree made by
+	// Element.attachShadow. Shadow content is not laid out or matched by page
+	// selectors; ShadowMode is "open" or "closed".
+	ShadowRoot *Node
+	ShadowMode string
+
 	// Cached class attribute split, reused by selector matching. The raw value
 	// is kept so mutations invalidate the cache without explicit bookkeeping.
 	classRaw    string

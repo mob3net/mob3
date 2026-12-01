@@ -40,6 +40,12 @@ Works well:
   no pixels and no WebGL.
 - Native `<dialog>` open/close state: `open`, `returnValue`, `show()`,
   `showModal()` and `close()`.
+- URL-valued DOM properties: `href` and `src` reflect an absolute URL resolved
+  against the document base, as they do in a browser; `getAttribute` keeps the
+  raw attribute value.
+- Shadow DOM: `attachShadow` returns a detached `ShadowRoot` that holds nodes
+  and supports the usual DOM methods, but its content is not laid out or matched
+  by page selectors; `host.shadowRoot` is null for a closed root.
 - Compatibility shims (`js_compat.go`): `dataset`, `outerHTML`,
   `insertAdjacentElement/Text`, `getAttributeNames`, `toggleAttribute`,
   `compareDocumentPosition`, `normalize`, `focus`/`blur`/`scrollIntoView`,
@@ -49,8 +55,8 @@ Works well:
   `AbortSignal`, `btoa`/`atob`, `Blob`/`File`/`FileReader`, `FormData`,
   `URL.createObjectURL` and `queueMicrotask`.
 - Platform stubs (`js_stubs.go`): `EventTarget`, `NodeList`/`HTMLCollection`,
-  `DOMStringMap`, `CSS` (`escape`/`supports`), `ShadowRoot`, a
-  `customElements` registry that upgrades defined elements,
+  `DOMStringMap`, `CSS` (`escape`/`supports`), `ShadowRoot` and
+  `attachShadow`, a `customElements` registry that upgrades defined elements,
   `IntersectionObserver`/`ResizeObserver` (one synthetic entry),
   `PerformanceObserver` (inert), `Path2D`, an in-memory `ReadableStream`,
   inert `Worker`, Web Animations, and isolated iframe content documents.

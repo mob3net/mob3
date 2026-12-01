@@ -353,22 +353,27 @@ func (j *jsRuntime) fetchFunc(call sobek.FunctionCall) sobek.Value {
 	headers := map[string][]string{}
 	mode := "cors"
 	if ro := jsObject(input); ro != nil {
-		u := ro.Get("url")
-		if u == nil || sobek.IsUndefined(u) || sobek.IsNull(u) || u.String() == "" {
-			return fail("Failed to parse URL")
-		}
-		target = u.String()
-		if m := ro.Get("method"); m != nil && !sobek.IsUndefined(m) && m.String() != "" {
-			method = m.String()
-		}
-		if h := ro.Get("headers"); h != nil && !sobek.IsUndefined(h) && !sobek.IsNull(h) {
-			headers = j.parseHeaders(h)
-		}
-		if b := ro.Get("body"); b != nil && !sobek.IsUndefined(b) && !sobek.IsNull(b) {
-			body = b.String()
-		}
-		if v := ro.Get("mode"); v != nil && !sobek.IsUndefined(v) && !sobek.IsNull(v) && v.String() != "" {
-			mode = v.String()
+		if u := ro.Get("url"); u != nil && !sobek.IsUndefined(u) && !sobek.IsNull(u) && u.String() != "" {
+			target = u.String()
+			if m := ro.Get("method"); m != nil && !sobek.IsUndefined(m) && m.String() != "" {
+				method = m.String()
+			}
+			if h := ro.Get("headers"); h != nil && !sobek.IsUndefined(h) && !sobek.IsNull(h) {
+				headers = j.parseHeaders(h)
+			}
+			if b := ro.Get("body"); b != nil && !sobek.IsUndefined(b) && !sobek.IsNull(b) {
+				body = b.String()
+			}
+			if v := ro.Get("mode"); v != nil && !sobek.IsUndefined(v) && !sobek.IsNull(v) && v.String() != "" {
+				mode = v.String()
+			}
+		} else {
+			// A URL object has no request fields; stringify it the way the
+			// RequestInfo conversion does.
+			target = input.String()
+			if target == "" || target == "[object Object]" {
+				return fail("Failed to parse URL")
+			}
 		}
 	} else {
 		target = input.String()
