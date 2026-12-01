@@ -36,7 +36,7 @@ func (f *Fetcher) corsPreflight(ctx context.Context, u *url.URL, origin *url.URL
 		return nil
 	}
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodOptions, u.String(), nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodOptions, requestURL(u).String(), nil)
 	if err != nil {
 		return err
 	}

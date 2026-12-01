@@ -191,7 +191,7 @@ func (f *Fetcher) FetchRequest(ctx context.Context, method string, u *url.URL, b
 			reader = bytes.NewReader(body)
 		}
 		reqCtx := WithRequestTarget(ctx, u)
-		req, e := http.NewRequestWithContext(reqCtx, method, u.String(), reader)
+		req, e := http.NewRequestWithContext(reqCtx, method, requestURL(u).String(), reader)
 		if e != nil {
 			return nil, "", u, 0, e
 		}
@@ -266,6 +266,7 @@ func (f *Fetcher) redirectCheck(blockLocal, secureSubresource bool, policy Reque
 		if len(via) >= 10 {
 			return errors.New("too many redirects")
 		}
+		next.URL = requestURL(next.URL)
 		if space := PageSpaceFrom(next.Context()); space != nil {
 			// Only the final hop decides PageLocal; a local intermediate hop
 			// must not make a public final page inherit local access.

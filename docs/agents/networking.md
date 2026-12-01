@@ -86,6 +86,12 @@ agreement, the non-negotiable constraints and the change protocol.
   submissions are document requests: a non-GET form POST carries the submitting
   page's `Origin` header (GET navigations do not), captured before the load
   starts so a later navigation cannot change it.
+- **Request URLs:** a raw space in a request's query is percent-encoded before
+  the request is sent, and again on every redirect hop. Servers sometimes emit
+  a `Location` whose query contains a literal space (a space-separated OAuth
+  scope, for example); browsers normalize it, while `net/http` writes
+  `URL.RawQuery` verbatim and the resulting malformed request line makes the
+  server answer 400. Already-escaped values are never re-encoded.
 - **Local-network guard:** a document loaded from a public `http`/`https`
   address may not fetch subresources, `fetch` or XHR from loopback, RFC 1918 or
   ULA private, link-local, CGNAT, `0.0.0.0/8` or reserved addresses. Literal

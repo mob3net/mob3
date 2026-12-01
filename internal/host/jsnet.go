@@ -93,7 +93,7 @@ func (f *Fetcher) JSFetch(ctx context.Context, req protocol.FetchRequest) (proto
 	if len(req.Body) > 0 {
 		reader = bytes.NewReader(req.Body)
 	}
-	httpReq, err := http.NewRequestWithContext(ctx, method, u.String(), reader)
+	httpReq, err := http.NewRequestWithContext(ctx, method, requestURL(u).String(), reader)
 	if err != nil {
 		return out, err
 	}
@@ -118,6 +118,7 @@ func (f *Fetcher) JSFetch(ctx context.Context, req protocol.FetchRequest) (proto
 		if len(via) >= 10 {
 			return errors.New("too many redirects")
 		}
+		next.URL = requestURL(next.URL)
 		guard.setTarget(next.URL)
 		if blockLocal && IsLocalURL(next.URL) {
 			return ErrLocalNetworkBlocked
