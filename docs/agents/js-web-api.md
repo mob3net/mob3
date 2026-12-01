@@ -42,7 +42,9 @@ Works well:
   `showModal()` and `close()`.
 - URL-valued DOM properties: `href` and `src` reflect an absolute URL resolved
   against the document base, as they do in a browser; `getAttribute` keeps the
-  raw attribute value.
+  raw attribute value. `window.location = value` and `document.location = value`
+  stringify the value and queue a navigation, so assigning a URL-like object
+  works. A `NamedNodeMap` exposes each attribute by name as well as by index.
 - Shadow DOM: `attachShadow` returns a detached `ShadowRoot` that holds nodes
   and supports the usual DOM methods, but its content is not laid out or matched
   by page selectors; `host.shadowRoot` is null for a closed root.
@@ -59,7 +61,8 @@ Works well:
   `attachShadow`, a `customElements` registry that upgrades defined elements,
   `IntersectionObserver`/`ResizeObserver` (one synthetic entry),
   `PerformanceObserver` (inert), `Path2D`, an in-memory `ReadableStream`,
-  inert `Worker`, Web Animations, and isolated iframe content documents.
+  inert `Worker`, Web Animations, and isolated iframe content documents (a
+  synthetic `load` fires after insertion).
 - Modules (`js_modules.go`): `<script type="module">` and dynamic `import()`
   load a linked graph with real namespaces and `import.meta.url`. Relative and
   absolute specifiers work, and bare package specifiers resolve through the

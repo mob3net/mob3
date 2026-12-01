@@ -1141,6 +1141,28 @@ func TestJSBodyOnLoadQueuesNavigation(t *testing.T) {
 	}
 }
 
+func TestJSWindowLocationAssignmentStringifies(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		window.location = { toString: function () { return "/assigned"; } };
+	`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if got := b.JS.PendingNav(); !strings.HasSuffix(got, "/assigned") {
+		t.Fatalf("pending navigation = %q, want /assigned", got)
+	}
+}
+
+func TestJSDocumentLocationAssignmentStringifies(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		document.location = { toString: function () { return "/doc-assigned"; } };
+	`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if got := b.JS.PendingNav(); !strings.HasSuffix(got, "/doc-assigned") {
+		t.Fatalf("pending navigation = %q, want /doc-assigned", got)
+	}
+}
+
 func TestJSBodyOnLoadReplacedByWindowOnLoad(t *testing.T) {
 	page := newJSPage(`<html><body onload="document.body.setAttribute('data-body', 'ran')"></body></html>`,
 		`window.onload = function () { document.body.setAttribute("data-window", "ran"); };`)
@@ -2319,6 +2341,9 @@ func TestPlatformStubs(t *testing.T) {
 	check(`document.querySelector("p").attributes.length`, "2")
 	check(`document.querySelector("p").attributes[0].name`, "class")
 	check(`document.querySelector("p").attributes.getNamedItem("name").value`, "x")
+	check(`document.querySelector("p").attributes.name.value`, "x")
+	check(`document.querySelector("p").attributes.class.value`, "c")
+	check(`(function () { var p = document.querySelector("p"); p.setAttribute("onsubmit", "t"); return p.attributes.onsubmit ? p.attributes.onsubmit.name : "missing"; })()`, "onsubmit")
 	check(`(function () { var p = document.querySelector("p"); p.attributes.removeNamedItem("name"); return p.getAttribute("name"); })()`, "")
 	check(`new URLSearchParams("b=2&a=1").size`, "2")
 	check(`new URLSearchParams("b=2&a=1").entries().length`, "2")

@@ -31,6 +31,7 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		insertNode(root, child, nil)
 		j.markDirty()
 		j.handleInsertedScript(child)
+		j.handleInsertedFrame(child)
 		j.runInsertedStylesheet(child)
 		return call.Argument(0)
 	})
@@ -42,6 +43,7 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		insertNode(root, child, j.unwrap(call.Argument(1)))
 		j.markDirty()
 		j.handleInsertedScript(child)
+		j.handleInsertedFrame(child)
 		j.runInsertedStylesheet(child)
 		return call.Argument(0)
 	})
@@ -55,6 +57,7 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		detach(old)
 		j.markDirty()
 		j.handleInsertedScript(child)
+		j.handleInsertedFrame(child)
 		j.runInsertedStylesheet(child)
 		return call.Argument(1)
 	})
@@ -276,7 +279,9 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		}
 		return j.nodeArray(nil)
 	})
-	_ = o.Set("location", j.locObj)
+	j.accessor(o, "location", func() sobek.Value { return j.locObj }, func(v sobek.Value) {
+		j.requestNavigation(v.String())
+	})
 	if j.page.URL != nil {
 		u := j.page.URL.String()
 		j.accessor(o, "URL", func() sobek.Value { return j.vm.ToValue(u) }, nil)

@@ -20,6 +20,21 @@ func (j *jsRuntime) attributeObject(n *Node, a Attr) *sobek.Object {
 	return o
 }
 
+// namedAttrKey returns the property browsers expose on a NamedNodeMap for an
+// attribute name. Numeric names and "length" are reserved by the array that
+// backs the map.
+func namedAttrKey(name string) (string, bool) {
+	if name == "" || strings.EqualFold(name, "length") {
+		return "", false
+	}
+	for i := 0; i < len(name); i++ {
+		if name[i] < '0' || name[i] > '9' {
+			return strings.ToLower(name), true
+		}
+	}
+	return "", false
+}
+
 // attrMapSplice removes one attribute object from a live attributes array and
 // shortens it. React's hydration clears attributes with a `while (attrs.length)
 // removeAttributeNode(attrs[0])` loop, so the collection must shrink with each
@@ -48,6 +63,9 @@ func (j *jsRuntime) attrMapSplice(m *sobek.Object, attr sobek.Value) bool {
 		if !match {
 			continue
 		}
+		if key, ok := namedAttrKey(want); ok {
+			_ = m.Delete(key)
+		}
 		for k := i; k < length-1; k++ {
 			_ = m.Set(strconv.Itoa(k), m.Get(strconv.Itoa(k+1)))
 		}
@@ -63,10 +81,18 @@ func (j *jsRuntime) attrMapSplice(m *sobek.Object, attr sobek.Value) bool {
 func (j *jsRuntime) attributesObject(n *Node) *sobek.Object {
 	vals := make([]interface{}, len(n.Attrs))
 	for i := range n.Attrs {
-		vals[i] = j.attributeObject(n, n.Attrs[i])
+		obj := j.attributeObject(n, n.Attrs[i])
+		vals[i] = obj
 	}
 	m := j.vm.NewArray(vals...)
 	j.attrMaps[n] = m
+	// Browsers expose each attribute as a named property as well as an index,
+	// so support probes read attrs.onsubmit instead of attrs.getNamedItem().
+	for i := range n.Attrs {
+		if key, ok := namedAttrKey(n.Attrs[i].Key); ok {
+			_ = m.Set(key, vals[i])
+		}
+	}
 	at := func(idx int) sobek.Value {
 		v := m.Get(strconv.Itoa(idx))
 		if v == nil {
@@ -127,6 +153,9 @@ func (j *jsRuntime) attributesObject(n *Node) *sobek.Object {
 			length := int(m.Get("length").ToInteger())
 			_ = m.Set(strconv.Itoa(length), attr)
 			_ = m.Set("length", length+1)
+		}
+		if key, ok := namedAttrKey(name.String()); ok {
+			_ = m.Set(key, attr)
 		}
 		j.markDirty()
 		return sobek.Null()

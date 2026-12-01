@@ -257,7 +257,6 @@ func NewJSRuntime(host JSHost, page *Page) *jsRuntime {
 	_ = j.vm.Set("document", j.docObj)
 	_ = j.vm.Set("navigator", j.navObj)
 	_ = j.vm.Set("performance", j.perfObj)
-	_ = j.vm.Set("location", j.locObj)
 	_ = j.vm.Set("history", j.histObj)
 	_ = j.vm.Set("window", j.winObj)
 	_ = j.vm.Set("console", j.consoleObject())
@@ -1119,7 +1118,9 @@ func (j *jsRuntime) windowObject() *sobek.Object {
 	_ = o.Set("document", j.docObj)
 	_ = o.Set("navigator", j.navObj)
 	_ = o.Set("performance", j.perfObj)
-	_ = o.Set("location", j.locObj)
+	j.accessor(o, "location", func() sobek.Value { return j.locObj }, func(v sobek.Value) {
+		j.requestNavigation(v.String())
+	})
 	_ = o.Set("history", j.histObj)
 	_ = o.Set("localStorage", j.storageLocal)
 	_ = o.Set("sessionStorage", j.storageSession)

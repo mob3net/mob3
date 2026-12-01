@@ -80,10 +80,13 @@ agreement, the non-negotiable constraints and the change protocol.
   is memoized and step-budgeted, so a pathological descendant selector is also
   treated as non-matching instead of freezing the style pass or `querySelector`.
 - Dynamic `import()` loads a real module namespace and rejects on failure.
-  Iframes have no browsing context and expose an inert stub document.
-  Observers are synthetic: `IntersectionObserver`/`ResizeObserver` fire once
-  and do not track scrolling or resizing. `ReadableStream` is an in-memory
-  reader, not a streaming fetch body; `Worker` never executes.
+  Iframes have no browsing context and expose an inert stub document; they fire
+  a synthetic `load` after insertion so a page that waits on the event can
+  continue, but the frame URL is never fetched. Observers are synthetic:
+  `IntersectionObserver`/`ResizeObserver` fire once and do not track scrolling
+  or resizing. `ReadableStream` is an in-memory reader, not a streaming fetch
+  body; a read waits for a later `enqueue()` or `close()`, but there is no
+  backpressure. `Worker` never executes.
 - `-process=per-tab` runs one engine child per interactive tab and one for an
   MCP automation session. The parent still owns the terminal, MCP stdio, host
   policy, cookies, cache, settings, history and shared
@@ -100,7 +103,8 @@ agreement, the non-negotiable constraints and the change protocol.
 - Tabs are implemented, but iframes are permanent inert stubs, not a pending
   target. The default is one Go process per tab with one sobek VM in each
   engine process; iframe
-  elements have inert stub documents and are postMessage-only
+  elements have inert stub documents, receive a synthetic `load` after
+  insertion, and are postMessage-only
   (`contentDocument`/`contentWindow`
   return one shared inert stub, no message is delivered, `frameElement` is null
   and there is no DOM bridge). Layout still reserves the iframe's replaced box:
