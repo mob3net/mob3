@@ -49,7 +49,8 @@ agreement, the non-negotiable constraints and the change protocol.
   returns a live stub; `_self`/`_top`/`_parent` navigate the current tab without
   a gesture, and a link with `target="_blank"` or a named target opens a new tab
   too. `window.opener`, named-window reuse and cross-tab scripting are
-  unavailable, and headless automation has no tabs. Plain
+  unavailable, and headless automation has no tabs: a new-tab link click is not
+  followed and the snapshot's `Status:` line reports it. Plain
   same-origin `location` redirects and meta refresh work; local files are not
   supported, so `file:` URLs are rejected. Canvas is a feature-detection stub
   with no pixels or

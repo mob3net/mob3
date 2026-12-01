@@ -888,7 +888,9 @@ func (b *Session) followLink(li *LinkInfo) {
 				b.status = "Popup blocked"
 				return
 			}
-			b.emitOpenTab(resolved, true)
+			if !b.emitOpenTab(resolved, true) {
+				b.status = newTabUnavailable
+			}
 			return
 		}
 	}

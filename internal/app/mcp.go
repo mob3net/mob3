@@ -301,7 +301,8 @@ func mcpToolDefinitions() []map[string]any {
 			"name": "click",
 			"description": "Click a numbered link, an element by visible text, a CSS selector, or a zero-based viewport cell. " +
 				"Text matching is case-insensitive and prefers exact matches on links and buttons. " +
-				"Returns a fresh snapshot after any navigation.",
+				"Returns a fresh snapshot after any navigation. A link that opens a new tab is not followed; " +
+				"the snapshot Status line reports it, so use links with navigate to reach that destination.",
 			"inputSchema": object(map[string]any{
 				"link":     integer("1-based link number from snapshot or links"),
 				"text":     str("visible text of the element to click"),

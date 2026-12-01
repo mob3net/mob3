@@ -120,6 +120,54 @@ func TestAutomationClickLinkAndBack(t *testing.T) {
 	}
 }
 
+func TestAutomationTargetBlankClickReportsNoTab(t *testing.T) {
+	pages := map[string]string{
+		"/": `<html><body><script>window.__ready = true</script>
+			<p><a href="/next" target="_blank">next</a></p>
+			<p><a href="/other">plain</a></p></body></html>`,
+		"/next":  `<html><body>next page</body></html>`,
+		"/other": `<html><body>other page</body></html>`,
+	}
+	cases := []struct {
+		name   string
+		target func(*Automation) ClickTarget
+	}{
+		{"link", func(*Automation) ClickTarget { return ClickTarget{Link: 1} }},
+		{"text", func(*Automation) ClickTarget { return ClickTarget{Text: "next"} }},
+		{"selector", func(*Automation) ClickTarget { return ClickTarget{Selector: `a[target="_blank"]`} }},
+		{"coords", func(a *Automation) ClickTarget {
+			r := a.b.Layout.Links[0].Rects[0]
+			return ClickTarget{X: r.X, Y: r.Y, HasCoords: true}
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestAutomation(t, pages)
+			ctx := context.Background()
+			if err := a.Navigate(ctx, "https://example.com/"); err != nil {
+				t.Fatal(err)
+			}
+			if err := a.Click(ctx, tc.target(a)); err != nil {
+				t.Fatalf("click: %v", err)
+			}
+			if a.b.URL == nil || a.b.URL.String() != "https://example.com/" {
+				t.Fatalf("new-tab click navigated to %v", a.b.URL)
+			}
+			snap := a.Snapshot()
+			if !strings.Contains(snap, "Status: "+newTabUnavailable) {
+				t.Fatalf("snapshot does not report the unfollowed new-tab link:\n%s", snap)
+			}
+			// A later load replaces the note with the new page's own status.
+			if err := a.Navigate(ctx, "https://example.com/other"); err != nil {
+				t.Fatal(err)
+			}
+			if snap := a.Snapshot(); strings.Contains(snap, newTabUnavailable) {
+				t.Fatalf("new-tab note survived a navigation:\n%s", snap)
+			}
+		})
+	}
+}
+
 func TestAutomationClickSelectorAndType(t *testing.T) {
 	a := newTestAutomation(t, map[string]string{
 		"/": `<html><body><input name="q" value=""></body></html>`,

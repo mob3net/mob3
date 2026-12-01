@@ -40,13 +40,21 @@ func (b *Session) liveNode(n *Node) bool {
 }
 
 // emitOpenTab asks the front end to open a link in a new tab. Foreground tabs
-// are selected; middle-click and hint requests stay in the background.
-func (b *Session) emitOpenTab(url string, foreground bool) {
+// are selected; middle-click and hint requests stay in the background. It
+// reports whether a front end took the request; headless automation has no
+// tab UI, so a new-tab link there cannot be followed.
+func (b *Session) emitOpenTab(url string, foreground bool) bool {
 	if b == nil || b.sessionOut == nil || url == "" {
-		return
+		return false
 	}
 	_ = b.sessionOut.Send(protocol.Event{Body: protocol.OpenTab{URL: url, Foreground: foreground}})
+	return true
 }
+
+// newTabUnavailable is the status shown when a new-tab link cannot be
+// followed because no front end can open a tab. The automation snapshot
+// reports it so a caller does not mistake the click for a navigation.
+const newTabUnavailable = "New-tab link not followed: no tabs in this mode"
 
 // emitLinkPreview asks the front end to show a link destination.
 func (b *Session) emitLinkPreview(url string, target int) {

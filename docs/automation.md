@@ -421,6 +421,9 @@ disables image downloads so image regions show alt text.
   A selector click scrolls an off-screen element into view first.
 - `x`/`y` are zero-based page-viewport cells.
 - Pass exactly one of the four targets.
+- A link with `target="_blank"` or a named target is not followed, because the
+  headless session has no tabs. The snapshot's `Status:` line says so; use
+  `links` for the address and `navigate` to open it.
 
 ### `type` and `press`
 
