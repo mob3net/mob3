@@ -22,10 +22,13 @@ agreement, the non-negotiable constraints and the change protocol.
   gray with no profile, blue
   when active and unprotected, green when unlocked, red when locked or
   unavailable, and amber when in use. A protected file is unlocked before the
-  terminal enters its normal screen; Esc or Ctrl-C runs the session without
-  persistence and leaves the file untouched, and an unprotected profile loads
-  without a prompt. On exit the profile saves history, open tabs, settings,
-  cookies and `localStorage`; `sessionStorage` and caches stay memory-only.
+  terminal enters its normal screen; the prompt names the file, Esc or Ctrl-C
+  runs the session without persistence and leaves the file untouched, and an
+  unprotected profile loads without a prompt. If another MOB3 holds the lock,
+  startup names the lock file and asks whether to continue; Enter or `y` runs
+  without persistence and Esc quits. On exit the profile saves history,
+  open tabs, settings, cookies and `localStorage`; `sessionStorage` and caches
+  stay memory-only.
   `-no-profile` hides the action, and headless modes never touch a profile.
 - **Chrome:** a browser-like top bar, two rows on terminals at least five rows
   tall (one row on shorter terminals). The toolbar row holds `← Back`,

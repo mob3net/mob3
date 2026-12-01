@@ -2,9 +2,11 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strconv"
 	"testing"
 
 	"browser/internal/engine"
@@ -319,6 +321,15 @@ func TestProfileControllerNoProfile(t *testing.T) {
 	}
 }
 
+func TestProfilePromptNotice(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "my profile.bin")
+	got := profilePromptNotice(path)
+	want := "mob3: profile: " + strconv.Quote(path) + " (password protected)\n"
+	if got != want {
+		t.Fatalf("notice = %q, want %q", got, want)
+	}
+}
+
 func TestPrepareProfileOff(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "profile.bin")
 	o := runOptions{Profile: path, Explicit: map[string]bool{}}
@@ -377,6 +388,16 @@ func TestPrepareProfileAppliesSettings(t *testing.T) {
 	}
 }
 
+func TestProfileBusyNotice(t *testing.T) {
+	dir := t.TempDir()
+	lockPath := profile.LockPath(dir)
+	got := profileBusyNotice(lockPath)
+	want := fmt.Sprintf("mob3: profile lock %q is in use by another instance.\n", lockPath)
+	if got != want {
+		t.Fatalf("notice = %q, want %q", got, want)
+	}
+}
+
 func TestPrepareProfileBusy(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "profile.bin")
@@ -393,6 +414,9 @@ func TestPrepareProfileBusy(t *testing.T) {
 	c := prepareProfile(&o)
 	if c == nil || c.State() != frontend.ProfileBusy {
 		t.Fatalf("controller = %+v", c)
+	}
+	if got, want := c.LockPath(), profile.LockPath(dir); got != want {
+		t.Fatalf("lock path = %q, want %q", got, want)
 	}
 }
 

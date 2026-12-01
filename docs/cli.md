@@ -66,11 +66,14 @@ caches remain memory-only.
 `-dump` and `-png` never touch a profile.
 
 A profile may be unprotected (plaintext JSON, mode 0600) or protected with a
-password. A protected file is unlocked before the browser starts; Esc skips the
-prompt and runs without persistence for that session. The file is replaced
-atomically behind an exclusive lock, and a symlinked or world-writable profile
-directory is refused. See [Security and privacy](security.md#persistence-opt-in)
-for what this does and does not protect.
+password. A protected file is unlocked before the browser starts; the prompt
+names the file, and Esc skips it and runs without persistence for that session.
+The file is replaced atomically behind an exclusive lock, and a symlinked or
+world-writable profile directory is refused. If another MOB3 already holds the
+lock, startup names the lock file and asks whether to continue: Enter or `y`
+runs without persistence, and Esc quits. See
+[Security and privacy](security.md#persistence-opt-in) for what this does and
+does not protect.
 
 ## Process placement
 

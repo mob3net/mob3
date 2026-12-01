@@ -136,6 +136,12 @@ func Run(args []string) int {
 	var ctrl *profileController
 	if interactive {
 		ctrl = prepareProfile(&o)
+		if ctrl != nil && ctrl.State() == frontend.ProfileBusy {
+			if !promptContinueLocked(ctrl.LockPath()) {
+				ctrl.Close()
+				return 0
+			}
+		}
 		if ctrl != nil && !o.TargetSet {
 			o.Target = o.Home
 			if strings.TrimSpace(o.Target) == "" {

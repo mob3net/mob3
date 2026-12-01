@@ -3,7 +3,6 @@ package profile
 import (
 	"errors"
 	"os"
-	"path/filepath"
 	"testing"
 )
 
@@ -38,7 +37,7 @@ func TestLockFileMode(t *testing.T) {
 		t.Fatalf("lock: %v", err)
 	}
 	defer lock.Close()
-	fi, err := os.Stat(filepath.Join(dir, "profile.lock"))
+	fi, err := os.Stat(LockPath(dir))
 	if err != nil {
 		t.Fatalf("stat: %v", err)
 	}

@@ -165,7 +165,6 @@ func prepareProfile(o *runOptions) *profileController {
 		if errors.Is(err, profile.ErrLocked) {
 			c.status = frontend.ProfileBusy
 			c.info.Message = "In use by another MOB3."
-			profileNotice("profile %q is in use by another MOB3; this session will not be saved.", path)
 		} else {
 			c.unavailable("cannot use the profile")
 			profileNotice("cannot use profile %q: %s; this session will not be saved.", path, cleanError(err))
@@ -239,6 +238,14 @@ func (c *profileController) State() frontend.ProfileState {
 		return frontend.ProfileOff
 	}
 	return c.status
+}
+
+// LockPath is the lock file guarding the controller's profile.
+func (c *profileController) LockPath() string {
+	if c == nil || c.path == "" {
+		return ""
+	}
+	return profile.LockPath(filepath.Dir(c.path))
 }
 
 func (c *profileController) Info() frontend.ProfileInfo {
@@ -351,7 +358,7 @@ func (c *profileController) Delete() error {
 	}
 	c.lock.Close()
 	c.lock = nil
-	_ = os.Remove(filepath.Join(filepath.Dir(c.path), "profile.lock"))
+	_ = os.Remove(profile.LockPath(filepath.Dir(c.path)))
 	c.store = nil
 	c.status = frontend.ProfileOff
 	c.state = profileState{}
@@ -492,8 +499,20 @@ func (c *profileController) Close() {
 	c.lock = nil
 }
 
+// profileBusyNotice names the lock file another run holds.
+func profileBusyNotice(lockPath string) string {
+	return fmt.Sprintf("mob3: profile lock %q is in use by another instance.\n", lockPath)
+}
+
+// profilePromptNotice names the protected file before the password prompt, so
+// the user can see which profile is being unlocked.
+func profilePromptNotice(path string) string {
+	return fmt.Sprintf("mob3: profile: %q (password protected)\n", path)
+}
+
 // unlockProfile prompts up to three times. Esc or Ctrl-C skips the profile.
 func unlockProfile(p *profile.Profile) bool {
+	fmt.Fprint(os.Stdout, profilePromptNotice(p.Path()))
 	for attempt := 0; attempt < 3; attempt++ {
 		pass, ok := promptPassword("Profile password (Esc to skip): ")
 		if !ok {
