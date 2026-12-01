@@ -1,7 +1,6 @@
 // Package app wires the command line to the browser session. It owns flag
-// parsing, validation and dispatch; the session/engine and terminal
-// implementations still live in internal/browser and internal/frontend until
-// the boundary migration finishes.
+// parsing, validation and dispatch; the engine lives in internal/engine and the
+// terminal in internal/frontend.
 package app
 
 import (

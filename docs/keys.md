@@ -25,18 +25,19 @@ key, mouse and form reference for the running build.
 | `Z` | Open the zoom window to choose a preset with the mouse, arrow keys, mouse wheel or pointer hover |
 | `X` | Open the view options window (Fixed elements, Sticky elements, Background images); `Space`/`Enter` toggles the selected switch, and the mouse wheel or pointer hover moves the highlight |
 | `x` | Label every visible fixed or sticky overlay with a red letter, then type a label to close that overlay for the current page load; `Esc` cancels, and a reload restores the element |
-| `o` / `Ctrl-L` | Open the URL prompt |
+| `o` / `Ctrl-L` / `:` | Open the URL prompt (`:` also accepts `q` to quit immediately) |
 | `/`, `Ctrl-F` | Find in the page, or in the console HTML tab |
 | `n` / `N` | Next / previous find match |
 | `f` | Highlight letters in the visible links and follow one by typing them |
 | `F` | Open the chosen link in a background tab after the current one |
 | `p` | Preview the destination (`Enter` follows, `y` copies, `Esc` cancels) |
+| `v` / `V` | Place a keyboard selection caret and start a range; see [Selection](#selection) |
 | `E` | Open the full warning or error message that the footer truncated (the `E` in `Error:` is underlined) |
 | `S` | Open the curl download popup for the current PDF page (PDF viewer only; does nothing elsewhere) |
 | `y` | Copy selected text, the current URL when nothing is selected, the download curl command, or the whole active console section |
 | `Y` | Copy the whole rendered page as plain text (no colors or browser chrome) for pasting into a bug report; the first line is a `#` metadata line with URL, sizes, zoom and modes |
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
-| `H` | Session history |
+| `H` / `Ctrl-H` | Session history |
 | `P` | Profile window: create a profile, save now, clear history, cookies or storage, delete the profile, and set/change/remove a password |
 | `C` | Open the config window |
 | `t` / `Ctrl-T` | Open a new tab at the end with an empty URL prompt |
@@ -151,6 +152,21 @@ as an image link, gets free label letters drawn inside its box without
 brackets. While hints are shown, images are rendered as half-block art so the
 terminal's inline image protocol does not cover the hint letters.
 
+## Selection
+
+`v` or `V` places a yellow caret at the first text cell in the viewport. In
+caret mode `h`/`j`/`k`/`l` or the arrows move by cell, `w`/`b` by word,
+`0`/`Home` and `$`/`End` to the row edges, `g`/`G` to the page edges, `d`/`u`
+half a page, and `Space`/`PageDown`/`PageUp` a page; the view scrolls to keep the
+caret visible. Pressing `v` or `V` again starts a range from the caret, and
+further movement extends it. `f`/`F` follow the link under the caret (`F` opens
+it in a background tab and keeps the caret), and `Enter` follows a link or acts
+on the form control under the caret: it focuses a text or range input, toggles a
+checkbox or radio, opens a select menu, or presses a button. `y` copies and clears the selection. `Esc` steps back
+from a range to the caret, then exits caret mode. Range mode only selects and
+copies, so `f`/`F` and `Enter` are ignored there. The caret drives page hover and
+keeps images as half-block art so it stays visible.
+
 ## Forms
 
 `Tab`/`Shift-Tab` move through links and form controls in document order.
@@ -202,7 +218,8 @@ uploads are unsupported.
 - Click the zoom badge at the right end of the URL row to open the zoom window
   and choose a preset.
 - Click `←`, `→`, `⟳`, `⌂`, History, Help, `Profile` or `Config` in the toolbar.
-- Right click a link to copy its URL (OSC 52); elsewhere it does nothing.
+- Right click a link to preview its URL; `Enter` follows, `y` copies it through
+  OSC 52, and `Esc` cancels. Elsewhere it does nothing.
 - Any click dismisses the quit confirmation, like `Esc`.
 - The mouse back/forward buttons navigate.
 - Click `Dark:on`/`Dark:off`, `Reader:on`/`Reader:off`,

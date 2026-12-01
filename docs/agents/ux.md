@@ -43,7 +43,9 @@ agreement, the non-negotiable constraints and the change protocol.
   ` 100% ` zoom badge always keeps the far-right cells of that row (one space
   on each side), and the URL or prompt text truncates before it; clicking the
   badge opens the centered Zoom window for choosing a preset with the mouse,
-  arrow keys, mouse wheel or pointer hover. While loading,
+  arrow keys, mouse wheel or pointer hover. A plaintext `http` URL prefixes the
+  field with a red `!` and the scheme so the warning survives `-no-color`;
+  `https` gets no mark. While loading,
   the URL row fills from the left with a blue progress tint that eases toward
   90%, completes on finish and lingers briefly before clearing; it is driven by
   an event-loop timer only while progress is active, so idle pages stay asleep.

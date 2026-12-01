@@ -29,9 +29,9 @@ falls back to dump mode and prints the rendered page.
 | `-dark` | off | Start in dark mode |
 | `-ignore-blocks` | off | Load anti-bot/CAPTCHA pages instead of the blocked page |
 | `-home string` | `about:home` | Startup and Home-button target |
-| `-mem-limit int` | 0 | Soft memory limit per process in MB; in `single` mode one process is shared by all tabs and the MCP engine, while `-process=per-tab` gives each tab child and each MCP engine child its own limit; derives the JS (25%), image (12%), SVG (3%), resource-cache (3%) and history-cache (12%) budgets; `0` leaves it unlimited and honors `GOMEMLIMIT` |
+| `-mem-limit int` | 0 | Soft memory limit per process in MB; in `single` mode one process is shared by all tabs and the MCP engine, while `-process=per-tab` gives each tab child, each MCP engine child and the parent its own limit; derives the JS (25%), image (12%), SVG (3%), resource-cache (3%) and history-cache (12%) budgets; `0` leaves it unlimited and honors `GOMEMLIMIT` |
 | `-layout-budget string` | `standard` | Layout limits: `low`, `standard`, `high`, `none` |
-| `-zoom string` | `100%` | Layout zoom percent from 25 to 200; `%` is optional and `+`/`-` step the presets |
+| `-zoom string` | `100` | Layout zoom percent from 25 to 200; `%` is optional |
 | `-text-scale string` | `auto` | Kitty scaled text: `auto` or `off` |
 | `-color` | off | Force ANSI colors when dumping |
 | `-no-color` | off | Disable ANSI colors in dump mode |

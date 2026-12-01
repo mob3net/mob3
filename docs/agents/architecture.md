@@ -88,7 +88,7 @@ process is an app-level placement layered on that boundary, not part of the
 - `-dump` and `-png` are byte-identical to the baseline over the synthetic
   page corpus.
 - `frontend` and `host` do not import `engine`; `engine` imports only
-  `protocol`, `textedit`, `textwidth`, approved modules and the
+  `protocol`, `textedit`, `textwidth`, `movekeys`, approved modules and the
   standard library, with no
   `net/http`, `syscall` or `os` left. `net/url` is a pure value package and
   remains.
@@ -210,7 +210,7 @@ child of the MCP server; `-process=single` keeps them in one process.
   interactive terminal/session boot; it constructs `host.Session` and
   `engine.NewConfiguredLoader`, then `engine.NewConfiguredSession`,
   `engine.NewAutomationWithConfig` or `engine.NewDumpHandler`.
-- `internal/engine/` holds the single 393-method `Session`: page, layout, URL,
+- `internal/engine/` holds the single `Session`: page, layout, URL,
   scroll, load lifecycle and application, forms, JS lifecycle, hit testing,
   find/hint/selection/reader state, text scaling, dark mode, content input and
   drawing, console/dialog state, the document loader, headless automation and
@@ -221,8 +221,8 @@ child of the MCP server; `-process=single` keeps them in one process.
   promoted and call sites keep using `b.Field`. It draws only the page content
   rectangle; chrome, console, dialogs, the find bar and the hint overlay are
   front-end-owned. MCP transport lives in `internal/app`. Production code
-  imports only `internal/protocol`, `internal/textedit` and
-  `internal/textwidth` (plus approved vendored modules).
+  imports only `internal/protocol`, `internal/textedit`, `internal/textwidth`
+  and `internal/movekeys` (plus approved vendored modules).
 - The front end owns terminal raw mode, capability detection, key/mouse
   decoding, resize/quit signals, ANSI/PNG output, presentation, native image
   placement, clipboard encoding, the terminal loop and active-tab routing
@@ -240,8 +240,8 @@ child of the MCP server; `-process=single` keeps them in one process.
   reads it by entry ID, so the engine's `HistoryCommit` URL is not trusted. While a page form field holds the key
   path, `State.KeysEngine` stays true for key routing, but `State.FrontendChrome`
   stays true and the front end composes the header, footer and scrollbar.
-- The engine imports only `internal/protocol`, `internal/textedit` and
-  `internal/textwidth` (plus approved vendored
+- The engine imports only `internal/protocol`, `internal/textedit`,
+  `internal/textwidth` and `internal/movekeys` (plus approved vendored
   modules), and the dependency test enforces that. It does
   not import
   `internal/frontend`, `internal/host`, `net/http` or `os`: encoders and the

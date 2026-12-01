@@ -242,15 +242,15 @@ published by the Pages build.
   go through the `tabBackend` seam, which owns one session's lifecycle and
   exposes graceful close plus force kill. MCP transport and the dump/PNG output
   loop live in `internal/app`.
-- `internal/engine/` — the 393-method `Session`: page/layout/URL/scroll, the
+- `internal/engine/` — the single `Session`: page/layout/URL/scroll, the
   load lifecycle and application, forms, JS lifecycle, hit testing,
   find/hint/selection/reader state, text scaling, dark mode, content input and
   drawing, console data/evaluation/window state and dialog state, the document
   loader, headless automation and
   the one-shot dump handler. It reaches the network only through
   `protocol.Host` and has no terminal or chrome output of its own. Production
-  imports only `internal/protocol`, `internal/textedit` and
-  `internal/textwidth` (plus approved vendored modules). The engine
+  imports only `internal/protocol`, `internal/textedit`, `internal/textwidth`
+  and `internal/movekeys` (plus approved vendored modules). The engine
   has no fallback chrome, console, dialog, find-bar or hint-overlay rendering
   and no fallback shell/prompt input; the front end owns those. Nothing under
   `internal` is imported from outside this module.

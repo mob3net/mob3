@@ -18,7 +18,7 @@ sessionStorage and caches stay in memory.</p>
 <tr><td><b>-dump</b></td><td>render the page to stdout and exit</td></tr>
 <tr><td><b>-png</b></td><td>write a PNG screenshot of the dump to stdout (implies -dump)</td></tr>
 <tr><td><b>-width</b> int</td><td>layout width in columns (default: terminal width or 100)</td></tr>
-<tr><td><b>-height</b> int</td><td>layout viewport height in rows and output limit; 0 uses the full page (dump/PNG/MCP)</td></tr>
+<tr><td><b>-height</b> int</td><td>layout viewport height in rows and output limit; 0 uses the full page for dump/PNG and 30 rows for MCP</td></tr>
 <tr><td><b>-pdf-page</b> string</td><td>PDF page for dump/PNG: auto, all, or a page number; -png defaults to page 1 (default "auto")</td></tr>
 <tr><td><b>-graphics</b> string</td><td>image mode: none, auto, kitty, iterm or blocks (default "none")</td></tr>
 <tr><td><b>-g</b> string</td><td>alias for -graphics</td></tr>
@@ -30,7 +30,7 @@ sessionStorage and caches stay in memory.</p>
 <tr><td><b>-home</b> string</td><td>home URL opened at startup and by the Home button (default about:home)</td></tr>
 <tr><td><b>-mem-limit</b> int</td><td>soft memory limit in MB per process; in per-tab mode each tab or MCP engine child and the parent have their own; also sets the 25% JS, 12% image, 3% SVG, 3% cache and 12% history budgets, 0 leaves it unlimited and honors GOMEMLIMIT (default 0)</td></tr>
 <tr><td><b>-layout-budget</b> string</td><td>style/layout safety limits: low, standard, high or none (default "standard")</td></tr>
-<tr><td><b>-zoom</b> string</td><td>layout zoom percent from 25 to 200, with or without % (default "100"); + and - step the presets</td></tr>
+<tr><td><b>-zoom</b> string</td><td>layout zoom percent from 25 to 200, with or without % (default "100")</td></tr>
 <tr><td><b>-text-scale</b> string</td><td>kitty scaled text: auto or off (default "auto")</td></tr>
 <tr><td><b>-color</b></td><td>force ANSI color when dumping</td></tr>
 <tr><td><b>-no-color</b></td><td>disable ANSI colors in dump mode</td></tr>

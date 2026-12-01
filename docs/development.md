@@ -118,6 +118,7 @@ screenshot changes.
 | `internal/host/` | Network, cookies, cache, certificates, settings and request log |
 | `internal/frontend/` | Terminal, input, chrome, ANSI/PNG and native images |
 | `internal/app/` | Flags, mode dispatch, wiring, MCP transport and dump output |
+| `internal/protocol`, `internal/textedit`, `internal/textwidth`, `internal/movekeys`, `internal/profile` | Wire types and transports; pure line editing, terminal-cell arithmetic and movement; opt-in profile storage |
 | `docs/` | User documentation |
 | `.github/pages/` | GitHub Pages template and build script |
 | `vendor/` | Committed Go dependencies |
@@ -126,9 +127,13 @@ screenshot changes.
 Key engine files are listed in `docs/agents/architecture.md`. The MCP and
 automation split is:
 
-- `automation.go` — headless browser commands and text snapshots
-- `mcp.go` — MCP/JSON-RPC framing; delegates to `Automation.RunCommand`
-- `cli.go` — flags, dump mode, interactive loop and `-mcp` startup
+- `internal/engine/automation*.go` — headless browser commands, text snapshots,
+  forms, waits and inspection
+- `internal/app/mcp.go` — MCP/JSON-RPC framing; tool calls go through
+  `automationRunner` and `Automation.RunCommand`
+- `internal/app/app.go` — flags, validation and the build version; `execute.go`
+  dispatches to interactive, dump or MCP, and `run_mcp.go` starts the
+  automation session
 
 ## Workflows
 

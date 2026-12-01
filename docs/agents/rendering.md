@@ -354,8 +354,8 @@ agreement, the non-negotiable constraints and the change protocol.
   divider or dimmed overlay reads as a tint over the page background rather
   than as a solid black band. Repeated fills stack.
 - **Contrast fallback:** when resolved text and effective background colors are
-  too close (for example white text whose background came from an unsupported
-  gradient or CSS variable), foreground switches to near-black on light
+  too close (for example white text whose background is missing or came from an
+  unsupported gradient or value), foreground switches to near-black on light
   backgrounds or white on dark backgrounds.
 - **Wide characters:** East Asian/emoji width 2, combining marks width 0,
   continuation cells marked and skipped in ANSI output.
@@ -533,8 +533,9 @@ agreement, the non-negotiable constraints and the change protocol.
   (an explicit `100% 100%` stretches it), cropped per `background-position`
   (default centre). `html`/`body` backgrounds are skipped because CSS
   propagates them to the canvas and painting one across the document box would
-  stretch it over the whole page. Gradients, repeat patterns and
-  `background-attachment` are not rendered. Backgrounds are always drawn as
+  stretch it over the whole page. Repeating background tiles and
+  `background-attachment` are not rendered; linear, radial and repeating
+  linear/radial gradients are sampled per cell. Backgrounds are always drawn as
   half-block art, never as kitty/iTerm2 placements: terminal placements
   composite above the cell grid and would hide the text sitting on the image.
   They are skipped with `-graphics=none` (no image requests) and can be

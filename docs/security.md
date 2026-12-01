@@ -45,8 +45,8 @@ not a sandbox:
 - `localStorage` is shared per origin across tabs; `sessionStorage` is per tab
   and origin; cookies remain host-owned and domain-scoped.
 - Single mode uses one shared budget for all JS runtimes, page caches,
-  image/SVG work and the MCP engine. Per-tab mode gives each tab child and the
-  MCP engine child its own process-wide `-mem-limit` cap. Zoom stays
+  image/SVG work and the MCP engine. Per-tab mode gives each tab child, the MCP
+  engine child and the parent its own process-wide `-mem-limit` cap. Zoom stays
   browser-global.
 - Only the active tab draws. A background tab keeps loading and updates its own
   state, history and title, but its timers and deferred image work pause.
@@ -70,8 +70,8 @@ profile it creates or updates no configuration, history, cookie, cache, log or
 download file, and closing MOB3 saves nothing.
 
 - History, cookies, `localStorage`/`sessionStorage`, the image cache and all
-  JavaScript state live in memory. A profile saves history, cookies and
-  `localStorage`; `sessionStorage` and caches stay memory-only.
+  JavaScript state live in memory. A profile saves history, open tabs, settings,
+  cookies and `localStorage`; `sessionStorage` and caches stay memory-only.
 - A profile is one file plus its `profile.lock` at
   `$XDG_STATE_HOME/mob3/profile.bin` (`~/.local/state/mob3/profile.bin` when
   the variable is unset) on Linux, or
@@ -137,7 +137,8 @@ is not stored.
 ## Clipboard
 
 Clipboard use is write-only and user-initiated: `y`/`Y`/`Ctrl-Y`, a
-right-click link URL, console `y`, or the download prompt write through OSC 52.
+right-click link preview confirmed with `y`, console `y`, or the download prompt
+write through OSC 52.
 Page JavaScript cannot read or write the clipboard (`navigator.clipboard` is
 absent and `document.execCommand("copy")` is false). The engine emits plain text;
 the front end allows one clipboard event per copy action, drops unsolicited
@@ -203,7 +204,9 @@ provides no roots at all, the Mozilla NSS bundle compiled into the binary from
 platform store. No certificate file is read. The embedded
 bundle keeps Mozilla's distrust-after dates, so a constrained root stops
 validating certificates issued after that date. Revocation is still not checked
-in any mode, and there is no certificate UI or warning flow.
+in any mode, and there is no certificate UI or warning flow. A plain `http` page
+marks its address bar with a red `!` and scheme; the mark is a warning, not a
+downgrade block or a security boundary.
 
 ## Proxies
 

@@ -11,8 +11,8 @@ overview, not a file-by-file reference.
 - **A terminal cell is the layout unit.** Pages are laid out in columns and rows
   and painted as ANSI, not as a pixel surface.
 - **Opt-in persistence.** History, cookies, `localStorage`, caches and logs live
-  in memory. A profile saves history, cookies and `localStorage`; `sessionStorage`,
-  caches and logs stay memory-only.
+  in memory. A profile saves history, open tabs, settings, cookies and
+  `localStorage`; `sessionStorage`, caches and logs stay memory-only.
 - **Idle stays idle.** No polling, prefetching or perpetual repaint loops. A
   background tab pauses its timers and image work.
 - **Fault isolation where it is cheap.** Interactive tabs and MCP get their
@@ -135,6 +135,7 @@ reach into each other:
 | `internal/host` | Sockets, TLS, DNS, proxies, cookies, the resource cache, settings and the request log. |
 | `internal/frontend` | The terminal, input decoding, chrome, ANSI encoding, native images, dialogs, tabs and history. |
 | `internal/app` | Wiring: flags, mode dispatch, process launch and the interactive loop. |
+| `internal/profile` | The opt-in profile file: format, encryption, atomic replacement and locking. Standard library only; owned by `internal/app`. |
 | `internal/textedit`, `internal/textwidth`, `internal/movekeys` | Pure line editing, terminal-cell arithmetic and viewport movement. |
 
 The dependency direction is enforced by a test: the engine never imports the

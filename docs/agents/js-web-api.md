@@ -171,12 +171,14 @@ Known unsupported families (do not present these as available):
   but delivers nothing),
   full History API (`pushState`/`replaceState` are no-ops, `back`/`forward`
   are stubs), multipart forms.
-- CSS/layout: named grid rows fall back to block flow; full grid row spans,
-  floats inside inline wrappers and across nested blocks, float edge cases
-  that cross nested formatting contexts, sticky offsets other than `top`,
-  nested `z-index` stacking contexts, animations,
-  transitions, generated content beyond literal `::before`/`::after` strings
-  (`attr()`, counters, images), background gradients/repeat, full flexbox.
+- CSS/layout: full flexbox (column `justify-content`/`align-items` are not
+  applied), grid `align-content`/`place-content`, implicit
+  `grid-auto-rows`/`grid-auto-columns` sizing and `subgrid`, floats inside
+  inline wrappers and across nested blocks, float edge cases that cross nested
+  formatting contexts, sticky offsets other than `top`, nested `z-index`
+  stacking contexts, animations, transitions, generated content beyond literal
+  `::before`/`::after` strings (`attr()`, counters, images), repeating
+  background tiles and conic gradients.
 
 Do not add a stub just to silence an error when a library would then depend on
 behavior MOB3 cannot provide; document it here instead or implement the real

@@ -29,8 +29,8 @@ mob3 -mcp -width 120 https://en.wikipedia.org/
   respawned, so restart the server to recover. `-process=single` keeps the
   engine in the server process, where a fatal error also ends the server. The
   process model is described in [architecture](architecture.md#the-process-tree).
-- `-mem-limit` applies to the engine child in per-tab mode and to the single
-  server process with `-process=single`.
+- `-mem-limit` applies per process in per-tab mode (the engine child and the
+  MCP server parent) and to the single server process with `-process=single`.
 
 ## Client configuration
 
@@ -397,8 +397,8 @@ afterwards when you need the page contents.
 ```
 
 Returns an MCP `image/png` content block of the current page viewport, plus a
-short text line with the URL. `scale` 1 uses 8×16 pixel cells; `scale` 2
-doubles the image. This is a terminal-cell raster, not a browser pixel
+short text line with the URL. `scale` runs from 1 to 4: 1 uses 8×16 pixel
+cells, and each step multiplies the image. This is a terminal-cell raster, not a browser pixel
 screenshot: Go Mono glyphs are used, CJK/emoji glyphs may be missing, and MCP
 disables image downloads so image regions show alt text.
 

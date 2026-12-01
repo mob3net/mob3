@@ -85,9 +85,9 @@ agreement, the non-negotiable constraints and the change protocol.
   MCP automation session. The parent still owns the terminal, MCP stdio, host
   policy, cookies, cache, settings, history and shared
   `localStorage`/`sessionStorage`. `-mem-limit` is per process: single mode
-  has one shared process, while per-tab mode gives each tab child and the MCP
-  engine child its own limit, so the browser total is not bounded by one
-  limit. Dump and PNG stay in-process. A fatal Go runtime error cannot be
+  has one shared process, while per-tab mode gives each tab child, the MCP
+  engine child and the parent its own limit, so the browser total is not
+  bounded by one limit. Dump and PNG stay in-process. A fatal Go runtime error cannot be
   recovered in-process: per-tab mode contains a stack overflow or
   out-of-memory failure to that tab's child or the MCP engine child and shows
   the captured message there, while single mode terminates the whole browser
@@ -153,8 +153,9 @@ agreement, the non-negotiable constraints and the change protocol.
   GET/POST submission;
   multipart/file uploads are not implemented (clicking a file input shows an
   unsupported notice). Mouse support covers
-  click-to-follow, page drag selection, the URL prompt, right-click link-URL
-  copy and wheel scrolling. `y` copies selected page text through OSC 52;
+  click-to-follow, page drag selection, the URL prompt, right-click link
+  preview (`Enter` follows, `y` copies) and wheel scrolling. `y` copies selected
+  page text through OSC 52;
   terminal-native Shift+drag handles URL selection. Clipboard use is
   write-only, user-initiated, capped at 100 KiB and dependent on terminal OSC
   52 support; `navigator.clipboard` and page-triggered copies remain
@@ -187,11 +188,14 @@ agreement, the non-negotiable constraints and the change protocol.
 - Flexbox supports basic rows and column stacking (blockified children with a
   vertical gap), `flex-wrap`, `order`, row `justify-content` and
   basic row `align-items`; column `justify-content`/`align-items` are not
-  applied. Grid supports
-  basic row-major tracks, named-area column placement, explicit numeric
-  `grid-row` starts and horizontal `justify-items`/`justify-self`, but not
-  `grid-template-rows`, named row lines or row spans; vertical alignment stays
-  top-aligned and `grid-auto-flow`/`order` are approximated. CSS multi-column
+  applied. Grid supports explicit row and column tracks (including `repeat()`,
+  `minmax()`, `grid-template-rows` and named lines), row and column spans,
+  named-area placement, numeric placement and `grid-area`, `grid-auto-flow`
+  with row/column and dense packing, `order`, and horizontal and vertical
+  `justify-items`/`justify-self`/`align-items`/`align-self` with
+  stretch/center/end. Automatic tracks are content-sized; `align-content`/
+  `place-content`, explicit `grid-auto-rows`/`grid-auto-columns` sizing and
+  `subgrid` are not applied. CSS multi-column
   is limited to block children: `columns`/`column-count`/`column-width` are
   distributed into columns, but inline content, column spans, column rules and
   inline fragmentation are not modelled. Left/right
@@ -247,7 +251,7 @@ agreement, the non-negotiable constraints and the change protocol.
   element declares a custom property itself, so a large `:root` token set
   costs one map per declaring element instead of one full copy per node
   (measured: 349 MB → 44 MB live heap on a token-heavy page). No
-  animations, transitions, gradients or repeating background tiles. `<dialog>` open
+  animations, transitions or repeating background tiles. `<dialog>` open
   state controls rendering, but modal
   dialogs are laid out in normal block flow without a backdrop, focus trap or
   top-layer stacking.
