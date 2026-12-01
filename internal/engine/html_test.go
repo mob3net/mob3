@@ -106,6 +106,35 @@ func TestEntities(t *testing.T) {
 	}
 }
 
+func TestEntityLatinNamesAndLegacyForms(t *testing.T) {
+	doc := ParseHTML(`<p>&Scaron; &scaron; &Ccaron; &ccaron; &Zcaron; &zcaron; &Dstrok; &dstrok; &Eacute; &Aacute; &copy &#128;</p>`)
+	got := doc.FindFirst("p").TextContent()
+	want := "Š š Č č Ž ž Đ đ É Á © €"
+	if got != want {
+		t.Fatalf("text = %q, want %q", got, want)
+	}
+	doc = ParseHTML(`<p title="&scaron;kola &copy; &copy ?a=1&region=2 &amp;x">x</p>`)
+	if got := doc.FindFirst("p").Attr("title"); got != "škola © &copy ?a=1&region=2 &x" {
+		t.Fatalf("title = %q, want %q", got, "škola © &copy ?a=1&region=2 &x")
+	}
+	doc = ParseHTML(`<a href="/s?q=x&region=us&copy=2">x</a>`)
+	if got := doc.FindFirst("a").Attr("href"); got != "/s?q=x&region=us&copy=2" {
+		t.Fatalf("href = %q, want %q", got, "/s?q=x&region=us&copy=2")
+	}
+	doc = ParseHTML(`<p title="&notit; &notin; &#59; &semi;">x</p>`)
+	if got := doc.FindFirst("p").Attr("title"); got != "&notit; ∉ ; ;" {
+		t.Fatalf("partial reference = %q, want %q", got, "&notit; ∉ ; ;")
+	}
+	doc = ParseHTML(`<p>&amp &Eacute &copy</p>`)
+	if got := doc.FindFirst("p").TextContent(); got != "& É ©" {
+		t.Fatalf("legacy forms = %q, want %q", got, "& É ©")
+	}
+	doc = ParseHTML(`<p>&bogus; R&D</p>`)
+	if got := doc.FindFirst("p").TextContent(); got != "&bogus; R&D" {
+		t.Fatalf("unknown references = %q, want %q", got, "&bogus; R&D")
+	}
+}
+
 func TestRawStyleAndScript(t *testing.T) {
 	doc := ParseHTML(`<style>a > b { color: red }</style><script>if (a < b) {}</script><p>ok</p>`)
 	st := doc.FindFirst("style")

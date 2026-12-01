@@ -1,10 +1,9 @@
 package engine
 
 import (
+	"html"
 	"image"
-	"strconv"
 	"strings"
-	"unicode/utf8"
 )
 
 // NodeType is the kind of a DOM node.
@@ -464,7 +463,7 @@ func (p *htmlParser) parseStartTag() {
 			}
 		}
 		if name != "" {
-			attrs = append(attrs, Attr{Key: name, Value: Unescape(val)})
+			attrs = append(attrs, Attr{Key: name, Value: UnescapeAttr(val)})
 		}
 	}
 	_ = selfClose
@@ -575,59 +574,41 @@ func (p *htmlParser) addElementRaw(tag string, attrs []Attr, content string, une
 	}
 }
 
+// partialRef reports whether the decode consumed only a prefix of a named
+// reference, as it does for "&notit;" (matching "&not"). The unconsumed tail
+// and the terminating semicolon remain in the result, so an attribute value
+// keeps such input literal the way the HTML attribute rule requires.
+func partialRef(decoded, name string) bool {
+	for k := 1; k < len(name); k++ {
+		if strings.HasSuffix(decoded, name[k:]+";") {
+			return true
+		}
+	}
+	return false
+}
+
+// isRefByte reports whether c can appear inside a named or numeric character
+// reference. Entity names are ASCII alphanumeric; numeric references add '#'.
+func isRefByte(c byte) bool {
+	return c == '#' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
 func isSpaceByte(c byte) bool {
 	return c == ' ' || c == '\t' || c == '\n' || c == '\f' || c == '\v' || c == '\r'
 }
 
-var entityTable = map[string]string{
-	"amp": "&", "lt": "<", "gt": ">", "quot": `"`, "apos": "'",
-	"nbsp": "\u00a0", "ensp": "\u2002", "emsp": "\u2003", "thinsp": "\u2009",
-	"copy": "©", "reg": "®", "trade": "™", "hellip": "…",
-	"mdash": "—", "ndash": "–", "lsquo": "‘", "rsquo": "’",
-	"ldquo": "“", "rdquo": "”", "laquo": "«", "raquo": "»",
-	"bull": "•", "middot": "·", "sect": "§", "para": "¶",
-	"dagger": "†", "Dagger": "‡", "permil": "‰", "prime": "′",
-	"Prime": "″", "times": "×", "divide": "÷", "plusmn": "±",
-	"deg": "°", "micro": "µ", "frac12": "½", "frac14": "¼",
-	"frac34": "¾", "sup2": "²", "sup3": "³", "sup1": "¹",
-	"euro": "€", "pound": "£", "yen": "¥", "cent": "¢",
-	"curren": "¤", "larr": "←", "rarr": "→", "uarr": "↑", "darr": "↓",
-	"harr": "↔", "crarr": "↵", "lArr": "⇐", "rArr": "⇒",
-	"hArr": "⇔", "forall": "∀", "exist": "∃", "empty": "∅",
-	"nabla": "∇", "isin": "∈", "notin": "∉", "ni": "∋",
-	"prod": "∏", "sum": "∑", "minus": "−", "lowast": "∗",
-	"radic": "√", "prop": "∝", "infin": "∞", "ang": "∠",
-	"and": "∧", "or": "∨", "cap": "∩", "cup": "∪",
-	"int": "∫", "there4": "∴", "sim": "∼", "cong": "≅",
-	"asymp": "≈", "ne": "≠", "equiv": "≡", "le": "≤", "ge": "≥",
-	"sub": "⊂", "sup": "⊃", "nsub": "⊄", "sube": "⊆", "supe": "⊇",
-	"oplus": "⊕", "otimes": "⊗", "perp": "⊥", "sdot": "⋅",
-	"alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ",
-	"epsilon": "ε", "zeta": "ζ", "eta": "η", "theta": "θ",
-	"iota": "ι", "kappa": "κ", "lambda": "λ", "mu": "μ",
-	"nu": "ν", "xi": "ξ", "omicron": "ο", "pi": "π",
-	"rho": "ρ", "sigma": "σ", "tau": "τ", "upsilon": "υ",
-	"phi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω",
-	"Alpha": "Α", "Beta": "Β", "Gamma": "Γ", "Delta": "Δ",
-	"Omega": "Ω", "Sigma": "Σ", "Pi": "Π", "Lambda": "Λ",
-	"check": "✓", "cross": "✗", "star": "☆", "starf": "★",
-	"hearts": "♥", "spades": "♠", "clubs": "♣", "diams": "♦",
-	"loz": "◊", "iexcl": "¡", "iquest": "¿", "shy": "\u00ad",
-	"not": "¬", "macr": "¯", "acute": "´", "cedil": "¸",
-	"ordf": "ª", "ordm": "º", "brvbar": "¦", "uml": "¨",
-	"aacute": "á", "eacute": "é", "iacute": "í", "oacute": "ó",
-	"uacute": "ú", "agrave": "à", "egrave": "è", "igrave": "ì",
-	"ograve": "ò", "ugrave": "ù", "acirc": "â", "ecirc": "ê",
-	"icirc": "î", "ocirc": "ô", "ucirc": "û", "atilde": "ã",
-	"otilde": "õ", "ntilde": "ñ", "ccedil": "ç", "auml": "ä",
-	"euml": "ë", "iuml": "ï", "ouml": "ö", "uuml": "ü",
-	"yuml": "ÿ", "szlig": "ß", "AElig": "Æ", "aelig": "æ",
-	"OElig": "Œ", "oelig": "œ", "Aring": "Å", "aring": "å",
-	"Oslash": "Ø", "oslash": "ø", "Ccedil": "Ç", "Ntilde": "Ñ",
+// Unescape decodes HTML character references in text through the standard
+// library's full HTML5 entity table, including the legacy forms that omit the
+// semicolon and the numeric replacement rules browsers apply.
+func Unescape(s string) string {
+	return html.UnescapeString(s)
 }
 
-// Unescape decodes HTML character references.
-func Unescape(s string) string {
+// UnescapeAttr decodes attribute values and leaves bare ampersands alone: a
+// query string such as "?a=1&region=2" must not turn into "?a=1®ion=2". Only
+// semicolon-terminated references decode, and a named reference that decodes
+// only partially, such as "&notit;", stays literal.
+func UnescapeAttr(s string) string {
 	if !strings.ContainsRune(s, '&') {
 		return s
 	}
@@ -639,32 +620,20 @@ func Unescape(s string) string {
 			i++
 			continue
 		}
-		semi := strings.IndexByte(s[i:], ';')
-		if semi <= 1 || semi > 34 {
-			b.WriteByte(s[i])
-			i++
-			continue
+		j := i + 1
+		for j < len(s) && j-i <= 34 && isRefByte(s[j]) {
+			j++
 		}
-		body := s[i+1 : i+semi]
-		if body[0] == '#' {
-			var code int64
-			var err error
-			if len(body) > 2 && (body[1] == 'x' || body[1] == 'X') {
-				code, err = strconv.ParseInt(body[2:], 16, 32)
-			} else {
-				code, err = strconv.ParseInt(body[1:], 10, 32)
-			}
-			if err == nil && code > 0 && code <= utf8.MaxRune {
-				b.WriteRune(rune(code))
-				i += semi + 1
+		if j > i+1 && j < len(s) && s[j] == ';' {
+			ref := s[i : j+1]
+			v := html.UnescapeString(ref)
+			if v != ref && (s[i+1] == '#' || !partialRef(v, s[i+1:j])) {
+				b.WriteString(v)
+				i = j + 1
 				continue
 			}
-		} else if v, ok := entityTable[body]; ok {
-			b.WriteString(v)
-			i += semi + 1
-			continue
 		}
-		b.WriteByte(s[i])
+		b.WriteByte('&')
 		i++
 	}
 	return b.String()
