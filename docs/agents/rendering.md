@@ -165,7 +165,10 @@ agreement, the non-negotiable constraints and the change protocol.
   percentage columns keep their slots and do not overlap the next column.
   Items are blockified, so an inline or `inline-block` item becomes a block
   container, even without an explicit width, and its width and block children
-  apply instead of being flattened into one inline flow. `order` reorders
+  apply instead of being flattened into one inline flow. A direct text run
+  becomes an anonymous flex item (a run of only collapsible whitespace becomes
+  none), so a `display:flex` link that mixes a label with a badge keeps both.
+  `order` reorders
   items stably;
   `justify-content`
   supports start/end/center/space-between/around/evenly, `margin:auto` on a

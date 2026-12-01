@@ -3,6 +3,7 @@ package engine
 import (
 	"math"
 	"sort"
+	"strings"
 )
 
 func (l *Layouter) flexRow(n *Node, x, y, availW int) int {
@@ -11,6 +12,12 @@ func (l *Layouter) flexRow(n *Node, x, y, availW int) int {
 	}
 	var items []*Node
 	for _, c := range layoutChildrenWithPseudo(n) {
+		if c.Type == TextNode {
+			if flexTextItem(c) {
+				items = append(items, c)
+			}
+			continue
+		}
 		if c.Type == ElementNode && c.Style != nil && c.Style.Display != "none" {
 			if isOutOfFlow(c.Style) {
 				l.deferAbsolute(c, x, y)
@@ -20,11 +27,9 @@ func (l *Layouter) flexRow(n *Node, x, y, availW int) int {
 		}
 	}
 	if len(items) == 0 {
-		// Text-only flex items: regular inline flow already places them in a
-		// row and keeps the text visible.
 		return l.flow(n, x, y, availW)
 	}
-	sort.SliceStable(items, func(i, j int) bool { return items[i].Style.Order < items[j].Style.Order })
+	sort.SliceStable(items, func(i, j int) bool { return flexOrder(items[i]) < flexOrder(items[j]) })
 	gap := 0
 	if n.Style != nil {
 		gap = nonNeg(n.Style.Gap.ResolveH(availW, n.Style.FontSize))
@@ -77,6 +82,12 @@ func (l *Layouter) flexColumn(n *Node, x, y, availW int) int {
 	}
 	var items []*Node
 	for _, c := range layoutChildrenWithPseudo(n) {
+		if c.Type == TextNode {
+			if flexTextItem(c) {
+				items = append(items, c)
+			}
+			continue
+		}
 		if c.Type != ElementNode || c.Style == nil || c.Style.Display == "none" {
 			continue
 		}
@@ -89,7 +100,7 @@ func (l *Layouter) flexColumn(n *Node, x, y, availW int) int {
 	if len(items) == 0 {
 		return 0
 	}
-	sort.SliceStable(items, func(i, j int) bool { return items[i].Style.Order < items[j].Style.Order })
+	sort.SliceStable(items, func(i, j int) bool { return flexOrder(items[i]) < flexOrder(items[j]) })
 	gap := 0
 	if n.Style != nil {
 		vBasis := int(math.Round(float64(availW) * cellW / cellH))
@@ -100,6 +111,12 @@ func (l *Layouter) flexColumn(n *Node, x, y, availW int) int {
 		if i > 0 && gap > 0 {
 			cur += gap
 		}
+		if it.Type == TextNode {
+			// A direct text run is an anonymous block item, so it keeps its
+			// own line box instead of joining the container's inline flow.
+			cur += l.inlineFlow([]*Node{it}, x, cur, availW, n.Style)
+			continue
+		}
 		cur += l.block(it, x, cur, availW)
 	}
 	if cur < y {
@@ -108,9 +125,37 @@ func (l *Layouter) flexColumn(n *Node, x, y, availW int) int {
 	return cur - y
 }
 
+// flexTextItem reports whether a direct text run becomes an anonymous flex
+// item. A run that is only collapsible whitespace generates no item.
+func flexTextItem(n *Node) bool {
+	if n == nil || n.Style == nil || n.Style.Hidden {
+		return false
+	}
+	if n.Style.WhiteSpace == "pre" {
+		return n.Text != ""
+	}
+	return strings.Trim(n.Text, " \t\n\r\f") != ""
+}
+
+// flexOrder returns an item's order value. Anonymous text items use 0 and
+// keep their document position through the stable sort.
+func flexOrder(n *Node) int {
+	if n == nil || n.Type == TextNode || n.Style == nil {
+		return 0
+	}
+	return n.Style.Order
+}
+
 // flexItemBasis returns the base width used to decide where wrapped flex rows
 // break.
 func (l *Layouter) flexItemBasis(it *Node, availW int) int {
+	if it == nil {
+		return 1
+	}
+	if it.Type == TextNode {
+		base, _ := l.measure(it)
+		return MaxInt(1, base)
+	}
 	st := it.Style
 	if st == nil {
 		return 1
@@ -154,6 +199,17 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 	fixed := 0
 	growTotal := 0.0
 	for i, it := range items {
+		if it.Type == TextNode {
+			// Text items have no box of their own; their width comes from the
+			// run's max-content size and they never grow.
+			mw, _ := l.measure(it)
+			if mw < 1 {
+				mw = 1
+			}
+			widths[i] = mw
+			fixed += mw
+			continue
+		}
 		st := it.Style
 		ml, mr, _, _, bl, br, _, _, pl, pr, _, _ := l.BoxMetrics(st, availW)
 		extra := ml + mr + bl + br + pl + pr
@@ -203,6 +259,11 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 	}
 	mins := make([]int, len(items))
 	for i, it := range items {
+		if it.Type == TextNode {
+			_, mi := l.measure(it)
+			mins[i] = MaxInt(1, mi)
+			continue
+		}
 		st := it.Style
 		ml, mr, _, _, bl, br, _, _, pl, pr, _, _ := l.BoxMetrics(st, availW)
 		extra := ml + mr + bl + br + pl + pr
@@ -336,7 +397,7 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 	autoR := make([]int, len(items))
 	autoCount := 0
 	for _, it := range items {
-		if it.Style == nil {
+		if it.Type == TextNode || it.Style == nil {
 			continue
 		}
 		if it.Style.Margin[3].Auto {
@@ -349,7 +410,7 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 	if free > 0 && autoCount > 0 {
 		per := free / autoCount
 		for i, it := range items {
-			if it.Style == nil {
+			if it.Type == TextNode || it.Style == nil {
 				continue
 			}
 			if it.Style.Margin[3].Auto {
@@ -396,7 +457,9 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 		basis := MaxInt(1, widths[i])
 		starts[i] = len(l.frags)
 		var h int
-		if flexItemBlockified(it) {
+		if it.Type == TextNode {
+			h = l.inlineFlow([]*Node{it}, xx, y, basis, base)
+		} else if flexItemBlockified(it) {
 			// Flex items are blockified: inline, inline-block, inline-flex and
 			// inline-grid all become block containers, so their width and block
 			// descendants apply. Keeping an inline-block item inline flattened
@@ -445,7 +508,7 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 // defaults to 1, so only an explicit `flex-shrink:0` (or `flex: … 0 …`)
 // prevents an item from shrinking.
 func flexShrinkOf(n *Node) float64 {
-	if n == nil || n.Style == nil {
+	if n == nil || n.Type == TextNode || n.Style == nil {
 		return 1
 	}
 	return n.Style.FlexShrink

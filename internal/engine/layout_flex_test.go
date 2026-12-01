@@ -703,3 +703,69 @@ func TestFlexColumnBlockifiesInlineChildren(t *testing.T) {
 	}
 	t.Fatal("caption missing")
 }
+
+func TestFlexKeepsDirectTextRuns(t *testing.T) {
+	find := func(ly *Layout, text string) *Frag {
+		for i := range ly.Frags {
+			if ly.Frags[i].Kind == FragText && strings.Contains(ly.Frags[i].Text, text) {
+				return &ly.Frags[i]
+			}
+		}
+		return nil
+	}
+
+	ly := build(`<div style="display:flex">Orbit Control <span>New!</span></div>`, 60)
+	text, badge := find(ly, "Orbit"), find(ly, "New!")
+	if text == nil {
+		t.Fatal("direct text child was dropped by a row flex container")
+	}
+	if badge == nil {
+		t.Fatal("inline element item missing")
+	}
+	if text.X >= badge.X {
+		t.Fatalf("text x=%d is not before the badge x=%d", text.X, badge.X)
+	}
+
+	ly = build(`<div style="display:flex"><span>Alpha</span>Middle<span>Beta</span></div>`, 60)
+	left, middle, right := find(ly, "Alpha"), find(ly, "Middle"), find(ly, "Beta")
+	if middle == nil {
+		t.Fatal("text between element items was dropped")
+	}
+	if left == nil || right == nil || left.X >= middle.X || middle.X >= right.X {
+		t.Fatalf("flex text order is wrong: %+v %+v %+v", left, middle, right)
+	}
+
+	ly = build(`<div style="display:flex;flex-direction:column">Telemetry <span>Ground</span></div>`, 60)
+	top, bottom := find(ly, "Telemetry"), find(ly, "Ground")
+	if top == nil {
+		t.Fatal("direct text child was dropped by a column flex container")
+	}
+	if bottom == nil || top.Y >= bottom.Y {
+		t.Fatalf("column text order is wrong: top=%+v bottom=%+v", top, bottom)
+	}
+}
+
+func TestFlexWhitespaceOnlyTextIsNotAnItem(t *testing.T) {
+	xOf := func(src string) int {
+		ly := build(src, 40)
+		for i := range ly.Frags {
+			if ly.Frags[i].Kind == FragText && ly.Frags[i].Text == "B" {
+				return ly.Frags[i].X
+			}
+		}
+		t.Fatal("second item missing")
+		return 0
+	}
+	withSpace := xOf(`<div style="display:flex;gap:16px"><span>A</span> <span>B</span></div>`)
+	withoutSpace := xOf(`<div style="display:flex;gap:16px"><span>A</span><span>B</span></div>`)
+	if withSpace != withoutSpace {
+		t.Fatalf("whitespace-only text added an item: with=%d without=%d", withSpace, withoutSpace)
+	}
+
+	// Preserved whitespace is visible, so it must generate an item.
+	preGap := xOf(`<div style="display:flex;white-space:pre"><span>A</span><span>B</span></div>`)
+	preSpace := xOf(`<div style="display:flex;white-space:pre"><span>A</span>   <span>B</span></div>`)
+	if preSpace != preGap+3 {
+		t.Fatalf("pre whitespace item width: got B at %d, want %d", preSpace, preGap+3)
+	}
+}
