@@ -923,23 +923,3 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 	st.History.URLs = append([]string{}, snap.History...)
 	return st
 }
-
-func saveProfile(p *profile.Profile, st profileState) error {
-	if p == nil {
-		return nil
-	}
-	payload := p.Payload()
-	if payload == nil {
-		return profile.ErrUnlockRequired
-	}
-	if err := payload.Set("settings", 1, st.Settings); err != nil {
-		return err
-	}
-	if err := payload.Set("tabs", 1, st.Tabs); err != nil {
-		return err
-	}
-	if err := payload.Set("history", 1, st.History); err != nil {
-		return err
-	}
-	return p.Save()
-}

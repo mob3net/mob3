@@ -184,7 +184,10 @@ func TestSaveAndReadProfileState(t *testing.T) {
 		},
 		History: storedHistory{URLs: []string{"https://example.com/"}},
 	}
-	if err := saveProfile(p, want); err != nil {
+	c := newProfileController(path)
+	c.store = p
+	c.capture = func() profileState { return want }
+	if err := c.SaveNow(); err != nil {
 		t.Fatalf("save: %v", err)
 	}
 	loaded, err := profile.Load(path)
