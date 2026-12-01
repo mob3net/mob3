@@ -36,6 +36,49 @@ func sampleKey(t *testing.T, params KDFParams) []byte {
 	return key
 }
 
+func FuzzParseFile(f *testing.F) {
+	payload := []byte(`{"schema":1,"sections":{}}`)
+	plain, err := encodeUnprotected(payload)
+	if err != nil {
+		f.Fatalf("encode unprotected seed: %v", err)
+	}
+	f.Add(plain)
+	params := KDFParams{Iterations: minIterations}
+	for i := range params.Salt {
+		params.Salt[i] = byte(i + 1)
+	}
+	protected, err := encodeProtected(payload, make([]byte, keyLen), params)
+	if err != nil {
+		f.Fatalf("encode protected seed: %v", err)
+	}
+	f.Add(protected)
+	f.Add([]byte{})
+	f.Add([]byte("MOB3U1"))
+	f.Add([]byte("MOB3P1"))
+
+	f.Fuzz(func(t *testing.T, b []byte) {
+		pf, err := parseFile(b)
+		if err != nil {
+			return
+		}
+		switch pf.kind {
+		case KindUnprotected:
+			if len(pf.plain) != len(b)-unprotectedHeaderLen {
+				t.Fatalf("plain body = %d for input %d", len(pf.plain), len(b))
+			}
+		case KindProtected:
+			if len(pf.cipher) < gcmTagLen {
+				t.Fatalf("cipher = %d shorter than the GCM tag", len(pf.cipher))
+			}
+			if len(pf.aad) != protectedHeaderLen {
+				t.Fatalf("AAD = %d, want %d", len(pf.aad), protectedHeaderLen)
+			}
+		default:
+			t.Fatalf("parsed unknown kind %v", pf.kind)
+		}
+	})
+}
+
 func TestUnprotectedRoundTrip(t *testing.T) {
 	payload := samplePayload(t)
 	raw, err := encodeUnprotected(payload)

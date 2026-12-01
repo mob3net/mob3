@@ -25,6 +25,8 @@ test:
 fuzz:
 	go test -mod=vendor -fuzz=FuzzDecodeCommand -fuzztime=$(FUZZTIME) ./internal/protocol
 	go test -mod=vendor -fuzz=FuzzDecodeEvent -fuzztime=$(FUZZTIME) ./internal/protocol
+	go test -mod=vendor -fuzz=FuzzParseFile -fuzztime=$(FUZZTIME) ./internal/profile
+	go test -mod=vendor -fuzz=FuzzDecodePayload -fuzztime=$(FUZZTIME) ./internal/profile
 
 vet:
 	go vet -mod=vendor ./...

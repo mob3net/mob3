@@ -14,7 +14,7 @@ env:
 
 jobs:
   codec:
-    name: Codec decoders
+    name: Decoders
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -30,3 +30,9 @@ jobs:
 
       - name: Fuzz event decoder
         run: go test -fuzz=FuzzDecodeEvent -fuzztime=60s ./internal/protocol
+
+      - name: Fuzz profile file parser
+        run: go test -fuzz=FuzzParseFile -fuzztime=60s ./internal/profile
+
+      - name: Fuzz profile payload decoder
+        run: go test -fuzz=FuzzDecodePayload -fuzztime=60s ./internal/profile

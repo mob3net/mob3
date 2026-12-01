@@ -20,8 +20,8 @@ agreement, the non-negotiable constraints and the change protocol.
   a `.dockerignore`. `make docker` builds `mob3`, and the image includes
   `LICENSE` and `THIRD_PARTY_NOTICES` under `/usr/share/doc/mob3`.
 - `make test` = `go test -mod=vendor ./...`; tests must not require network
-  access. `make fuzz` runs both codec decoders for 60 s each (override with
-  `FUZZTIME`).
+  access. `make fuzz` runs the command/event codec decoders and the profile
+  file/payload decoders for 60 s each (override with `FUZZTIME`).
 - Binaries and test/coverage output are covered by `.gitignore`; keep it in sync
   when the layout or build output changes.
 - `make hooks` points `core.hooksPath` at `.githooks/` so the size-cap
@@ -52,8 +52,8 @@ agreement, the non-negotiable constraints and the change protocol.
   dispatch; it needs network access to resolve
   `golang.org/x/vuln/cmd/govulncheck@latest`, while the build/test job keeps
   `GOPROXY=off` and vendor mode.
-  `.github/workflows/fuzz.yml` runs both codec decoders for 60 s each nightly
-  and on manual dispatch.
+  `.github/workflows/fuzz.yml` runs the same four decoders for 60 s each
+  nightly and on manual dispatch.
   `.github/workflows/pr.yml` runs only for pull requests and requires the exact
   statement `I have read and agree to the MOB3 Contributor License Agreement.`
   in the PR description.

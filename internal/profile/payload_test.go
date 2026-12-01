@@ -196,6 +196,46 @@ func TestPayloadRemove(t *testing.T) {
 	}
 }
 
+func FuzzDecodePayload(f *testing.F) {
+	for _, name := range []string{"payload_v1.json", "payload_unknown.json", "payload_newer.json"} {
+		raw, err := os.ReadFile(filepath.Join("testdata", name))
+		if err != nil {
+			f.Fatalf("read fixture %s: %v", name, err)
+		}
+		f.Add(raw)
+	}
+	f.Add([]byte(`{"schema":1,"sections":{}}`))
+	f.Add([]byte(`{}`))
+	f.Add([]byte{})
+
+	f.Fuzz(func(t *testing.T, b []byte) {
+		p, err := decodePayload(b, DefaultSections())
+		if err != nil {
+			return
+		}
+		out, err := encodePayload(p, DefaultSections())
+		if err != nil {
+			t.Fatalf("re-encode: %v", err)
+		}
+		q, err := decodePayload(out, DefaultSections())
+		if err != nil {
+			t.Fatalf("re-decode: %v", err)
+		}
+		if q.Schema != p.Schema {
+			t.Fatalf("schema = %d after re-decode, want %d", q.Schema, p.Schema)
+		}
+		for id, sec := range p.Sections {
+			got, ok := q.Sections[id]
+			if !ok {
+				t.Fatalf("section %q dropped", id)
+			}
+			if got.Version != sec.Version {
+				t.Fatalf("section %q version = %d, want %d", id, got.Version, sec.Version)
+			}
+		}
+	})
+}
+
 func TestFixtures(t *testing.T) {
 	tests := []struct {
 		name        string
