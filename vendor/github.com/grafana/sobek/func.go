@@ -731,22 +731,7 @@ func (ar *asyncRunner) step(res Value, done bool, ex *Exception) {
 	}
 
 	// await
-	// Await a native promise through its own reaction list. promiseResolve()
-	// wraps the promise when its constructor identity check fails (a page that
-	// replaces Promise.prototype or Promise.prototype.constructor makes that
-	// check fail), and the wrapper then stays pending because the wrapped
-	// promise is never resolved. Sobek's module evaluation depends on the
-	// module's own promise keeping exactly one fulfil reaction, so attach
-	// directly when the awaited value is already a promise of this runtime.
-	var promise *Object
-	if obj, ok := res.(*Object); ok {
-		if _, ok := obj.self.(*Promise); ok {
-			promise = obj
-		}
-	}
-	if promise == nil {
-		promise = r.promiseResolve(r.getPromise(), res)
-	}
+	promise := r.promiseResolve(r.getPromise(), res)
 	promise.self.(*Promise).addReactions(&promiseReaction{
 		typ:         promiseReactionFulfill,
 		handler:     &jobCallback{callback: ar.onFulfilled},

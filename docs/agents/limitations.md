@@ -60,6 +60,11 @@ agreement, the non-negotiable constraints and the change protocol.
   `onsubmit` and `onerror` are not run.
   Apps requiring missing APIs (for example Google search) may still show their
   no-JavaScript fallback.
+- **Module await after a patched `Promise`:** if a page replaces
+  `Promise.prototype` or `Promise.prototype.constructor`, a top-level `await`
+  on a native promise can leave the module pending, so its continuation never
+  runs. The cause is in sobek's module promise handling; MOB3 does not work
+  around it and depends on an upstream fix.
 - **JS watchdog:** the 2-second interrupt is observed by sobek's bytecode
   loop. A native ECMAScript regular-expression match cannot be interrupted, so
   an expression with catastrophic backtracking can exceed the budget. The
