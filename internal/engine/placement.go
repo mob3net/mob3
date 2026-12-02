@@ -29,6 +29,8 @@ type placementKey struct {
 	ptr  uintptr
 	src  string
 	w, h int
+	tw   int
+	th   int
 }
 
 type placementEntry struct {
@@ -153,18 +155,59 @@ func (s *Session) placementCacheBudget() int64 {
 	return budget
 }
 
-// placementKeyFor returns the cache key for one image placement.
-func placementKeyFor(p ImagePlacement) (placementKey, bool) {
-	if p.Img == nil {
-		return placementKey{}, false
+// placementTargetPixels chooses a bounded pixel size for one placement box,
+// matching the front end's target size. Encoding the downscaled image keeps
+// the expensive PNG pass proportional to terminal cells rather than the
+// original photo size.
+func (s *Session) placementTargetPixels(cols, rows int) (int, int) {
+	const maxDim = 2048
+	cw, ch := s.CellW, s.CellH
+	if cw <= 0 {
+		cw = 8
 	}
+	if ch <= 0 {
+		ch = 16
+	}
+	w := cols * cw
+	h := rows * ch
+	if w < 1 {
+		w = 1
+	}
+	if h < 1 {
+		h = 1
+	}
+	scale := 1.0
+	if w > maxDim {
+		scale = float64(maxDim) / float64(w)
+	}
+	if h > maxDim {
+		if s := float64(maxDim) / float64(h); s < scale {
+			scale = s
+		}
+	}
+	if scale < 1 {
+		w = MaxInt(1, int(float64(w)*scale))
+		h = MaxInt(1, int(float64(h)*scale))
+	}
+	return w, h
+}
+
+// placementKeyFor returns the cache key and target pixel size for one image
+// placement.
+func (s *Session) placementKeyFor(p ImagePlacement) (placementKey, int, int, bool) {
+	if p.Img == nil {
+		return placementKey{}, 0, 0, false
+	}
+	tw, th := s.placementTargetPixels(p.W, p.TotalRows)
 	bounds := p.Img.Bounds()
 	return placementKey{
 		ptr: imagePointer(p.Img),
 		src: p.Src,
 		w:   bounds.Dx(),
 		h:   bounds.Dy(),
-	}, true
+		tw:  tw,
+		th:  th,
+	}, tw, th, true
 }
 
 // placementImage returns the stable id and encoded bytes for one image,
@@ -173,7 +216,7 @@ func (s *Session) placementImage(p ImagePlacement) *placementEntry {
 	if p.Img == nil || p.W <= 0 || p.H <= 0 || p.TotalRows <= 0 {
 		return nil
 	}
-	key, ok := placementKeyFor(p)
+	key, tw, th, ok := s.placementKeyFor(p)
 	if !ok {
 		return nil
 	}
@@ -185,7 +228,11 @@ func (s *Session) placementImage(p ImagePlacement) *placementEntry {
 		e.used = s.placementClock
 		return e
 	}
-	data, err := EncodePNG(p.Img)
+	img := p.Img
+	if b := img.Bounds(); b.Dx() != tw || b.Dy() != th {
+		img = ScaleImage(img, tw, th)
+	}
+	data, err := EncodePNG(img)
 	if err != nil || len(data) > protocol.DefaultLimits.MaxImageBytes {
 		// An image that cannot fit one placement is omitted rather than
 		// failing the whole frame.
@@ -293,7 +340,7 @@ func (s *Session) ProtocolPlacements(dst []protocol.Placement, placements []Imag
 		if e == nil {
 			continue
 		}
-		if key, ok := placementKeyFor(p); ok {
+		if key, _, _, ok := s.placementKeyFor(p); ok {
 			live[key] = struct{}{}
 		}
 		key := strconv.Itoa(e.id)
