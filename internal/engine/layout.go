@@ -668,9 +668,41 @@ func (l *Layouter) widthValue(st *Style, v Length, basis int) int {
 	return w
 }
 
+// absoluteLength reports whether l resolves without the containing block or a
+// runtime viewport function, so it can be computed in CSS pixels up front.
+func absoluteLength(l Length) bool {
+	return !l.Set || (!l.Auto && !l.Calc && l.Func == nil && l.U != UnitPercent)
+}
+
+// boxHeightPx returns the vertical border and padding of a box in CSS pixels.
+func boxHeightPx(st *Style) float64 {
+	px := 0.0
+	for _, side := range []int{0, 2} {
+		if st.BorderStyle[side] {
+			px += st.Border[side].CSSPx(st.FontSize)
+		}
+		px += st.Padding[side].CSSPx(st.FontSize)
+	}
+	return px
+}
+
 // heightValue resolves a vertical CSS length to a content height, applying
 // border-box sizing when requested.
 func (l *Layouter) heightValue(st *Style, v Length, basis int) int {
+	// A border-box height already includes the border and padding, so take
+	// them off in CSS pixels before rounding to rows. Subtracting whole rows
+	// afterwards charges a full row for a 1px border, which can collapse the
+	// content box (a 44px bordered search field kept one content row and drew
+	// its input on the border).
+	if st.BoxSizing == "border-box" && absoluteLength(v) &&
+		absoluteLength(st.Border[0]) && absoluteLength(st.Border[2]) &&
+		absoluteLength(st.Padding[0]) && absoluteLength(st.Padding[2]) {
+		px := v.CSSPx(st.FontSize) - boxHeightPx(st)
+		if px < 0 {
+			px = 0
+		}
+		return int(math.Round(px / cellH))
+	}
 	h := v.ResolveV(basis, st.FontSize)
 	if st.BoxSizing == "border-box" {
 		h -= l.boxHeight(st, basis)

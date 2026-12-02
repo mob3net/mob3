@@ -277,8 +277,33 @@ func TestBoxSizingBorderBox(t *testing.T) {
 	if got := height(`height:64px;padding:8px;border:1px solid;box-sizing:content-box`); got != 8 {
 		t.Fatalf("content-box height = %d, want 8", got)
 	}
-	if got := height(`height:64px;padding:8px;border:1px solid;box-sizing:border-box`); got != 4 {
-		t.Fatalf("border-box height = %d, want 4", got)
+	// A border-box height is the declared height minus border and padding in
+	// CSS pixels (64-2-16=46px ≈ 3 rows), then the box still spends a row on
+	// each border and padding side: 3+2+2 = 7 rows.
+	if got := height(`height:64px;padding:8px;border:1px solid;box-sizing:border-box`); got != 7 {
+		t.Fatalf("border-box height = %d, want 7", got)
+	}
+}
+
+func TestBorderedBorderBoxKeepsContentRows(t *testing.T) {
+	ly := build(`<div style="box-sizing:border-box;height:44px;border:1px solid #999">`+
+		`<input style="height:44px;line-height:44px;width:20ch" value="sample"></div>`, 40)
+	top, bottom, textY := -1, -1, -1
+	for _, f := range ly.Frags {
+		switch {
+		case f.Kind == FragRule && f.H == 1 && strings.HasPrefix(f.Text, "┌"):
+			top = f.Y
+		case f.Kind == FragRule && f.H == 1 && strings.HasPrefix(f.Text, "└"):
+			bottom = f.Y
+		case f.Kind == FragText && strings.Contains(f.Text, "sample"):
+			textY = f.Y
+		}
+	}
+	if top < 0 || bottom < 0 || textY < 0 {
+		t.Fatalf("missing box or text: top=%d bottom=%d text=%d", top, bottom, textY)
+	}
+	if textY <= top || textY >= bottom {
+		t.Fatalf("input text row %d is not between the box borders %d..%d", textY, top, bottom)
 	}
 }
 

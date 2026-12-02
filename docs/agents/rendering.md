@@ -231,10 +231,14 @@ agreement, the non-negotiable constraints and the change protocol.
   across a column boundary fall back to a single flow.
 - **Box sizing and constraints:** `box-sizing:border-box` makes declared
   widths/heights/min/max include padding and borders in block and absolute
-  layout and in flex item widths/basis. A declared fixed `width` (px, em,
-  rem, pt, viewport units) is used even when it is wider than the containing
-  block, so a fixed desktop canvas overflows to the right and clips instead of
-  collapsing to the terminal width and reflowing the page; percentage and
+  layout and in flex item widths/basis. A border-box height takes its border
+  and padding off in CSS pixels before the remainder is rounded to rows, so a
+  1px border does not consume a whole row of the declared height; the box then
+  still spends a row on each visible border and padding side. A declared fixed
+  `width` (px, em, rem, pt, viewport units) is used even when it is wider than
+  the containing block, so a fixed desktop canvas overflows to the right and
+  clips instead of collapsing to the terminal width and reflowing the page;
+  percentage and
   `calc()` widths only shrink the box, so padded percentage columns stay
   inside the parent. An explicit `height` is the used
   height, not a minimum: overflowing children keep their fragments and may
