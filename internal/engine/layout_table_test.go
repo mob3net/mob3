@@ -136,6 +136,28 @@ func TestBlockDisplayTableKeepsColumns(t *testing.T) {
 	}
 }
 
+func TestTableDeclaredWidthAppliedOnce(t *testing.T) {
+	for _, decl := range []string{`width="50%"`, `style="width:50%"`} {
+		src := `<table ` + decl + `><tr><td>alpha</td><td>beta</td></tr></table>`
+		ly := buildStyled(src, `table,td{border:1px solid #999}`, 40)
+		var top *Frag
+		for i := range ly.Frags {
+			if f := &ly.Frags[i]; f.Kind == FragRule && f.H == 1 && strings.HasPrefix(f.Text, "┌") {
+				top = f
+				break
+			}
+		}
+		if top == nil {
+			t.Fatalf("%s: no table top rule", decl)
+		}
+		// Half of the 40-column content box, not a quarter of it: the width
+		// must not be resolved again against the already-halved target.
+		if top.W < 16 || top.W > 22 {
+			t.Fatalf("%s: table width = %d, want about 20", decl, top.W)
+		}
+	}
+}
+
 func TestTableWithoutBordersHasNoRules(t *testing.T) {
 	ly := buildStyled(`<table><tr><td>a</td><td>b</td></tr><tr><td>c</td><td>d</td></tr></table>`,
 		`table,td,th{border:0}`, 40)

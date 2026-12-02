@@ -434,8 +434,10 @@ agreement, the non-negotiable constraints and the change protocol.
   border on the outer perimeter, and is mapped as a foreground in dark mode. A
   table `width` declaration
   (including `width:100%`) sets the used table width and expands narrow tables;
-  when even the min-content total does not fit, columns scale down proportionally
-  instead of overflowing the page. Legacy cell `width` hints size the column,
+  it is resolved once, against the containing block, so a percentage width is
+  not applied a second time to its own already-resolved target. When even the
+  min-content total does not fit, columns scale down proportionally instead of
+  overflowing the page. Legacy cell `width` hints size the column,
   not the cell content box: percentage columns are normalised against the
   space left by auto columns (so percentages totalling over 100% still fit) and
   fixed widths act as minimums. A spanning cell constrains the sum of its

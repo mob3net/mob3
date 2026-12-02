@@ -540,26 +540,13 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 			colW[i] = 3
 		}
 	}
-	// A table width declaration sets the used table width. Percentages resolve
-	// against the containing block; fixed lengths are in CSS pixels. Without
-	// one, auto tables keep their shrink-to-fit width.
+	// The block layout already resolved a declared table width (percentage,
+	// fixed or calc) against the containing block and passed the result as
+	// availW. Resolving it again here halved percentage widths a second time
+	// (`width:50%` used 25% of the container). hasWidth only decides whether
+	// the columns expand back to the declared target.
 	tableTarget := availW
-	hasWidth := false
-	if st.Width.Set && !st.Width.IsAuto() {
-		w := 0
-		if st.Width.U == UnitPercent {
-			w = int(math.Round(float64(availW) * st.Width.V / 100))
-		} else {
-			w = st.Width.ResolveH(availW, st.FontSize)
-		}
-		if w > 0 {
-			if w > availW {
-				w = availW
-			}
-			tableTarget = w
-			hasWidth = true
-		}
-	}
+	hasWidth := st.Width.Set && !st.Width.IsAuto()
 	// Percentage columns resolve against the table width, so a table using
 	// them fills the available width and lets the auto columns take the rest.
 	if hasPct {
