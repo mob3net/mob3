@@ -149,6 +149,7 @@ Press `?` inside the app for keys, mouse and forms help. Run `mob3 -h` for the f
 
 ## Why Go, not Rust (for now)
 Both languages fit MOB3; Go is the pragmatic choice for the current scope. Its standard library gives us pure-Go TLS, HTTP and crypto, so the static binary stays C-free and the vendored dependency set stays small and easy to audit. Rust is equally capable, but its TLS stack commonly brings in C/assembly (ring or aws-lc) and a larger crate graph with build scripts and transitive dependencies, which increases the supply-chain and audit surface around untrusted network input. Go also keeps the glue-heavy browser work simple, and since it is already memory-safe, the security wins come from sandboxing the engine and bounding parsers rather than from the language.
+
 We may replace the engine with Rust later. It is the most self-contained, parser- and memory-sensitive part, and Rust is a strong fit there. The protocol seam keeps that option open; a Rust engine would sit behind the same boundary and keep the same sandbox and resource limits.
 
 ## Contributing
