@@ -676,3 +676,17 @@ func TestClearGlyphsHandlesInvertedRects(t *testing.T) {
 		t.Fatal("mask outside the rectangle was cleared")
 	}
 }
+
+func TestVerticalRuleClipsWhenTopIsScrolledAway(t *testing.T) {
+	ly := &Layout{Frags: []Frag{{
+		Kind: FragRule, X: 0, Y: 0, W: 1, H: 10, Text: "│",
+		Color: RGB(0x33, 0x44, 0x55),
+	}}}
+	g := NewGrid(3, 3, RGB(0, 0, 0), RGB(255, 255, 255))
+	PaintLayout(g, ly, 5, 0, 3, nil, RGB(0, 0, 0))
+	for y := 0; y < 3; y++ {
+		if got := g.Cells[y*3].R; got != '│' {
+			t.Fatalf("row %d rule = %q, want │", y, got)
+		}
+	}
+}

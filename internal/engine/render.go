@@ -594,13 +594,15 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 			}
 			paintGradientFragment(g, f, y0, y1)
 		case FragRule:
-			if y < topRow || y >= bottomRow {
-				return
-			}
 			if f.H <= 1 {
+				if y < topRow || y >= bottomRow {
+					return
+				}
 				paintRuleText(g, f.X, y, f.Text, f.Color)
 				return
 			}
+			// A tall vertical rule stays visible when its top row scrolls
+			// above the viewport; clip each row instead of dropping the run.
 			if f.W != 1 {
 				return
 			}
