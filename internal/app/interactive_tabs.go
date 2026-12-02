@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"os"
 	"strings"
 	"time"
@@ -46,21 +47,25 @@ func newInteractiveTabs(hostSess *host.Session, loaderConfig engine.LoaderConfig
 	}
 }
 
-// openWithLoader starts one tab on an existing loader and navigates to target.
-func (t *interactiveTabs) openWithLoader(id protocol.SessionID, w, h, contentTop, contentHeight int, target string, loader *engine.Loader) (*frontend.Tab, error) {
-	init := protocol.Init{
+// newInit builds the per-backend geometry shared by a fresh tab and a crash
+// reload.
+func (t *interactiveTabs) newInit(w, h, contentTop, contentHeight int) protocol.Init {
+	return protocol.Init{
 		Width: w, Height: h, ContentTop: contentTop, ContentHeight: contentHeight,
 		CellW: t.cellW, CellH: t.cellH, Zoom: 0,
 	}
-	backend, err := t.newBackend(loader, id, init, target)
-	if err != nil {
-		return nil, err
+}
+
+// attachBackend installs a backend on an existing tab and watches its process
+// exit. The tab keeps its history, tab-bar slot and display state.
+func (t *interactiveTabs) attachBackend(tab *frontend.Tab, backend tabBackend, id protocol.SessionID, target string) {
+	tab.Session = backend.Session()
+	tab.SessionID = id
+	tab.Stderr = os.Stderr
+	if tab.AttestedURL == nil {
+		tab.AttestedURL = t.hostSess.AttestedURL
 	}
-	tab := &frontend.Tab{
-		Session: backend.Session(), SessionID: id, Stderr: os.Stderr,
-		AttestedURL: t.hostSess.AttestedURL,
-		TargetURL:   target,
-	}
+	tab.TargetURL = target
 	tab.Session = frontend.NewProbeSession(tab.Session, probeTimeout, probePongTimeout, func() {
 		t.discard(tab)
 	})
@@ -83,7 +88,38 @@ func (t *interactiveTabs) openWithLoader(id protocol.SessionID, w, h, contentTop
 			t.reportFailure(tab, message)
 		}()
 	}
+}
+
+// openWithLoader starts one tab on an existing loader and navigates to target.
+func (t *interactiveTabs) openWithLoader(id protocol.SessionID, w, h, contentTop, contentHeight int, target string, loader *engine.Loader) (*frontend.Tab, error) {
+	backend, err := t.newBackend(loader, id, t.newInit(w, h, contentTop, contentHeight), target)
+	if err != nil {
+		return nil, err
+	}
+	tab := &frontend.Tab{AttestedURL: t.hostSess.AttestedURL}
+	t.attachBackend(tab, backend, id, target)
 	return tab, nil
+}
+
+// reopen restarts a dead tab in place. The old backend has already been
+// released, so this only starts and attaches a fresh session.
+func (t *interactiveTabs) reopen(tab *frontend.Tab, id protocol.SessionID, w, h, contentTop, contentHeight int, target string) error {
+	if tab == nil {
+		return errors.New("reload: nil tab")
+	}
+	if backend := t.backends[tab]; backend != nil {
+		t.kill(tab)
+	}
+	loader, err := engine.NewConfiguredLoader(t.hostSess, t.loaderConfig)
+	if err != nil {
+		return err
+	}
+	backend, err := t.newBackend(loader, id, t.newInit(w, h, contentTop, contentHeight), target)
+	if err != nil {
+		return err
+	}
+	t.attachBackend(tab, backend, id, target)
+	return nil
 }
 
 func (t *interactiveTabs) setDiscard(fn func(*frontend.Tab)) {

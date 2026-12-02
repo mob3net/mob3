@@ -111,6 +111,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		Keys: keys, Resize: winch, Quit: quitSig, Stuck: stuck, Failed: failed,
 		OpenTab:      tabs.open,
 		CloseTab:     tabs.close,
+		ReopenTab:    tabs.reopen,
 		KillTab:      tabs.kill,
 		TerminalSize: func() (int, int, bool) { return frontend.TerminalSize(os.Stdout) },
 		CellW:        cellW, CellH: cellH,

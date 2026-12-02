@@ -88,7 +88,7 @@ func (l crashLayout) maxScroll() int {
 // The URL is the display form already used by the address bar.
 func (l *Tab) crashView() *CrashView {
 	url := ""
-	if shown, ok := displayURL(l.State.Page.URL); ok {
+	if shown, ok := displayURL(l.currentURL()); ok {
 		url = shown
 	}
 	return &CrashView{Message: l.CrashMessage, URL: url, Scroll: l.crashScroll}
@@ -175,7 +175,7 @@ func DrawCrash(c *chromeCanvas, st protocol.State, v *CrashView) {
 	for i, line := range l.Lines[scroll:end] {
 		c.text(l.X, l.MessageY+i, textwidth.Truncate(line, l.Inner), colFooterFG, 0)
 	}
-	hint := "t: new tab   W: close tab   q: quit"
+	hint := "r: reload   t: new tab   W: close tab   q: quit"
 	if l.maxScroll() > 0 {
 		hint = "↑/↓/PgUp/PgDn scroll   " + hint
 	}

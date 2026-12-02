@@ -70,8 +70,9 @@ engine handler goroutine is caught at the same layer and also becomes a
 the browser keeps running. The front end keeps the first identical message,
 repaints, and shows it in the tab that stopped: the tab stays in the bar as
 `Crashed` and its content area becomes the crash view with the sanitized
-reason, the page URL and the `t`/`W`/`q` keys. A long reason scrolls with the
-arrows, `PgUp`/`PgDn`, `Home`/`End`, and the vim movement keys.
+reason, the page URL and the `r`/`t`/`W`/`q` keys. `r` restarts the tab at that
+URL with a fresh engine session. A long reason scrolls with the arrows,
+`PgUp`/`PgDn`, `Home`/`End`, and the vim movement keys.
 Identical repeats are suppressed until a frame presents successfully, so a
 per-frame fault does not flood the terminal. Interactive crashes are not written
 to stderr.

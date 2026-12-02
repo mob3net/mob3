@@ -32,6 +32,10 @@ type SessionLoop struct {
 	// supplies both; tests may leave them nil.
 	OpenTab  func(id protocol.SessionID, w, h, contentTop, contentHeight int, target string) (*Tab, error)
 	CloseTab func(*Tab)
+	// ReopenTab attaches a fresh engine session to an existing tab after its
+	// previous session died. History, tab position and chrome state stay with
+	// the tab; the app supplies the replacement transport.
+	ReopenTab func(tab *Tab, id protocol.SessionID, w, h, contentTop, contentHeight int, target string) error
 
 	Keys   <-chan string
 	Resize <-chan os.Signal
@@ -393,7 +397,52 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		OpenTabBackground: l.newTabBackground,
 		Scroll:            l.scrollTabs,
 		ToggleGraphics:    l.cycleGraphics,
+		Reload:            l.reloadDead,
 	}
+}
+
+// reloadDead restarts a crashed tab in place at its current URL. The app
+// callback owns the new transport; the tab keeps its history and identity.
+func (l *SessionLoop) reloadDead(tab *Tab) {
+	if tab == nil || !tab.Dead {
+		return
+	}
+	if l.ReopenTab == nil {
+		l.showStatusError("Reload unavailable")
+		return
+	}
+	target := tab.currentURL()
+	if target == "" {
+		l.showStatusError("Reload failed: no URL")
+		return
+	}
+	w, h := l.currentSize()
+	top, contentH := ContentBounds(h)
+	id := l.allocateSessionID()
+	if err := l.ReopenTab(tab, id, w, h, top, contentH, target); err != nil {
+		l.showStatusError("Reload failed: " + err.Error())
+		return
+	}
+	tab.SessionID = id
+	tab.TargetURL = target
+	tab.PendingURL = ""
+	tab.PendingScroll = 0
+	tab.RestoreScroll = 0
+	tab.scrollArmed = false
+	tab.historyLog = l.ensureHistory()
+	tab.Revive()
+	l.installTabActions(tab)
+	l.sendGraphics(tab)
+	if tab == l.Active {
+		l.setVisible(tab, true)
+		if l.Presenter != nil {
+			tab.AttachPresenter(l.Presenter)
+		}
+	}
+	if isAboutHistory(target) {
+		tab.sendHistorySnapshot()
+	}
+	l.syncTabBar()
 }
 
 func (l *SessionLoop) sendGraphics(tab *Tab) {

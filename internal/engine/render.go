@@ -194,7 +194,7 @@ func (g *Grid) ClearGlyphs(x, y, w, h int) {
 			cell.Skip = false
 		}
 	}
-	if g.borderMask != nil {
+	if g.borderMask != nil && x0 < x1 {
 		for yy := y0; yy < y1; yy++ {
 			clear(g.borderMask[yy*g.W+x0 : yy*g.W+x1])
 		}

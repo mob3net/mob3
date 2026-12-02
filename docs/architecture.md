@@ -102,8 +102,10 @@ and tail and shown in the crashed tab; it is never written directly to the
 terminal.
 
 An engine crash is contained to that child. The tab stays in the strip marked
-`Crashed`, other tabs keep running, and an MCP server stays alive but reports
-the crash on later tool calls until the client restarts it. In `single` mode
+`Crashed` and can be restarted in place at its current URL with `r`/`Ctrl-R` or
+the reload button; history and tab position stay with it. Other tabs keep
+running, and an MCP server stays alive but reports the crash on later tool calls
+until the client restarts it. In `single` mode
 the engine shares the browser process, so the same fatal error takes the whole
 browser down; terminal cleanup may not run.
 

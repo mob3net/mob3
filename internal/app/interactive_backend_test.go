@@ -202,3 +202,44 @@ func TestInteractiveTabsKillAndCloseBackend(t *testing.T) {
 		t.Fatal("closed tab stayed registered")
 	}
 }
+
+func TestInteractiveTabsReopenAttachesFreshBackend(t *testing.T) {
+	tabs := newInteractiveTabs(host.NewSession(), engine.LoaderConfig{}, "about:home", 8, 16, nil)
+	first := &backendTestBackend{session: backendTestSession{}}
+	second := &backendTestBackend{session: backendTestSession{}}
+	next := first
+	tabs.newBackend = func(*engine.Loader, protocol.SessionID, protocol.Init, string) (tabBackend, error) {
+		return next, nil
+	}
+	tab, err := tabs.openWithLoader(1, 80, 24, 2, 21, "https://example.test/old", &engine.Loader{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tab.MarkDead("page engine panic: boom")
+	tabs.close(tab)
+
+	var gotInit protocol.Init
+	var gotTarget string
+	var gotID protocol.SessionID
+	next = second
+	tabs.newBackend = func(_ *engine.Loader, id protocol.SessionID, init protocol.Init, target string) (tabBackend, error) {
+		gotID, gotInit, gotTarget = id, init, target
+		return second, nil
+	}
+	if err := tabs.reopen(tab, 7, 100, 30, 2, 27, "https://example.test/page"); err != nil {
+		t.Fatal(err)
+	}
+	if gotID != 7 || gotTarget != "https://example.test/page" {
+		t.Fatalf("reopen id=%d target=%q", gotID, gotTarget)
+	}
+	if gotInit.Width != 100 || gotInit.Height != 30 || gotInit.ContentTop != 2 || gotInit.ContentHeight != 27 {
+		t.Fatalf("reopen init = %+v", gotInit)
+	}
+	if tab.Session == nil || tab.SessionID != 7 || tab.TargetURL != "https://example.test/page" {
+		t.Fatalf("reopened tab = session %v id %d target %q", tab.Session, tab.SessionID, tab.TargetURL)
+	}
+	if tabs.backends[tab] != second {
+		t.Fatal("reopened backend was not attached to the existing tab")
+	}
+	tabs.kill(tab)
+}

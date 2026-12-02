@@ -178,3 +178,83 @@ func TestBackgroundCrashShowsViewWhenSelected(t *testing.T) {
 		}
 	}
 }
+
+func TestDeadTabReloadReopensAtCurrentTarget(t *testing.T) {
+	tab := multiTab(1, "crashed")
+	tab.Session = nil
+	tab.Dead = true
+	tab.CrashMessage = "page engine panic: boom"
+	tab.State.Page.URL = "about:home"
+	tab.TargetURL = "https://example.test/page"
+
+	loop := &SessionLoop{Tabs: []*Tab{tab}, Active: tab}
+	var gotTarget string
+	var gotID protocol.SessionID
+	var gotWidth, gotHeight, gotTop, gotContent int
+	loop.ReopenTab = func(tab *Tab, id protocol.SessionID, w, h, top, contentH int, target string) error {
+		gotID, gotTarget = id, target
+		gotWidth, gotHeight, gotTop, gotContent = w, h, top, contentH
+		tab.Session = &recordSession{}
+		return nil
+	}
+	loop.installTabActions(tab)
+
+	if quit, err := tab.handleDeadInput("r"); err != nil || quit {
+		t.Fatalf("reload on dead tab: quit=%v err=%v", quit, err)
+	}
+	if gotID == 0 || gotTarget != "https://example.test/page" {
+		t.Fatalf("reopen id=%d target=%q", gotID, gotTarget)
+	}
+	if gotWidth != 80 || gotHeight != 24 || gotTop != 2 || gotContent != 21 {
+		t.Fatalf("reopen geometry = %dx%d top=%d content=%d", gotWidth, gotHeight, gotTop, gotContent)
+	}
+	if tab.Dead || tab.CrashMessage != "" || tab.Session == nil {
+		t.Fatalf("revived tab = dead %v crash %q session %v", tab.Dead, tab.CrashMessage, tab.Session)
+	}
+	if tab.SessionID != gotID || tab.TargetURL != gotTarget {
+		t.Fatalf("tab id=%d target=%q", tab.SessionID, tab.TargetURL)
+	}
+}
+
+func TestDeadTabReloadButtonWorks(t *testing.T) {
+	tab := multiTab(1, "crashed")
+	tab.Session = nil
+	tab.Dead = true
+	tab.State.Page.URL = "https://example.test/page"
+	tab.TargetURL = tab.State.Page.URL
+	called := 0
+	tab.Actions.Reload = func(*Tab) { called++ }
+
+	layout := LayoutChromeWithTabs(tab.State.Page, nil, 0)
+	for _, hit := range layout.Hits {
+		if hit.Kind != ChromeHitReload {
+			continue
+		}
+		ev := MouseEvent{Button: MouseButtonLeft, X: hit.X + 1, Y: hit.Y + 1, Press: true}
+		if !tab.handleDeadChromeMouse(ev) {
+			t.Fatal("reload button click was not consumed")
+		}
+		if called != 1 {
+			t.Fatalf("reload callback calls = %d", called)
+		}
+		return
+	}
+	t.Fatal("reload button hit was not found")
+}
+
+func TestCrashViewShowsTargetAndReloadHint(t *testing.T) {
+	var out bytes.Buffer
+	p := NewPresenter(&out, false)
+	tab := multiTab(1, "one")
+	tab.State.Page.URL = "about:home"
+	tab.TargetURL = "https://example.test/page"
+	tab.Presenter = p
+	p.SetState(tab.State.Page)
+	tab.MarkDead("boom")
+	got := out.String()
+	for _, want := range []string{"Page: https://example.test/page", "r: reload"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("crash view missing %q:\n%s", want, got)
+		}
+	}
+}

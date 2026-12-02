@@ -344,6 +344,12 @@ func (l *Tab) restoreCurrent() {
 // reload refreshes the current document. Reloading about:history refreshes the
 // display snapshot as well.
 func (l *Tab) reload() {
+	if l.Dead {
+		if l.Actions.Reload != nil {
+			l.Actions.Reload(l)
+		}
+		return
+	}
 	if isAboutHistory(l.State.Page.URL) {
 		l.recordHistoryScroll()
 		l.sendHistorySnapshot()

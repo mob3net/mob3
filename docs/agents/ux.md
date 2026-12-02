@@ -83,7 +83,9 @@ agreement, the non-negotiable constraints and the change protocol.
   document load; later calls return the non-interactive defaults and one
   warning is logged, so a timer or loop cannot reopen a modal forever. A crashed
   tab stays in the bar as `Crashed`, shows the sanitized reason in a scrollable
-  content view, and does not stop the others. New tabs from
+  content view, and does not stop the others. Pressing `r`/`Ctrl-R` or clicking
+  reload attaches a fresh engine session to the same tab at the URL it was on or
+  loading; history, tab position and chrome stay in place. New tabs from
   `t`/`Ctrl-T`, the `+` button and help open at the end with an empty
   focused URL prompt when no target is given; config opens the Config window on
   the current tab instead. A link opened in a background tab
@@ -582,7 +584,9 @@ agreement, the non-negotiable constraints and the change protocol.
   loading, or while a timer/frame callback is due is probed with `Ping`. If no
   `Pong` arrives within 2 s, the engine is force-stopped and the tab stays in the
   bar as `Crashed` with the probe-timeout reason in its crash view; the other
-  tabs keep running. A command that cannot be queued (`ErrSessionBusy`) is
+  tabs keep running. `r`/`Ctrl-R` or the reload button can restart that tab at
+  its current URL without losing its history. A command that cannot be queued
+  (`ErrSessionBusy`) is
   treated the same way with the write-queue reason. In the other direction, a
   frame or shell state that the engine child cannot queue because the terminal
   is behind is dropped as stale and the next draw replaces it; only one-shot

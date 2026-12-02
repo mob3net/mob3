@@ -655,3 +655,24 @@ func TestRuleTextMergesCrossingBorders(t *testing.T) {
 		t.Fatalf("horizontal over a junction = %q, want ┼", got)
 	}
 }
+
+func TestClearGlyphsHandlesInvertedRects(t *testing.T) {
+	g := NewGrid(10, 2, RGB(0, 0, 0), RGB(255, 255, 255))
+	g.borderMask = make([]uint8, len(g.Cells))
+	for i := range g.borderMask {
+		g.borderMask[i] = 0xff
+	}
+	// A clipped fragment can arrive with x+w left of x. The cell loop is
+	// already empty for that rectangle, and the mask clear must not slice
+	// backwards.
+	g.ClearGlyphs(8, 0, -4, 2)
+	g.ClearGlyphs(8, 0, 4, 2)
+	for x := 8; x < 10; x++ {
+		if g.borderMask[x] != 0 || g.borderMask[10+x] != 0 {
+			t.Fatalf("mask at x=%d was not cleared", x)
+		}
+	}
+	if g.borderMask[7] != 0xff {
+		t.Fatal("mask outside the rectangle was cleared")
+	}
+}

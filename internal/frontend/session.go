@@ -33,6 +33,9 @@ type TabActions struct {
 	OpenTabBackground func(url string)
 	Scroll            func(delta int)
 	ToggleGraphics    func()
+	// Reload restarts a dead tab's engine at the tab's current URL. It is nil
+	// when the shell cannot create a replacement backend.
+	Reload func(tab *Tab)
 }
 
 // Tab is one terminal browsing context: its protocol session, per-tab state,
@@ -200,6 +203,21 @@ func isNewTabPage(rawURL string) bool {
 	return false
 }
 
+// currentURL is the page the tab is on or was trying to load. A committed
+// non-new-tab URL wins, so a reload after a redirect uses the final page. Before
+// the first navigation commits, or on a blank tab, the requested target is the
+// only useful URL.
+func (l *Tab) currentURL() string {
+	state := strings.TrimSpace(l.State.Page.URL)
+	if state != "" && !isNewTabPage(state) {
+		return state
+	}
+	if target := strings.TrimSpace(l.TargetURL); target != "" {
+		return target
+	}
+	return state
+}
+
 // sessionEndedMessage is the generic detail used when a protocol event stream
 // closes without a more specific crash report.
 const sessionEndedMessage = "protocol session ended"
@@ -245,6 +263,29 @@ func (l *Tab) MarkDead(message string) {
 	}
 }
 
+// Revive clears a contained crash after the shell has attached a fresh
+// session. History, URL and tab identity stay with the tab; only the dead state
+// and its error surface are discarded.
+func (l *Tab) Revive() {
+	l.Dead = false
+	l.CrashMessage = ""
+	l.crashScroll = 0
+	l.State.LastCrash = ""
+	st := l.State.Page
+	st.FrontendChrome = true
+	st.Loading = true
+	st.Progress = 0
+	st.FooterLeft = " Reloading… "
+	st.FooterLevel = protocol.FooterNormal
+	st.FooterStatusHit = false
+	l.State.Page = st
+	if l.Presenter != nil {
+		l.Presenter.SetCrash(nil)
+		l.Presenter.SetState(st)
+		_ = l.Presenter.Refresh()
+	}
+}
+
 func (l *Tab) clearOverlaysAfterCrash() {
 	for _, o := range l.allWindows() {
 		o.reset(l)
@@ -268,6 +309,9 @@ func (l *Tab) handleDeadInput(k string) (quit bool, err error) {
 			l.tabCloseQuit = false
 			return quit, nil
 		}
+		if l.handleDeadChromeMouse(ev) {
+			return false, nil
+		}
 		return false, nil
 	}
 	if l.quitPending {
@@ -286,6 +330,8 @@ func (l *Tab) handleDeadInput(k string) (quit bool, err error) {
 		return false, nil
 	}
 	switch k {
+	case "r", "ctrl-r":
+		l.reload()
 	case "q", "ctrl-c":
 		l.startQuit()
 	}
@@ -319,6 +365,30 @@ func (l *Tab) handleTabBarMouse(ev MouseEvent) bool {
 			continue
 		}
 		l.activateChromeHit(hit)
+		return true
+	}
+	return false
+}
+
+// handleDeadChromeMouse exposes the reload button on a crashed tab. Other
+// chrome actions need a live engine or an overlay, so they stay inactive.
+func (l *Tab) handleDeadChromeMouse(ev MouseEvent) bool {
+	if ev.Wheel != 0 || ev.Motion || !ev.Press || ev.Button != MouseButtonLeft {
+		return false
+	}
+	st := l.State.Page
+	if !st.FrontendChrome || st.Width <= 0 || st.Height <= 0 {
+		return false
+	}
+	x, y := ev.X-1, ev.Y-1
+	for _, hit := range LayoutChromeWithTabs(st, l.TabBar, l.TabOffset).Hits {
+		if hit.Kind != ChromeHitReload {
+			continue
+		}
+		if x < hit.X || x >= hit.X+hit.W || y < hit.Y || y >= hit.Y+hit.H {
+			continue
+		}
+		l.reload()
 		return true
 	}
 	return false
