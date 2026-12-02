@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"browser/internal/protocol"
 )
 
 func newJSPage(html, code string) *Page {
@@ -1828,6 +1830,52 @@ func TestJSTimersRunOnePerTick(t *testing.T) {
 	}
 	if page.Title != "two" {
 		t.Fatalf("title after two ticks = %q, want two", page.Title)
+	}
+}
+
+func TestJSLoadScriptsChunked(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		document.title = "one";
+	`)
+	page.Scripts = append(page.Scripts, Script{Code: `document.title = "two";`, Src: "second"})
+	b := newTestSession(40, 10)
+	b.sessionIn = make(chan protocol.Command)
+	b.startJS(page)
+	if page.Title != "test" {
+		t.Fatalf("scripts ran synchronously: title = %q", page.Title)
+	}
+	if !b.RunJSTimers(b) {
+		t.Fatal("first load script did not run")
+	}
+	if page.Title != "one" {
+		t.Fatalf("title after first script = %q, want one", page.Title)
+	}
+	if !b.RunJSTimers(b) {
+		t.Fatal("second load script did not run")
+	}
+	if page.Title != "two" {
+		t.Fatalf("title after second script = %q, want two", page.Title)
+	}
+}
+
+func TestJSLoadScriptsDeferredAfterInput(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `document.title = "load";`)
+	b := newTestSession(40, 10)
+	b.sessionIn = make(chan protocol.Command)
+	b.startJS(page)
+	b.lastUserInput = time.Now()
+	if b.RunJSTimers(b) {
+		t.Fatal("load script ran inside the input defer window")
+	}
+	if page.Title != "test" {
+		t.Fatalf("title during defer = %q", page.Title)
+	}
+	b.lastUserInput = time.Time{}
+	if !b.RunJSTimers(b) {
+		t.Fatal("load script did not run after the defer window")
+	}
+	if page.Title != "load" {
+		t.Fatalf("title after defer = %q, want load", page.Title)
 	}
 }
 

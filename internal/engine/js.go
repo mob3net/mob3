@@ -153,11 +153,17 @@ type jsRuntime struct {
 	// loadDone marks that the page's own scripts have finished, so a dynamic
 	// import() may be loaded in the background instead of blocking the loop.
 	loadDone bool
-	timers   map[int]*jsTimer
-	nextID   int
-	dirty    bool
-	stopped  bool
-	titleSet func(string)
+	// Chunked load-time script execution for the interactive event loop.
+	loadScripts    []Script
+	loadIndex      int
+	loadExecuted   int
+	loadPhaseAbort uint64
+	loadStarted    bool
+	timers         map[int]*jsTimer
+	nextID         int
+	dirty          bool
+	stopped        bool
+	titleSet       func(string)
 	// eventErr records that a handler threw during the current event dispatch.
 	eventErr bool
 	// frozenAt records when the runtime was detached from the browser for the
@@ -415,6 +421,20 @@ func heapAlloc() uint64 {
 
 // startJS creates a fresh runtime and runs the page's scripts in order.
 func (j *jsRuntime) StartPage(page *Page) {
+	j.beginPage(page)
+	for j.LoadPending() {
+		j.StepLoad()
+	}
+}
+
+// StartPageAsync prepares the page for chunked load-script execution. The
+// interactive event loop calls StepLoad one script at a time so scroll input
+// is not stuck behind the whole page-script list.
+func (j *jsRuntime) StartPageAsync(page *Page) {
+	j.beginPage(page)
+}
+
+func (j *jsRuntime) beginPage(page *Page) {
 	if page == nil {
 		return
 	}
@@ -425,47 +445,85 @@ func (j *jsRuntime) StartPage(page *Page) {
 		j.host.SetStatus("")
 	}
 	j.loadDeadline.Store(time.Now().Add(j.pageBudget).UnixNano())
-	phaseAbort := j.host.AbortGen()
-	executed := 0
-	for _, sc := range page.Scripts {
-		if j.host.AbortGen() != phaseAbort {
-			j.stopScripts.Store(true)
-			j.stopReason.Store(jsStopUser)
-		} else if j.deadlineExpired() {
-			j.stopScripts.Store(true)
-			j.stopReason.Store(jsStopBudget)
-		}
-		if j.stopScripts.Load() {
-			break
-		}
-		if executed >= jsMaxScripts {
-			j.host.LogJS("warn", fmt.Sprintf("script limit reached (%d); skipped remaining scripts", jsMaxScripts))
-			break
-		}
-		executed++
-		if sc.Module {
-			j.currentScript = nil
-			if err := j.runModule(sc); err != nil {
-				j.ReportError(err)
-				j.moduleErr = true
-			}
-			continue
-		}
-		name := sc.Src
-		if name == "" {
-			name = "script"
-		}
+	j.loadScripts = page.Scripts
+	j.loadIndex = 0
+	j.loadExecuted = 0
+	j.loadPhaseAbort = j.host.AbortGen()
+	j.loadStarted = true
+	j.loadDone = false
+	if len(j.loadScripts) == 0 {
+		j.finishLoad()
+	}
+}
+
+// LoadPending reports whether any load-time scripts are still waiting.
+func (j *jsRuntime) LoadPending() bool {
+	return j != nil && j.loadStarted && !j.loadDone && !j.stopped
+}
+
+// StepLoad runs one load-time script, or finishes the phase when the list is
+// exhausted. Called once per engine-loop turn by the interactive path.
+func (j *jsRuntime) StepLoad() {
+	if j == nil || j.loadDone {
+		return
+	}
+	if j.host.AbortGen() != j.loadPhaseAbort {
+		j.stopScripts.Store(true)
+		j.stopReason.Store(jsStopUser)
+	} else if j.deadlineExpired() {
+		j.stopScripts.Store(true)
+		j.stopReason.Store(jsStopBudget)
+	}
+	if j.stopScripts.Load() {
+		j.finishLoad()
+		return
+	}
+	if j.loadExecuted >= jsMaxScripts {
+		j.host.LogJS("warn", fmt.Sprintf("script limit reached (%d); skipped remaining scripts", jsMaxScripts))
+		j.finishLoad()
+		return
+	}
+	if j.loadIndex >= len(j.loadScripts) {
+		j.finishLoad()
+		return
+	}
+	sc := j.loadScripts[j.loadIndex]
+	j.loadIndex++
+	j.loadExecuted++
+	if sc.Module {
 		j.currentScript = nil
-		if sc.Node != nil {
-			if v, ok := j.wrap(sc.Node).(*sobek.Object); ok {
-				j.currentScript = v
-			}
-		}
-		if _, err := j.RunCode(name, sc.Code); err != nil {
+		if err := j.runModule(sc); err != nil {
 			j.ReportError(err)
+			j.moduleErr = true
 		}
+		if j.loadIndex >= len(j.loadScripts) {
+			j.finishLoad()
+		}
+		return
+	}
+	name := sc.Src
+	if name == "" {
+		name = "script"
 	}
 	j.currentScript = nil
+	if sc.Node != nil {
+		if v, ok := j.wrap(sc.Node).(*sobek.Object); ok {
+			j.currentScript = v
+		}
+	}
+	if _, err := j.RunCode(name, sc.Code); err != nil {
+		j.ReportError(err)
+	}
+	if j.loadIndex >= len(j.loadScripts) {
+		j.finishLoad()
+	}
+}
+
+func (j *jsRuntime) finishLoad() {
+	if j == nil || j.loadDone {
+		return
+	}
+	j.loadDone = true
 	switch j.stopReason.Load() {
 	case jsStopUser:
 		j.host.LogJS("warn", "JavaScript stopped by user")
@@ -477,7 +535,7 @@ func (j *jsRuntime) StartPage(page *Page) {
 		j.FireWindowEvent("load")
 	}
 	j.loadDeadline.Store(0)
-	j.loadDone = true
+	j.loadScripts = nil
 }
 
 func removeNoscript(root *Node) {
@@ -491,6 +549,8 @@ func removeNoscript(root *Node) {
 
 func (j *jsRuntime) Stop() {
 	j.stopped = true
+	j.loadDone = true
+	j.loadScripts = nil
 	j.timers = nil
 	j.stopMemSampler()
 }

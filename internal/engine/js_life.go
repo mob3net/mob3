@@ -37,7 +37,11 @@ func (s *Session) startJSFrame(f *Frame, page *Page, h SessionHooks) {
 	if f == s.Frame {
 		s.jsRun.Store(j)
 	}
-	j.StartPage(page)
+	if s.sessionIn != nil {
+		j.StartPageAsync(page)
+	} else {
+		j.StartPage(page)
+	}
 	h.SetModuleErr(j.ModuleErr())
 }
 
@@ -85,6 +89,9 @@ func (f *Frame) nextJSTimerDelay(h SessionHooks) (time.Duration, bool) {
 	if h.ConsoleOpen() {
 		return 0, false
 	}
+	if f.JS != nil && f.JS.LoadPending() {
+		return 0, true
+	}
 	var next time.Time
 	if pending, at := h.HoverRebuild(); pending {
 		next = at
@@ -125,6 +132,12 @@ func (f *Frame) runJSTimers(s *Session, h SessionHooks) bool {
 	now := time.Now()
 	if h.ConsoleOpen() {
 		return false
+	}
+	if f.JS != nil && f.JS.LoadPending() {
+		f.JS.StepLoad()
+		if f.JS.LoadPending() {
+			return true
+		}
 	}
 	rebuilt := false
 	if pending, at := h.HoverRebuild(); pending && !now.Before(at) {
