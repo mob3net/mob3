@@ -118,7 +118,7 @@ func TestPresenterDiffsChangedRows(t *testing.T) {
 
 }
 
-func TestPresenterResetsOnScrollAndNative(t *testing.T) {
+func TestPresenterScrollWithoutShiftDoesNotClear(t *testing.T) {
 	var out bytes.Buffer
 	p := NewPresenter(&out, true)
 	f := testRowFrame("top", "url", "body", "foot")
@@ -129,8 +129,8 @@ func TestPresenterResetsOnScrollAndNative(t *testing.T) {
 	if err := p.Present(f, 1, false); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "\x1b[2J") {
-		t.Fatalf("scroll did not force a clear: %q", out.String())
+	if strings.Contains(out.String(), "\x1b[2J") || strings.Contains(out.String(), "body") {
+		t.Fatalf("unchanged scroll frame forced a repaint: %q", out.String())
 	}
 
 	out.Reset()
@@ -146,6 +146,81 @@ func TestPresenterResetsOnScrollAndNative(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "\x1b[2J") {
 		t.Fatalf("leaving native mode did not force a clear: %q", out.String())
+	}
+}
+
+func TestPresenterUsesScrollRegionForVerticalShift(t *testing.T) {
+	var out bytes.Buffer
+	p := NewPresenter(&out, true)
+	first := testRowFrame("head", "url", "row0", "row1", "row2", "row3", "foot")
+	sf := surfaceFrame{frame: first, headerRows: 2, repaintChrome: true}
+	if err := p.presentSurface(sf); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	shifted := testRowFrame("head", "url", "row1", "row2", "row3", "row4", "foot")
+	sf.frame = shifted
+	sf.scrollDelta = 1
+	if err := p.presentSurface(sf); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	for _, want := range []string{"\x1b[3;6r", "\x1b[1S", "\x1b[r", "row4"} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("scroll output missing %q: %q", want, got)
+		}
+	}
+	if strings.Contains(got, "row1") || strings.Contains(got, "row2") || strings.Contains(got, "row3") {
+		t.Fatalf("scroll rewrote the shifted overlap: %q", got)
+	}
+}
+
+func TestPresenterScrollsAndRepaintsMismatchedRows(t *testing.T) {
+	var out bytes.Buffer
+	p := NewPresenter(&out, true)
+	first := testRowFrame("head", "url", "row0", "row1", "row2", "row3", "foot")
+	sf := surfaceFrame{frame: first, headerRows: 2, repaintChrome: true}
+	if err := p.presentSurface(sf); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	// One overlapping row changed, as a sticky header or async update can do.
+	shifted := testRowFrame("head", "url", "row1", "chg", "row3", "row4", "foot")
+	sf.frame = shifted
+	sf.scrollDelta = 1
+	if err := p.presentSurface(sf); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	if !strings.Contains(got, "\x1b[1S") {
+		t.Fatalf("shifted frame did not use a scroll region: %q", got)
+	}
+	if !strings.Contains(got, "chg") || !strings.Contains(got, "row4") {
+		t.Fatalf("scroll did not repaint changed rows: %q", got)
+	}
+}
+
+func TestPresenterFallsBackWhenScrollShiftBreaks(t *testing.T) {
+	var out bytes.Buffer
+	p := NewPresenter(&out, true)
+	first := testRowFrame("head", "url", "row0", "row1", "row2", "row3", "foot")
+	sf := surfaceFrame{frame: first, headerRows: 2, repaintChrome: true}
+	if err := p.presentSurface(sf); err != nil {
+		t.Fatal(err)
+	}
+	out.Reset()
+	broken := testRowFrame("head", "url", "alpha", "beta", "gamma", "delta", "foot")
+	sf.frame = broken
+	sf.scrollDelta = 1
+	if err := p.presentSurface(sf); err != nil {
+		t.Fatal(err)
+	}
+	got := out.String()
+	if strings.Contains(got, "\x1b[1S") || strings.Contains(got, "\x1b[1T") {
+		t.Fatalf("unrelated frame used a scroll region: %q", got)
+	}
+	if !strings.Contains(got, "alpha") || !strings.Contains(got, "delta") {
+		t.Fatalf("fallback did not repaint changed rows: %q", got)
 	}
 }
 

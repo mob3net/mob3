@@ -560,6 +560,12 @@ agreement, the non-negotiable constraints and the change protocol.
   the images loaded and laid out and paints each background box with a
   neutral mid-grey placeholder, so the site's black or white text (and the
   contrast fallback) stays readable while the hidden bitmap is obvious.
+- **Scroll repaint:** a pure vertical scroll with no native images, overlays or
+  scaled runs moves the content with the terminal scroll region (DECSTBM) and
+  repaints only the exposed rows. Rows that do not follow the shift, such as a
+  sticky header, scrollbar or async update, are repainted individually. Frames
+  that are not a clean shift fall back to the normal row diff. This removes the
+  full-screen rewrite and the clear on every scroll step.
 - **Graphics protocol preference:** default is `none` (no image loading or
   drawing, for speed). When enabled with `-graphics=auto|kitty|iterm|blocks`,
   kitty comes first, then iTerm2, then half-block art. Auto is selected from

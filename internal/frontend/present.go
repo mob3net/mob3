@@ -38,6 +38,10 @@ type surfaceFrame struct {
 	leavingNative bool
 	clearGraphics bool
 	repaintChrome bool
+	// scrollDelta is the page-scroll movement since the previous frame. A pure
+	// vertical shift uses the terminal scroll region instead of rewriting every
+	// row.
+	scrollDelta int
 }
 
 // Presenter writes engine frames to the terminal and keeps the row diff that
@@ -521,10 +525,11 @@ func (p *Presenter) Present(f protocol.Frame, scroll int, native bool) error {
 		p.lastNative = native
 		p.prev = nil
 	}
-	if scroll != p.lastScroll {
-		p.lastScroll = scroll
-		p.prev = nil
+	scrollDelta := 0
+	if p.prev != nil && scroll != p.lastScroll {
+		scrollDelta = scroll - p.lastScroll
 	}
+	p.lastScroll = scroll
 	// Cells covered by a scaled run are skipped when a row is painted, so a
 	// moved or resized run must repaint the whole screen instead of leaving the
 	// old glyphs and the text they covered in place. A layout reflow (images
@@ -564,6 +569,7 @@ func (p *Presenter) Present(f protocol.Frame, scroll int, native bool) error {
 	err := p.presentSurface(surfaceFrame{
 		frame: f, state: p.state, headerRows: headerRows, repaintChrome: true,
 		native: native, placements: placements, leavingNative: leavingNative,
+		scrollDelta: scrollDelta,
 	})
 	p.flushMissingImages()
 	return err
@@ -590,6 +596,10 @@ func (p *Presenter) presentSurface(sf surfaceFrame) error {
 	if needClear {
 		p.prev = make([]string, len(lines))
 	}
+	scrollShift, scrollRegion := 0, false
+	if !needClear {
+		scrollShift, scrollRegion = p.scrollShift(sf, lines)
+	}
 	var sb strings.Builder
 	if sf.leavingNative && p.gfx != nil {
 		p.gfx.Clear(&sb)
@@ -603,6 +613,9 @@ func (p *Presenter) presentSurface(sf surfaceFrame) error {
 		} else {
 			sb.WriteString("\x1b[2J")
 		}
+	}
+	if scrollRegion {
+		p.applyScroll(&sb, sf, scrollShift, lines)
 	}
 	for i := range lines {
 		if p.prev[i] == lines[i] &&
@@ -626,6 +639,99 @@ func (p *Presenter) presentSurface(sf surfaceFrame) error {
 	}
 	_, err := io.WriteString(p.out, sb.String())
 	return err
+}
+
+// lineNeedsPaint marks a row whose terminal contents were moved or exposed by
+// a scroll region and must be written even when the new line is empty.
+const lineNeedsPaint = "\x00"
+
+// scrollShift reports a pure vertical frame shift and returns the number of
+// terminal rows to scroll. Chrome rows stay outside the region; fixed, sticky
+// or scaled content that no longer matches falls back to the normal row diff.
+func (p *Presenter) scrollShift(sf surfaceFrame, lines []string) (int, bool) {
+	if sf.scrollDelta == 0 || p.prev == nil || len(p.prev) != len(lines) {
+		return 0, false
+	}
+	if sf.native || sf.leavingNative || sf.clearGraphics ||
+		len(sf.frame.Runs) > 0 || p.overlayOpen() || p.hint != nil {
+		return 0, false
+	}
+	top := sf.headerRows
+	bottom := len(lines)
+	if sf.headerRows > 0 {
+		bottom--
+	}
+	if top < 0 {
+		top = 0
+	}
+	if bottom > len(lines) {
+		bottom = len(lines)
+	}
+	delta := sf.scrollDelta
+	if top >= bottom || delta >= bottom-top || -delta >= bottom-top {
+		return 0, false
+	}
+	overlap, matches := 0, 0
+	if delta > 0 {
+		for i := top; i+delta < bottom; i++ {
+			overlap++
+			if p.prev[i+delta] == lines[i] {
+				matches++
+			}
+		}
+	} else {
+		for i := top - delta; i < bottom; i++ {
+			overlap++
+			if p.prev[i+delta] == lines[i] {
+				matches++
+			}
+		}
+	}
+	// A sticky header, scrollbar or async row can differ while the rest of the
+	// page is still a clean shift. Scroll the bulk and repaint those rows.
+	if overlap == 0 || matches == 0 || matches*2 < overlap {
+		return 0, false
+	}
+	return delta, true
+}
+
+// applyScroll moves the content region and shifts the row buffer to match. The
+// rows exposed at the trailing edge are marked for painting; the untouched
+// overlap is left alone.
+func (p *Presenter) applyScroll(sb *strings.Builder, sf surfaceFrame, delta int, lines []string) {
+	top := sf.headerRows
+	bottom := len(lines)
+	if sf.headerRows > 0 {
+		bottom--
+	}
+	if top < 0 {
+		top = 0
+	}
+	if bottom > len(lines) {
+		bottom = len(lines)
+	}
+	fmt.Fprintf(sb, "\x1b[%d;%dr", top+1, bottom)
+	if delta > 0 {
+		fmt.Fprintf(sb, "\x1b[%dS", delta)
+		copy(p.prev[top:bottom-delta], p.prev[top+delta:bottom])
+		for i := bottom - delta; i < bottom; i++ {
+			p.prev[i] = lineNeedsPaint
+		}
+	} else if delta < 0 {
+		fmt.Fprintf(sb, "\x1b[%dT", -delta)
+		copy(p.prev[top-delta:bottom], p.prev[top:bottom+delta])
+		for i := top; i < top-delta; i++ {
+			p.prev[i] = lineNeedsPaint
+		}
+	}
+	// Repaint the rows that did not follow the shift, such as sticky chrome or
+	// a same-frame async update.
+	for i := top; i < bottom; i++ {
+		if p.prev[i] != lines[i] {
+			p.prev[i] = lineNeedsPaint
+		}
+	}
+	sb.WriteString("\x1b[r")
 }
 
 // DrawScrollBarFrame paints the page scrollbar on the last content column from
