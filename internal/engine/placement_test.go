@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"image"
 	"testing"
+
+	"browser/internal/protocol"
 )
 
 func TestPlacementCacheKeepsVisibleBeyondOldEntryCap(t *testing.T) {
@@ -24,6 +26,25 @@ func TestPlacementCacheKeepsVisibleBeyondOldEntryCap(t *testing.T) {
 	}
 	if len(s.placementCache) != count {
 		t.Fatalf("placement cache = %d, want %d", len(s.placementCache), count)
+	}
+}
+
+func TestProtocolPlacementsSendsImageDataOnce(t *testing.T) {
+	s := NewEmptySession()
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+	p := ImagePlacement{Img: img, Src: "x", X: 0, Y: 0, W: 4, H: 4, RowStart: 0, TotalRows: 4}
+	first := s.ProtocolPlacements(nil, []ImagePlacement{p}, 8, 8)
+	if len(first) != 1 || len(first[0].Data) == 0 {
+		t.Fatalf("first placement = %+v", first)
+	}
+	second := s.ProtocolPlacements(nil, []ImagePlacement{p}, 8, 8)
+	if len(second) != 1 || len(second[0].Data) != 0 {
+		t.Fatalf("second placement repeated data: %+v", second)
+	}
+	s.InvalidateImages(protocol.ImageData{Keys: []string{first[0].Key}})
+	third := s.ProtocolPlacements(nil, []ImagePlacement{p}, 8, 8)
+	if len(third) != 1 || len(third[0].Data) == 0 {
+		t.Fatalf("invalidated placement did not resend data: %+v", third)
 	}
 }
 

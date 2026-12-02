@@ -19,6 +19,7 @@ type placementState struct {
 	placementBytes  int64
 	placementClock  uint64
 	placementBudget int64 // test override; zero derives from the image budget
+	sentPlacements  map[string]struct{}
 	nextPlacementID int
 }
 
@@ -244,9 +245,29 @@ func (s *Session) evictPlacements(live map[placementKey]struct{}) {
 // them to the frame. Layout can place an image partly outside the viewport
 // (negative offsets or a box wider than the terminal); the wire contract
 // requires every placement to be inside the frame.
+func (s *Session) InvalidateImages(v protocol.ImageData) {
+	if s.sentPlacements == nil {
+		return
+	}
+	if v.All {
+		s.sentPlacements = nil
+		return
+	}
+	for _, key := range v.Keys {
+		delete(s.sentPlacements, key)
+	}
+}
+
+// ProtocolPlacements maps engine image fragments to wire placements and clips
+// them to the frame. Layout can place an image partly outside the viewport
+// (negative offsets or a box wider than the terminal); the wire contract
+// requires every placement to be inside the frame.
 func (s *Session) ProtocolPlacements(dst []protocol.Placement, placements []ImagePlacement, w, h int) []protocol.Placement {
 	dst = dst[:0]
 	live := make(map[placementKey]struct{}, len(placements))
+	if s.sentPlacements == nil {
+		s.sentPlacements = make(map[string]struct{})
+	}
 	for _, p := range placements {
 		if p.W <= 0 || p.H <= 0 || p.TotalRows <= 0 {
 			continue
@@ -275,6 +296,13 @@ func (s *Session) ProtocolPlacements(dst []protocol.Placement, placements []Imag
 		if key, ok := placementKeyFor(p); ok {
 			live[key] = struct{}{}
 		}
+		key := strconv.Itoa(e.id)
+		data := e.data
+		if _, sent := s.sentPlacements[key]; sent {
+			data = nil
+		} else {
+			s.sentPlacements[key] = struct{}{}
+		}
 		rowStart := p.RowStart
 		if p.Y < 0 {
 			rowStart += -p.Y
@@ -291,7 +319,7 @@ func (s *Session) ProtocolPlacements(dst []protocol.Placement, placements []Imag
 			RowStart:  rowStart,
 			TotalRows: p.TotalRows,
 			Format:    protocol.PlacementPNG,
-			Data:      e.data,
+			Data:      data,
 		})
 	}
 	s.evictPlacements(live)

@@ -177,6 +177,36 @@ func TestPlaceAllPrunesOnlyUnseenImages(t *testing.T) {
 	}
 }
 
+func TestPlaceAllUsesCachedImageWithoutData(t *testing.T) {
+	r := NewGFXRenderer(GraphicsKitty, 8, 16)
+	src := image.NewNRGBA(image.Rect(0, 0, 16, 16))
+	first := testPlacement("once.png", src, 0, 0, 2, 2, 0, 2)
+	var sb1 strings.Builder
+	r.PlaceAll(&sb1, []protocol.Placement{first})
+	if len(r.kitty) != 1 {
+		t.Fatal("first image was not cached")
+	}
+
+	second := first
+	second.Data = nil
+	var sb2 strings.Builder
+	r.PlaceAll(&sb2, []protocol.Placement{second})
+	if !strings.Contains(sb2.String(), "a=p,i=") {
+		t.Fatalf("cached image was not placed without data: %q", sb2.String())
+	}
+	if missing := r.TakeMissing(); len(missing) != 0 {
+		t.Fatalf("cached image reported missing: %v", missing)
+	}
+
+	fresh := testPlacement("fresh.png", src, 0, 0, 2, 2, 0, 2)
+	fresh.Data = nil
+	var sb3 strings.Builder
+	r.PlaceAll(&sb3, []protocol.Placement{fresh})
+	if missing := r.TakeMissing(); len(missing) != 1 || missing[0] != "fresh.png" {
+		t.Fatalf("missing keys = %v, want [fresh.png]", missing)
+	}
+}
+
 func TestPlaceAllAsyncPreparesImages(t *testing.T) {
 	r := NewGFXRenderer(GraphicsKitty, 8, 16)
 	r.EnableAsync()

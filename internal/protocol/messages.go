@@ -275,6 +275,16 @@ type Config struct {
 
 func (Config) commandKind() Kind { return CmdConfig }
 
+// ImageData asks the engine to resend native image bytes after the front end
+// dropped its cache. All resets every image; otherwise Keys lists placement
+// keys.
+type ImageData struct {
+	All  bool
+	Keys []string
+}
+
+func (ImageData) commandKind() Kind { return CmdImageData }
+
 // ConfigValue is one mutable setting and its current value.
 type ConfigValue struct {
 	Field ConfigField

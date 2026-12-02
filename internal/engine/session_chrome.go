@@ -337,6 +337,7 @@ func (b *Session) setGraphicsMode(mode GraphicsMode) {
 	}
 	b.graphicsMode = mode
 	b.ImagesPaused = false
+	b.sentPlacements = nil
 	hideImages := mode == GraphicsNone
 	if b.loader != nil {
 		b.loader.NoImages = hideImages

@@ -113,6 +113,7 @@ type GFX struct {
 	results    chan imageResult
 	pending    map[gfxKey]struct{}
 	failed     map[gfxKey]struct{}
+	missing    map[string]struct{}
 	wake       chan struct{}
 	stop       chan struct{}
 	done       chan struct{}
@@ -151,6 +152,7 @@ func NewGFXRenderer(mode GraphicsMode, cellW, cellH int) *GFX {
 		usedIterm: make(map[itermKey]uint64),
 		pending:   make(map[gfxKey]struct{}),
 		failed:    make(map[gfxKey]struct{}),
+		missing:   make(map[string]struct{}),
 	}
 }
 
@@ -334,6 +336,14 @@ func (r *GFX) applyImageResult(res imageResult) {
 	}
 }
 
+func (r *GFX) imagePendingOrFailed(key gfxKey) bool {
+	if _, ok := r.pending[key]; ok {
+		return true
+	}
+	_, ok := r.failed[key]
+	return ok
+}
+
 func (r *GFX) requestImage(p protocol.Placement, key gfxKey, pxW, pxH int, iterm *itermKey) {
 	if r == nil {
 		return
@@ -466,6 +476,7 @@ func (r *GFX) ResetForTab(sb *strings.Builder) {
 	r.usedIterm = make(map[itermKey]uint64)
 	r.pending = make(map[gfxKey]struct{})
 	r.failed = make(map[gfxKey]struct{})
+	r.missing = make(map[string]struct{})
 	r.generation++
 	r.nextID = 1
 }
@@ -489,7 +500,7 @@ func (r *GFX) PlaceAll(sb *strings.Builder, placements []protocol.Placement) {
 	keep := make(map[gfxKey]struct{}, len(placements))
 	keepSrc := make(map[string]struct{}, len(placements))
 	for _, p := range placements {
-		if p.Key == "" || len(p.Data) == 0 || p.W <= 0 || p.H <= 0 || p.TotalRows <= 0 || p.Format != protocol.PlacementPNG {
+		if p.Key == "" || p.W <= 0 || p.H <= 0 || p.TotalRows <= 0 || p.Format != protocol.PlacementPNG {
 			continue
 		}
 		keepSrc[p.Key] = struct{}{}
@@ -497,18 +508,44 @@ func (r *GFX) PlaceAll(sb *strings.Builder, placements []protocol.Placement) {
 		switch r.mode {
 		case GraphicsKitty:
 			if !r.placeKitty(sb, p, key, keep) {
+				if len(p.Data) == 0 {
+					if !r.imagePendingOrFailed(key) {
+						r.missing[p.Key] = struct{}{}
+					}
+					continue
+				}
 				r.requestImage(p, key, pxW, pxH, nil)
 				r.placeKitty(sb, p, key, keep)
 			}
 		case GraphicsITerm:
 			ik := itermKey{gfxKey: key, rowStart: p.RowStart, cropRows: p.H}
 			if !r.placeITerm(sb, p, key, ik, keep) {
+				if len(p.Data) == 0 {
+					if !r.imagePendingOrFailed(key) {
+						r.missing[p.Key] = struct{}{}
+					}
+					continue
+				}
 				r.requestImage(p, key, pxW, pxH, &ik)
 				r.placeITerm(sb, p, key, ik, keep)
 			}
 		}
 	}
 	r.prune(sb, keep, keepSrc)
+}
+
+// TakeMissing returns the placement keys whose image bytes the front end no
+// longer has and clears the set. The presenter asks the engine to resend them.
+func (r *GFX) TakeMissing() []string {
+	if r == nil || len(r.missing) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(r.missing))
+	for key := range r.missing {
+		keys = append(keys, key)
+	}
+	r.missing = make(map[string]struct{})
+	return keys
 }
 
 type pruneKind uint8

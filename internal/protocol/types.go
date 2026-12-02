@@ -17,8 +17,8 @@ import (
 )
 
 // Version is the wire protocol version. Bump it when a message changes shape.
-// 10: front-end config overlay messages.
-const Version = 10
+// 11: image-data invalidation command.
+const Version = 11
 
 // SessionID identifies one page session. It exists before tabs so a later tab
 // front end does not need a protocol break.
@@ -62,6 +62,7 @@ const (
 	CmdFollowLink
 	CmdPing
 	CmdConfig
+	CmdImageData
 )
 
 const (
@@ -166,9 +167,11 @@ const (
 )
 
 // Placement is one native terminal image placement. Data is an encoded image,
-// never a decoded bitmap. The sender treats the bytes as immutable and may
-// share cached blobs between frames; the front end decodes them only for
-// terminal output, with its own size limits.
+// never a decoded bitmap. Data is sent once per Key in a session; later frames
+// may leave it empty when the front end already has that cached image. The
+// sender treats the bytes as immutable and may share cached blobs between
+// frames; the front end decodes them only for terminal output, with its own
+// size limits.
 type Placement struct {
 	Key       string
 	X, Y      int
@@ -399,6 +402,9 @@ func (f Frame) Validate(lim Limits) error {
 		return fmt.Errorf("protocol: too many placements")
 	}
 	for i, p := range f.Placements {
+		if p.Key == "" {
+			return fmt.Errorf("protocol: placement %d has no key", i)
+		}
 		if p.W <= 0 || p.H <= 0 || p.X < 0 || p.Y < 0 || p.X+p.W > f.W || p.Y+p.H > f.H {
 			return fmt.Errorf("protocol: placement %d is outside the frame", i)
 		}
@@ -408,8 +414,8 @@ func (f Frame) Validate(lim Limits) error {
 		if p.Format != PlacementPNG {
 			return fmt.Errorf("protocol: placement %d has unknown format", i)
 		}
-		if len(p.Data) == 0 || len(p.Data) > lim.MaxImageBytes {
-			return fmt.Errorf("protocol: placement %d has invalid image data", i)
+		if len(p.Data) > lim.MaxImageBytes {
+			return fmt.Errorf("protocol: placement %d has oversized image data", i)
 		}
 	}
 	for i, c := range f.Cells {

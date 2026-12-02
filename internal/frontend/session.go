@@ -127,6 +127,13 @@ func (l *Tab) AttachPresenter(p *Presenter) {
 	if p == nil {
 		return
 	}
+	if l.Session != nil {
+		p.ImageRequests = func(keys []string) {
+			_ = l.Session.Send(protocol.Command{Body: protocol.ImageData{Keys: keys}})
+		}
+	} else {
+		p.ImageRequests = nil
+	}
 	p.ResetForTab()
 	p.SetState(l.State.Page)
 	if l.Dead {

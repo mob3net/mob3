@@ -82,6 +82,7 @@ func (b *Session) Init(v protocol.Init) {
 		b.zoomGen = zoomGen()
 	}
 	b.color = v.Caps&protocol.CapColor != 0
+	b.sentPlacements = nil
 	b.resizeWithContent(v.Width, v.Height, v.ContentTop, v.ContentHeight)
 }
 

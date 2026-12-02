@@ -18,6 +18,7 @@ func (b *Session) SetActive(active bool) {
 		b.imageRebuildPending = false
 		return
 	}
+	b.sentPlacements = nil
 	// The footer figure is process-wide, so sample it as soon as this tab is
 	// presented instead of showing the value cached from its last active period.
 	b.usage.sample()

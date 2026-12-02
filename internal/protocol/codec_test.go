@@ -49,6 +49,7 @@ func testCommands() []Command {
 		{Session: 12, Seq: 12, Body: ClientError{Message: "invalid engine event: test"}},
 		{Session: 13, Seq: 13, Body: Automation{Op: AutomationRunCommand, Name: "snapshot", Args: []byte(`{"x":1}`)}},
 		{Session: 21, Seq: 21, Body: Config{Action: ConfigSet, Field: ConfigHome, Value: "about:home"}},
+		{Session: 22, Seq: 22, Body: ImageData{All: true, Keys: []string{"1", "42"}}},
 	}
 }
 
@@ -220,6 +221,22 @@ func TestNonFiniteZoomRejected(t *testing.T) {
 		if _, err := AppendCommand(nil, Command{Body: Init{Zoom: z}}, DefaultLimits); err == nil {
 			t.Fatalf("zoom %v encoded", z)
 		}
+	}
+}
+
+func TestFrameAllowsCachedPlacementWithoutData(t *testing.T) {
+	f := testFrame()
+	f.Placements = []Placement{{Key: "k", X: 0, Y: 0, W: 1, H: 1, RowStart: 0, TotalRows: 1, Format: PlacementPNG}}
+	if err := f.Validate(DefaultLimits); err != nil {
+		t.Fatalf("cached placement rejected: %v", err)
+	}
+}
+
+func TestFrameRejectsPlacementWithoutKey(t *testing.T) {
+	f := testFrame()
+	f.Placements = []Placement{{X: 0, Y: 0, W: 1, H: 1, RowStart: 0, TotalRows: 1, Format: PlacementPNG, Data: []byte{1}}}
+	if err := f.Validate(DefaultLimits); err == nil {
+		t.Fatal("placement without a key was accepted")
 	}
 }
 

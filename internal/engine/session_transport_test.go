@@ -309,14 +309,20 @@ func TestSessionFrameCarriesNativePlacements(t *testing.T) {
 	if p.Format != protocol.PlacementPNG || p.Key == "" || len(p.Data) == 0 {
 		t.Fatalf("placement = %+v", p)
 	}
-	first := p.Data
+	key := p.Key
 	b.draw()
 	b.emitPendingFrame()
 	if len(capture.frame.Placements) != 1 {
 		t.Fatalf("second frame placements = %d", len(capture.frame.Placements))
 	}
-	if &capture.frame.Placements[0].Data[0] != &first[0] {
-		t.Fatal("placement bytes were re-encoded instead of reusing the cache")
+	if got := capture.frame.Placements[0]; got.Key != key || len(got.Data) != 0 {
+		t.Fatalf("second frame placement = key %q, %d data bytes; want key %q with no repeated data", got.Key, len(got.Data), key)
+	}
+	b.InvalidateImages(protocol.ImageData{Keys: []string{key}})
+	b.draw()
+	b.emitPendingFrame()
+	if len(capture.frame.Placements) != 1 || len(capture.frame.Placements[0].Data) == 0 {
+		t.Fatalf("invalidated placement did not resend data: %+v", capture.frame.Placements)
 	}
 }
 

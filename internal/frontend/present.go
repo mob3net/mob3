@@ -75,6 +75,9 @@ type Presenter struct {
 	tabs          []TabView
 	tabOffset     int
 	asyncImages   bool
+	// ImageRequests asks the active session to resend image bytes the cache no
+	// longer holds. AttachPresenter installs it.
+	ImageRequests func([]string)
 }
 
 // NewPresenter creates a presenter for one terminal. color selects SGR output;
@@ -558,10 +561,21 @@ func (p *Presenter) Present(f protocol.Frame, scroll int, native bool) error {
 		}
 		placements = shifted
 	}
-	return p.presentSurface(surfaceFrame{
+	err := p.presentSurface(surfaceFrame{
 		frame: f, state: p.state, headerRows: headerRows, repaintChrome: true,
 		native: native, placements: placements, leavingNative: leavingNative,
 	})
+	p.flushMissingImages()
+	return err
+}
+
+func (p *Presenter) flushMissingImages() {
+	if p == nil || p.gfx == nil || p.ImageRequests == nil {
+		return
+	}
+	if keys := p.gfx.TakeMissing(); len(keys) > 0 {
+		p.ImageRequests(keys)
+	}
 }
 
 // presentSurface writes one composed base surface and its row diff. Page and

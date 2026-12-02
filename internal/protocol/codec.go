@@ -142,6 +142,13 @@ func AppendCommand(dst []byte, c Command, lim Limits) ([]byte, error) {
 		e.u8(uint8(v.Action))
 		e.u8(uint8(v.Field))
 		e.str(v.Value)
+	case ImageData:
+		kind = CmdImageData
+		e.bool(v.All)
+		e.count(len(v.Keys))
+		for _, key := range v.Keys {
+			e.str(key)
+		}
 	case DialogResult:
 		kind = CmdDialogResult
 		e.u32(v.ID)
@@ -478,6 +485,15 @@ func DecodeCommand(src []byte, lim Limits) (Command, []byte, error) {
 		body = Ping{ID: d.u64()}
 	case CmdConfig:
 		body = Config{Action: ConfigAction(d.u8()), Field: ConfigField(d.u8()), Value: d.str()}
+	case CmdImageData:
+		v := ImageData{All: d.bool()}
+		if n := d.count(maxHostList); n > 0 {
+			v.Keys = make([]string, n)
+			for i := range v.Keys {
+				v.Keys[i] = d.str()
+			}
+		}
+		body = v
 	case CmdDialogResult:
 		body = DialogResult{ID: d.u32(), OK: d.bool(), Text: d.str()}
 	case CmdSelectResult:
