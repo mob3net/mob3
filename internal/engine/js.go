@@ -5,7 +5,6 @@ import (
 	"net/url"
 	"runtime"
 	"runtime/debug"
-	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -18,9 +17,8 @@ import (
 )
 
 const (
-	jsTimeout      = 2 * time.Second
-	jsMaxTimers    = 512
-	jsMaxCallbacks = 200
+	jsTimeout   = 2 * time.Second
+	jsMaxTimers = 512
 	// jsPageBudget caps the wall time spent running a page's load-time scripts,
 	// so many short scripts cannot add up to an indefinite freeze.
 	jsPageBudget = 8 * time.Second
@@ -1298,33 +1296,29 @@ func (j *jsRuntime) Tick(now time.Time) bool {
 	if j == nil || j.stopped || len(j.timers) == 0 {
 		return false
 	}
-	due := make([]*jsTimer, 0, len(j.timers))
+	// Run at most one due callback per engine-loop turn. The event loop then
+	// selects again, so queued scroll/key commands can run between callbacks
+	// instead of waiting behind a whole burst.
+	var next *jsTimer
 	for _, t := range j.timers {
-		if !t.due.After(now) {
-			due = append(due, t)
+		if t.due.After(now) {
+			continue
+		}
+		if next == nil || t.due.Before(next.due) ||
+			(t.due.Equal(next.due) && t.id < next.id) {
+			next = t
 		}
 	}
-	if len(due) == 0 {
+	if next == nil {
 		return false
 	}
-	sort.Slice(due, func(a, b int) bool { return due[a].due.Before(due[b].due) })
-	if len(due) > jsMaxCallbacks {
-		due = due[:jsMaxCallbacks]
+	if next.repeat {
+		next.due = now.Add(next.every)
+	} else {
+		delete(j.timers, next.id)
 	}
-	ran := false
-	for _, t := range due {
-		if j.stopped {
-			break
-		}
-		if t.repeat {
-			t.due = now.Add(t.every)
-		} else {
-			delete(j.timers, t.id)
-		}
-		j.call(t.fn, sobek.Undefined(), t.args...)
-		ran = true
-	}
-	return ran
+	j.call(next.fn, sobek.Undefined(), next.args...)
+	return true
 }
 
 func (j *jsRuntime) addListener(m *map[string][]jsListener, typ string, fnVal, opts sobek.Value) {

@@ -1810,6 +1810,49 @@ func TestJSTimers(t *testing.T) {
 	}
 }
 
+func TestJSTimersRunOnePerTick(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		setTimeout(function () { document.title = "one"; }, 10);
+		setTimeout(function () { document.title = "two"; }, 10);
+	`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if !b.JS.Tick(time.Now().Add(time.Second)) {
+		t.Fatal("first timer did not fire")
+	}
+	if page.Title != "one" {
+		t.Fatalf("title after one tick = %q, want one", page.Title)
+	}
+	if !b.JS.Tick(time.Now().Add(time.Second)) {
+		t.Fatal("second timer did not fire")
+	}
+	if page.Title != "two" {
+		t.Fatalf("title after two ticks = %q, want two", page.Title)
+	}
+}
+
+func TestJSTimersDeferredAfterInput(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		setTimeout(function () { document.title = "timer"; }, 0);
+	`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	b.lastUserInput = time.Now()
+	if b.RunJSTimers(b) {
+		t.Fatal("timer ran inside the input defer window")
+	}
+	if page.Title != "test" {
+		t.Fatalf("title during defer = %q", page.Title)
+	}
+	b.lastUserInput = time.Time{}
+	if !b.RunJSTimers(b) {
+		t.Fatal("timer did not run after the defer window")
+	}
+	if page.Title != "timer" {
+		t.Fatalf("title after defer = %q, want timer", page.Title)
+	}
+}
+
 func TestNoscriptHiddenWhenJSEnabled(t *testing.T) {
 	page := &Page{Root: ParseHTML(`<html><body><noscript>fallback</noscript><p>ok</p></body></html>`)}
 	b := newTestSession(40, 10)

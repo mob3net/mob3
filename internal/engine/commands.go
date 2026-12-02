@@ -1,6 +1,10 @@
 package engine
 
-import "browser/internal/protocol"
+import (
+	"time"
+
+	"browser/internal/protocol"
+)
 
 // CommandHooks are the shell effects needed to apply one front-end command.
 type CommandHooks interface {
@@ -33,6 +37,10 @@ func (s *Session) HandleCommand(cmd protocol.Command, h CommandHooks) (bool, err
 	// Any front-end command is user or automation activity, so it clears the
 	// automatic-navigation budget even if the load that follows is scripted.
 	s.resetAutoNavigationBudget()
+	switch cmd.Body.(type) {
+	case protocol.Scroll, protocol.Key, protocol.Mouse:
+		s.lastUserInput = time.Now()
+	}
 	switch v := cmd.Body.(type) {
 	case protocol.Init:
 		h.Init(v)

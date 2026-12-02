@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 	"sync"
+	"time"
 
 	"browser/internal/protocol"
 )
@@ -38,6 +39,9 @@ type Session struct {
 	Forms     FormState
 	Selection Selection
 	Selecting bool
+	// lastUserInput stamps scroll/key/mouse commands so due JS timers can be
+	// deferred briefly while the user is actively moving the viewport.
+	lastUserInput time.Time
 
 	loader      *Loader
 	browser     *BrowserContext

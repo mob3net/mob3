@@ -2,7 +2,14 @@ package engine
 
 import "time"
 
-const jsRedrawInterval = 250 * time.Millisecond
+const (
+	jsRedrawInterval = 250 * time.Millisecond
+	// jsInputDefer briefly postpones due keyboard, mouse and scroll timers
+	// while the user is actively moving the viewport. The deadline is extended
+	// by each input command, so a scroll burst stays responsive and timers run
+	// again once the burst stops.
+	jsInputDefer = 200 * time.Millisecond
+)
 
 // StartJSWithHooks creates a fresh runtime for the tab's top-level frame and
 // runs the page's scripts in order.
@@ -58,7 +65,20 @@ func (s *Session) NextJSTimerDelay(h SessionHooks) (time.Duration, bool) {
 	if s.Frame == nil || !s.active {
 		return 0, false
 	}
-	return s.Frame.nextJSTimerDelay(h)
+	d, ok := s.Frame.nextJSTimerDelay(h)
+	if !ok {
+		return 0, false
+	}
+	if now := time.Now(); s.jsInputDeferActive(now) {
+		if remaining := time.Until(s.lastUserInput.Add(jsInputDefer)); remaining > d {
+			d = remaining
+		}
+	}
+	return d, ok
+}
+
+func (s *Session) jsInputDeferActive(now time.Time) bool {
+	return !s.lastUserInput.IsZero() && now.Before(s.lastUserInput.Add(jsInputDefer))
 }
 
 func (f *Frame) nextJSTimerDelay(h SessionHooks) (time.Duration, bool) {
@@ -93,6 +113,9 @@ func (f *Frame) nextJSTimerDelay(h SessionHooks) (time.Duration, bool) {
 // RunJSTimers runs the frame's due timers and rebuilds when the DOM changed.
 func (s *Session) RunJSTimers(h SessionHooks) bool {
 	if s.Frame == nil || !s.active {
+		return false
+	}
+	if s.jsInputDeferActive(time.Now()) {
 		return false
 	}
 	return s.Frame.runJSTimers(s, h)
