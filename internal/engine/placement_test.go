@@ -1,0 +1,54 @@
+package engine
+
+import (
+	"fmt"
+	"image"
+	"testing"
+)
+
+func TestPlacementCacheKeepsVisibleBeyondOldEntryCap(t *testing.T) {
+	s := NewEmptySession()
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 4))
+	const count = 100
+	placements := make([]ImagePlacement, 0, count)
+	for i := 0; i < count; i++ {
+		placements = append(placements, ImagePlacement{
+			Img: img, Src: fmt.Sprintf("x%d", i),
+			X: i % 10, Y: i / 10, W: 4, H: 4,
+			RowStart: 0, TotalRows: 4,
+		})
+	}
+	out := s.ProtocolPlacements(nil, placements, 40, 40)
+	if len(out) != count {
+		t.Fatalf("placements = %d, want %d", len(out), count)
+	}
+	if len(s.placementCache) != count {
+		t.Fatalf("placement cache = %d, want %d", len(s.placementCache), count)
+	}
+}
+
+func TestPlacementCacheEvictsOldestNonLive(t *testing.T) {
+	s := NewEmptySession()
+	s.placementBudget = 12
+	s.placementCache = make(map[placementKey]*placementEntry)
+	for i := 0; i < 5; i++ {
+		key := placementKey{src: fmt.Sprintf("k%d", i)}
+		s.placementCache[key] = &placementEntry{
+			id: i + 1, data: make([]byte, 4), used: uint64(i),
+		}
+		s.placementBytes += 4
+	}
+	liveKey := placementKey{src: "k4"}
+	s.evictPlacements(map[placementKey]struct{}{liveKey: {}})
+	if _, ok := s.placementCache[liveKey]; !ok {
+		t.Fatal("live placement was evicted")
+	}
+	for i := 0; i < 2; i++ {
+		if _, ok := s.placementCache[placementKey{src: fmt.Sprintf("k%d", i)}]; ok {
+			t.Fatalf("old placement k%d was retained", i)
+		}
+	}
+	if s.placementBytes > s.placementBudget {
+		t.Fatalf("placement bytes = %d, budget = %d", s.placementBytes, s.placementBudget)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"sort"
 	"strings"
 
 	"browser/internal/protocol"
@@ -77,6 +78,7 @@ type itermKey struct {
 type kittyImage struct {
 	id   int
 	w, h int
+	used uint64
 }
 
 // GFX writes images with a terminal graphics protocol.
@@ -89,7 +91,23 @@ type GFX struct {
 	scaled       map[gfxKey]*image.NRGBA
 	encoded      map[gfxKey][]byte
 	iterm        map[itermKey]string
+
+	// Byte budget and recency for the image caches. Visible frame entries are
+	// always retained; non-visible entries are evicted oldest-first.
+	maxBytes     int64
+	clock        uint64
+	decodedBytes int64
+	scaledBytes  int64
+	encodedBytes int64
+	itermBytes   int64
+	usedSrc      map[string]uint64
+	usedGfx      map[gfxKey]uint64
+	usedIterm    map[itermKey]uint64
 }
+
+// maxCachedImageBytes bounds the client-side decoded, scaled, encoded and
+// iTerm2 payload caches. The frame currently on screen is always retained.
+const maxCachedImageBytes = int64(64) << 20
 
 // NewGFXRenderer creates a renderer for the given mode. It returns nil when
 // half-block art should be used.
@@ -105,15 +123,19 @@ func NewGFXRenderer(mode GraphicsMode, cellW, cellH int) *GFX {
 		cellH = 16
 	}
 	return &GFX{
-		mode:    mode,
-		cellW:   cellW,
-		cellH:   cellH,
-		nextID:  1,
-		decoded: make(map[string]image.Image),
-		kitty:   make(map[gfxKey]*kittyImage),
-		scaled:  make(map[gfxKey]*image.NRGBA),
-		encoded: make(map[gfxKey][]byte),
-		iterm:   make(map[itermKey]string),
+		mode:      mode,
+		cellW:     cellW,
+		cellH:     cellH,
+		nextID:    1,
+		decoded:   make(map[string]image.Image),
+		kitty:     make(map[gfxKey]*kittyImage),
+		scaled:    make(map[gfxKey]*image.NRGBA),
+		encoded:   make(map[gfxKey][]byte),
+		iterm:     make(map[itermKey]string),
+		maxBytes:  maxCachedImageBytes,
+		usedSrc:   make(map[string]uint64),
+		usedGfx:   make(map[gfxKey]uint64),
+		usedIterm: make(map[itermKey]uint64),
 	}
 }
 
@@ -178,6 +200,8 @@ func (r *GFX) Reset(sb *strings.Builder) {
 	}
 	r.kitty = make(map[gfxKey]*kittyImage)
 	r.iterm = make(map[itermKey]string)
+	r.itermBytes = 0
+	r.usedIterm = make(map[itermKey]uint64)
 }
 
 // Clear removes any images this renderer placed.
@@ -214,14 +238,15 @@ func (r *GFX) ResetForTab(sb *strings.Builder) {
 	r.decoded = make(map[string]image.Image)
 	r.scaled = make(map[gfxKey]*image.NRGBA)
 	r.encoded = make(map[gfxKey][]byte)
+	r.decodedBytes = 0
+	r.scaledBytes = 0
+	r.encodedBytes = 0
+	r.itermBytes = 0
+	r.usedSrc = make(map[string]uint64)
+	r.usedGfx = make(map[gfxKey]uint64)
+	r.usedIterm = make(map[itermKey]uint64)
 	r.nextID = 1
 }
-
-// maxCachedImages bounds the client-side image caches. Eviction never drops an
-// image used by the frame being drawn, so a viewport that shows more images
-// than this keeps them all instead of resetting and rebuilding the cache on
-// every frame.
-const maxCachedImages = 64
 
 // PlaceAll emits every image placement for the current frame.
 func (r *GFX) PlaceAll(sb *strings.Builder, placements []protocol.Placement) {
@@ -245,34 +270,154 @@ func (r *GFX) PlaceAll(sb *strings.Builder, placements []protocol.Placement) {
 	r.prune(sb, keep, keepSrc)
 }
 
-// prune drops cached images that are not in the current frame once the cache
-// exceeds its soft cap. Visible images are always retained.
+type pruneKind uint8
+
+const (
+	pruneDecoded pruneKind = iota + 1
+	pruneScaled
+	pruneEncoded
+	pruneKitty
+	pruneITerm
+)
+
+type pruneCandidate struct {
+	kind  pruneKind
+	src   string
+	gfx   gfxKey
+	iterm itermKey
+	used  uint64
+	size  int64
+}
+
+func imageBytes(img image.Image) int64 {
+	if img == nil {
+		return 0
+	}
+	b := img.Bounds()
+	return int64(b.Dx()) * int64(b.Dy()) * 4
+}
+
+func (r *GFX) touchSrc(key string) uint64 {
+	r.clock++
+	r.usedSrc[key] = r.clock
+	return r.clock
+}
+
+func (r *GFX) touchGfx(key gfxKey) uint64 {
+	r.clock++
+	r.usedGfx[key] = r.clock
+	return r.clock
+}
+
+func (r *GFX) touchITerm(key itermKey) uint64 {
+	r.clock++
+	r.usedIterm[key] = r.clock
+	return r.clock
+}
+
+// prune evicts the oldest non-visible image cache entries until the byte
+// budget is met. The current frame is never evicted, even if it is over the
+// soft budget, so a large viewport does not thrash the caches.
 func (r *GFX) prune(sb *strings.Builder, keep map[gfxKey]struct{}, keepSrc map[string]struct{}) {
-	if len(r.scaled) <= maxCachedImages && len(r.kitty) <= maxCachedImages && len(r.encoded) <= maxCachedImages && len(r.decoded) <= maxCachedImages {
+	if r.decodedBytes+r.scaledBytes+r.encodedBytes+r.itermBytes <= r.maxBytes {
 		return
+	}
+	candidates := make([]pruneCandidate, 0, len(r.decoded)+len(r.scaled)+len(r.encoded)+len(r.kitty)+len(r.iterm))
+	for key, img := range r.decoded {
+		if _, ok := keepSrc[key]; ok {
+			continue
+		}
+		candidates = append(candidates, pruneCandidate{
+			kind: pruneDecoded, src: key, used: r.usedSrc[key], size: imageBytes(img),
+		})
+	}
+	for key, img := range r.scaled {
+		if _, ok := keep[key]; ok {
+			continue
+		}
+		candidates = append(candidates, pruneCandidate{
+			kind: pruneScaled, gfx: key, used: r.usedGfx[key], size: imageBytes(img),
+		})
+	}
+	for key, data := range r.encoded {
+		if _, ok := keep[key]; ok {
+			continue
+		}
+		candidates = append(candidates, pruneCandidate{
+			kind: pruneEncoded, gfx: key, used: r.usedGfx[key], size: int64(len(data)),
+		})
 	}
 	for key, entry := range r.kitty {
 		if _, ok := keep[key]; ok {
 			continue
 		}
-		if r.mode == GraphicsKitty && sb != nil {
-			fmt.Fprintf(sb, "\x1b_Ga=d,d=I,i=%d,q=2\x1b\\", entry.id)
-		}
-		delete(r.kitty, key)
+		candidates = append(candidates, pruneCandidate{
+			kind: pruneKitty, gfx: key, used: entry.used,
+		})
 	}
-	for key := range r.scaled {
-		if _, ok := keep[key]; !ok {
-			delete(r.scaled, key)
+	for key, payload := range r.iterm {
+		if _, ok := keep[key.gfxKey]; ok {
+			continue
 		}
+		candidates = append(candidates, pruneCandidate{
+			kind: pruneITerm, iterm: key, used: r.usedIterm[key], size: int64(len(payload)),
+		})
 	}
-	for key := range r.encoded {
-		if _, ok := keep[key]; !ok {
-			delete(r.encoded, key)
+	sort.Slice(candidates, func(i, j int) bool {
+		return candidates[i].used < candidates[j].used
+	})
+	for _, c := range candidates {
+		if r.decodedBytes+r.scaledBytes+r.encodedBytes+r.itermBytes <= r.maxBytes {
+			return
 		}
-	}
-	for key := range r.decoded {
-		if _, ok := keepSrc[key]; !ok {
-			delete(r.decoded, key)
+		switch c.kind {
+		case pruneDecoded:
+			if _, ok := r.decoded[c.src]; !ok {
+				continue
+			}
+			delete(r.decoded, c.src)
+			delete(r.usedSrc, c.src)
+			r.decodedBytes -= c.size
+		case pruneScaled:
+			img, ok := r.scaled[c.gfx]
+			if !ok {
+				continue
+			}
+			delete(r.scaled, c.gfx)
+			r.scaledBytes -= imageBytes(img)
+		case pruneEncoded:
+			data, ok := r.encoded[c.gfx]
+			if !ok {
+				continue
+			}
+			delete(r.encoded, c.gfx)
+			r.encodedBytes -= int64(len(data))
+		case pruneKitty:
+			entry, ok := r.kitty[c.gfx]
+			if !ok {
+				continue
+			}
+			if r.mode == GraphicsKitty && sb != nil {
+				fmt.Fprintf(sb, "\x1b_Ga=d,d=I,i=%d,q=2\x1b\\", entry.id)
+			}
+			delete(r.kitty, c.gfx)
+		case pruneITerm:
+			payload, ok := r.iterm[c.iterm]
+			if !ok {
+				continue
+			}
+			delete(r.iterm, c.iterm)
+			delete(r.usedIterm, c.iterm)
+			r.itermBytes -= int64(len(payload))
+		}
+		if c.kind == pruneScaled || c.kind == pruneEncoded || c.kind == pruneKitty {
+			if _, scaled := r.scaled[c.gfx]; !scaled {
+				if _, encoded := r.encoded[c.gfx]; !encoded {
+					if _, kitty := r.kitty[c.gfx]; !kitty {
+						delete(r.usedGfx, c.gfx)
+					}
+				}
+			}
 		}
 	}
 }
@@ -295,10 +440,12 @@ func (r *GFX) placeKitty(sb *strings.Builder, p protocol.Placement, keep map[gfx
 				return
 			}
 			r.encoded[key] = data
+			r.encodedBytes += int64(len(data))
 		}
 		r.kittyTransmit(sb, entry.id, data)
 		r.kitty[key] = entry
 	}
+	entry.used = r.touchGfx(key)
 	if entry.h <= 0 || p.TotalRows <= 0 {
 		return
 	}
@@ -340,7 +487,9 @@ func (r *GFX) placeITerm(sb *strings.Builder, p protocol.Placement, keep map[gfx
 		}
 		payload = base64.StdEncoding.EncodeToString(data)
 		r.iterm[ik] = payload
+		r.itermBytes += int64(len(payload))
 	}
+	r.touchITerm(ik)
 	fmt.Fprintf(sb, "\x1b7\x1b[%d;%dH\x1b]1337;File=inline=1;width=%d;height=%d;preserveAspectRatio=0;doNotMoveCursor=1:%s\x07\x1b8",
 		p.Y+1, p.X+1, p.W, p.H, payload)
 }
@@ -348,17 +497,20 @@ func (r *GFX) placeITerm(sb *strings.Builder, p protocol.Placement, keep map[gfx
 // scaledImage returns the cache key and a downscaled NRGBA image sized for the
 // placement's full cell box.
 func (r *GFX) scaledImage(p protocol.Placement) (gfxKey, *image.NRGBA, bool) {
+	pxW, pxH := r.targetPixels(p.W, p.TotalRows)
+	key := gfxKey{key: p.Key, cols: p.W, rows: p.TotalRows, pxW: pxW, pxH: pxH}
+	if img, ok := r.scaled[key]; ok {
+		r.touchGfx(key)
+		return key, img, true
+	}
 	src := r.decodedImage(p)
 	if src == nil {
 		return gfxKey{}, nil, false
 	}
-	pxW, pxH := r.targetPixels(p.W, p.TotalRows)
-	key := gfxKey{key: p.Key, cols: p.W, rows: p.TotalRows, pxW: pxW, pxH: pxH}
-	if img, ok := r.scaled[key]; ok {
-		return key, img, true
-	}
 	img := scaleImage(src, pxW, pxH)
 	r.scaled[key] = img
+	r.scaledBytes += imageBytes(img)
+	r.touchGfx(key)
 	return key, img, true
 }
 
@@ -371,6 +523,7 @@ const maxPlacementPixels = 25_000_000
 // treats the bytes as immutable, so the cached image can outlive one frame.
 func (r *GFX) decodedImage(p protocol.Placement) image.Image {
 	if img, ok := r.decoded[p.Key]; ok {
+		r.touchSrc(p.Key)
 		return img
 	}
 	cfg, err := png.DecodeConfig(bytes.NewReader(p.Data))
@@ -383,6 +536,8 @@ func (r *GFX) decodedImage(p protocol.Placement) image.Image {
 		return nil
 	}
 	r.decoded[p.Key] = img
+	r.decodedBytes += imageBytes(img)
+	r.touchSrc(p.Key)
 	return img
 }
 

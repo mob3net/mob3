@@ -123,10 +123,11 @@ func TestGraphicsResetForgetsTransmissions(t *testing.T) {
 	}
 }
 
-func TestPlaceAllKeepsVisibleImagesOverCacheCap(t *testing.T) {
+func TestPlaceAllKeepsVisibleImagesOverOldEntryCap(t *testing.T) {
 	r := NewGFXRenderer(GraphicsKitty, 8, 16)
-	placements := make([]protocol.Placement, 0, maxCachedImages+16)
-	for i := 0; i < maxCachedImages+16; i++ {
+	const count = 200
+	placements := make([]protocol.Placement, 0, count)
+	for i := 0; i < count; i++ {
 		src := image.NewNRGBA(image.Rect(0, 0, 16, 16))
 		placements = append(placements, testPlacement(
 			fmt.Sprintf("img%d.png", i), src, i%10, i/10, 1, 1, 0, 1))
@@ -151,17 +152,18 @@ func TestPlaceAllKeepsVisibleImagesOverCacheCap(t *testing.T) {
 
 func TestPlaceAllPrunesOnlyUnseenImages(t *testing.T) {
 	r := NewGFXRenderer(GraphicsKitty, 8, 16)
+	r.maxBytes = 1 // force the byte budget to be exceeded
 	mk := func(name string) protocol.Placement {
 		return testPlacement(name, image.NewNRGBA(image.Rect(0, 0, 16, 16)), 0, 0, 1, 1, 0, 1)
 	}
 	var all []protocol.Placement
-	for i := 0; i < maxCachedImages+8; i++ {
+	for i := 0; i < 16; i++ {
 		all = append(all, mk(fmt.Sprintf("old%d.png", i)))
 	}
 	var sb strings.Builder
 	r.PlaceAll(&sb, all)
-	if len(r.scaled) <= maxCachedImages {
-		t.Fatalf("scaled cache = %d, want over cap", len(r.scaled))
+	if len(r.scaled) != len(all) {
+		t.Fatalf("scaled cache = %d, want %d live entries", len(r.scaled), len(all))
 	}
 	fresh := mk("new.png")
 	var sb2 strings.Builder

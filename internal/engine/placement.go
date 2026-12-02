@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"image/png"
 	"reflect"
+	"sort"
 	"strconv"
 
 	"browser/internal/protocol"
@@ -15,7 +16,9 @@ import (
 // stay stable so a repaint does not re-encode every picture.
 type placementState struct {
 	placementCache  map[placementKey]*placementEntry
-	placementBytes  int
+	placementBytes  int64
+	placementClock  uint64
+	placementBudget int64 // test override; zero derives from the image budget
 	nextPlacementID int
 }
 
@@ -30,6 +33,7 @@ type placementKey struct {
 type placementEntry struct {
 	id   int
 	data []byte
+	used uint64
 }
 
 // EncodePNG encodes an image for a protocol placement or an iTerm2 payload.
@@ -123,13 +127,44 @@ func ScaleImage(src image.Image, w, h int) *image.NRGBA {
 	return dst
 }
 
-// maxPlacementCacheBytes bounds encoded image data kept for later frames. The
-// cache is a speed aid, not page storage: an image larger than the cap is
-// re-encoded when it reappears instead of being retained.
-const maxPlacementCacheBytes = 8 << 20
+// Placement cache sizing. Encoded PNGs are a speed aid, not page storage, so
+// the cache is bounded by bytes and the visible frame is always retained.
+// Derive the budget from the same image pool as decoded images, with a floor
+// for small -mem-limit values and a ceiling so one tab cannot pin a lot of
+// encoded copies.
+const (
+	minPlacementCacheBytes = int64(8) << 20
+	maxPlacementCacheBytes = int64(64) << 20
+)
 
-// maxPlacementCacheEntries bounds the number of distinct images.
-const maxPlacementCacheEntries = 64
+// placementCacheBudget returns the encoded-image budget for this session.
+func (s *Session) placementCacheBudget() int64 {
+	if s.placementBudget > 0 {
+		return s.placementBudget
+	}
+	budget := imageByteBudget(s.memLimitBytes) / 4
+	if budget < minPlacementCacheBytes {
+		budget = minPlacementCacheBytes
+	}
+	if budget > maxPlacementCacheBytes {
+		budget = maxPlacementCacheBytes
+	}
+	return budget
+}
+
+// placementKeyFor returns the cache key for one image placement.
+func placementKeyFor(p ImagePlacement) (placementKey, bool) {
+	if p.Img == nil {
+		return placementKey{}, false
+	}
+	bounds := p.Img.Bounds()
+	return placementKey{
+		ptr: imagePointer(p.Img),
+		src: p.Src,
+		w:   bounds.Dx(),
+		h:   bounds.Dy(),
+	}, true
+}
 
 // placementImage returns the stable id and encoded bytes for one image,
 // encoding it once and caching the result across frames.
@@ -137,12 +172,16 @@ func (s *Session) placementImage(p ImagePlacement) *placementEntry {
 	if p.Img == nil || p.W <= 0 || p.H <= 0 || p.TotalRows <= 0 {
 		return nil
 	}
-	bounds := p.Img.Bounds()
-	key := placementKey{ptr: imagePointer(p.Img), src: p.Src, w: bounds.Dx(), h: bounds.Dy()}
+	key, ok := placementKeyFor(p)
+	if !ok {
+		return nil
+	}
 	if s.placementCache == nil {
 		s.placementCache = make(map[placementKey]*placementEntry)
 	}
 	if e := s.placementCache[key]; e != nil {
+		s.placementClock++
+		e.used = s.placementClock
 		return e
 	}
 	data, err := EncodePNG(p.Img)
@@ -156,22 +195,48 @@ func (s *Session) placementImage(p ImagePlacement) *placementEntry {
 	}
 	e := &placementEntry{id: s.nextPlacementID, data: data}
 	s.nextPlacementID++
-	if len(data) > maxPlacementCacheBytes {
+	if int64(len(data)) > s.placementCacheBudget() {
 		return e
 	}
+	s.placementClock++
+	e.used = s.placementClock
 	s.placementCache[key] = e
-	s.placementBytes += len(data)
-	s.evictPlacements()
+	s.placementBytes += int64(len(data))
 	return e
 }
 
-func (s *Session) evictPlacements() {
-	for s.placementBytes > maxPlacementCacheBytes || len(s.placementCache) > maxPlacementCacheEntries {
-		for key, e := range s.placementCache {
-			delete(s.placementCache, key)
-			s.placementBytes -= len(e.data)
-			break
+// evictPlacements drops the oldest non-live encoded images until the cache
+// fits its byte budget. The live keys are the images in the frame being drawn;
+// they are never evicted, even if the frame alone exceeds the soft budget.
+func (s *Session) evictPlacements(live map[placementKey]struct{}) {
+	budget := s.placementCacheBudget()
+	if s.placementBytes <= budget {
+		return
+	}
+	type candidate struct {
+		key  placementKey
+		used uint64
+	}
+	candidates := make([]candidate, 0, len(s.placementCache))
+	for key, e := range s.placementCache {
+		if _, ok := live[key]; ok {
+			continue
 		}
+		candidates = append(candidates, candidate{key: key, used: e.used})
+	}
+	sort.Slice(candidates, func(i, j int) bool {
+		return candidates[i].used < candidates[j].used
+	})
+	for _, c := range candidates {
+		if s.placementBytes <= budget {
+			return
+		}
+		e := s.placementCache[c.key]
+		if e == nil {
+			continue
+		}
+		delete(s.placementCache, c.key)
+		s.placementBytes -= int64(len(e.data))
 	}
 }
 
@@ -181,6 +246,7 @@ func (s *Session) evictPlacements() {
 // requires every placement to be inside the frame.
 func (s *Session) ProtocolPlacements(dst []protocol.Placement, placements []ImagePlacement, w, h int) []protocol.Placement {
 	dst = dst[:0]
+	live := make(map[placementKey]struct{}, len(placements))
 	for _, p := range placements {
 		if p.W <= 0 || p.H <= 0 || p.TotalRows <= 0 {
 			continue
@@ -206,6 +272,9 @@ func (s *Session) ProtocolPlacements(dst []protocol.Placement, placements []Imag
 		if e == nil {
 			continue
 		}
+		if key, ok := placementKeyFor(p); ok {
+			live[key] = struct{}{}
+		}
 		rowStart := p.RowStart
 		if p.Y < 0 {
 			rowStart += -p.Y
@@ -225,5 +294,6 @@ func (s *Session) ProtocolPlacements(dst []protocol.Placement, placements []Imag
 			Data:      e.data,
 		})
 	}
+	s.evictPlacements(live)
 	return dst
 }
