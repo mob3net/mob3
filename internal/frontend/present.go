@@ -74,6 +74,7 @@ type Presenter struct {
 	lastOverlay   bool
 	tabs          []TabView
 	tabOffset     int
+	asyncImages   bool
 }
 
 // NewPresenter creates a presenter for one terminal. color selects SGR output;
@@ -156,17 +157,43 @@ func (p *Presenter) SetGraphics(mode GraphicsMode, cellW, cellH int) {
 	if p == nil {
 		return
 	}
-	if p.gfx != nil && p.out != nil {
-		var sb strings.Builder
-		p.gfx.ResetForTab(&sb)
-		if sb.Len() > 0 {
-			_, _ = io.WriteString(p.out, sb.String())
+	if p.gfx != nil {
+		if p.out != nil {
+			var sb strings.Builder
+			p.gfx.ResetForTab(&sb)
+			if sb.Len() > 0 {
+				_, _ = io.WriteString(p.out, sb.String())
+			}
 		}
+		p.gfx.Stop()
 	}
 	p.gfx = NewGFXRenderer(mode, cellW, cellH)
+	if p.gfx != nil && p.asyncImages {
+		p.gfx.EnableAsync()
+	}
 	p.prev = nil
 	p.nativeSet = false
 	p.lastNative = false
+}
+
+// EnableAsyncImages lets the image renderer decode, scale and encode off the
+// presentation goroutine. The session loop wakes on ImageWake and refreshes.
+func (p *Presenter) EnableAsyncImages() {
+	if p == nil {
+		return
+	}
+	p.asyncImages = true
+	if p.gfx != nil {
+		p.gfx.EnableAsync()
+	}
+}
+
+// ImageWake reports that a prepared image is ready to place.
+func (p *Presenter) ImageWake() <-chan struct{} {
+	if p == nil || p.gfx == nil {
+		return nil
+	}
+	return p.gfx.ImageWake()
 }
 
 // ClearGraphics removes placements this presenter has shown. Call it before

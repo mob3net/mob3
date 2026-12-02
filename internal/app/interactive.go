@@ -50,6 +50,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 	}
 
 	presenter := frontend.NewPresenter(os.Stdout, !o.NoColor)
+	presenter.EnableAsyncImages()
 	presenterMode := graphicsMode
 	if presenterMode == frontend.GraphicsAuto || presenterMode == frontend.GraphicsBlocks || presenterMode == frontend.GraphicsNone {
 		presenterMode = frontend.DetectGraphics(frontend.GraphicsAuto)

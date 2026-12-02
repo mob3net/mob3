@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"strings"
 	"testing"
+	"time"
 
 	"browser/internal/protocol"
 )
@@ -173,6 +174,37 @@ func TestPlaceAllPrunesOnlyUnseenImages(t *testing.T) {
 	}
 	if !strings.Contains(sb2.String(), "a=d,d=I,i=") {
 		t.Error("evicted kitty image data was not freed")
+	}
+}
+
+func TestPlaceAllAsyncPreparesImages(t *testing.T) {
+	r := NewGFXRenderer(GraphicsKitty, 8, 16)
+	r.EnableAsync()
+	defer r.Stop()
+
+	src := image.NewNRGBA(image.Rect(0, 0, 32, 64))
+	p := testPlacement("async.png", src, 0, 0, 4, 4, 0, 4)
+
+	var first strings.Builder
+	r.PlaceAll(&first, []protocol.Placement{p})
+
+	select {
+	case <-r.ImageWake():
+	case <-time.After(2 * time.Second):
+		t.Fatal("image worker did not wake the presenter")
+	}
+
+	var second strings.Builder
+	r.PlaceAll(&second, []protocol.Placement{p})
+	out := second.String()
+	if !strings.Contains(out, "a=t,f=100") {
+		t.Fatalf("image was not transmitted after the worker finished: %q", out)
+	}
+	if !strings.Contains(out, "a=p,i=") {
+		t.Fatalf("image was not placed after the worker finished: %q", out)
+	}
+	if len(r.scaled) != 1 || len(r.encoded) != 1 || len(r.kitty) != 1 {
+		t.Fatalf("async caches = %d scaled, %d encoded, %d kitty", len(r.scaled), len(r.encoded), len(r.kitty))
 	}
 }
 

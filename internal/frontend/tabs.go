@@ -125,6 +125,9 @@ func (l *SessionLoop) Run() error {
 		add(l.Quit, 2, nil)
 		add(l.Stuck, 4, nil)
 		add(l.Failed, 5, nil)
+		if l.Presenter != nil {
+			add(l.Presenter.ImageWake(), 6, nil)
+		}
 		for _, tab := range l.Tabs {
 			if tab == nil || tab.Session == nil {
 				continue
@@ -202,6 +205,13 @@ func (l *SessionLoop) Run() error {
 			}
 			if failure, _ := recv.Interface().(TabFailure); failure.Tab != nil {
 				l.markDead(failure.Tab, failure.Message)
+			}
+		case 6:
+			if l.Presenter == nil {
+				continue
+			}
+			if err := l.Presenter.Refresh(); err != nil {
+				return err
 			}
 		case 3:
 			tab := eventTabs[chosen]

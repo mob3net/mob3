@@ -103,6 +103,19 @@ type GFX struct {
 	usedSrc      map[string]uint64
 	usedGfx      map[gfxKey]uint64
 	usedIterm    map[itermKey]uint64
+
+	// Async image preparation. In async mode PlaceAll only submits missing
+	// images and emits ones the worker has finished; the presenter wakes and
+	// refreshes when a result arrives.
+	async      bool
+	generation uint64
+	requests   chan imageRequest
+	results    chan imageResult
+	pending    map[gfxKey]struct{}
+	failed     map[gfxKey]struct{}
+	wake       chan struct{}
+	stop       chan struct{}
+	done       chan struct{}
 }
 
 // maxCachedImageBytes bounds the client-side decoded, scaled, encoded and
@@ -136,10 +149,216 @@ func NewGFXRenderer(mode GraphicsMode, cellW, cellH int) *GFX {
 		usedSrc:   make(map[string]uint64),
 		usedGfx:   make(map[gfxKey]uint64),
 		usedIterm: make(map[itermKey]uint64),
+		pending:   make(map[gfxKey]struct{}),
+		failed:    make(map[gfxKey]struct{}),
 	}
 }
 
-// Mode reports the active protocol (GraphicsBlocks when inactive).
+// imageRequest is one image prepared off the presentation path.
+type imageRequest struct {
+	gen   uint64
+	key   gfxKey
+	data  []byte
+	pxW   int
+	pxH   int
+	iterm *itermKey
+}
+
+// imageResult is the worker's prepared image. decoded/scaled/encoded are
+// shared by the kitty and iTerm2 paths; payload is the iTerm2 crop.
+type imageResult struct {
+	gen     uint64
+	key     gfxKey
+	decoded image.Image
+	scaled  *image.NRGBA
+	encoded []byte
+	iterm   *itermKey
+	payload string
+	ok      bool
+}
+
+// EnableAsync starts the image preparation worker. Presenter calls this for
+// interactive sessions; tests keep the synchronous renderer unless they opt in.
+func (r *GFX) EnableAsync() {
+	if r == nil || r.async {
+		return
+	}
+	r.async = true
+	r.requests = make(chan imageRequest, 128)
+	r.results = make(chan imageResult, 128)
+	r.wake = make(chan struct{}, 1)
+	r.stop = make(chan struct{})
+	r.done = make(chan struct{})
+	go r.worker()
+}
+
+// Stop ends the image worker. The renderer must not be reused afterwards.
+func (r *GFX) Stop() {
+	if r == nil || !r.async {
+		return
+	}
+	close(r.stop)
+	<-r.done
+	r.async = false
+	r.wake = nil
+}
+
+// ImageWake reports that the worker has a prepared image for the next frame.
+func (r *GFX) ImageWake() <-chan struct{} {
+	if r == nil || !r.async {
+		return nil
+	}
+	return r.wake
+}
+
+func (r *GFX) worker() {
+	defer close(r.done)
+	for {
+		select {
+		case req := <-r.requests:
+			res := buildImage(req)
+			select {
+			case r.results <- res:
+			case <-r.stop:
+				return
+			}
+			select {
+			case r.wake <- struct{}{}:
+			default:
+			}
+		case <-r.stop:
+			return
+		}
+	}
+}
+
+func buildImage(req imageRequest) imageResult {
+	res := imageResult{gen: req.gen, key: req.key}
+	src := decodeImageData(req.data)
+	if src == nil {
+		return res
+	}
+	scaled := scaleImage(src, req.pxW, req.pxH)
+	data, err := encodePNG(scaled)
+	if err != nil {
+		return res
+	}
+	res.decoded = src
+	res.scaled = scaled
+	res.encoded = data
+	res.ok = true
+	if req.iterm != nil {
+		b := scaled.Bounds()
+		y0 := req.iterm.rowStart * b.Dy() / req.iterm.gfxKey.rows
+		y1 := (req.iterm.rowStart + req.iterm.cropRows) * b.Dy() / req.iterm.gfxKey.rows
+		if y1 <= y0 {
+			y1 = y0 + 1
+		}
+		if y1 > b.Dy() {
+			y1 = b.Dy()
+		}
+		crop := scaled.SubImage(image.Rect(0, y0, b.Dx(), y1)).(*image.NRGBA)
+		cropData, err := encodePNG(crop)
+		if err != nil {
+			return imageResult{gen: req.gen, key: req.key}
+		}
+		res.iterm = req.iterm
+		res.payload = base64.StdEncoding.EncodeToString(cropData)
+	}
+	return res
+}
+
+func decodeImageData(data []byte) image.Image {
+	cfg, err := png.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 ||
+		int64(cfg.Width)*int64(cfg.Height) > maxPlacementPixels {
+		return nil
+	}
+	img, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		return nil
+	}
+	return img
+}
+
+func (r *GFX) pollImages() {
+	if r == nil || !r.async {
+		return
+	}
+	for {
+		select {
+		case res := <-r.results:
+			r.applyImageResult(res)
+		default:
+			return
+		}
+	}
+}
+
+func (r *GFX) applyImageResult(res imageResult) {
+	if res.gen != r.generation {
+		return
+	}
+	delete(r.pending, res.key)
+	if !res.ok {
+		r.failed[res.key] = struct{}{}
+		return
+	}
+	if res.decoded != nil {
+		if _, ok := r.decoded[res.key.key]; !ok {
+			r.decoded[res.key.key] = res.decoded
+			r.decodedBytes += imageBytes(res.decoded)
+		}
+		r.touchSrc(res.key.key)
+	}
+	if res.scaled != nil {
+		if _, ok := r.scaled[res.key]; !ok {
+			r.scaled[res.key] = res.scaled
+			r.scaledBytes += imageBytes(res.scaled)
+		}
+		r.touchGfx(res.key)
+	}
+	if len(res.encoded) > 0 {
+		if _, ok := r.encoded[res.key]; !ok {
+			r.encoded[res.key] = res.encoded
+			r.encodedBytes += int64(len(res.encoded))
+		}
+		r.touchGfx(res.key)
+	}
+	if res.iterm != nil && res.payload != "" {
+		if _, ok := r.iterm[*res.iterm]; !ok {
+			r.iterm[*res.iterm] = res.payload
+			r.itermBytes += int64(len(res.payload))
+		}
+		r.touchITerm(*res.iterm)
+	}
+}
+
+func (r *GFX) requestImage(p protocol.Placement, key gfxKey, pxW, pxH int, iterm *itermKey) {
+	if r == nil {
+		return
+	}
+	if _, ok := r.failed[key]; ok {
+		return
+	}
+	if _, ok := r.pending[key]; ok {
+		return
+	}
+	req := imageRequest{
+		gen: r.generation, key: key, data: p.Data,
+		pxW: pxW, pxH: pxH, iterm: iterm,
+	}
+	if !r.async {
+		r.applyImageResult(buildImage(req))
+		return
+	}
+	select {
+	case r.requests <- req:
+		r.pending[key] = struct{}{}
+	default:
+	}
+}
+
 func (r *GFX) Mode() GraphicsMode {
 	if r == nil {
 		return GraphicsBlocks
@@ -245,13 +464,27 @@ func (r *GFX) ResetForTab(sb *strings.Builder) {
 	r.usedSrc = make(map[string]uint64)
 	r.usedGfx = make(map[gfxKey]uint64)
 	r.usedIterm = make(map[itermKey]uint64)
+	r.pending = make(map[gfxKey]struct{})
+	r.failed = make(map[gfxKey]struct{})
+	r.generation++
 	r.nextID = 1
 }
 
-// PlaceAll emits every image placement for the current frame.
+func (r *GFX) keyFor(p protocol.Placement) (gfxKey, int, int) {
+	pxW, pxH := r.targetPixels(p.W, p.TotalRows)
+	return gfxKey{key: p.Key, cols: p.W, rows: p.TotalRows, pxW: pxW, pxH: pxH}, pxW, pxH
+}
+
+// PlaceAll emits every image placement that is ready for the current frame.
+// In async mode missing images are submitted to the worker and appear on a
+// later refresh; in sync mode they are prepared inline for tests and direct
+// callers.
 func (r *GFX) PlaceAll(sb *strings.Builder, placements []protocol.Placement) {
 	if r == nil || len(placements) == 0 {
 		return
+	}
+	if r.async {
+		r.pollImages()
 	}
 	keep := make(map[gfxKey]struct{}, len(placements))
 	keepSrc := make(map[string]struct{}, len(placements))
@@ -260,11 +493,19 @@ func (r *GFX) PlaceAll(sb *strings.Builder, placements []protocol.Placement) {
 			continue
 		}
 		keepSrc[p.Key] = struct{}{}
+		key, pxW, pxH := r.keyFor(p)
 		switch r.mode {
 		case GraphicsKitty:
-			r.placeKitty(sb, p, keep)
+			if !r.placeKitty(sb, p, key, keep) {
+				r.requestImage(p, key, pxW, pxH, nil)
+				r.placeKitty(sb, p, key, keep)
+			}
 		case GraphicsITerm:
-			r.placeITerm(sb, p, keep)
+			ik := itermKey{gfxKey: key, rowStart: p.RowStart, cropRows: p.H}
+			if !r.placeITerm(sb, p, key, ik, keep) {
+				r.requestImage(p, key, pxW, pxH, &ik)
+				r.placeITerm(sb, p, key, ik, keep)
+			}
 		}
 	}
 	r.prune(sb, keep, keepSrc)
@@ -422,32 +663,23 @@ func (r *GFX) prune(sb *strings.Builder, keep map[gfxKey]struct{}, keepSrc map[s
 	}
 }
 
-func (r *GFX) placeKitty(sb *strings.Builder, p protocol.Placement, keep map[gfxKey]struct{}) {
-	key, img, ok := r.scaledImage(p)
-	if !ok {
-		return
-	}
-	keep[key] = struct{}{}
+func (r *GFX) placeKitty(sb *strings.Builder, p protocol.Placement, key gfxKey, keep map[gfxKey]struct{}) bool {
 	entry := r.kitty[key]
 	if entry == nil {
+		img := r.scaled[key]
+		data := r.encoded[key]
+		if img == nil || data == nil {
+			return false
+		}
 		entry = &kittyImage{id: r.nextID, w: img.Bounds().Dx(), h: img.Bounds().Dy()}
 		r.nextID++
-		data := r.encoded[key]
-		if data == nil {
-			var err error
-			data, err = encodePNG(img)
-			if err != nil {
-				return
-			}
-			r.encoded[key] = data
-			r.encodedBytes += int64(len(data))
-		}
 		r.kittyTransmit(sb, entry.id, data)
 		r.kitty[key] = entry
 	}
 	entry.used = r.touchGfx(key)
+	keep[key] = struct{}{}
 	if entry.h <= 0 || p.TotalRows <= 0 {
-		return
+		return true
 	}
 	y0 := p.RowStart * entry.h / p.TotalRows
 	y1 := (p.RowStart + p.H) * entry.h / p.TotalRows
@@ -460,86 +692,25 @@ func (r *GFX) placeKitty(sb *strings.Builder, p protocol.Placement, keep map[gfx
 	fmt.Fprintf(sb, "\x1b[%d;%dH", p.Y+1, p.X+1)
 	fmt.Fprintf(sb, "\x1b_Ga=p,i=%d,q=2,c=%d,r=%d,x=0,y=%d,w=%d,h=%d,C=1\x1b\\",
 		entry.id, p.W, p.H, y0, entry.w, y1-y0)
+	return true
 }
 
-func (r *GFX) placeITerm(sb *strings.Builder, p protocol.Placement, keep map[gfxKey]struct{}) {
-	key, img, ok := r.scaledImage(p)
-	if !ok {
-		return
-	}
-	keep[key] = struct{}{}
-	ik := itermKey{gfxKey: key, rowStart: p.RowStart, cropRows: p.H}
+func (r *GFX) placeITerm(sb *strings.Builder, p protocol.Placement, key gfxKey, ik itermKey, keep map[gfxKey]struct{}) bool {
 	payload, ok := r.iterm[ik]
 	if !ok {
-		b := img.Bounds()
-		y0 := p.RowStart * b.Dy() / p.TotalRows
-		y1 := (p.RowStart + p.H) * b.Dy() / p.TotalRows
-		if y1 <= y0 {
-			y1 = y0 + 1
-		}
-		if y1 > b.Dy() {
-			y1 = b.Dy()
-		}
-		crop := img.SubImage(image.Rect(0, y0, b.Dx(), y1)).(*image.NRGBA)
-		data, err := encodePNG(crop)
-		if err != nil {
-			return
-		}
-		payload = base64.StdEncoding.EncodeToString(data)
-		r.iterm[ik] = payload
-		r.itermBytes += int64(len(payload))
+		return false
 	}
+	keep[key] = struct{}{}
 	r.touchITerm(ik)
 	fmt.Fprintf(sb, "\x1b7\x1b[%d;%dH\x1b]1337;File=inline=1;width=%d;height=%d;preserveAspectRatio=0;doNotMoveCursor=1:%s\x07\x1b8",
 		p.Y+1, p.X+1, p.W, p.H, payload)
-}
-
-// scaledImage returns the cache key and a downscaled NRGBA image sized for the
-// placement's full cell box.
-func (r *GFX) scaledImage(p protocol.Placement) (gfxKey, *image.NRGBA, bool) {
-	pxW, pxH := r.targetPixels(p.W, p.TotalRows)
-	key := gfxKey{key: p.Key, cols: p.W, rows: p.TotalRows, pxW: pxW, pxH: pxH}
-	if img, ok := r.scaled[key]; ok {
-		r.touchGfx(key)
-		return key, img, true
-	}
-	src := r.decodedImage(p)
-	if src == nil {
-		return gfxKey{}, nil, false
-	}
-	img := scaleImage(src, pxW, pxH)
-	r.scaled[key] = img
-	r.scaledBytes += imageBytes(img)
-	r.touchGfx(key)
-	return key, img, true
+	return true
 }
 
 // maxPlacementPixels bounds a single decoded placement image. The engine's
 // image loader uses the same ceiling; applying it here keeps a hostile or
 // buggy engine from turning a small PNG into a huge bitmap in the front end.
 const maxPlacementPixels = 25_000_000
-
-// decodedImage decodes and caches the PNG a placement carries. The engine
-// treats the bytes as immutable, so the cached image can outlive one frame.
-func (r *GFX) decodedImage(p protocol.Placement) image.Image {
-	if img, ok := r.decoded[p.Key]; ok {
-		r.touchSrc(p.Key)
-		return img
-	}
-	cfg, err := png.DecodeConfig(bytes.NewReader(p.Data))
-	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 ||
-		int64(cfg.Width)*int64(cfg.Height) > maxPlacementPixels {
-		return nil
-	}
-	img, err := png.Decode(bytes.NewReader(p.Data))
-	if err != nil {
-		return nil
-	}
-	r.decoded[p.Key] = img
-	r.decodedBytes += imageBytes(img)
-	r.touchSrc(p.Key)
-	return img
-}
 
 // targetPixels chooses a bounded pixel size for a cell box while preserving its
 // aspect ratio, so cropping stays proportional.
