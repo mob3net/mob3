@@ -1062,6 +1062,31 @@ func childByTag(n *Node, tag string) *Node {
 	return nil
 }
 
+// isBlockTable reports whether n generates a table box owned by the table
+// layout. Such a box must avoid floats; an ordinary block keeps the full
+// container width and only its line boxes shorten around them.
+func isBlockTable(n *Node) bool {
+	if n == nil || n.Style == nil || n.Style.Float != "" {
+		return false
+	}
+	return n.Style.Display == "table" || (n.Tag == "table" && n.Style.Display == "block")
+}
+
+// tableMinWidth returns the smallest border-box width the table can take,
+// including padding, borders and margins. It decides whether the table fits in
+// a float band or has to move below the float.
+func (l *Layouter) tableMinWidth(n *Node) int {
+	if n == nil || n.Style == nil {
+		return 0
+	}
+	_, minW := l.measure(n)
+	pad, _ := l.paddingH(n)
+	st := n.Style
+	ml := nonNeg(st.Margin[3].ResolveH(l.Width, st.FontSize))
+	mr := nonNeg(st.Margin[1].ResolveH(l.Width, st.FontSize))
+	return minW + pad + ml + mr
+}
+
 func (l *Layouter) paddingH(n *Node) (int, int) {
 	if n == nil || n.Style == nil {
 		return 0, 0

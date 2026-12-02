@@ -1,0 +1,10 @@
+                                              ┌────────────────────────────────┐
+Lead paragraph before the table.              │  Side panel text               │
+                                              │  that covers several           │
+┌─────────┬───────────────────────┐           │  rows beside the               │
+│  Name   │        Meaning        │           │  article table.                │
+├─────────┼───────────────────────┤           └────────────────────────────────┘
+│  alpha  │  first sample value   │
+├─────────┼───────────────────────┤
+│  beta   │  second sample value  │
+└─────────┴───────────────────────┘

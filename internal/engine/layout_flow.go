@@ -174,6 +174,23 @@ func (l *Layouter) flow(parent *Node, x, y, width int) int {
 					cur += l.block(c, bx, cur, width)
 					continue
 				}
+				// A block-level table must not overlap an active float
+				// (CSS 2.1 §9.5). It takes the float band as its available
+				// width and drops below the float when its min-content width
+				// does not fit there. Other block boxes keep the full width
+				// and only their line boxes shorten around the float.
+				if isBlockTable(c) {
+					if bx, br := l.floatBand(x, cur, width); br < x+width {
+						bw := br - bx
+						if bw < 1 || l.tableMinWidth(c) > bw {
+							cur = l.clearY("both", cur)
+							cur += l.block(c, x, cur, width)
+						} else {
+							cur += l.block(c, bx, cur, bw)
+						}
+						continue
+					}
+				}
 				cur += l.block(c, x, cur, width)
 				continue
 			}

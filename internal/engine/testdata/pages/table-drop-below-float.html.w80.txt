@@ -1,0 +1,9 @@
+                      ┌────────────────────────────────────────────────────────┐
+Lead paragraph before │  Wide side panel text that leaves only a narrow band   │
+the table.            │  beside it for the article content.                    │
+                      └────────────────────────────────────────────────────────┘
+┌─────────┬─────────────────────────┐
+│  Name   │         Meaning         │
+├─────────┼─────────────────────────┤
+│  alpha  │  unbreakabletokenvalue  │
+└─────────┴─────────────────────────┘

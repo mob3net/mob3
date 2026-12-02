@@ -187,6 +187,71 @@ func TestFloatRightNarrowsLines(t *testing.T) {
 	}
 }
 
+func TestTableAvoidsRightFloat(t *testing.T) {
+	ly := buildStyled(`<html><body>
+<div id="side" style="float:right;width:6em;height:8em">S</div>
+<table><tr><th>a</th><th>b</th></tr><tr><td>one</td><td>a longer explanation that wraps</td></tr></table>
+</body></html>`, `table,th,td{border:1px solid #999}`, 40)
+	sideX := -1
+	for _, f := range ly.Frags {
+		if f.Kind == FragText && fragOwnerID(f) == "side" {
+			sideX = f.X
+		}
+	}
+	if sideX < 0 {
+		t.Fatal("float text missing")
+	}
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule || f.H != 1 {
+			continue
+		}
+		if f.X+f.W > sideX {
+			t.Fatalf("table rule overlaps the float: x=%d w=%d float starts at %d (%q)", f.X, f.W, sideX, f.Text)
+		}
+	}
+}
+
+func TestTableDropsBelowNarrowFloatBand(t *testing.T) {
+	ly := buildStyled(`<html><body>
+<div id="side" style="float:right;width:14em;height:4em;background:#eee">S</div>
+<table><tr><th>a</th><th>b</th></tr><tr><td>alpha</td><td>unbreakabletokenvalue</td></tr></table>
+</body></html>`, `table,th,td{border:1px solid #999}`, 40)
+	sideX, sideY := -1, -1
+	for _, f := range ly.Frags {
+		if f.Kind == FragText && fragOwnerID(f) == "side" {
+			sideX, sideY = f.X, f.Y
+		}
+	}
+	if sideX < 0 {
+		t.Fatal("float text missing")
+	}
+	bottom := 0
+	for _, f := range ly.Frags {
+		if f.Kind != FragFill {
+			continue
+		}
+		if f.X <= sideX && sideX < f.X+f.W && f.Y <= sideY && sideY < f.Y+f.H && f.Y+f.H > bottom {
+			bottom = f.Y + f.H
+		}
+	}
+	if bottom == 0 {
+		t.Fatal("float box not painted")
+	}
+	firstY := -1
+	for _, f := range ly.Frags {
+		if f.Kind == FragRule && f.H == 1 && strings.HasPrefix(f.Text, "┌") {
+			firstY = f.Y
+			break
+		}
+	}
+	if firstY < 0 {
+		t.Fatal("table top rule missing")
+	}
+	if firstY < bottom {
+		t.Fatalf("wide table did not drop below the float: table y=%d float bottom=%d", firstY, bottom)
+	}
+}
+
 func TestClearMovesBelowFloat(t *testing.T) {
 	ly := build(`<html><body>
 <div style="float:left;width:5em;height:3em">F</div>

@@ -32,7 +32,10 @@ agreement, the non-negotiable constraints and the change protocol.
   so beside an active float it sits at the line band's edge rather than at the
   container's left edge, where it would overlap the float and squeeze its own
   text into a one-character column; if its declared width does not fit beside
-  the float it starts below it like a wrapped line. A block containing floats contributes their summed
+  the float it starts below it like a wrapped line. A block-level table must
+  not overlap a float: it takes the float band as its available width and, when
+  its min-content width does not fit there, moves below the float like a
+  wrapped line. A block containing floats contributes their summed
   width as its max-content width, so shrink-to-fit and flex items reserve a
   full float row instead of one float. Lines resume the full width
   once they pass the float's bottom, and the containing flow reserves the
