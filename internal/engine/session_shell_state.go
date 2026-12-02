@@ -12,6 +12,10 @@ type statusState struct {
 	// moving across a large page cannot rebuild the whole document per cell.
 	hoverRebuildPending bool
 	hoverRebuildAt      time.Time
+	// pointer tracking records the last mouse cell so Alt-h can resolve hover
+	// only when the user asks for it.
+	pointerX, pointerY int
+	pointerSet         bool
 	// imageRebuildPending coalesces image-driven layout passes so a scroll
 	// burst over several decoded batches produces one rebuild when idle.
 	imageRebuildPending bool

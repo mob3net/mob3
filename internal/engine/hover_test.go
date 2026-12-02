@@ -46,6 +46,7 @@ func TestHoverPaintFastPath(t *testing.T) {
 	baseColor := findHoverFrag(b, "link").Style.Color
 	r := b.Layout.Links[0].Rects[0]
 	b.HandleMouse(MouseEvent{X: r.X + 1, Y: top + r.Y + 1, Motion: true})
+	b.HandleKey("alt-h")
 	if b.hoverRebuildPending {
 		t.Fatal("paint-only hover scheduled a full rebuild")
 	}
@@ -61,6 +62,7 @@ func TestHoverPaintFastPath(t *testing.T) {
 	}
 
 	b.HandleMouse(MouseEvent{X: b.Width - 1, Y: top + 1, Motion: true})
+	b.HandleKey("alt-h")
 	if b.hoverRebuildPending {
 		t.Fatal("leaving a paint-only hover scheduled a full rebuild")
 	}
@@ -87,6 +89,7 @@ func TestHoverBackgroundFastPathOnBox(t *testing.T) {
 	r := b.Layout.Links[0].Rects[0]
 	top, _ := b.viewport()
 	b.HandleMouse(MouseEvent{X: r.X + 1, Y: top + r.Y + 1, Motion: true})
+	b.HandleKey("alt-h")
 	if b.hoverRebuildPending {
 		t.Fatal("boxed background hover scheduled a full rebuild")
 	}
@@ -158,6 +161,7 @@ func TestHoverLayoutChangeFallsBack(t *testing.T) {
 	b, _, top := hoverTestSession(t, `a:hover { display: block }`)
 	r := b.Layout.Links[0].Rects[0]
 	b.HandleMouse(MouseEvent{X: r.X + 1, Y: top + r.Y + 1, Motion: true})
+	b.HandleKey("alt-h")
 	if !b.hoverRebuildPending {
 		t.Fatal("layout-changing hover did not schedule a rebuild")
 	}
@@ -167,6 +171,7 @@ func TestHoverBackgroundFallsBack(t *testing.T) {
 	b, _, top := hoverTestSession(t, `a:hover { background: #ffee00 }`)
 	r := b.Layout.Links[0].Rects[0]
 	b.HandleMouse(MouseEvent{X: r.X + 1, Y: top + r.Y + 1, Motion: true})
+	b.HandleKey("alt-h")
 	if !b.hoverRebuildPending {
 		t.Fatal("background-changing hover did not schedule a rebuild")
 	}
@@ -189,7 +194,36 @@ func TestHoverNonLinkFallsBack(t *testing.T) {
 	}
 	box := b.Layout.Boxes[plain]
 	b.HandleMouse(MouseEvent{X: box.X + 1, Y: top + box.Y + 1, Motion: true})
+	b.HandleKey("alt-h")
 	if !b.hoverRebuildPending {
 		t.Fatal("non-link hover did not schedule a rebuild")
+	}
+}
+
+func TestWheelDoesNotHoverUntilRequested(t *testing.T) {
+	b, _, top := hoverTestSession(t, `a:hover { color: #ff0000 }`)
+	r := b.Layout.Links[0].Rects[0]
+	x, y := r.X+1, top+r.Y+1
+	b.HandleMouse(MouseEvent{X: x, Y: y, Wheel: 1})
+	if b.Hover != -1 || b.HoverNode != nil {
+		t.Fatalf("wheel resolved hover without a request: link=%d node=%v", b.Hover, b.HoverNode)
+	}
+	b.HandleKey("alt-h")
+	if b.Hover != 0 || b.HoverNode == nil {
+		t.Fatalf("Alt-h hover = %d, node %v", b.Hover, b.HoverNode)
+	}
+}
+
+func TestMotionDoesNotHoverUntilRequested(t *testing.T) {
+	b, _, top := hoverTestSession(t, `a:hover { color: #ff0000 }`)
+	r := b.Layout.Links[0].Rects[0]
+	x, y := r.X+1, top+r.Y+1
+	b.HandleMouse(MouseEvent{X: x, Y: y, Motion: true})
+	if b.Hover != -1 || b.HoverNode != nil {
+		t.Fatalf("motion resolved hover without a request: link=%d node=%v", b.Hover, b.HoverNode)
+	}
+	b.HandleKey("alt-h")
+	if b.Hover != 0 || b.HoverNode == nil {
+		t.Fatalf("Alt-h hover = %d, node %v", b.Hover, b.HoverNode)
 	}
 }

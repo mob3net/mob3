@@ -393,11 +393,13 @@ func TestKeyboardSelectionRangeIgnoresLinkKeys(t *testing.T) {
 func TestKeyboardSelectionDrivesHover(t *testing.T) {
 	b := selectionTestSession(t, `<p style="margin:0">one</p><p style="margin:0">two</p>`, 40, 12)
 	b.HandleKey("v")
+	b.HandleKey("alt-h")
 	if b.HoverNode == nil {
 		t.Fatal("caret mode did not set a hover target")
 	}
 	first := b.HoverNode
 	b.HandleKey("j")
+	b.HandleKey("alt-h")
 	if b.HoverNode == nil || b.HoverNode == first {
 		t.Fatalf("moving the caret did not change the hover target: %v", b.HoverNode)
 	}
@@ -406,6 +408,7 @@ func TestKeyboardSelectionDrivesHover(t *testing.T) {
 		t.Fatal("range mode kept a hover target")
 	}
 	b.HandleKey("esc")
+	b.HandleKey("alt-h")
 	if b.HoverNode == nil {
 		t.Fatal("returning to caret mode did not restore hover")
 	}

@@ -2,7 +2,7 @@ package engine
 
 import (
 	"fmt"
-	"runtime"
+	"runtime/metrics"
 	"strings"
 
 	"browser/internal/textwidth"
@@ -427,10 +427,17 @@ func (u procUsage) footer() string {
 	return fmt.Sprintf("MEM %dMB", (u.rss+(1<<19))>>20)
 }
 
-// processRSS returns Go's total OS memory. MOB3 reads no proc files, so this
-// is the closest process-wide figure available without a filesystem read.
+// processRSS returns Go's total mapped memory. MOB3 reads no proc files, so
+// this is the closest process-wide figure available without a filesystem read.
+// runtime/metrics is used instead of runtime.ReadMemStats because the latter
+// stops the world; a periodic STW scan of a large page heap otherwise shows up
+// as a repeated scroll hitch.
+var processMemSample = []metrics.Sample{{Name: "/memory/classes/total:bytes"}}
+
 func processRSS() uint64 {
-	var stats runtime.MemStats
-	runtime.ReadMemStats(&stats)
-	return stats.Sys
+	metrics.Read(processMemSample)
+	if processMemSample[0].Value.Kind() == metrics.KindUint64 {
+		return processMemSample[0].Value.Uint64()
+	}
+	return 0
 }

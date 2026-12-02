@@ -37,6 +37,7 @@ key, mouse and form reference for the running build.
 | `y` | Copy selected text, the current URL when nothing is selected, the download curl command, or the whole active console section |
 | `Y` | Copy the whole rendered page as plain text (no colors or browser chrome) for pasting into a bug report; the first line is a `#` metadata line with URL, sizes, zoom and modes |
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
+| `Alt-H` | Resolve page hover at the mouse pointer, or at the caret in caret mode |
 | `H` / `Ctrl-H` | Session history |
 | `P` | Profile window: create a profile, save now, clear history, cookies or storage, delete the profile, and set/change/remove a password |
 | `C` | Open the config window |
@@ -203,11 +204,11 @@ uploads are unsupported.
 
 ## Mouse
 
-- Hover a link to show its target in the footer.
-- Hovering also applies CSS `:hover` and fires mouse-over/enter events, so
-  hover menus open and stay open while moving between padded items; style
-  updates wait briefly for the pointer to settle. Leaving the page clears the
-  hover state, and wheel scrolling never blocks on a hover rebuild.
+- Move the pointer without triggering page hit testing. `Alt-H` resolves the
+  element under the pointer, shows a link target in the footer, and applies CSS
+  `:hover` plus mouse-over/enter events. In caret mode, `Alt-H` resolves the
+  element under the caret instead. This keeps wheel scrolling and caret movement
+  cheap on large pages. Leaving the page clears the hover state.
 - Drag to select page text; `y` copies it through OSC 52. With no
   selection, `y` copies the current URL.
 - Click a link to follow it; a download link opens the `curl` popup without fetching, except a `.pdf` download, which opens in the viewer.

@@ -354,20 +354,19 @@ agreement, the non-negotiable constraints and the change protocol.
   with `\x1b[?1003h` (needed for link hover), and SGR extended coordinates
   with `\x1b[?1006h`; disable all three on exit. SGR (`\x1b[<b;x;yM/m`) and
   legacy X10 (`\x1b[M` + 3 bytes) events, including motion reports, become
-  `mouse:` input tokens. Hovering a link shows its resolved target in the
-  footer and clears when the pointer leaves it. Hover also marks the element
-  under the pointer and its ancestors as `:hover` and fires
-  mouseover/mouseenter/mouseout/mouseleave, so CSS and JavaScript hover menus
-  open. Pointer hit testing uses text fragments and laid-out element boxes, so
-  padded menu items stay hovered while the pointer moves between them. A
-  paint-only link hover is applied in place: only the hovered link's chain and
-  subtree are restyled, so color, decoration and solid background changes do
-  not run a full page style pass. Form controls keep their widget paint styles;
-  hover never rewrites the control surface. Hover rules that change layout,
-  reach outside that subtree, use a pseudo-element or come from JavaScript use
-  the coalesced full style pass, so fast pointer motion and wheel scrolling do
-  not rebuild the page per cell; the menu opens once the pointer settles.
-  Leaving the page area clears the hover chain.
+  `mouse:` input tokens. Pointer motion only records the last cell; it does not
+  hit test the page. `Alt-H` resolves the element under the pointer, or under
+  the caret in caret mode, and then shows a link target in the footer and marks
+  the element chain as `:hover`. It also fires mouseover/mouseenter and
+  mouseout/mouseleave, so CSS and JavaScript hover menus open on request.
+  Pointer hit testing uses text fragments and laid-out element boxes, so padded
+  menu items stay hovered while the pointer moves between them. A paint-only
+  link hover is applied in place: only the hovered link's chain and subtree are
+  restyled, so color, decoration and solid background changes do not run a full
+  page style pass. Form controls keep their widget paint styles; hover never
+  rewrites the control surface. Hover rules that change layout, reach outside
+  that subtree, use a pseudo-element or come from JavaScript use the coalesced
+  full style pass. Leaving the page area clears the hover chain.
   Left press starts a drag
   selection in document coordinates; dragging updates and auto-scrolls it,
   and release keeps the highlight. Endpoints resolve to text fragments in

@@ -31,7 +31,7 @@ func (b *Session) startKeyboardSelection() {
 	b.Focus = -1
 	b.Forms.ClearControl()
 	b.Selection = Selection{Caret: cell, Mode: SelectionCaret}
-	b.updateCaretHover()
+	b.setPageHover(nil)
 	b.status = b.selectionStatus(selectionCaretHint)
 }
 
@@ -298,15 +298,12 @@ func (b *Session) activateCaretCell() {
 	}
 }
 
-// updateCaretHover makes the element under the keyboard caret the page's
-// hover target, so CSS :hover and hover events work without a mouse. Range
-// mode only selects and yanks, so it clears the hover target.
+// updateCaretHover clears a mouse hover when the caret is not active. Hover
+// inside caret mode only changes when the user presses Alt-h.
 func (b *Session) updateCaretHover() {
 	if b.Selection.Mode != SelectionCaret || b.Layout == nil {
 		b.setPageHover(nil)
-		return
 	}
-	b.setPageHover(b.nodeAt(b.Selection.Caret.X, b.Selection.Caret.Y))
 }
 
 // selectionStatus appends the resolved target when the caret is on a link.

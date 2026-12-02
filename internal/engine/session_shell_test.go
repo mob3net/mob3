@@ -471,6 +471,7 @@ func TestHoverRebuildIsDebounced(t *testing.T) {
 	layout := b.Layout
 	top, _ := b.viewport()
 	b.HandleMouse(MouseEvent{Button: MouseButtonLeft, Motion: true, X: menu.X + 1, Y: menu.Y - b.Scroll + top + 1})
+	b.HandleKey("alt-h")
 	if b.Layout != layout {
 		t.Fatal("hover rebuilt the page immediately instead of debouncing")
 	}
@@ -518,6 +519,7 @@ func TestHoverOpensJSMenu(t *testing.T) {
 	top, _ := b.viewport()
 	withQuietStdout(t, func() {
 		b.HandleMouse(MouseEvent{Button: MouseButtonLeft, Motion: true, X: menu.X + 1, Y: menu.Y - b.Scroll + top + 1})
+		b.HandleKey("alt-h")
 	})
 	if findText("Item") == nil {
 		t.Fatal("mouseover handler did not open the menu")
@@ -549,12 +551,14 @@ func TestHoverMenuSurvivesPaddingGaps(t *testing.T) {
 	}
 	top, _ := b.viewport()
 	b.HandleMouse(MouseEvent{Button: MouseButtonLeft, Motion: true, X: menu.X + 1, Y: menu.Y - b.Scroll + top + 1})
+	b.HandleKey("alt-h")
 	item := textFrag("Item")
 	if item == nil {
 		t.Fatal("hover did not open the menu")
 	}
 	// Move into the link's top padding, where there is no text fragment.
 	b.HandleMouse(MouseEvent{Button: MouseButtonLeft, Motion: true, X: item.X + 1, Y: item.Y - 1 - b.Scroll + top + 1})
+	b.HandleKey("alt-h")
 	if textFrag("Item") == nil {
 		t.Fatal("moving through the menu padding closed it")
 	}
@@ -590,10 +594,12 @@ func TestHoverOpensCSSMenu(t *testing.T) {
 	}
 	top, _ := b.viewport()
 	b.HandleMouse(MouseEvent{Button: MouseButtonLeft, Motion: true, X: menu.X + 1, Y: menu.Y - b.Scroll + top + 1})
+	b.HandleKey("alt-h")
 	if findText("Item") == nil {
 		t.Fatal("hover did not open the CSS menu")
 	}
 	b.HandleMouse(MouseEvent{Button: MouseButtonLeft, Motion: true, X: 1, Y: 1})
+	b.HandleKey("alt-h")
 	if findText("Item") != nil {
 		t.Fatal("leaving the menu did not close it")
 	}
@@ -611,6 +617,7 @@ func TestMouseHoverShowsLinkInFooter(t *testing.T) {
 	r := b.Layout.Links[0].Rects[0]
 	top, _ := b.viewport()
 	b.HandleMouse(MouseEvent{X: r.X + 1, Y: top + r.Y + 1, Motion: true})
+	b.HandleKey("alt-h")
 	if b.Hover != 0 {
 		t.Fatalf("hover = %d, want 0", b.Hover)
 	}
@@ -618,6 +625,7 @@ func TestMouseHoverShowsLinkInFooter(t *testing.T) {
 		t.Fatalf("footer = %q, want %q", got, want)
 	}
 	b.HandleMouse(MouseEvent{X: b.Width - 1, Y: top + 1, Motion: true})
+	b.HandleKey("alt-h")
 	if b.Hover != -1 {
 		t.Fatalf("hover = %d after leaving link", b.Hover)
 	}
@@ -636,6 +644,7 @@ func TestHoverRebuildKeepsLinkInFooter(t *testing.T) {
 	r := b.Layout.Links[0].Rects[0]
 	top, _ := b.viewport()
 	b.HandleMouse(MouseEvent{X: r.X + 1, Y: top + r.Y + 1, Motion: true})
+	b.HandleKey("alt-h")
 	if b.Hover != 0 {
 		t.Fatalf("hover = %d, want 0", b.Hover)
 	}

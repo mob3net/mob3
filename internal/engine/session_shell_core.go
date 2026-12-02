@@ -773,16 +773,31 @@ func markHoverChain(n *Node, on bool) {
 	}
 }
 
-// updateHover records the link under the pointer in content coordinates for
-// the footer readout.
-func (b *Session) updateHover(x, y, top, bottom int) {
-	idx := -1
-	if y >= top && y < bottom {
-		docY := b.Scroll + (y - top)
-		idx = b.LinkAt(x, docY)
-		b.HoverX, b.HoverY = x, docY
+// dispatchHover resolves the page :hover target and footer link only when the
+// user explicitly asks with Alt-h. Automatic mouse motion and wheel scrolling
+// do not hit test large pages.
+func (b *Session) dispatchHover() {
+	if b.Layout == nil {
+		return
 	}
-	b.Hover = idx
+	if b.Selection.Mode == SelectionCaret {
+		b.setPageHover(b.nodeAt(b.Selection.Caret.X, b.Selection.Caret.Y))
+		return
+	}
+	if !b.pointerSet {
+		return
+	}
+	x, y := b.pointerX, b.pointerY
+	top, bottom := b.viewport()
+	if y < top || y >= bottom || x < 0 || x >= b.Width {
+		b.Hover = -1
+		b.setPageHover(nil)
+		return
+	}
+	docY := b.Scroll + (y - top)
+	b.HoverX, b.HoverY = x, docY
+	b.Hover = b.LinkAt(x, docY)
+	b.setPageHover(b.nodeAt(x, docY))
 }
 
 func (b *Session) resolveHref(href string) string { return b.ResolveHref(href) }

@@ -242,6 +242,10 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 	}
 	x := ev.X - 1
 	y := ev.Y - 1
+	if x >= 0 && y >= 0 {
+		b.pointerX, b.pointerY = x, y
+		b.pointerSet = true
+	}
 	if x < 0 || y < 0 || x >= b.Width || y >= b.Height {
 		b.setPageHover(nil)
 		return false
@@ -257,8 +261,6 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 	}
 	if ev.Wheel != 0 {
 		b.scrollBy(movekeys.WheelDelta(ev.Wheel))
-		top, bottom := b.viewport()
-		b.updateHover(x, y, top, bottom)
 		return false
 	}
 	top, bottom := b.viewport()
@@ -270,9 +272,6 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 		return false
 	}
 	if ev.Motion && !b.Selecting {
-		docY := b.Scroll + (y - top)
-		b.setPageHover(b.nodeAt(x, docY))
-		b.updateHover(x, y, top, bottom)
 		return false
 	}
 	if ev.Motion && ev.Press {
@@ -322,9 +321,6 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 	// Do not restore the hovered-link line while the copy confirmation is
 	// showing: releasing the right button would otherwise hide it at once.
 	// Pointer motion has already cleared the message, so hover resumes then.
-	if b.status != "Copied URL" {
-		b.updateHover(x, y, top, bottom)
-	}
 	return false
 }
 
@@ -340,6 +336,10 @@ func (b *Session) HandleKey(k string) bool {
 	b.resetAutoNavigationBudget()
 	if ev, ok := ParseMouseToken(k); ok {
 		return b.HandleMouse(ev)
+	}
+	if k == "alt-h" {
+		b.dispatchHover()
+		return false
 	}
 	return b.handlePageKey(k)
 }
