@@ -441,12 +441,15 @@ agreement, the non-negotiable constraints and the change protocol.
   are skipped across a `colspan` cell. A table narrower than its container is
   centred or right-aligned when the inherited `text-align` says so (so
   `<center><table>` works), and the legacy `nowrap` attribute maps to
-  `white-space:nowrap`. `colspan` supported; `rowspan` ignored; empty rows are
-  skipped. Cells honour
+  `white-space:nowrap`. `colspan` and `rowspan` are supported; a rowspan is
+  capped at its row group, its cell owns every covered grid slot so following
+  rows keep their columns, and its content grows the last row in the span when
+  needed. The internal horizontal border under a rowspan is skipped, while its
+  background covers the full span. Empty rows are skipped. Cells honour
   `vertical-align: top|middle|bottom` (`middle` is the browser-like default;
-  `baseline`/`text-*` map to top), shifting shorter content after the row height
-  is final. The cell's own background stays put. Hidden inputs take no space,
-  and `<br>` breaks the measured line when sizing a cell.
+  `baseline`/`text-*` map to top), shifting shorter content after the final row
+  or span height is known. Hidden inputs take no space, and `<br>` breaks the
+  measured line when sizing a cell.
 - **Lists:** markers rendered in the list padding area; disc/circle/square,
   decimal, alpha and roman styles.
 - **Images:** disabled by default (`-graphics=none`); no image requests are

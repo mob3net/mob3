@@ -167,21 +167,35 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 		y += l.block(cap, x, y, availW)
 	}
 	type cell struct {
-		node *Node
-		col  int
-		span int
+		node    *Node
+		col     int
+		span    int
+		rowSpan int
 	}
 	type row struct {
 		cells []cell
+		group int
 	}
 	type placedCell struct {
 		node       *Node
 		start, end int
+		content    int
+		bg         int
 		h          int
+		pos        int
+		span       int
+		y          int
 	}
 	var rows []row
-	var collect func(*Node)
-	collect = func(parent *Node) {
+	type spanRange struct {
+		start, end int
+		col, span  int
+		group      int
+	}
+	var activeSpans []spanRange
+	nextGroup := 1
+	var collect func(*Node, int)
+	collect = func(parent *Node, group int) {
 		for _, c := range parent.Children {
 			if c.Type != ElementNode || c.Style == nil || c.Style.Display == "none" {
 				continue
@@ -190,8 +204,26 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 				l.deferAbsolute(c, x, y)
 				continue
 			}
+			if c.Tag == "thead" || c.Tag == "tbody" || c.Tag == "tfoot" {
+				nextGroup++
+				collect(c, nextGroup)
+				continue
+			}
 			if c.Tag == "tr" {
-				r := row{}
+				r := row{group: group}
+				ri := len(rows)
+				occupied := make(map[int]bool)
+				kept := activeSpans[:0]
+				for _, sp := range activeSpans {
+					if sp.end <= ri || sp.group != group {
+						continue
+					}
+					kept = append(kept, sp)
+					for k := 0; k < sp.span; k++ {
+						occupied[sp.col+k] = true
+					}
+				}
+				activeSpans = kept
 				col := 0
 				for _, cc := range c.Children {
 					if cc.Type != ElementNode || cc.Style == nil || cc.Style.Display == "none" {
@@ -207,7 +239,37 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 								}
 							}
 						}
-						r.cells = append(r.cells, cell{node: cc, col: col, span: span})
+						rowSpan := 1
+						if v := cc.Attr("rowspan"); v != "" {
+							if num, err := strconv.Atoi(v); err == nil && num > 1 {
+								rowSpan = num
+								if rowSpan > 1000 {
+									rowSpan = 1000
+								}
+							}
+						}
+						for {
+							free := true
+							for k := 0; k < span; k++ {
+								if occupied[col+k] {
+									free = false
+									col++
+									break
+								}
+							}
+							if free {
+								break
+							}
+						}
+						for k := 0; k < span; k++ {
+							occupied[col+k] = true
+						}
+						r.cells = append(r.cells, cell{node: cc, col: col, span: span, rowSpan: rowSpan})
+						if rowSpan > 1 {
+							activeSpans = append(activeSpans, spanRange{
+								start: ri, end: ri + rowSpan, col: col, span: span, group: group,
+							})
+						}
 						col += span
 					}
 				}
@@ -217,10 +279,10 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 			if c.Tag == "table" {
 				continue
 			}
-			collect(c)
+			collect(c, group)
 		}
 	}
-	collect(n)
+	collect(n, 0)
 	ncols := 0
 	for _, r := range rows {
 		for _, c := range r.cells {
@@ -233,21 +295,48 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 		// Fall back to normal block flow for empty tables.
 		return l.flow(n, x, y, availW)
 	}
-	// CSS border presence decides which grid cells exist. Collapsed borders
-	// share one terminal cell per boundary; a boundary used by any row keeps
-	// its column so the table stays aligned, while an unused horizontal
-	// boundary costs no row at all.
+	// A rowspan may not cross a row group. Cap each span to the group that
+	// contains its starting row, then map every covered row/column to the one
+	// cell that owns it. Border selection and vertical alignment both read
+	// this grid.
+	groupEnds := make([]int, len(rows))
+	for i := 0; i < len(rows); {
+		j := i + 1
+		for j < len(rows) && rows[j].group == rows[i].group {
+			j++
+		}
+		for k := i; k < j; k++ {
+			groupEnds[k] = j
+		}
+		i = j
+	}
+	grid := make([][]*cell, len(rows))
+	for i := range grid {
+		grid[i] = make([]*cell, ncols)
+	}
+	for ri := range rows {
+		for ci := range rows[ri].cells {
+			c := &rows[ri].cells[ci]
+			end := ri + c.rowSpan
+			if end > groupEnds[ri] {
+				end = groupEnds[ri]
+			}
+			if end <= ri {
+				end = ri + 1
+			}
+			c.rowSpan = end - ri
+			for rr := ri; rr < end; rr++ {
+				for cc := c.col; cc < c.col+c.span && cc < ncols; cc++ {
+					grid[rr][cc] = c
+				}
+			}
+		}
+	}
 	cellAt := func(ri, col int) *cell {
 		if ri < 0 || ri >= len(rows) || col < 0 || col >= ncols {
 			return nil
 		}
-		for i := range rows[ri].cells {
-			c := &rows[ri].cells[i]
-			if col >= c.col && col < c.col+c.span {
-				return c
-			}
-		}
-		return nil
+		return grid[ri][col]
 	}
 	visible := func(st *Style, side int) bool {
 		return st != nil && usedBorderH(st, side, l.Width) > 0
@@ -345,6 +434,11 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 		}
 		if k < len(rowOrder) {
 			below = rowOrder[k]
+		}
+		if above >= 0 && below >= 0 {
+			if ac, bc := cellAt(above, col), cellAt(below, col); ac != nil && ac == bc {
+				return Color{}
+			}
 		}
 		switch {
 		case k == 0:
@@ -738,90 +832,200 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 		}
 		l.addRuleRuns(x, ruleY, glyphs, colors)
 	}
+	rowH := make([]int, len(rowOrder))
+	rowTop := make([]int, len(rowOrder))
+	for i := range rowH {
+		rowH[i] = 1
+	}
+	cellWidth := func(c *cell) int {
+		cw := 0
+		for k := 0; k < c.span && c.col+k < ncols; k++ {
+			cw += colW[c.col+k]
+		}
+		for b := c.col + 1; b < c.col+c.span && b < ncols; b++ {
+			if vUsed[b] {
+				cw++
+			}
+		}
+		return cw
+	}
+	layoutCell := func(c *cell, pos, rowY, span int) placedCell {
+		cw := cellWidth(c)
+		orig := c.node.Style
+		cs := *orig
+		cs.Border = [4]Length{}
+		// The column width already carries any cell width hint; applying
+		// it again to the content box would shrink the content to a
+		// fraction of its own column.
+		cs.Width = Length{}
+		// Table content must not paint outside its cell; nowrap link lists
+		// and oversized inline content would otherwise spill across the
+		// grid lines.
+		cs.Overflow = "hidden"
+		c.node.Style = &cs
+		start := len(l.frags)
+		h := l.block(c.node, colX[c.col], rowY, cw)
+		// A cell's own background fill belongs to the cell box, not to its
+		// vertically aligned content. Cell borders are suppressed because the
+		// table draws the collapsed grid.
+		contentStart, bg := start, -1
+		if start < len(l.frags) && Opaque(orig.Background) {
+			if f := &l.frags[start]; f.Kind == FragFill && f.Color == orig.Background {
+				contentStart++
+				bg = start
+			}
+		}
+		c.node.Style = orig
+		return placedCell{
+			node: c.node, start: start, end: len(l.frags), content: contentStart,
+			bg: bg, h: h, pos: pos, span: span,
+		}
+	}
+	computeRowTop := func() {
+		cur := y
+		if hb[0].used {
+			cur++
+		}
+		for oi := range rowOrder {
+			rowTop[oi] = cur
+			cur += rowH[oi]
+			if hb[oi+1].used {
+				cur++
+			}
+		}
+	}
+	var placed []placedCell
 	curY := y
-	for oi, ri := range rowOrder {
-		r := rows[ri]
-		if oi == 0 && hb[0].used {
-			drawRule(0, nil, rowVerts[ri], curY)
+	if hb[0].used {
+		curY++
+	}
+	// Lay out ordinary cells first. A rowspan cell is laid out afterwards,
+	// once the rows it covers have their natural heights, and any deficit is
+	// added to the last row in the span.
+	for oi := range rowOrder {
+		ri := rowOrder[oi]
+		rowY := curY
+		rowH[oi] = 1
+		for ci := range rows[ri].cells {
+			c := &rows[ri].cells[ci]
+			if c.col >= ncols || c.rowSpan > 1 {
+				continue
+			}
+			pc := layoutCell(c, oi, rowY, 1)
+			pc.y = rowY
+			if pc.h > rowH[oi] {
+				rowH[oi] = pc.h
+			}
+			placed = append(placed, pc)
+		}
+		curY += rowH[oi]
+		if hb[oi+1].used {
 			curY++
 		}
-		rowY := curY
-		rowH := 1
-		var placed []placedCell
-		for _, c := range r.cells {
-			if c.col >= ncols {
+	}
+	for oi := range rowOrder {
+		ri := rowOrder[oi]
+		for ci := range rows[ri].cells {
+			c := &rows[ri].cells[ci]
+			if c.col >= ncols || c.rowSpan <= 1 {
 				continue
 			}
-			cw := 0
-			for k := 0; k < c.span && c.col+k < ncols; k++ {
-				cw += colW[c.col+k]
+			computeRowTop()
+			span := c.rowSpan
+			if oi+span > len(rowOrder) {
+				span = len(rowOrder) - oi
 			}
-			for b := c.col + 1; b < c.col+c.span && b < ncols; b++ {
-				if vUsed[b] {
-					cw++
-				}
+			if span < 1 {
+				span = 1
 			}
-			orig := c.node.Style
-			cs := *orig
-			cs.Border = [4]Length{}
-			// The column width already carries any cell width hint; applying
-			// it again to the content box would shrink the content to a
-			// fraction of its own column.
-			cs.Width = Length{}
-			// Table content must not paint outside its cell; nowrap link lists
-			// and oversized inline content would otherwise spill across the
-			// grid lines.
-			cs.Overflow = "hidden"
-			c.node.Style = &cs
-			start := len(l.frags)
-			h := l.block(c.node, colX[c.col], rowY, cw)
-			// A cell's own background fill belongs to the cell box, not to
-			// its vertically aligned content. Cell borders are suppressed
-			// above because the table draws the collapsed grid.
-			contentStart := start
-			if start < len(l.frags) && Opaque(orig.Background) {
-				if f := &l.frags[start]; f.Kind == FragFill && f.Color == orig.Background {
-					contentStart++
-				}
+			pc := layoutCell(c, oi, rowTop[oi], span)
+			pc.y = rowTop[oi]
+			placed = append(placed, pc)
+			spanH := 0
+			for k := 0; k < span; k++ {
+				spanH += rowH[oi+k]
 			}
-			placed = append(placed, placedCell{node: c.node, start: contentStart, end: len(l.frags), h: h})
-			c.node.Style = orig
-			if h > rowH {
-				rowH = h
+			if pc.h > spanH {
+				rowH[oi+span-1] += pc.h - spanH
 			}
 		}
-		// Vertical alignment is only known once every cell in the row has
-		// been laid out and the row height is final.
-		for _, pc := range placed {
-			dy := tableCellOffset(pc.node.Style.VerticalAlign, rowH-pc.h)
-			if dy == 0 {
-				continue
+	}
+	computeRowTop()
+	for _, pc := range placed {
+		span := pc.span
+		if span < 1 {
+			span = 1
+		}
+		spanH := 0
+		for k := 0; k < span && pc.pos+k < len(rowH); k++ {
+			spanH += rowH[pc.pos+k]
+		}
+		rowShift := rowTop[pc.pos] - pc.y
+		if rowShift != 0 {
+			touched := make(map[*Node]struct{}, pc.end-pc.start+1)
+			if pc.node != nil {
+				touched[pc.node] = struct{}{}
 			}
 			for i := pc.start; i < pc.end; i++ {
-				if !l.frags[i].Fixed {
-					l.frags[i].Y += dy
+				f := &l.frags[i]
+				if !f.Fixed {
+					f.Y += rowShift
+				}
+				if f.Node != nil {
+					touched[f.Node] = struct{}{}
 				}
 			}
-			if l.hasCursor && l.cursor.Y >= rowY && l.cursor.Y < rowY+pc.h {
-				l.cursor.Y += dy
+			// Boxes are hit-test geometry for hover and clicks. They were
+			// recorded at the provisional row position, so a rowspan that
+			// moves this row must move them too.
+			for n := range touched {
+				if box, ok := l.boxes[n]; ok {
+					box.Y += rowShift
+					l.boxes[n] = box
+				}
 			}
 		}
-		// Vertical lines cover the content rows only; a used horizontal
-		// boundary carries the matching junction glyphs in its rule row.
+		if pc.bg >= 0 && span > 1 {
+			l.frags[pc.bg].H = spanH
+		}
+		align := tableCellOffset(pc.node.Style.VerticalAlign, spanH-pc.h)
+		if align != 0 {
+			for i := pc.content; i < pc.end; i++ {
+				if !l.frags[i].Fixed {
+					l.frags[i].Y += align
+				}
+			}
+		}
+		if l.hasCursor && l.cursor.Y >= pc.y && l.cursor.Y < pc.y+pc.h {
+			l.cursor.Y += rowShift + align
+		}
+	}
+	// Vertical lines cover the content rows only; a used horizontal
+	// boundary carries the matching junction glyphs in its rule row.
+	for oi := range rowOrder {
+		ri := rowOrder[oi]
 		verts := rowVerts[ri]
 		for b := 0; b <= ncols; b++ {
 			if vUsed[b] && verts[b].Set {
-				l.addRule(boundaryX[b], rowY, 1, rowH, "│", verts[b])
+				l.addRule(boundaryX[b], rowTop[oi], 1, rowH[oi], "│", verts[b])
 			}
 		}
+	}
+	curY = y
+	if hb[0].used {
+		drawRule(0, nil, rowVerts[rowOrder[0]], curY)
+		curY++
+	}
+	for oi := range rowOrder {
+		ri := rowOrder[oi]
+		curY += rowH[oi]
 		bot := oi + 1
 		var below []Color
 		if bot < len(rowOrder) {
 			below = rowVerts[rowOrder[bot]]
 		}
-		curY = rowY + rowH
 		if hb[bot].used {
-			drawRule(bot, verts, below, curY)
+			drawRule(bot, rowVerts[ri], below, curY)
 			curY++
 		}
 	}

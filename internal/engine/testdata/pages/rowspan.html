@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { font-size: 16px; margin: 0; padding: 8px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #999; padding: 4px; vertical-align: top; }
+th { text-align: left; }
+.name { width: 20%; }
+.state { width: 20%; }
+.note { width: 60%; }
+.fill { background: #eef3f8; }
+</style>
+</head>
+<body>
+<table>
+<thead>
+<tr><th class="name">Name</th><th class="state">State</th><th class="note">Note</th></tr>
+</thead>
+<tbody>
+<tr><td class="name fill" rowspan="2">alpha</td><td class="state">ready</td><td class="note">Wrapped note that needs more than one line in this column.</td></tr>
+<tr><td class="state">queued</td><td class="note">second note</td></tr>
+<tr><td class="name fill" rowspan="2">beta</td><td class="state" colspan="2">Combined span text that wraps across the merged columns and needs height.</td></tr>
+<tr><td class="state">done</td></tr>
+</tbody>
+</table>
+<p>Text after the table.</p>
+</body>
+</html>

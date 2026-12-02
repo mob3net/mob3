@@ -430,3 +430,72 @@ func TestTablePercentageColumnsFit(t *testing.T) {
 		t.Fatalf("overflowing percentage table = %d, want 40", got)
 	}
 }
+
+func TestTableRowspanKeepsFollowingCellsInTheirColumns(t *testing.T) {
+	ly := buildStyled(`<table><tr><td rowspan="2">alpha</td><td>ready</td></tr><tr><td>queued</td></tr></table>`,
+		`td{border:0;padding:0}`, 40)
+	alpha, ready, queued := textFrag(ly, "alpha"), textFrag(ly, "ready"), textFrag(ly, "queued")
+	if alpha == nil || ready == nil || queued == nil {
+		t.Fatalf("cell text missing: alpha=%v ready=%v queued=%v", alpha, ready, queued)
+	}
+	if alpha.Y != ready.Y {
+		t.Fatalf("first row starts at y=%d and y=%d", alpha.Y, ready.Y)
+	}
+	if queued.Y <= alpha.Y {
+		t.Fatalf("second row starts at y=%d, not below %d", queued.Y, alpha.Y)
+	}
+	if queued.X != ready.X {
+		t.Fatalf("queued cell x=%d, want the second column at x=%d", queued.X, ready.X)
+	}
+	if alpha.X == queued.X {
+		t.Fatalf("rowspan cell and following row share x=%d", alpha.X)
+	}
+}
+
+func TestTableRowspanGrowsRowHeightAndBackground(t *testing.T) {
+	ly := buildStyled(`<table><tr><td class="fill" rowspan="2">alpha</td><td>ready</td></tr><tr><td>queued</td></tr></table>`,
+		`td{border:0;padding:0}.fill{background:#eeddcc}`, 20)
+	fill := RGB(0xee, 0xdd, 0xcc)
+	found := false
+	for _, f := range ly.Frags {
+		if f.Kind == FragFill && f.Color == fill && f.H >= 2 {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("rowspan background did not cover both rows")
+	}
+}
+
+func TestTableRowspanStopsAtRowGroup(t *testing.T) {
+	ly := buildStyled(`<table><tbody><tr><td rowspan="5">alpha</td><td>ready</td></tr></tbody><tbody><tr><td>beta</td></tr></tbody></table>`,
+		`td{border:0;padding:0}`, 40)
+	alpha, beta := textFrag(ly, "alpha"), textFrag(ly, "beta")
+	if alpha == nil || beta == nil {
+		t.Fatalf("cell text missing: alpha=%v beta=%v", alpha, beta)
+	}
+	if beta.X != alpha.X {
+		t.Fatalf("beta column x=%d, want first column x=%d after the group stop", beta.X, alpha.X)
+	}
+	if beta.Y <= alpha.Y {
+		t.Fatalf("beta row y=%d did not follow alpha y=%d", beta.Y, alpha.Y)
+	}
+}
+
+func TestTableRowspanSuppressesInternalBorder(t *testing.T) {
+	ly := buildStyled(`<table><tr><td rowspan="2">alpha</td></tr><tr><td>beta</td></tr></table>`,
+		`td{border:1px solid #999;padding:0}`, 20)
+	alpha := textFrag(ly, "alpha")
+	if alpha == nil {
+		t.Fatal("rowspan text missing")
+	}
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule || f.H != 1 || f.W <= 1 {
+			continue
+		}
+		if f.Y == alpha.Y+1 && f.X <= alpha.X && f.X+f.W > alpha.X {
+			t.Fatalf("internal border crossed the rowspan cell: %+v", f)
+		}
+	}
+}
