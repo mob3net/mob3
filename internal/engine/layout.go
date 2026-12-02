@@ -481,6 +481,90 @@ func (l *Layouter) addRule(x, y, w, h int, text string, c Color) {
 	l.frags = append(l.frags, Frag{Kind: FragRule, X: x, Y: y, W: w, H: h, Text: text, Color: c})
 }
 
+// addBlockBorder paints a block's border as box-drawing strokes. Corners are
+// resolved from the sides that meet at each cell, so asymmetric borders end in
+// the right junction and a plain frame reads correctly without colour. Border
+// widths above one cell keep the filled-band fallback: a glyph ring cannot show
+// thickness without changing the box model.
+func (l *Layouter) addBlockBorder(x, y, w, h, bl, br, bt, bb int, c Color) {
+	if w <= 0 || h <= 0 || !c.Set || c.A == 0 {
+		return
+	}
+	// A side thicker than one cell keeps its filled band as an underlay; the
+	// outer glyph ring is still drawn so the border stays visible without
+	// colour.
+	if bt > 1 {
+		l.addFill(x, y, w, bt, c)
+	}
+	if bb > 1 {
+		l.addFill(x, y+h-bb, w, bb, c)
+	}
+	if bl > 1 {
+		l.addFill(x, y, bl, h, c)
+	}
+	if br > 1 {
+		l.addFill(x+w-br, y, br, h, c)
+	}
+	top, bottom := bt > 0, bb > 0
+	left, right := bl > 0, br > 0
+	if top {
+		glyphs := make([]rune, w)
+		for i := range glyphs {
+			mask := 0
+			if i > 0 {
+				mask |= ruleLeft
+			}
+			if i < w-1 {
+				mask |= ruleRight
+			}
+			if i == 0 && left {
+				mask |= ruleDown
+			}
+			if i == w-1 && right {
+				mask |= ruleDown
+			}
+			glyphs[i] = ruleGlyph(mask)
+		}
+		l.addRule(x, y, w, 1, string(glyphs), c)
+	}
+	if bottom {
+		glyphs := make([]rune, w)
+		for i := range glyphs {
+			mask := 0
+			if i > 0 {
+				mask |= ruleLeft
+			}
+			if i < w-1 {
+				mask |= ruleRight
+			}
+			if i == 0 && left {
+				mask |= ruleUp
+			}
+			if i == w-1 && right {
+				mask |= ruleUp
+			}
+			glyphs[i] = ruleGlyph(mask)
+		}
+		l.addRule(x, y+h-1, w, 1, string(glyphs), c)
+	}
+	start, end := y, y+h-1
+	if top {
+		start++
+	}
+	if bottom {
+		end--
+	}
+	if start > end {
+		return
+	}
+	if left {
+		l.addRule(x, start, 1, end-start+1, "│", c)
+	}
+	if right {
+		l.addRule(x+w-1, start, 1, end-start+1, "│", c)
+	}
+}
+
 // addRuleRuns appends a horizontal rule split into runs of one colour. Blank
 // cells carry no glyph, so a partial border leaves the rest of the row empty.
 func (l *Layouter) addRuleRuns(x, y int, glyphs []rune, colors []Color) {
@@ -978,23 +1062,13 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	if bgGradIndex >= 0 {
 		l.frags[bgGradIndex].H = totalH
 	}
-	if bl+br+bt+bb > 0 {
+	if bl+br+bt+bb > 0 &&
+		st.Display != "table" && !(n.Tag == "table" && st.Display == "block") {
 		bc := st.BorderColor
 		if !bc.Set {
 			bc = RGB(0xd0, 0xd7, 0xde)
 		}
-		if bt > 0 {
-			l.addFill(boxX, top, boxW, bt, bc)
-		}
-		if bb > 0 {
-			l.addFill(boxX, top+bt+pt+contentH+pb, boxW, bb, bc)
-		}
-		if bl > 0 {
-			l.addFill(boxX, top, bl, totalH, bc)
-		}
-		if br > 0 {
-			l.addFill(boxX+boxW-br, top, br, totalH, bc)
-		}
+		l.addBlockBorder(boxX, top, boxW, totalH, bl, br, bt, bb, bc)
 	}
 	// Relative offsets move the box and its painted subtree without affecting
 	// siblings. Shift the containing block it establishes as well, so nested

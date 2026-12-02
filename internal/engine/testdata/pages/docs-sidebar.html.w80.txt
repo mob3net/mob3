@@ -6,7 +6,7 @@
   • Installation          and  app/private/  folders.
   • Configuration
 
-                          Then run the packaged archive:
+ ─────────────────────────Then run the packaged archive:
 
 
 

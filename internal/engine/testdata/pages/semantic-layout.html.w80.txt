@@ -6,13 +6,13 @@
  Article title
 
 
-
- Paragraph text wraps beside the aside until the float   Side note in a
- ends, then uses the full width.                         floated column with
-                                                         a few words.
-
-   Boxed section with padding and border.
-
+                                                       ┌──────────────────────┐
+ Paragraph text wraps beside the aside until the float │ Side note in a       │
+ ends, then uses the full width.                       │ floated column with  │
+                                                       │ a few words.         │
+ ┌─────────────────────────────────────────────────────┴──────────────────────┤
+ │ Boxed section with padding and border.                                     │
+ └────────────────────────────────────────────────────────────────────────────┘
 
                                  Centered line.
 

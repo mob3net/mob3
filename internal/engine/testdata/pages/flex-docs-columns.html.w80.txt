@@ -1,9 +1,9 @@
 
-   Guide               Documentation
-   • Introduction
-   • Quick start
-   • Parameters        Sidebar entries stay in their own column while the
-   • Errors            documentation text fills the remaining width without
+   Guide            │  Documentation
+   • Introduction   │
+   • Quick start    │
+   • Parameters     │  Sidebar entries stay in their own column while the
+   • Errors         │  documentation text fills the remaining width without
                        overlapping the navigation.
 
 

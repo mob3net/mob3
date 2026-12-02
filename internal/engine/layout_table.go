@@ -47,6 +47,37 @@ func ruleGlyph(mask int) rune {
 	}
 }
 
+// ruleMask returns the directions a box-drawing glyph connects. Single-line
+// glyphs expand to their full axis so a later rule can merge them into a
+// junction.
+func ruleMask(r rune) uint8 {
+	switch r {
+	case '│':
+		return ruleUp | ruleDown
+	case '─':
+		return ruleLeft | ruleRight
+	case '┌':
+		return ruleDown | ruleRight
+	case '┐':
+		return ruleDown | ruleLeft
+	case '└':
+		return ruleUp | ruleRight
+	case '┘':
+		return ruleUp | ruleLeft
+	case '├':
+		return ruleUp | ruleDown | ruleRight
+	case '┤':
+		return ruleUp | ruleDown | ruleLeft
+	case '┬':
+		return ruleDown | ruleLeft | ruleRight
+	case '┴':
+		return ruleUp | ruleLeft | ruleRight
+	case '┼':
+		return ruleUp | ruleDown | ruleLeft | ruleRight
+	}
+	return 0
+}
+
 // table lays out a display:table subtree with a collapsed one-cell grid drawn
 // as box-drawing rules. growColumns adds extra cells to columns in proportion
 // to their remaining max-content slack, so a wide data column grows more than a

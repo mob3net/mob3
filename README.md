@@ -68,7 +68,7 @@ MOB3 is a content browser, not a full browser engine. It is happiest with text-f
 **Works well**
 
 - Documentation, blogs, news articles, wikis, forums, changelogs and old or server-rendered HTML.
-- Headings, paragraphs, lists, links, tables, `<pre>` blocks, images and common presentational markup.
+- Headings, paragraphs, lists, links, tables, `<pre>` blocks, images, box-drawing borders for block elements, and common presentational markup.
 - Text/search inputs, textareas, single-select option popups and multi-select list boxes, with a visible caret, click-to-place caret, arrow-key editing, date/time/month/week, range sliders, color swatches, HTML constraint checks, GET and urlencoded POST form submission. The start page has justified text and a full-width search/URL box that resolves input the same way as the `o` prompt, including the `-search` fallback.
 - Common CSS: selectors, cascade and inheritance, box model (including `box-sizing` and min/max sizes), margins, borders, background colors and `background-image` photos on block containers, text styling, lists, tables, CSS custom properties, viewport-width `@media` queries, viewport units, `calc()` and `min()`/`max()`/`clamp()`, basic flex rows with alignment and ordering, left/right floats with line wrapping and `clear`, and `overflow` clipping for bounded panels.
 - PNG/JPEG/GIF/WebP/BMP/SVG/data-URI images when enabled with `-graphics` (`auto`, `kitty`, `iterm`, or `blocks` for half-block art); press `i` to cycle full graphics, blocks and none. Images are off by default for speed.

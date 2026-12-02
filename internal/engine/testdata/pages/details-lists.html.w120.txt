@@ -19,4 +19,4 @@ II. Second item
  Visible paragraph
 
 
-   Quoted text with a decorative border.
+ │ Quoted text with a decorative border.

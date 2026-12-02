@@ -323,13 +323,19 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Auto margins:** `margin:auto` is distinguished from an unset length; a
   constrained-width block with auto left/right margins centers itself
   (`margin:0 auto`).
-- **Borders/grid lines** are solid colored cell rectangles for ordinary element
-  borders; table borders use the box-drawing rules described under Tables.
-  Per-side `border-style` is tracked; a side whose style is `none`/`hidden`
-  reserves no border width even when `border-width` is declared, and a `border`
-  shorthand without a style keyword leaves the side borderless. Absolute boxes
-  resolve their used width once against the containing block instead of
-  re-applying `width` to the already-constrained box.
+- **Borders/grid lines** draw one-cell element borders as box-drawing strokes
+  (`┌`, `─`, `┐`, `│`, `└`, `┘` and junctions), so structure survives
+  monochrome output and dumps. Corner and junction glyphs come from the sides
+  that meet at each cell; overlapping or crossing rules merge instead of
+  overwriting each other. A border side thicker than one cell keeps its solid
+  fill as an underlay and still draws the outer glyph ring, so thickness and
+  monochrome visibility both survive. Table borders use the box-drawing rules
+  described under Tables. Per-side
+  `border-style` is tracked; a side whose style is `none`/`hidden` reserves no
+  border width even when `border-width` is declared, and a `border` shorthand
+  without a style keyword leaves the side borderless. Absolute boxes resolve
+  their used width once against the containing block instead of re-applying
+  `width` to the already-constrained box.
 - **Inline boxes with block content:** an inline element whose subtree contains
   a block-level descendant is laid out as a block, so grids, flex rows and
   tables nested inside an inline wrapper (common in card anchors and section

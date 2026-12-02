@@ -9,7 +9,7 @@
  A smaller paragraph with an inline link and entities: & < > ".
 
 
-     Quoted text that wraps across lines inside the block.
+   │ Quoted text that wraps across lines inside the block.
 
 
   line one
@@ -21,7 +21,7 @@
 
 
 
-
+ ──────────────────────────────────────────────────────────────────────────────
 
  Line
  break and a soft break.

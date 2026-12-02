@@ -54,6 +54,10 @@ type Grid struct {
 	Cells []Cell
 	// Runs holds the scaled-text runs referenced by Cell.Run, in index order.
 	Runs []ScaledRun
+	// borderMask records the box-drawing directions already painted in each
+	// cell, so crossing rules merge into junctions instead of overwriting one
+	// another. It is allocated only when a frame contains rules.
+	borderMask []uint8
 }
 
 // NewGrid creates a grid filled with spaces and the given background.
@@ -77,6 +81,11 @@ func (g *Grid) Reset(fg, bg Color) {
 		g.Cells[i] = c
 	}
 	g.Runs = g.Runs[:0]
+	if len(g.borderMask) == len(g.Cells) {
+		clear(g.borderMask)
+	} else {
+		g.borderMask = nil
+	}
 }
 
 // ReuseGrid returns g ready for a frame of the given size, allocating only
@@ -185,6 +194,11 @@ func (g *Grid) ClearGlyphs(x, y, w, h int) {
 			cell.Skip = false
 		}
 	}
+	if g.borderMask != nil {
+		for yy := y0; yy < y1; yy++ {
+			clear(g.borderMask[yy*g.W+x0 : yy*g.W+x1])
+		}
+	}
 }
 
 // FillHGradient fills a rectangle with a left-to-right color ramp.
@@ -263,6 +277,44 @@ func (g *Grid) Put(x, y int, r rune, st *Style, fg, bg Color) {
 		c2.Run = 0
 		c2.Skip = false
 	}
+	if g.borderMask != nil {
+		g.borderMask[y*g.W+x] = 0
+		if rw == 2 && x+1 < g.W {
+			g.borderMask[y*g.W+x+1] = 0
+		}
+	}
+}
+
+// putRule paints one box-drawing cell, merging its direction mask with any
+// rule already in that cell so crossing borders become junctions.
+func (g *Grid) putRule(x, y int, r rune, fg Color) {
+	if x < 0 || x >= g.W || y < 0 || y >= g.H {
+		return
+	}
+	mask := ruleMask(r)
+	i := y*g.W + x
+	prev := uint8(0)
+	if g.borderMask != nil {
+		prev = g.borderMask[i]
+	}
+	// Text and other content paint above borders when a float or an
+	// overflowing box overlaps a border cell. Only overwrite blank cells or
+	// cells that already hold a rule, so a stroke never erases a glyph or a
+	// scaled/wide run it belongs to.
+	c := &g.Cells[i]
+	if prev == 0 && ((c.R != 0 && c.R != ' ') || c.Skip || c.Cont) {
+		return
+	}
+	g.Put(x, y, r, nil, fg, Color{})
+	if mask == 0 {
+		return
+	}
+	if g.borderMask == nil {
+		g.borderMask = make([]uint8, len(g.Cells))
+	}
+	merged := prev | mask
+	g.borderMask[i] = merged
+	g.Cells[i].R = ruleGlyph(int(merged))
 }
 
 func (g *Grid) Text(x, y int, s string, st *Style, fg Color) {
@@ -405,7 +457,7 @@ func paintRuleText(g *Grid, x, y int, s string, fg Color) {
 			break
 		}
 		if x+rw > 0 {
-			g.Put(x, y, r, nil, fg, Color{})
+			g.putRule(x, y, r, fg)
 		}
 		x += rw
 	}
@@ -557,7 +609,7 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 				if yy < topRow || yy >= bottomRow || yy >= g.H {
 					continue
 				}
-				g.Put(f.X, yy, '│', nil, f.Color, Color{})
+				g.putRule(f.X, yy, '│', f.Color)
 			}
 		case FragText:
 			if y < topRow || y >= bottomRow {

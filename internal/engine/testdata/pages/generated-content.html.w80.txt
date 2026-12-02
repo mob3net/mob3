@@ -19,6 +19,6 @@
  has to wrap with
  the text
 
-
-   ★ saved     ★twice saved
-
+ ┌─────────┐ ┌───────────────┐
+ │ ★ saved │ │ ★twice saved  │
+ └─────────┘ └───────────────┘

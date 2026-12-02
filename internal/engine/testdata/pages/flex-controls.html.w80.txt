@@ -1,8 +1,8 @@
 
-
-   A long label that shrinks inside the        First visually Second visually
-   remaining space
-
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │ A long label that shrinks inside the        First visually Second visually │
+ │ remaining space                                                            │
+ └────────────────────────────────────────────────────────────────────────────┘
 
  Stacked one
  Stacked two

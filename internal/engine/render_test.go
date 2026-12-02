@@ -642,3 +642,16 @@ func TestTranslucentFillBlendsWithBackdrop(t *testing.T) {
 		t.Fatalf("opaque fill = %+v", got)
 	}
 }
+
+func TestRuleTextMergesCrossingBorders(t *testing.T) {
+	g := NewGrid(4, 1, RGB(0, 0, 0), RGB(255, 255, 255))
+	paintRuleText(g, 0, 0, "┘─", RGB(0, 0, 0))
+	paintRuleText(g, 0, 0, "│", RGB(0, 0, 0))
+	if got := g.Cells[0].R; got != '┤' {
+		t.Fatalf("vertical over a right corner = %q, want ┤", got)
+	}
+	paintRuleText(g, 0, 0, "─", RGB(0, 0, 0))
+	if got := g.Cells[0].R; got != '┼' {
+		t.Fatalf("horizontal over a junction = %q, want ┼", got)
+	}
+}

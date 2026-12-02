@@ -1,10 +1,10 @@
 
-
-  [diagram]
-
-
-
-
+ ┌─────────────────────────┐
+ │[diagram]                │
+ │                         │
+ │                         │
+ │                         │
+ └─────────────────────────┘
  Figure caption under the diagram.
 
 

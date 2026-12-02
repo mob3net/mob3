@@ -676,3 +676,82 @@ func TestZIndexPaintOrder(t *testing.T) {
 		t.Fatalf("hit testing picked %+v, want the higher z-index box", n)
 	}
 }
+
+func TestBlockBordersUseGlyphStrokes(t *testing.T) {
+	ly := buildStyled(`<div class="box">text</div>`,
+		`.box{border:1px solid #999;padding:4px}`, 20)
+	var top, bottom string
+	vert := 0
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule {
+			continue
+		}
+		if f.W == 1 && f.Text == "│" {
+			vert++
+			continue
+		}
+		if f.H != 1 || f.Text == "" {
+			continue
+		}
+		switch {
+		case strings.HasPrefix(f.Text, "┌"):
+			top = f.Text
+		case strings.HasPrefix(f.Text, "└"):
+			bottom = f.Text
+		}
+	}
+	if top == "" || !strings.HasSuffix(top, "┐") {
+		t.Fatalf("top border = %q, want corners", top)
+	}
+	if bottom == "" || !strings.HasSuffix(bottom, "┘") {
+		t.Fatalf("bottom border = %q, want corners", bottom)
+	}
+	if vert != 2 {
+		t.Fatalf("vertical border runs = %d, want 2", vert)
+	}
+}
+
+func TestBlockBorderAsymmetricEnds(t *testing.T) {
+	ly := buildStyled(`<div class="box">text</div>`,
+		`.box{border-top:1px solid #999;border-left:1px solid #999;padding:4px}`, 20)
+	var top string
+	vert := 0
+	for _, f := range ly.Frags {
+		if f.Kind != FragRule {
+			continue
+		}
+		if f.W == 1 && f.Text == "│" {
+			vert++
+			continue
+		}
+		if f.H == 1 {
+			top = f.Text
+		}
+	}
+	if !strings.HasPrefix(top, "┌") || !strings.HasSuffix(top, "─") {
+		t.Fatalf("asymmetric top border = %q", top)
+	}
+	if vert == 0 {
+		t.Fatal("left border stroke missing")
+	}
+}
+
+func TestBlockBorderWideSidesKeepFillUnderStroke(t *testing.T) {
+	ly := buildStyled(`<div class="box">text</div>`,
+		`.box{border:24px solid #999;padding:4px}`, 30)
+	fill, rule := false, false
+	for _, f := range ly.Frags {
+		if f.Kind == FragFill && f.Color == RGB(0x99, 0x99, 0x99) {
+			fill = true
+		}
+		if f.Kind == FragRule {
+			rule = true
+		}
+	}
+	if !fill {
+		t.Fatal("wide border fill missing")
+	}
+	if !rule {
+		t.Fatal("wide border outer stroke missing")
+	}
+}

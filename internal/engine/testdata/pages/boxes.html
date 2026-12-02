@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { font-size: 16px; margin: 0; padding: 8px; }
+.panel { border: 1px solid #334455; padding: 4px; margin: 6px 0; }
+.inner { border: 1px solid #667788; padding: 4px; }
+.asym { border-top: 1px solid #334455; border-left: 1px solid #334455; padding: 4px; margin: 6px 0; }
+.float { float: left; width: 24%; border: 1px solid #556677; padding: 4px; margin: 0 8px 6px 0; }
+blockquote { border-left: 1px solid #667788; margin: 6px 0; padding-left: 8px; }
+pre { border: 1px solid #445566; padding: 4px; }
+fieldset { border: 1px solid #556677; padding: 4px; margin: 6px 0; }
+legend { padding: 0 4px; }
+.nowrap { border: 1px solid #445566; padding: 4px; white-space: nowrap; }
+hr { border: 0; border-top: 1px solid #667788; }
+</style>
+</head>
+<body>
+<h1>Box strokes</h1>
+<div class="panel">
+  Outer panel
+  <div class="inner">Inner card with text that wraps inside the panel.</div>
+</div>
+<div class="asym">Asymmetric borders</div>
+<div class="float">Float box</div>
+<p>Text flows beside the float and continues for a couple of lines so the float boundary is visible.</p>
+<div style="clear:both"></div>
+<blockquote>A quoted line with a left rule.</blockquote>
+<pre>preformatted
+block</pre>
+<div class="nowrap">No wrapping here</div>
+<fieldset><legend>Legend</legend>Fieldset body</fieldset>
+<hr>
+<p>End.</p>
+</body>
+</html>

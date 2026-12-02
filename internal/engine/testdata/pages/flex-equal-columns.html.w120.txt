@@ -1,11 +1,11 @@
 
 
-
-    Small                         Medium                        Large                        Extra
-
-    5 GB                          20 GB                         100 GB                       500 GB
-
-
-    One member                    Small team                    Growing team                 Priority support
-
-
+  ┌──────────────────────────┐  ┌──────────────────────────┐  ┌─────────────────────────┐  ┌─────────────────────────┐
+  │ Small                    │  │ Medium                   │  │ Large                   │  │ Extra                   │
+  │                          │  │                          │  │                         │  │                         │
+  │ 5 GB                     │  │ 20 GB                    │  │ 100 GB                  │  │ 500 GB                  │
+  │                          │  │                          │  │                         │  │                         │
+  │                          │  │                          │  │                         │  │                         │
+  │ One member               │  │ Small team               │  │ Growing team            │  │ Priority support        │
+  │                          │  │                          │  │                         │  │                         │
+  └──────────────────────────┘  └──────────────────────────┘  └─────────────────────────┘  └─────────────────────────┘

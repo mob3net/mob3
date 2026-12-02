@@ -1,15 +1,15 @@
 
-
-
-    Account
-   Name [ Ada Lovelace     ]
-   Password [ ••••••           ]
-   Email [ you@example.com  ]
-   ☑ Newsletter
-   ◉ Basic
-   ○ Pro
-
-
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │                                                                            │
+ │  Account                                                                   │
+ │ Name [ Ada Lovelace     ]                                                  │
+ │ Password [ ••••••           ]                                              │
+ │ Email [ you@example.com  ]                                                 │
+ │ ☑ Newsletter                                                               │
+ │ ◉ Basic                                                                    │
+ │ ○ Pro                                                                      │
+ │                                                                            │
+ └────────────────────────────────────────────────────────────────────────────┘
 
  Plan [ Pro ▾ ]
  Tags ☑ One
