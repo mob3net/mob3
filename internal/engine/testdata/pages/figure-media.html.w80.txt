@@ -8,10 +8,12 @@
  Figure caption under the diagram.
 
 
- Image with alt: [image: A wide landscape photo after.
+
+ Image with alt:  A wide landscape photograph   after.
 
 
- Broken image with size: ▣      end.
+
+ Broken image with size:  logo  end.
 
 
  [video] [audio] [canvas] star icon

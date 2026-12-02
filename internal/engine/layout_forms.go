@@ -100,19 +100,26 @@ func (c *inlineCtx) addLabel(label string, st *Style, node *Node) {
 	})
 }
 
-// addLabelBox reserves the image's layout box and paints the label on its
-// first row, so a disabled or broken image keeps the space it would occupy.
-func (c *inlineCtx) addLabelBox(label string, st *Style, node *Node, w, h int) {
+// addLabelBox reserves the image's layout box and paints the alt label inside
+// it, so a disabled or broken image keeps the space it would occupy.
+func (c *inlineCtx) addLabelBox(alt string, st *Style, node *Node, w, h int) {
 	if w < 1 {
 		w = 1
 	}
 	if h < 1 {
 		h = 1
 	}
+	labelW := w
+	if w >= 2 && h >= 2 {
+		labelW = MaxInt(1, w-2)
+	}
+	label := imageAltLabel(alt, labelW)
+	dx, dy := imagePlaceholderOffset(w, h)
 	c.addAtomicBox(inlineItem{
 		kind: itemAtomic, w: w, h: h, style: st, node: node,
 		paint: func(x, y int) {
-			c.l.addText(x, y, label, st, node)
+			c.l.addImagePlaceholderBox(x, y, w, h, st, node)
+			c.l.addText(x+dx, y+dy, label, st, node)
 		},
 	})
 }

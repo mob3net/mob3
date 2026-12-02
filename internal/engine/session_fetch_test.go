@@ -945,7 +945,7 @@ func TestImagesDisabledByDefault(t *testing.T) {
 			text.WriteString(fr.Text)
 		}
 	}
-	if !strings.Contains(text.String(), "[image: logo]") {
+	if !strings.Contains(text.String(), "logo") {
 		t.Fatalf("alt fallback missing from layout: %q", text.String())
 	}
 }

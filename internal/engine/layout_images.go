@@ -77,7 +77,8 @@ func (c *inlineCtx) addImage(n *Node, st *Style) {
 			}
 			return
 		}
-		c.addLabelBox(imageAltLabel(alt, w), st, n, w, h)
+		w, h = imagePlaceholderSize(w, h)
+		c.addLabelBox(alt, st, n, w, h)
 		return
 	}
 	w, h := imageSize(n, st, maxW, c.imageCapW)
@@ -129,7 +130,6 @@ func (l *Layouter) blockImage(n *Node, x, y, w int) int {
 			}
 			return 0
 		}
-		l.addText(x, y, imageAltLabel(alt, iw), st, n)
 		altH := ih
 		if boxH > altH {
 			altH = boxH
@@ -137,11 +137,63 @@ func (l *Layouter) blockImage(n *Node, x, y, w int) int {
 		if altH < 1 {
 			altH = 1
 		}
+		iw, altH = imagePlaceholderSize(iw, altH)
+		labelW := iw
+		if iw >= 2 && altH >= 2 {
+			labelW = MaxInt(1, iw-2)
+		}
+		label := imageAltLabel(alt, labelW)
+		dx, dy := imagePlaceholderOffset(iw, altH)
+		l.addImagePlaceholderBox(x, y, iw, altH, st, n)
+		l.addText(x+dx, y+dy, label, st, n)
 		return altH
 	}
 	iw, ih := imageSize(n, st, w, l.imageCapWidth())
 	l.frags = append(l.frags, Frag{Kind: FragImage, X: x, Y: y, W: iw, H: ih, Img: n.Img, Node: n})
 	return ih
+}
+
+// imagePlaceholderSize gives a missing image enough rows for a visible frame.
+// A width-only image has no intrinsic aspect ratio when images are disabled, so
+// it uses a compact three-row stand-in instead of a borderless one-line label.
+func imagePlaceholderSize(w, h int) (int, int) {
+	const minFrameW = 8
+	if w < minFrameW {
+		return w, h
+	}
+	if h < 2 {
+		h = 3
+	}
+	return w, h
+}
+
+// imagePlaceholderOffset insets a label from the placeholder frame. A one-row
+// box keeps the full width; taller boxes centre the label vertically.
+func imagePlaceholderOffset(w, h int) (int, int) {
+	if w < 2 || h < 2 {
+		return 0, 0
+	}
+	dy := 0
+	if h > 2 {
+		dy = 1 + (h-2)/2
+	}
+	return 1, dy
+}
+
+// addImagePlaceholderBox paints the neutral frame and fill reserved for a
+// sized image that cannot be shown. The alt label is added afterwards so it
+// stays page text for find and selection.
+func (l *Layouter) addImagePlaceholderBox(x, y, w, h int, _ *Style, node *Node) {
+	const minFrameW = 8
+	if w < minFrameW || h < 2 {
+		return
+	}
+	l.addFill(x, y, w, h, imagePlaceholderBG)
+	if node != nil && NearestAnchor(node) != nil {
+		// The picture is a link: keep the whole reserved area clickable instead
+		// of only the alt label cells.
+		l.frags = append(l.frags, Frag{Kind: FragLink, X: x, Y: y, W: w, H: h, Node: node})
+	}
 }
 
 // addFittedImage draws an image into a definite CSS box using object-fit.
@@ -255,10 +307,7 @@ func (l *Layouter) addFittedImage(n *Node, st *Style, x, y, boxW, boxH int) int 
 // clipped to the image box so a long alt cannot spill into neighbouring
 // columns; very narrow boxes get a compact marker instead.
 func imageAltLabel(alt string, max int) string {
-	if max < 8 {
-		return "▣"
-	}
-	return textwidth.Truncate("[image: "+alt+"]", max)
+	return textwidth.Truncate(strings.TrimSpace(alt), max)
 }
 
 // imageSize returns the terminal-cell size of an image, from its intrinsic

@@ -169,7 +169,7 @@ Log selectively:
 - For links: href plus rect count; check whether card text is inside an anchor
   or relies on an empty overlay anchor.
 - For images: whether `f.Img` is nil and whether the visible text is a real
-  fragment or an `[image: alt]` label.
+  fragment or an `alt` placeholder label.
 
 Run with `go test -mod=vendor ./internal/engine -run TestZZ -v -count=1` and
 pipe through `head`/`grep`. Delete the `zz_*` file afterwards.
@@ -264,8 +264,9 @@ before network/JS. Compare `-layout-budget none` with the default run.
   fragments and rects to reason about real geometry.
 - `awk '{ print length($0) }'` counts bytes; use a short Python `len(line)` on
   decoded text for terminal columns.
-- Long `[image: alt]` labels can overlap columns when images are disabled. That
-  is not necessarily a layout bug; check whether enabling images removes it.
+- Long `alt` labels are clipped to their image box when images are disabled. If
+  one still crosses a column boundary, check whether the image box itself is
+  wider than its containing block.
 - Hidden inherited from `html`/`body` is an anti-FOUC pattern and is ignored;
   an explicitly hidden box is still hidden.
 - `display:contents` and float scoping are approximations: check the computed

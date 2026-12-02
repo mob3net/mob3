@@ -297,7 +297,7 @@ agreement, the non-negotiable constraints and the change protocol.
   headline is not stretched word by word, and headings use the body text color
   without link underlines even when the source wraps them in an `<a>`. Images
   are removed entirely,
-  including `alt` text and `[image: ...]` labels; only text, headings, links,
+  including `alt` text and image placeholder labels; only text, headings, links,
   lists, tables, quotes and code remain. The
   original page tree, URL and history are untouched. Reader mode stays enabled
   across navigation and reload until `R` or the icon is used again: each new

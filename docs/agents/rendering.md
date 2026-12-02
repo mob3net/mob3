@@ -496,12 +496,17 @@ agreement, the non-negotiable constraints and the change protocol.
   `aria-hidden` SVGs are skipped. An inline SVG that becomes a block box — a
   flex or grid item, `display:block`, or an absolutely positioned box — goes
   through the same image path and keeps that fallback instead of being treated
-  as an empty element. Broken images show `[image: alt]` clipped to
+  as an empty element. Broken images show their `alt` text clipped to
   the image's box width and reserve the image's CSS box height, so a missing
-  logo does not collapse its header row (a box narrower than 8 cells uses a
-  `▣` marker); an
+  logo does not collapse its header row; an
   empty-`alt` image with explicit dimensions of at least 2 cells shows a `░`
-  marker, while 1-cell decorative/tracking images render nothing. Images laid out as blocks or as
+  marker, while 1-cell decorative/tracking images render nothing. A missing
+  image at least 8 cells wide keeps a light neutral fill behind its alt label,
+  so a missing figure or logo reads as a placeholder instead of a bare line.
+  When only a width is known, a compact three-row box stands in for the unknown
+  intrinsic aspect ratio; smaller icons stay labels. No image request is made to
+  discover the missing dimensions, and the placeholder adds no border of its
+  own. Images laid out as blocks or as
   absolute/fixed boxes produce the same image fragments as inline images.
   Deferred loads reserve a paint-only fragment sized from the CSS/HTML
   dimensions before the bitmap arrives. Applying a decoded image that cannot

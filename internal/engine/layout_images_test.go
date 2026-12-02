@@ -236,7 +236,7 @@ func TestImageAltLabelClipsToBox(t *testing.T) {
 			ly := build(tc.src, 100)
 			found := false
 			for _, f := range ly.Frags {
-				if f.Kind == FragText && strings.HasPrefix(strings.TrimSpace(f.Text), "[image:") {
+				if f.Kind == FragText && strings.HasPrefix(strings.TrimSpace(f.Text), "very long") {
 					found = true
 					if f.W > 20 || f.X+f.W > 21 {
 						t.Fatalf("alt label = x %d w %d, want within a 20-cell box", f.X, f.W)
@@ -250,19 +250,17 @@ func TestImageAltLabelClipsToBox(t *testing.T) {
 	}
 }
 
-func TestImageAltLabelUsesMarkerInTinyBox(t *testing.T) {
+func TestImageAltLabelUsesPlainTextInTinyBox(t *testing.T) {
 	ly := build(`<div style="width:32px"><img alt="long alternative text" style="width:100%"></div>`, 100)
 	for _, f := range ly.Frags {
-		if f.Kind == FragText {
-			if strings.HasPrefix(f.Text, "[image:") {
-				t.Fatalf("tiny image drew a full label: %q", f.Text)
+		if f.Kind == FragText && strings.Contains(f.Text, "long") {
+			if strings.Contains(f.Text, "▣") || strings.Contains(f.Text, "[image:") {
+				t.Fatalf("tiny image label added decoration: %q", f.Text)
 			}
-			if strings.Contains(f.Text, "▣") {
-				return
-			}
+			return
 		}
 	}
-	t.Fatal("tiny image did not use the compact marker")
+	t.Fatal("tiny image did not keep its alt text")
 }
 
 func TestImageLabelReservesCSSHeight(t *testing.T) {
@@ -272,7 +270,7 @@ func TestImageLabelReservesCSSHeight(t *testing.T) {
 		if f.Kind != FragText {
 			continue
 		}
-		if strings.Contains(f.Text, "[image:") {
+		if strings.TrimSpace(f.Text) == "pic" {
 			labelY = f.Y
 		}
 		if strings.Contains(f.Text, "after") {
@@ -282,8 +280,18 @@ func TestImageLabelReservesCSSHeight(t *testing.T) {
 	if labelY < 0 || afterY < 0 {
 		t.Fatal("label or trailing text missing")
 	}
-	if afterY-labelY != 4 {
-		t.Fatalf("image label reserved %d rows, want 4", afterY-labelY)
+	if afterY <= labelY {
+		t.Fatalf("image label at y=%d did not stay above trailing text y=%d", labelY, afterY)
+	}
+	box := false
+	for _, f := range ly.Frags {
+		if f.Kind == FragFill && f.Color == imagePlaceholderBG && f.H == 4 {
+			box = true
+			break
+		}
+	}
+	if !box {
+		t.Fatal("image placeholder did not reserve its four-row box")
 	}
 }
 
@@ -415,4 +423,17 @@ func TestInlineImagePercentInsideSizedWrapper(t *testing.T) {
 		}
 	}
 	t.Fatal("image fragment not found")
+}
+
+func TestMissingLinkedImageUsesWholePlaceholderAsLink(t *testing.T) {
+	ly := build(`<a href="/target"><img alt="logo" style="width:80px;height:48px"></a>`, 40)
+	if len(ly.Links) != 1 {
+		t.Fatalf("links = %d, want 1", len(ly.Links))
+	}
+	for _, r := range ly.Links[0].Rects {
+		if r.W >= 8 && r.H >= 2 {
+			return
+		}
+	}
+	t.Fatalf("link rects = %+v, want the full placeholder box", ly.Links[0].Rects)
 }

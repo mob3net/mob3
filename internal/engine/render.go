@@ -772,15 +772,37 @@ func paintImageFallback(g *Grid, f *Frag, y, topRow, bottomRow int, pageFG Color
 	if ty >= bottomRow || ty >= g.H {
 		return
 	}
+	fg := pageFG
+	if f.Node.Style != nil && f.Node.Style.Color.Set {
+		fg = f.Node.Style.Color
+	}
+	if f.W >= 8 && f.H >= 2 {
+		// A sized image that cannot be painted keeps its layout box and shows a
+		// neutral fill, so a missing figure or logo does not collapse into a
+		// bare line of alt text.
+		fillBot := MinInt(y+f.H, bottomRow)
+		if ty < fillBot {
+			g.Fill(f.X, ty, f.W, fillBot-ty, imagePlaceholderBG)
+		}
+		labelY := y
+		if f.H > 2 {
+			labelY = y + 1 + (f.H-2)/2
+		}
+		if labelY := MaxInt(labelY, topRow); labelY < MinInt(y+f.H, bottomRow) && labelY < g.H {
+			fg = ReadableFG(fg, imagePlaceholderBG)
+			if label == "" {
+				g.Put(f.X+1, labelY, '░', nil, fg, Color{})
+			} else {
+				g.Text(f.X+1, labelY, imageAltLabel(label, MaxInt(1, f.W-2)), f.Node.Style, fg)
+			}
+		}
+		return
+	}
 	if label == "" {
 		if f.W >= 2 || f.H >= 2 {
 			g.Put(f.X, ty, '░', nil, pageFG, Color{})
 		}
 		return
-	}
-	fg := pageFG
-	if f.Node.Style != nil && f.Node.Style.Color.Set {
-		fg = f.Node.Style.Color
 	}
 	g.Text(f.X, ty, imageAltLabel(label, f.W), f.Node.Style, fg)
 }
@@ -964,6 +986,10 @@ func StripTerminalControls(s string) string {
 // roughly 4.6:1 contrast, so the page's own text colour stays legible without
 // forcing the contrast fallback to flip it.
 var backgroundPlaceholderBG = RGB(0x76, 0x76, 0x76)
+
+// imagePlaceholderBG is the light neutral behind a missing image's alt label.
+// PaintLayout's readable-foreground pass keeps the label legible on it.
+var imagePlaceholderBG = RGB(0xe9, 0xed, 0xf1)
 
 // BackgroundPlaceholderBG is the neutral fill used when backgrounds are hidden.
 var BackgroundPlaceholderBG = backgroundPlaceholderBG
