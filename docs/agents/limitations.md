@@ -224,7 +224,8 @@ agreement, the non-negotiable constraints and the change protocol.
   flex/grid items are approximated. Relative offsets are not applied to inline
   boxes. Text-like inputs honour an explicit CSS height with a multi-row box and
   paint their value below a floating label; buttons, selects, checkboxes and
-  radios keep the one-row widget, so a CSS height on them is ignored.
+  radios keep the one-row widget, so a CSS height on them is ignored. A button
+  too narrow for its label collapses to `[·]`, or `·` when only one cell fits.
 - SVG support is partial: paths, shapes, gradients, transforms and `<use>` of
   paths/groups work; compact arc flags, `clipPath`, `fill-rule`, SVG text,
   `<use>` resolving to `<symbol>` (the common sprite pattern), filters, masks,

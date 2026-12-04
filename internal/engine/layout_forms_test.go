@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -87,6 +88,56 @@ func TestButtonSkipsStyleText(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("button label missing")
+	}
+}
+
+func TestActionControlLabels(t *testing.T) {
+	cases := []struct {
+		html string
+		want string
+	}{
+		{`<button>Save</button>`, "[ Save ]"},
+		{`<button type="submit"></button>`, "[ Submit ]"},
+		{`<button type="reset"></button>`, "[ Reset ]"},
+		{`<button type="button"></button>`, "[ Button ]"},
+		{`<input type="button">`, "[ Button ]"},
+		{`<input type="submit">`, "[ Submit ]"},
+		{`<input type="reset">`, "[ Reset ]"},
+		{`<input type="submit" value="Go">`, "[ Go ]"},
+	}
+	for _, c := range cases {
+		root := ParseHTML(c.html)
+		n := root.FindFirst("button")
+		if n == nil {
+			n = root.FindFirst("input")
+		}
+		if got := FormLabel(n); got != c.want {
+			t.Errorf("FormLabel(%s) = %q, want %q", c.html, got, c.want)
+		}
+	}
+}
+
+func TestNarrowButtonCollapsesToMarker(t *testing.T) {
+	labels := []struct {
+		width int
+		want  string
+	}{
+		{40, "[·]"},
+		{16, "·"},
+	}
+	for _, c := range labels {
+		doc := ParseHTML(`<div style="width: ` + strconv.Itoa(c.width) + `px"><button>Button</button></div>`)
+		button := doc.FindFirst("button")
+		ly := BuildLayout(doc, nil, 40)
+		var got string
+		for _, f := range ly.Frags {
+			if f.Kind == FragText && f.Node == button {
+				got = f.Text
+			}
+		}
+		if got != c.want {
+			t.Errorf("button in %dpx box = %q, want %q", c.width, got, c.want)
+		}
 	}
 }
 

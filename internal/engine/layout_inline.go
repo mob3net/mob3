@@ -503,21 +503,24 @@ func (c *inlineCtx) addInlineFlex(n *Node, st *Style) {
 		contentW = 1
 	}
 	outerW := contentW + ml + mr
-	contentH := c.l.lineH(st)
+	naturalH := c.l.lineH(st)
+	for _, ch := range layoutChildrenWithPseudo(n) {
+		if ch.Type != ElementNode || ch.Style == nil || ch.Style.Display == "none" {
+			continue
+		}
+		h := c.l.lineH(ch.Style)
+		if ch.Style.Height.Set && !ch.Style.Height.IsAuto() {
+			h = c.l.heightValue(ch.Style, ch.Style.Height, avail)
+		}
+		if h > naturalH {
+			naturalH = h
+		}
+	}
+	contentH := naturalH
 	if st.Height.Set && !st.Height.IsAuto() {
 		contentH = c.l.heightValue(st, st.Height, avail)
-	} else {
-		for _, ch := range layoutChildrenWithPseudo(n) {
-			if ch.Type != ElementNode || ch.Style == nil || ch.Style.Display == "none" {
-				continue
-			}
-			h := c.l.lineH(ch.Style)
-			if ch.Style.Height.Set && !ch.Style.Height.IsAuto() {
-				h = c.l.heightValue(ch.Style, ch.Style.Height, avail)
-			}
-			if h > contentH {
-				contentH = h
-			}
+		if naturalH <= c.l.lineH(st) && contentH > naturalH && contentH <= 2 {
+			contentH = c.l.lineH(st)
 		}
 	}
 	outerH := contentH + pt + pb + bt + bb + mt + mb

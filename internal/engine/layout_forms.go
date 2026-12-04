@@ -139,7 +139,16 @@ func (c *inlineCtx) addForm(n *Node, st *Style) {
 	}
 	maxW := c.lineMaxW()
 	if w := textwidth.StringWidth(label); w > maxW && maxW > 0 {
-		label = textwidth.Truncate(label, maxW)
+		if isActionControl(n) {
+			// A clipped "But" or "Butto" is worse than a compact marker.
+			if maxW >= 3 {
+				label = "[·]"
+			} else {
+				label = "·"
+			}
+		} else {
+			label = textwidth.Truncate(label, maxW)
+		}
 	}
 	w := textwidth.StringWidth(label)
 	if w < 1 {
@@ -941,9 +950,12 @@ func FormLabel(n *Node) string {
 			return GlyphRadioOff
 		case "submit", "button", "reset":
 			if val == "" {
-				if typ == "reset" {
+				switch typ {
+				case "reset":
 					val = "Reset"
-				} else {
+				case "button":
+					val = "Button"
+				default:
 					val = "Submit"
 				}
 			}
@@ -1011,11 +1023,37 @@ func FormLabel(n *Node) string {
 	case "button":
 		txt := strings.TrimSpace(VisibleText(n))
 		if txt == "" {
-			txt = "Button"
+			switch strings.ToLower(strings.TrimSpace(n.Attr("type"))) {
+			case "reset":
+				txt = "Reset"
+			case "button":
+				txt = "Button"
+			default:
+				txt = "Submit"
+			}
 		}
 		return "[ " + txt + " ]"
 	}
 	return ""
+}
+
+// isActionControl reports a button or an action input, which use the compact
+// marker when the full label does not fit.
+func isActionControl(n *Node) bool {
+	if n == nil || n.Type != ElementNode {
+		return false
+	}
+	if n.Tag == "button" {
+		return true
+	}
+	if n.Tag != "input" {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(n.Attr("type"))) {
+	case "submit", "button", "reset":
+		return true
+	}
+	return false
 }
 
 // IsTextInput is used by form layout.

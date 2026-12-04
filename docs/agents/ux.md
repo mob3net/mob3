@@ -488,7 +488,11 @@ agreement, the non-negotiable constraints and the change protocol.
   buttons run their `click` handler and then submit their form on release
   unless the handler prevents default; `type=button`/`type=reset` buttons and
   buttons outside a form only run their click handlers. Clicking a `<label for>`
-  or a wrapping label activates its associated control. GET forms build a query
+  or a wrapping label activates its associated control. Buttons render as
+  `[ Label ]`, with empty submit/reset/button controls falling back to
+  `[ Submit ]`/`[ Reset ]`/`[ Button ]`. A button too narrow for its full label
+  collapses to a three-cell `[·]` marker, or `·` when even that does not fit,
+  instead of a clipped word. GET forms build a query
   from named fields
   (including hidden inputs, checked checkboxes/radios and selects); POST forms
   send `application/x-www-form-urlencoded` bodies. Both

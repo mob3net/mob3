@@ -1015,6 +1015,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 			contentH = h
 		}
 	}
+	naturalH := contentH
 	if st.Height.Set && !st.Height.IsAuto() {
 		// An explicit height is the used height, not a minimum: overflowing
 		// children may paint outside the box unless overflow clips them.
@@ -1024,6 +1025,12 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 			contentH = l.heightValue(st, st.Height, availW)
 		} else if l.parentH > 0 {
 			contentH = l.heightValue(st, st.Height, l.parentH)
+		}
+		// A short inline-flex button is one text line plus its border rows.
+		// Rounding a 32px control height to two content rows would otherwise
+		// make a one-line button four rows tall in the terminal.
+		if st.Display == "inline-flex" && naturalH <= l.lineH(st) && contentH > naturalH && contentH <= 2 {
+			contentH = l.lineH(st)
 		}
 	}
 	if st.MaxHeight.Set && !st.MaxHeight.IsAuto() {

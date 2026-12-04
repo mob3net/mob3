@@ -1,0 +1,18 @@
+
+
+ Button labels
+
+
+ [ Save ] [ Close ] [ Search ]
+
+ [ Submit ] [ Reset ] [ Button ]
+
+ [ Button ] [ Go ] [ Reset ]
+
+ ┌────────┐
+ │ [·]    │
+ └────────┘
+ ┌────────┐
+ │ [·]    │
+ └────────┘
+ ·
