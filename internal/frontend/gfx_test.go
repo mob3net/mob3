@@ -113,7 +113,8 @@ func TestSixelPlacementUsesCachedCrop(t *testing.T) {
 	if !strings.Contains(out, "\x1b7\x1b[4;3H") {
 		t.Fatalf("placement did not position at the cell box: %.60q", out)
 	}
-	if !strings.Contains(out, "\x1bP1;1;0q") || !strings.HasSuffix(out, "\x1b8") {
+	if !strings.Contains(out, "\x1bP1;1;0q") || !strings.Contains(out, "\x1b[?8452h") ||
+		!strings.HasSuffix(out, "\x1b8\x1b[?8452l") {
 		t.Fatalf("placement is not a saved-cursor sixel sequence: %.80q", out)
 	}
 	if len(r.sixel) != 1 {
@@ -125,6 +126,33 @@ func TestSixelPlacementUsesCachedCrop(t *testing.T) {
 	r.PlaceAll(&sb, []protocol.Placement{{Key: p.Key, X: p.X, Y: p.Y, W: p.W, H: p.H, RowStart: p.RowStart, TotalRows: p.TotalRows, Format: protocol.PlacementPNG}})
 	if !strings.Contains(sb.String(), "\x1bP1;1;0q") {
 		t.Fatalf("cached sixel crop was not reused: %.80q", sb.String())
+	}
+}
+
+func TestSixelEdgeCropReusesScaledImage(t *testing.T) {
+	r := NewGFXRenderer(GraphicsSixel, 8, 16)
+	src := image.NewNRGBA(image.Rect(0, 0, 32, 64))
+	for y := 0; y < 64; y++ {
+		for x := 0; x < 32; x++ {
+			src.SetNRGBA(x, y, color.NRGBA{R: uint8(x * 8), G: uint8(y * 4), B: 120, A: 255})
+		}
+	}
+	first := testPlacement("edge.png", src, 2, 2, 4, 2, 0, 4)
+	var sb strings.Builder
+	r.PlaceAll(&sb, []protocol.Placement{first})
+	sb.Reset()
+	// Scrolling moves the visible crop but the engine no longer resends the
+	// image bytes. The cached scaled image must still produce the new crop.
+	next := protocol.Placement{
+		Key: first.Key, X: first.X, Y: first.Y, W: first.W, H: first.H,
+		RowStart: 1, TotalRows: first.TotalRows, Format: protocol.PlacementPNG,
+	}
+	r.PlaceAll(&sb, []protocol.Placement{next})
+	if !strings.Contains(sb.String(), "\x1bP1;1;0q") {
+		t.Fatalf("edge crop was not emitted from the cached image: %.80q", sb.String())
+	}
+	if len(r.missing) != 0 {
+		t.Fatalf("edge crop requested image bytes again: %v", r.missing)
 	}
 }
 

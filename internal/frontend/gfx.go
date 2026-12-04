@@ -585,6 +585,14 @@ func (r *GFX) PlaceAll(sb *strings.Builder, placements []protocol.Placement) {
 		case GraphicsSixel:
 			sk := sixelKey{gfxKey: key, rowStart: p.RowStart, cropRows: p.H}
 			if !r.placeSixel(sb, p, key, sk, keep) {
+				// An image entering or leaving the viewport gets a new crop
+				// every scroll step. Re-encode small crops from the cached
+				// scaled image immediately so the edge does not blank while
+				// the async worker would normally answer.
+				if data := r.encodeCachedSixelCrop(key, sk); len(data) > 0 {
+					r.placeSixel(sb, p, key, sk, keep)
+					continue
+				}
 				if len(p.Data) == 0 {
 					if !r.imagePendingOrFailed(key) {
 						r.missing[p.Key] = struct{}{}
