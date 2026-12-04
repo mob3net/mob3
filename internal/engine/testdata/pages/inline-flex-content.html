@@ -1,0 +1,22 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { font-size: 16px; margin: 0; padding: 4px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.action { display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid #c8d0d8; text-decoration: none; color: #1f2328; }
+.content { display: grid; grid-template-columns: min-content minmax(0, auto) min-content; grid-template-areas: "lead text trail"; align-items: center; flex: 1 0 auto; }
+.label { grid-area: text; white-space: nowrap; }
+.lead, .trail { background: #eef1f4; }
+</style>
+</head>
+<body>
+<ul class="actions">
+  <li><a class="action" href="#one"><span class="content"><span class="lead">L</span><span class="label">Open item</span><span class="trail">T</span></span></a></li>
+  <li><a class="action" href="#two"><span class="content"><span class="lead">L</span><span class="label">Copy</span><span class="trail">T</span></span></a></li>
+  <li><a class="action" href="#three"><span class="content"><span class="lead">L</span><span class="label">Save item</span><span class="trail">T</span></span></a></li>
+</ul>
+<p><a class="action" href="#four"><span class="content"><span class="lead">L</span><span class="label">Inline action</span><span class="trail">T</span></span></a> after text.</p>
+</body>
+</html>

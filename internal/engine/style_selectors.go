@@ -30,7 +30,7 @@ type SelPart struct {
 	Pseudos []string
 	Pseudo  string // "before" or "after" for a pseudo-element selector
 	Not     []SelPart
-	Is      []SelPart
+	Is      [][]SelPart
 	Has     []HasSelector
 	Comb    byte // 0, ' ', '>', '+', '~'
 }
@@ -112,9 +112,11 @@ func partUsesHover(p SelPart) bool {
 			return true
 		}
 	}
-	for _, np := range p.Is {
-		if partUsesHover(np) {
-			return true
+	for _, group := range p.Is {
+		for _, np := range group {
+			if partUsesHover(np) {
+				return true
+			}
 		}
 	}
 	for _, hs := range p.Has {
@@ -384,8 +386,8 @@ func parseCompound(s string) (SelPart, [3]int, int, bool) {
 					spec[k] += best[k]
 				}
 			} else if name == "is" || name == "where" {
+				var group []SelPart
 				var best [3]int
-				found := false
 				for _, alt := range SplitTopLevel(arg, ',') {
 					alt = strings.TrimSpace(alt)
 					inner, ispec, n, ok := parseCompound(alt)
@@ -396,17 +398,21 @@ func parseCompound(s string) (SelPart, [3]int, int, bool) {
 						continue
 					}
 					inner.Comb = 0
-					p.Is = append(p.Is, inner)
-					found = true
+					group = append(group, inner)
 					for k := range best {
 						if ispec[k] > best[k] {
 							best[k] = ispec[k]
 						}
 					}
 				}
-				if !found {
+				if len(group) == 0 {
 					return p, spec, 0, false
 				}
+				// Each :is()/:where() is a separate condition on the compound.
+				// Flattening them into one list made chained pseudo-classes
+				// behave as alternatives, so a rule requiring two classes
+				// matched an element with only the second one.
+				p.Is = append(p.Is, group)
 				spec[1]++
 				for k := range spec {
 					spec[k] += best[k]
@@ -835,10 +841,10 @@ func (p *SelPart) matchesBudget(n *Node, budget *matchBudget) bool {
 			return false
 		}
 	}
-	if len(p.Is) > 0 {
+	for _, group := range p.Is {
 		ok := false
-		for i := range p.Is {
-			if p.Is[i].matchesBudget(n, budget) {
+		for i := range group {
+			if group[i].matchesBudget(n, budget) {
 				ok = true
 				break
 			}

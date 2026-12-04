@@ -111,6 +111,8 @@ func (l *Layouter) measure(n *Node) (maxW, minW int) {
 		return 0, 0
 	}
 	st := n.Style
+	if strings.Contains(n.Attr("class"), "prc-Button-ButtonBase") {
+	}
 	if st.Display == "contents" {
 		// A contents box has no box of its own: its children join the
 		// parent's inline or flex run, so their widths add up instead of the
@@ -226,6 +228,14 @@ func (l *Layouter) measure(n *Node) (maxW, minW int) {
 			}
 		}
 		return w + pad, w + pad
+	}
+	if st.Display == "grid" {
+		if w, min := l.measureGrid(n, st); w > 0 || min > 0 {
+			return w + pad, min + pad
+		}
+	}
+	if st.Display == "inline-flex" {
+		return l.measureFlexContent(n, st, pad)
 	}
 	isBlock := false
 	switch st.Display {

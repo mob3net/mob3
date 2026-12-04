@@ -283,6 +283,44 @@ func TestInlineFlexStaysInLine(t *testing.T) {
 	}
 }
 
+func TestInlineFlexLaysOutGridContent(t *testing.T) {
+	root := ParseHTML(`<div><a class="action" href="#"><span class="content">` +
+		`<span>LEAD</span><span class="label">Notifications</span><span>TAIL</span>` +
+		`</span></a></div>`)
+	css := ParseStylesheet(`.action{display:inline-flex;padding:0 12px;border:1px solid}` +
+		`.content{display:grid;grid-template-columns:min-content minmax(0,auto) min-content;` +
+		`grid-template-areas:"lead text trail";flex:1 0 auto}` +
+		`.label{grid-area:text;white-space:nowrap}`)
+	ly := BuildLayout(root, css, 80)
+	var action *Node
+	for _, n := range root.FindAll(func(n *Node) bool { return n.Attr("class") == "action" }) {
+		action = n
+	}
+	if action == nil {
+		t.Fatal("action node missing")
+	}
+	box, ok := ly.Boxes[action]
+	if !ok {
+		t.Fatal("inline-flex box missing")
+	}
+	if box.W < len("LEADNotificationsTAIL") {
+		t.Fatalf("inline-flex width = %d, want the full grid content", box.W)
+	}
+	count := 0
+	for i := range ly.Frags {
+		f := &ly.Frags[i]
+		if f.Kind == FragText && f.Text == "Notifications" {
+			count++
+			if f.W < len("Notifications") || f.Y != box.Y+1 {
+				t.Fatalf("label fragment = %+v in box %+v", f, box)
+			}
+		}
+	}
+	if count != 1 {
+		t.Fatalf("label fragments = %d, want one unwrapped run", count)
+	}
+}
+
 func TestLeadingWhitespaceDoesNotWrapPaddedLinks(t *testing.T) {
 	ly := build(`<div style="width:10em"><a href="#a" style="padding-left:1em">Products</a>
 <a href="#b" style="padding-left:1em">Contact</a></div>`, 40)

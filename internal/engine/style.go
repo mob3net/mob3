@@ -406,10 +406,13 @@ func applyDecl(st *Style, prop, val string, parent *Style) {
 				st.Display = "grid"
 			case "flex":
 				st.Display = "flex"
-			case "inline-flex", "inline-grid":
-				// Inline-level flex/grid boxes stay in the surrounding line;
-				// treating them as atomic inline-block boxes keeps their
-				// padding and prevents buttons from becoming full-width rows.
+			case "inline-flex":
+				// Atomic inline-level flex container: it stays in the line but
+				// gets its own flex layout instead of being flattened inline.
+				st.Display = "inline-flex"
+			case "inline-grid":
+				// Inline-level grid boxes still use the atomic inline-block
+				// path for now.
 				st.Display = "inline-block"
 			case "contents":
 				st.Display = "contents"

@@ -983,11 +983,11 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 		// so the page can overflow; treating that as ordinary block flow would
 		// stack every cell vertically.
 		contentH = l.table(n, contentX, contentY, contentW)
-	case st.Display == "flex" && st.FlexDir == "column":
+	case (st.Display == "flex" || st.Display == "inline-flex") && st.FlexDir == "column":
 		contentH = l.flexColumn(n, contentX, contentY, contentW)
 	case st.Display == "grid":
 		contentH = l.grid(n, contentX, contentY, contentW)
-	case st.Display == "flex" && st.FlexDir != "column":
+	case st.Display == "flex" || st.Display == "inline-flex":
 		contentH = l.flexRow(n, contentX, contentY, contentW)
 	default:
 		if hasColumns(st) {

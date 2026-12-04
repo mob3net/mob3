@@ -81,6 +81,9 @@ func TestSelectors(t *testing.T) {
 		{"p:last-child", 0}, {"span:last-child", 1}, {"[data-x]", 1},
 		{"[data-x~='world']", 1}, {"[data-x^=hell]", 1}, {"p:not(.a)", 1},
 		{"p:nth-child(2)", 1}, {"body p", 0},
+		// Chained :where()/:is() are separate conditions, not alternatives.
+		{"p:where(.a):where(.b)", 1}, {"p:is(.a):is(.b)", 1},
+		{"p:where(.a):where([id])", 0}, {"p:where(.a):is([id])", 0},
 	}
 	for _, c := range cases {
 		sel, err := ParseSelector(c.sel)

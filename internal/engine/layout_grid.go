@@ -560,6 +560,65 @@ func shrinkAutoTracks(tracks []gridTrack, widths, mins []int, deficit int) {
 	}
 }
 
+// measureGrid returns the max-content and min-content content widths of a
+// grid with explicit tracks or named areas. It sums each track's intrinsic
+// contribution instead of treating the grid as one column, so a grid used as
+// a flex item (a button content row, for example) reserves the whole row.
+func (l *Layouter) measureGrid(n *Node, st *Style) (int, int) {
+	tracks, colLines := parseGridTemplate(st.GridCols, l.Width, st.FontSize)
+	areas := parseGridAreas(st.GridAreas)
+	areaCols := 0
+	for _, a := range areas {
+		if end := a.start + a.span; end > areaCols {
+			areaCols = end
+		}
+	}
+	if len(tracks) == 0 {
+		if areaCols == 0 {
+			return 0, 0
+		}
+		for i := 0; i < areaCols; i++ {
+			tracks = append(tracks, gridTrack{Auto: true})
+		}
+	}
+	cols := len(tracks)
+	if cols == 0 {
+		return 0, 0
+	}
+	rowTracks, rowLines := parseGridRows(st.GridRows, st.FontSize)
+	flow := strings.ToLower(st.GridAutoFlow)
+	cells := gridCells(n, cols, colLines, rowLines, len(rowTracks), areas,
+		strings.Contains(flow, "column"), strings.Contains(flow, "dense"))
+	content, minContent := l.gridTrackContent(cells, cols)
+	gap := 0
+	if st.Gap.Set {
+		gap = st.Gap.ResolveH(l.Width, st.FontSize)
+	}
+	maxW, minW := 0, 0
+	for i, track := range tracks {
+		switch {
+		case track.Flex > 0:
+			maxW += content[i]
+			if track.MinContent {
+				minW += minContent[i]
+			} else {
+				minW += track.MinFixed
+			}
+		case track.Auto:
+			maxW += content[i]
+			minW += minContent[i]
+		default:
+			maxW += track.Fixed
+			minW += track.Fixed
+		}
+	}
+	if cols > 1 {
+		maxW += gap * (cols - 1)
+		minW += gap * (cols - 1)
+	}
+	return maxW, minW
+}
+
 // gridTrackContent measures the max-content and min-content width each column
 // needs from the items placed in it. Spanned items spread their deficit over
 // the columns they cover, like table column sizing.

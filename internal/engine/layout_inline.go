@@ -211,6 +211,10 @@ func (c *inlineCtx) collect(n *Node) {
 		c.flushIfAny()
 		return
 	}
+	if st.Display == "inline-flex" {
+		c.addInlineFlex(n, st)
+		return
+	}
 	if st.Display == "inline" || st.Display == "inline-block" {
 		// The inter-word space that precedes the box must stay outside its
 		// margin/padding, or the box's edge cells appear before the space.
@@ -486,6 +490,47 @@ func (c *inlineCtx) addWord(w string, st *Style, node *Node) {
 	c.curW += width
 	c.hasContent = true
 	c.lastSpace = false
+}
+
+// addInlineFlex reserves an atomic inline-level box and lays out its flex
+// contents in place. The line sees the whole border box; the paint pass calls
+// the block path so borders, backgrounds and child layout are handled once.
+func (c *inlineCtx) addInlineFlex(n *Node, st *Style) {
+	avail := c.lineMaxW()
+	contentW, _ := c.l.measure(n)
+	ml, mr, mt, mb, _, _, bt, bb, _, _, pt, pb := c.l.BoxMetrics(st, avail)
+	if contentW < 1 {
+		contentW = 1
+	}
+	outerW := contentW + ml + mr
+	contentH := c.l.lineH(st)
+	if st.Height.Set && !st.Height.IsAuto() {
+		contentH = c.l.heightValue(st, st.Height, avail)
+	} else {
+		for _, ch := range layoutChildrenWithPseudo(n) {
+			if ch.Type != ElementNode || ch.Style == nil || ch.Style.Display == "none" {
+				continue
+			}
+			h := c.l.lineH(ch.Style)
+			if ch.Style.Height.Set && !ch.Style.Height.IsAuto() {
+				h = c.l.heightValue(ch.Style, ch.Style.Height, avail)
+			}
+			if h > contentH {
+				contentH = h
+			}
+		}
+	}
+	outerH := contentH + pt + pb + bt + bb + mt + mb
+	if outerH < 1 {
+		outerH = 1
+	}
+	w, h := outerW, outerH
+	c.addAtomicBox(inlineItem{
+		kind: itemAtomic, w: w, h: h, style: st, node: n,
+		paint: func(x, y int) {
+			c.l.block(n, x, y, w)
+		},
+	})
 }
 
 func (c *inlineCtx) addAtomicBox(it inlineItem) {

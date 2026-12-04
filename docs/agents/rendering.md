@@ -9,7 +9,8 @@ agreement, the non-negotiable constraints and the change protocol.
   drops its rule instead of matching everything, including an empty
   `:is()`, `:where()` or `:not()` (generated CSS sometimes ships one, and
   treating it as a universal match would apply e.g. `position:absolute` to the
-  whole document). Basic row-direction flexbox and
+  whole document). Each `:is()` or `:where()` on a compound is a separate
+  condition, so chained forms must all match. Basic row-direction flexbox and
   basic CSS grid are supported; left/right floats are placed at the current
   row, shrink to fit, shorten following line boxes and honour `clear`, and a
   box with `position:sticky` and a `top` offset follows the scroll within its
@@ -141,9 +142,10 @@ agreement, the non-negotiable constraints and the change protocol.
   cannot inflate the item past a `max-width:75%` column and push the next
   column off the row. Space a `max-width` item cannot take is redistributed to
   the other growing items, so a `flex:0 0 100%;max-width:312px` rail beside a
-  `flex:1` column does not leave the column half empty. `inline-flex` and `inline-grid`
-  are treated as atomic inline-block boxes so buttons and badges stay inside
-  the surrounding line instead of becoming full-width rows. Items keep at least their
+  `flex:1` column does not leave the column half empty. `inline-flex` is an
+  atomic inline-level flex container: it stays inside the surrounding line but
+  its flex children, borders and background are laid out inside its measured
+  box. `inline-grid` still uses the atomic inline-block path for now. Items keep at least their
   min-content width instead of shrinking into one-character columns, except
   that a definite width caps the automatic minimum size (the smaller of the
   min-content width and the specified width), so a full-width row holding a

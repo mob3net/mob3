@@ -504,6 +504,65 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 	return maxH
 }
 
+// measureFlexContent returns the intrinsic content width of a flex container.
+// A row sums item outer widths (and gaps); a column takes the widest item.
+// This is used for inline-flex, where measure otherwise sees block children
+// and falls back to the widest one.
+func (l *Layouter) measureFlexContent(n *Node, st *Style, pad int) (int, int) {
+	var items []*Node
+	for _, c := range layoutChildrenWithPseudo(n) {
+		if c.Type == TextNode {
+			items = append(items, c)
+			continue
+		}
+		if c.Type != ElementNode || c.Style == nil || c.Style.Display == "none" || isOutOfFlow(c.Style) {
+			continue
+		}
+		items = append(items, c)
+	}
+	if len(items) == 0 {
+		return pad, pad
+	}
+	gap := 0
+	if st.Gap.Set {
+		gap = nonNeg(st.Gap.ResolveH(l.Width, st.FontSize))
+	}
+	if st.FlexDir == "column" {
+		maxW, minW := 0, 0
+		for _, c := range items {
+			mw, mi := l.measure(c)
+			if c.Style != nil {
+				ml, mr, _, _, _, _, _, _, _, _, _, _ := l.BoxMetrics(c.Style, l.Width)
+				mw += ml + mr
+				mi += ml + mr
+			}
+			if mw > maxW {
+				maxW = mw
+			}
+			if mi > minW {
+				minW = mi
+			}
+		}
+		return maxW + pad, minW + pad
+	}
+	maxW, minW := 0, 0
+	for i, c := range items {
+		mw, mi := l.measure(c)
+		if c.Style != nil {
+			ml, mr, _, _, _, _, _, _, _, _, _, _ := l.BoxMetrics(c.Style, l.Width)
+			mw += ml + mr
+			mi += ml + mr
+		}
+		if i > 0 {
+			maxW += gap
+			minW += gap
+		}
+		maxW += mw
+		minW += mi
+	}
+	return maxW + pad, minW + pad
+}
+
 // flexShrinkOf returns an item's flex-shrink factor. The computed style
 // defaults to 1, so only an explicit `flex-shrink:0` (or `flex: … 0 …`)
 // prevents an item from shrinking.
@@ -523,7 +582,7 @@ func flexItemBlockified(n *Node) bool {
 		return false
 	}
 	switch n.Style.Display {
-	case "block", "flex", "grid", "list-item", "table", "table-row", "table-cell",
+	case "block", "flex", "inline-flex", "grid", "list-item", "table", "table-row", "table-cell",
 		"inline", "inline-block":
 		return true
 	}
