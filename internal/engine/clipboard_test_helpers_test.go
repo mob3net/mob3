@@ -1,6 +1,6 @@
 package engine
 
-import "browser/internal/protocol"
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // clipboardSink records the front-end clipboard event emitted by the engine.
 type clipboardSink struct {

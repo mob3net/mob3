@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"testing"
 
-	"browser/internal/engine"
-	"browser/internal/frontend"
-	"browser/internal/host"
-	"browser/internal/profile"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/profile"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func TestApplyProfileState(t *testing.T) {

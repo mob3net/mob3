@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 type testSessionHooks struct {

@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"browser/internal/protocol"
-	"browser/internal/textedit"
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/textedit"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // configRowKind selects how a config row is edited.

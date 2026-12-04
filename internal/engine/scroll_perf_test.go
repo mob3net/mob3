@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"browser/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/frontend"
 )
 
 // scrollPerfHTML is a deterministic page large enough to scroll through. It

@@ -1,7 +1,7 @@
 package host
 
 import (
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 	"sync"
 	"time"
 	"unicode/utf8"

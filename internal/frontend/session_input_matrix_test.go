@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // inputRoute is the owner that consumed one input event. The test keeps the

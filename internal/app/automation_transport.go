@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"browser/internal/engine"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // automationRunner is the MCP surface shared by the in-process Automation and

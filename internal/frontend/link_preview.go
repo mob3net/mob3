@@ -1,6 +1,6 @@
 package frontend
 
-import "browser/internal/protocol"
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // linkPreviewOverlay is the footer strip previewing a link destination.
 type linkPreviewOverlay struct {

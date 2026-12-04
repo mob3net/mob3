@@ -13,7 +13,7 @@ import (
 	"golang.org/x/net/idna"
 	"golang.org/x/net/publicsuffix"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // CookieJar keeps all HTTP cookies in memory and maintains a second jar

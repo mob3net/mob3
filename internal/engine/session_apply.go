@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // MaxAutoNavigations caps consecutive scripted or meta-refresh redirects.

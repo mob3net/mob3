@@ -7,7 +7,7 @@ package engine
 import (
 	"fmt"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // updatePDFPageStarts records the layout row where each PDF page begins. The

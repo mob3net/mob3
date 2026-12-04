@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func hintTestSession(t *testing.T, html string, width, height int) *Session {

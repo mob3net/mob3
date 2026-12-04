@@ -46,6 +46,14 @@ sudo install -m 0755 mob3 /usr/local/bin/mob3
 mob3 -version
 ```
 
+Or run it directly with Go 1.27 or newer:
+
+```
+go run github.com/mob3net/mob3/v7/cmd/mob3@latest https://example.com
+```
+
+See [install](https://mob3.net/docs/install.html) for `go install`, Docker and source builds.
+
 ## Screenshots
 <div align="center">
 <a href="docs/screenshots/help.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/help.png" alt="MOB3 help page listing command-line flags" /></a>

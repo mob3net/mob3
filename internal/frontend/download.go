@@ -1,9 +1,9 @@
 package frontend
 
 import (
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // downloadOverlay is the download curl hint modal over the page.

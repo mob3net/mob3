@@ -9,7 +9,7 @@ import (
 	"net/url"
 	"sync"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 
 	_ "golang.org/x/image/bmp"
 	_ "golang.org/x/image/webp"

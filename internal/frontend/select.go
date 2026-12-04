@@ -1,8 +1,8 @@
 package frontend
 
 import (
-	"browser/internal/movekeys"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/movekeys"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // selectOverlay is the page select popup.

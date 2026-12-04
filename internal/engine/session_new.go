@@ -4,7 +4,7 @@ import (
 	"strings"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // viewportState is the terminal and page geometry a tab presents at.

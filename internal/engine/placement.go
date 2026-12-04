@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strconv"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // placementState caches native-image placements between frames. Encoded blobs

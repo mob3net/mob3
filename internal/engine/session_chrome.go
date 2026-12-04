@@ -5,7 +5,7 @@ import (
 	"runtime/metrics"
 	"strings"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // displayState is the focus, hover, reader and palette view state.

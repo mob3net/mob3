@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func TestSessionPageState(t *testing.T) {

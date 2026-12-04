@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"browser/internal/engine"
-	"browser/internal/frontend"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // runDump renders one page and exits. The interactive path also uses it as a

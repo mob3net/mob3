@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // VisibleText concatenates rendered text below n, skipping hidden elements.

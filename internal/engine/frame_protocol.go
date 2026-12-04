@@ -1,6 +1,6 @@
 package engine
 
-import "browser/internal/protocol"
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // toProtocolFrame converts a painted content grid into the value that crosses
 // the engine/frontend seam. It is the only place internal cell fields are

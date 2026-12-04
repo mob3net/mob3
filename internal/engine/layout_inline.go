@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 func (l *Layouter) addText(x, y int, s string, st *Style, n *Node) {

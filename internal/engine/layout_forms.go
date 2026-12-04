@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // Form controls use single-cell Unicode glyphs so a checkbox plus its label

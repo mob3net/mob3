@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // Selection ordering, text extraction and painting live in the  The

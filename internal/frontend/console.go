@@ -3,10 +3,10 @@ package frontend
 import (
 	"strings"
 
-	"browser/internal/movekeys"
-	"browser/internal/protocol"
-	"browser/internal/textedit"
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/movekeys"
+	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/textedit"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // Console sections, ordered as they are stacked in the console view. The

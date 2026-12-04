@@ -39,10 +39,14 @@ agreement, the non-negotiable constraints and the change protocol.
   but `make clean` removes it.
 - The Git tag (`vX.Y.Z`) is the release version source of truth.
   `internal/app.Version` defaults to `dev` and is set at build time with
-  `-ldflags "-X browser/internal/app.Version=<tag>"`; `mob3 -version` prints
+  `-ldflags "-X github.com/mob3net/mob3/v7/internal/app.Version=<tag>"`; `mob3 -version` prints
   it, and `mob3 -h` prints usage plus the short build version, the
   `AGPL-3.0-only` license and the copyright notice. `-g` is an alias for
-  `-graphics`.
+  `-graphics`. The module path carries the `/v7` major-version suffix, so Go
+  users run or install it as
+  `go run github.com/mob3net/mob3/v7/cmd/mob3@latest` or
+  `go install github.com/mob3net/mob3/v7/cmd/mob3@latest`; a new tag is
+  required for the Go proxy to serve a module-path change.
   Release binaries and the Docker image both receive `github.ref_name`.
   Local builds use `make VERSION=vX.Y.Z` or
   `docker build --build-arg VERSION=vX.Y.Z`.

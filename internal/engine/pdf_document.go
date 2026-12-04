@@ -18,7 +18,7 @@ import (
 	"sort"
 	"strings"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // PDFDocument is the extracted text of one PDF response.

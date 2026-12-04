@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"browser/internal/protocol"
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 func TestToggleCheckbox(t *testing.T) {

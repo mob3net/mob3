@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"browser/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/engine"
 )
 
 // fixturePage serves an in-memory HTML document for dump tests. Top-level

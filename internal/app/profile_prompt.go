@@ -5,7 +5,7 @@ import (
 	"os"
 	"unicode/utf8"
 
-	"browser/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/frontend"
 )
 
 // maxPasswordBytes bounds the prompt buffer. The profile package enforces the

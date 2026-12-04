@@ -4,7 +4,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // BrowserContext is the state shared by every tab session in one browser

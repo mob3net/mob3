@@ -10,12 +10,12 @@ import (
 	"strconv"
 	"strings"
 
-	"browser/internal/engine"
-	"browser/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/frontend"
 )
 
 // Version is the MOB3 release version reported by -version. It is set at
-// build time with -ldflags "-X browser/internal/app.Version=v1.2.3" and
+// build time with -ldflags "-X github.com/mob3net/mob3/v7/internal/app.Version=v1.2.3" and
 // remains "dev" for local builds that do not pass a version.
 var Version = "dev"
 

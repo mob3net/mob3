@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"browser/internal/movekeys"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/movekeys"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 type openTabSink struct {

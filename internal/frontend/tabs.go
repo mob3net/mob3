@@ -6,7 +6,7 @@ import (
 	"os"
 	"reflect"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // SessionLoop owns the terminal side of the browser: one shared presenter,

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 func TestLinkRects(t *testing.T) {

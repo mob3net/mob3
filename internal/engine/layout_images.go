@@ -5,7 +5,7 @@ import (
 	"math"
 	"strings"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // svgLabel returns the text that represents an inline SVG that was not

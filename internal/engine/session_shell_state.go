@@ -3,7 +3,7 @@ package engine
 import (
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // statusState is the current status line and the one-shot error/hover flags.

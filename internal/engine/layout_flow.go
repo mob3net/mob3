@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 func listMarker(st *Style, n *Node) string {

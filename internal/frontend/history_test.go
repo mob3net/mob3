@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // attestedLoop returns a loop whose host knows the supplied entry URLs.

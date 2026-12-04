@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // CellPos is a cell in document coordinates: row 0 is the top of the page.

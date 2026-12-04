@@ -1,6 +1,6 @@
 package engine
 
-import "browser/internal/protocol"
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // LoaderConfig is the host/loader policy the app applies before creating a
 // session.

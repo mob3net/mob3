@@ -4,7 +4,7 @@ import (
 	"io"
 	"strings"
 
-	"browser/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/frontend"
 )
 
 // Terminal control sequences used around the interactive session. Keeping them

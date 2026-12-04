@@ -3,7 +3,7 @@ package engine
 import (
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // CommandHooks are the shell effects needed to apply one front-end command.

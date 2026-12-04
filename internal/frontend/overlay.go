@@ -1,6 +1,6 @@
 package frontend
 
-import "browser/internal/protocol"
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // windowLayer orders windows from the base surface upwards. Higher layers own
 // input first and are painted later.

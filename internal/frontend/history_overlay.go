@@ -1,6 +1,6 @@
 package frontend
 
-import "browser/internal/protocol"
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // historyOverlay is the front-end session-history popup.
 type historyOverlay struct {

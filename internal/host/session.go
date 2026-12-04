@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 var _ protocol.Host = (*Session)(nil)

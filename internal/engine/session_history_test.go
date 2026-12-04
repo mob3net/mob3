@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // testHistory mirrors the front-end's ordered list so the engine tests can

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func testJSFetcher(t *testing.T, jar *CookieJar) *Fetcher {

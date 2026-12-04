@@ -7,7 +7,7 @@ import (
 	"image/png"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func TestPlacementCacheKeepsVisibleBeyondOldEntryCap(t *testing.T) {

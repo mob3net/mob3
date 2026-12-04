@@ -1,13 +1,13 @@
 package engine
 
 import (
-	"browser/internal/frontend"
-	"browser/internal/protocol"
 	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 	"image"
 	"io"
 	"os"

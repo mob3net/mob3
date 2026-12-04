@@ -1,4 +1,4 @@
-module browser
+module github.com/mob3net/mob3/v7
 
 go 1.27
 

@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // ProbeSession wraps a page session and watches it for liveness. A command

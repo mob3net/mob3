@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // DefaultSearchURL is the template used when input looks like a search query.

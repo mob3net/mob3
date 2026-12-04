@@ -13,9 +13,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"browser/internal/engine"
-	"browser/internal/host"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 var errWorkerNotReady = errors.New("process worker did not become ready")

@@ -10,13 +10,13 @@ all: build
 build:
 	mkdir -p $(dir $(BINARY))
 	CGO_ENABLED=$(CGO_ENABLED) go build -mod=vendor -trimpath \
-		-ldflags="-s -w -X browser/internal/app.Version=$(VERSION)" \
+		-ldflags="-s -w -X github.com/mob3net/mob3/v7/internal/app.Version=$(VERSION)" \
 		-o $(BINARY) ./cmd/mob3
 
 static:
 	mkdir -p $(dir $(BINARY))
 	CGO_ENABLED=0 go build -mod=vendor -trimpath \
-		-ldflags="-s -w -X browser/internal/app.Version=$(VERSION)" \
+		-ldflags="-s -w -X github.com/mob3net/mob3/v7/internal/app.Version=$(VERSION)" \
 		-o $(BINARY) ./cmd/mob3
 
 test:

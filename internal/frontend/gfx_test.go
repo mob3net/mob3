@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func testPlacement(key string, src image.Image, x, y, w, h, rowStart, totalRows int) protocol.Placement {

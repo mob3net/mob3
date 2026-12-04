@@ -1,11 +1,11 @@
 package engine
 
 import (
-	"browser/internal/host"
-	"browser/internal/protocol"
-	"browser/internal/textwidth"
 	"errors"
 	"fmt"
+	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 	"image"
 	"net/http"
 	"strings"

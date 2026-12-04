@@ -3,7 +3,7 @@ package engine
 import (
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func TestContentRect(t *testing.T) {

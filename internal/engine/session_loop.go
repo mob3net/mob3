@@ -6,7 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // transportState is the Serve-owned command stream and frame emission state.

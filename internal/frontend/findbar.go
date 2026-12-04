@@ -1,8 +1,8 @@
 package frontend
 
 import (
-	"browser/internal/protocol"
-	"browser/internal/textedit"
+	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/textedit"
 )
 
 // findBarMaxRunes bounds one find query.

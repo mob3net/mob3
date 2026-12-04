@@ -6,10 +6,10 @@ import (
 	"strings"
 	"time"
 
-	"browser/internal/engine"
-	"browser/internal/frontend"
-	"browser/internal/host"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // tabCloseGrace is how long a normal close may wait before the backend is

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // TestInProcFrameReachesFrontend exercises the value seam end to end: an engine

@@ -4,7 +4,7 @@ import (
 	"encoding/base64"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // maxClipboardBytes matches the engine's clipboard budget. The frontend

@@ -3,7 +3,7 @@ package engine
 import (
 	"sync"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // budgetShare is the part of one process budget a session may use. The JS,

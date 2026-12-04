@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"testing"
 
-	"browser/internal/engine"
-	"browser/internal/frontend"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func TestGraphicsMenuAddsKnownSixelMode(t *testing.T) {

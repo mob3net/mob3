@@ -1,11 +1,11 @@
 package host
 
 import (
-	"browser/internal/protocol"
 	"bytes"
 	"context"
 	"encoding/base64"
 	"errors"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 	"io"
 	"net/http"
 	"net/http/httptrace"

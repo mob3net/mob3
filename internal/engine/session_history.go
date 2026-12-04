@@ -4,7 +4,7 @@ import (
 	"image"
 	"sync/atomic"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // historyState is the front end's view list plus the memory-only page cache.

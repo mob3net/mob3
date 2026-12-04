@@ -1,8 +1,8 @@
 package engine
 
 import (
-	"browser/internal/host"
 	"context"
+	"github.com/mob3net/mob3/v7/internal/host"
 	"image"
 	"net/http"
 	"regexp"

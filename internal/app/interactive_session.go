@@ -3,8 +3,8 @@ package app
 import (
 	"strings"
 
-	"browser/internal/engine"
-	"browser/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/frontend"
 )
 
 // interactiveSessionFactory holds the per-session configuration that stays

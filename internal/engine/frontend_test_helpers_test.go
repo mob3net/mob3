@@ -1,6 +1,6 @@
 package engine
 
-import "browser/internal/frontend"
+import "github.com/mob3net/mob3/v7/internal/frontend"
 
 func init() {
 	defaultPNGEncoder = frontend.RenderPNG

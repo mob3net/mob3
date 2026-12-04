@@ -3,7 +3,7 @@ package engine
 import (
 	"strings"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // HintGlyph is one letter of a target's visible text, with the terminal cell

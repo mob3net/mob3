@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // corsPreflight performs the OPTIONS request a browser sends before a

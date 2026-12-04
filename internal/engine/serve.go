@@ -5,7 +5,7 @@ import (
 	"runtime/debug"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 const progressTickInterval = 80 * time.Millisecond

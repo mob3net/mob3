@@ -1,6 +1,6 @@
 package engine
 
-import "browser/internal/protocol"
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // Graphics modes are shared plain values; the renderer lives in the front end.
 type GraphicsMode = protocol.GraphicsMode

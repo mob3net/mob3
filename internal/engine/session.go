@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // Session is one tab: the top-level frame, shell glue and view state. The

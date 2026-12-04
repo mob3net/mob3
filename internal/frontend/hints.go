@@ -3,8 +3,8 @@ package frontend
 import (
 	"strings"
 
-	"browser/internal/protocol"
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // hintOverlay is the link-hint session layered over the page.

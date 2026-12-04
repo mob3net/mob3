@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // dumpChunkRows bounds one text-dump frame. The protocol limits are lowered to

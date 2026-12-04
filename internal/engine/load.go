@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/url"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // LoadFunc fetches one page request.

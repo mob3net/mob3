@@ -5,7 +5,7 @@ import (
 	"io"
 	"strings"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // windowPainter draws one open window over a composed full-screen frame.

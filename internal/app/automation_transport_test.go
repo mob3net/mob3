@@ -1,17 +1,17 @@
 package app
 
 import (
-	"browser/internal/engine"
-	"browser/internal/frontend"
-	"browser/internal/host"
 	"bytes"
 	"context"
 	"encoding/json"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/host"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func TestAutomationTransportRoundTrip(t *testing.T) {

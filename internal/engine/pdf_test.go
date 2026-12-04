@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // pdfBuild assembles a PDF with a classic cross-reference table. Objects are

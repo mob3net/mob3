@@ -3,7 +3,7 @@ package engine
 import (
 	"errors"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // The PNG encoder is injected by the app (and by tests) for the MCP screenshot

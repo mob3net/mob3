@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func storageOrigin(t *testing.T, raw string) protocol.Origin {

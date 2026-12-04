@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // ColorMode selects the SGR color depth used for cell output.

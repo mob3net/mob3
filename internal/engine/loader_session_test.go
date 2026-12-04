@@ -1,8 +1,8 @@
 package engine
 
 import (
-	"browser/internal/host"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func newTestLoader() *Loader { return NewLoader(host.NewSession()) }

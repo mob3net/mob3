@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"syscall"
 
-	"browser/internal/host"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func overlayLayer(n *Node) int { return OverlayLayer(n) }

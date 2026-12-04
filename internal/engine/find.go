@@ -3,7 +3,7 @@ package engine
 import (
 	"unicode"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // FindRect is one rectangle covered by a find match.

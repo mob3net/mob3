@@ -5,7 +5,7 @@ import (
 	"errors"
 	"net/url"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // jsHost is the engine-owned contract; the browser only implements it.

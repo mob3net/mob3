@@ -6,7 +6,7 @@ import (
 
 	"github.com/grafana/sobek"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // Cookie is one document-visible cookie value. The host owns parsing and the

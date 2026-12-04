@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func selectOptions(n int) []string {

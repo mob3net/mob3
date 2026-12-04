@@ -1,6 +1,6 @@
 package frontend
 
-import "browser/internal/protocol"
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 type MouseEvent = protocol.MouseEvent
 

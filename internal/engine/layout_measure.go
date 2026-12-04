@@ -3,7 +3,7 @@ package engine
 import (
 	"strings"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // measure estimates the max-content and min-content widths (in cells) of a

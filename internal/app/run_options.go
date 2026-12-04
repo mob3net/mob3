@@ -1,6 +1,6 @@
 package app
 
-import "browser/internal/protocol"
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // runOptions is the validated command-line surface handed to one run.
 type runOptions struct {

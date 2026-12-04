@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 var testANSI = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]`)

@@ -5,7 +5,7 @@ import (
 	"net/url"
 	"strings"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // ResolveInput turns typed input into a URL, falling back to the search

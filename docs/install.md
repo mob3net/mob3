@@ -78,6 +78,23 @@ opencode mcp add mob3 --global -- /usr/local/bin/mob3 -mcp -width 100 about:home
 See [Automation with MCP](automation.md#client-configuration) for the OpenCode,
 Claude Code, Cursor and Claude Desktop configuration details.
 
+## Run or install with Go
+
+Go 1.27 or newer can run the browser directly from the module:
+
+```sh
+go run github.com/mob3net/mob3/v7/cmd/mob3@latest https://example.com
+```
+
+Install the binary into `GOBIN` (or `$(go env GOPATH)/bin`) with:
+
+```sh
+go install github.com/mob3net/mob3/v7/cmd/mob3@latest
+```
+
+The `/v7` suffix is required by Go module major-version rules. The installed
+command is still named `mob3`.
+
 ## Build from source
 
 Requirements:

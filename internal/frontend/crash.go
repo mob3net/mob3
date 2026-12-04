@@ -1,9 +1,9 @@
 package frontend
 
 import (
-	"browser/internal/movekeys"
-	"browser/internal/protocol"
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/movekeys"
+	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 // CrashView is the front-end content surface for a tab whose page engine

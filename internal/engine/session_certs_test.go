@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 
 	"golang.org/x/crypto/x509roots/fallback/bundle"
 )

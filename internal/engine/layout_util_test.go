@@ -3,7 +3,7 @@ package engine
 import (
 	"testing"
 
-	"browser/internal/textwidth"
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 func TestWideRunesPaint(t *testing.T) {

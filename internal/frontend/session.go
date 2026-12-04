@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // LoopState is the presentation state the session loop updates as events

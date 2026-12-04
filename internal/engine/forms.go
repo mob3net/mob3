@@ -6,8 +6,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"browser/internal/protocol"
-	"browser/internal/textedit"
+	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/textedit"
 )
 
 // TabTargets returns links and form controls in document order.

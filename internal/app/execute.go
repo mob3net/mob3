@@ -5,9 +5,9 @@ import (
 	"os"
 	"runtime/debug"
 
-	"browser/internal/engine"
-	"browser/internal/frontend"
-	"browser/internal/host"
+	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/host"
 )
 
 // loaderConfigFor maps the CLI options to the document loader policy.

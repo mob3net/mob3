@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // quietStdout discards frames drawn by the engine goroutine for the duration of

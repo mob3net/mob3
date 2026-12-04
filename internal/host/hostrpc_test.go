@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"browser/internal/host"
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func hostRPCPair(t *testing.T) (*protocol.RemoteHost, *host.Session) {

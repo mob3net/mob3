@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // historyEntry is one front-end-owned session-history position. The engine

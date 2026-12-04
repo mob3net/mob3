@@ -9,7 +9,7 @@ import (
 	"image/png"
 	"sync"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/gofont/gomono"

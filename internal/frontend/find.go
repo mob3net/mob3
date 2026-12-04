@@ -3,7 +3,7 @@ package frontend
 import (
 	"fmt"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // findOverlay is the in-page find bar.

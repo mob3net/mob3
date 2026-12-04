@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // JSFetch performs a script fetch/XHR under host policy: origin and CORS

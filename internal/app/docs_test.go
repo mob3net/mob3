@@ -1,7 +1,7 @@
 package app
 
 import (
-	"browser/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/engine"
 	"os"
 	"path/filepath"
 	"regexp"

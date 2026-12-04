@@ -1,6 +1,6 @@
 package frontend
 
-import "browser/internal/movekeys"
+import "github.com/mob3net/mob3/v7/internal/movekeys"
 
 // moveList applies the line and top/bottom subset of the shared movement keys
 // to a list index. Half-page and page keys stay unhandled so overlays can keep

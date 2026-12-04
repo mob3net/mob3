@@ -146,6 +146,10 @@ published by the Pages build.
 
 - **Go 1.27.** `go.mod` declares `go 1.27`; the target toolchain is Go 1.27.x,
   and the code may use standard-library and language features through it.
+- **Module path.** The Go module is `github.com/mob3net/mob3/v7`, matching the
+  v7 release line. Go run and install commands, import paths and linker flags
+  must carry the `/v7` suffix; a later major release changes the module path to
+  `/v8` rather than dropping the suffix.
 - **Single static binary.** Build with `CGO_ENABLED=0`; `make` produces a
   statically linked binary. No cgo and no external system libraries.
 - **License.** AGPL-3.0-only. `LICENSE` carries the full GNU AGPL v3 text, and

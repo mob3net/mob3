@@ -1,11 +1,11 @@
 package engine
 
 import (
-	"browser/internal/protocol"
 	"bytes"
 	"context"
 	"encoding/base64"
 	"errors"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 	"image"
 	"image/color"
 	"image/png"

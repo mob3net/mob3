@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"browser/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // TestWindowStackOrder locks the layer order shared by the key, mouse and
