@@ -570,13 +570,12 @@ func DrawConfig(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout 
 	if layout.BoxW <= 0 {
 		return layout
 	}
+	pal := modalPaletteFor(st)
 	modalFrame(c, MenuLayout{
 		Title: layout.Title, BoxX: layout.BoxX, BoxY: layout.BoxY,
 		BoxW: layout.BoxW, BoxH: layout.BoxH, Close: layout.Close,
-	})
-	fg := rgb(0x1f, 0x23, 0x28)
-	activeBG := rgb(0x1f, 0x4f, 0x9f)
-	activeFG := rgb(0xff, 0xff, 0xff)
+	}, pal)
+	fg := pal.fg
 	for i := 0; i < len(layout.Rects); i++ {
 		idx := layout.Top + i
 		if idx >= len(v.Rows) {
@@ -584,9 +583,9 @@ func DrawConfig(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout 
 		}
 		row := v.Rows[idx]
 		y := layout.BoxY + 2 + i
-		rowBG, rowFG := colModalBG, fg
+		rowBG, rowFG := pal.bg, fg
 		if idx == layout.Index {
-			rowBG, rowFG = activeBG, activeFG
+			rowBG, rowFG = pal.activeBG, pal.activeFG
 		}
 		c.fill(layout.BoxX+1, y, layout.BoxW-2, 1, rowBG)
 		if idx == layout.Index {
@@ -596,14 +595,14 @@ func DrawConfig(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout 
 			textwidth.Pad(textwidth.Truncate(row.Label, layout.LabelW), layout.LabelW),
 			rowFG, protocol.AttrBold)
 		if idx == layout.Index && v.Editing {
-			c.fill(layout.ValueX, y, layout.ValueW, 1, rgb(0xe8, 0xf0, 0xfe))
+			c.fill(layout.ValueX, y, layout.ValueW, 1, pal.inputBG)
 			head, at, tail, show := promptParts("", v.EditValue, v.EditCursor, v.EditSelectAll, layout.ValueW)
 			c.text(layout.ValueX, y, head, fg, protocol.AttrBold)
 			cx := layout.ValueX + textwidth.StringWidth(head)
 			if show {
-				c.put(cx, y, at, rgb(0xff, 0xff, 0xff), protocol.AttrBold)
+				c.put(cx, y, at, pal.caretFG, protocol.AttrBold)
 				if cx < c.w {
-					c.cells[y*c.w+cx].BG = rgb(0x2f, 0x6f, 0xbf)
+					c.cells[y*c.w+cx].BG = pal.activeBG
 				}
 				cx++
 			}
@@ -624,13 +623,13 @@ func DrawConfig(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout 
 		hint = " Enter apply · Esc cancel "
 	} else if v.Err != "" {
 		hint = " ! " + v.Err
-		hintFG = rgb(0xb3, 0x1d, 0x1d)
+		hintFG = pal.errFG
 	}
 	c.text(layout.BoxX+2, layout.BoxY+layout.BoxH-2,
 		textwidth.Pad(textwidth.Truncate(hint, layout.BoxW-4), layout.BoxW-4), hintFG, protocol.AttrBold)
 	modalDim(c, MenuLayout{
 		BoxX: layout.BoxX, BoxY: layout.BoxY, BoxW: layout.BoxW, BoxH: layout.BoxH,
-	})
+	}, pal)
 	return layout
 }
 

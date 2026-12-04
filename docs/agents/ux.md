@@ -274,6 +274,8 @@ agreement, the non-negotiable constraints and the change protocol.
   page background is already dark, the author palette is kept as-is. Otherwise
   a post-layout remap makes light backgrounds dark, dark text light and
   preserves hues for links, headings and accents; images are left unchanged.
+  Front-end windows (config, profile, view/zoom, select, history, dialogs,
+  download and notices) and their dimmed backdrop also use a dark surface.
   The preference persists across navigation and reload, and `-dark` starts with
   it enabled, including in `-dump` mode. It also applies on top of reader
   mode.
@@ -842,11 +844,11 @@ agreement, the non-negotiable constraints and the change protocol.
   appear; an app whose entry module is only reachable through an import map or
   a bare specifier still leaves them undefined.
 - **Modals:** alert/confirm/prompt, download and upload-notice modals share a
-  centered box over a dimmed page backdrop. The body is fully opaque white
-  (never blended with the page), with page glyphs and text attributes cleared
-  beneath it, and the backdrop outside dims both the page background and its
-  text (link underlines are dropped) so content does not leak into the modal
-  edges. The body also has a blank spacer row below the title bar and
+  centered box over a dimmed page backdrop. The body is fully opaque and never
+  blended with the page—white, or a dark surface in dark mode—with page glyphs
+  and text attributes cleared beneath it, and the backdrop outside dims both
+  the page background and its text (link underlines are dropped) so content
+  does not leak into the modal edges. The body also has a blank spacer row below the title bar and
   above the hint, and a `×` in the top-right corner that closes the modal with
   the mouse. Clicking the dimmed backdrop also closes the modal. While a modal
   or select popup is open, native inline images are disabled in favour of

@@ -127,7 +127,7 @@ func LayoutHistory(st protocol.State, view *historyView) MenuLayout {
 // DrawHistory paints the history popup over a full-screen canvas.
 func DrawHistory(c *chromeCanvas, st protocol.State, view *historyView) MenuLayout {
 	layout := LayoutHistory(st, view)
-	drawChoiceLayout(c, layout)
+	drawChoiceLayout(c, layout, modalPaletteFor(st))
 	return layout
 }
 

@@ -575,6 +575,119 @@ func TestMenuLayoutAndDraw(t *testing.T) {
 	}
 }
 
+func modalColorBrightness(c protocol.Color) int {
+	return int(c.R) + int(c.G) + int(c.B)
+}
+
+func TestModalWindowsFollowDarkMode(t *testing.T) {
+	menuState := chromeState()
+	menuState.Menu = protocol.MenuView
+	menuState.MenuIndex = 1
+	menuState.ViewFlags = protocol.ViewFlagFixed | protocol.ViewFlagSticky
+	selectView := &SelectView{Options: []string{"One", "Two", "Three"}, Selected: 1, Index: 1}
+	configView := &ConfigView{Rows: []ConfigRowView{
+		{Label: "JavaScript", Value: "on"},
+		{Label: "Zoom", Value: "100%"},
+	}, Index: 1}
+	profileView := &ProfileView{Rows: []profileRow{{Label: "Save now"}, {Label: "Clear history"}}, Index: 1}
+	historyView := &historyView{
+		entries: []historyEntry{{url: "https://example.com/one"}, {url: "https://example.com/two"}},
+		current: -1, index: 1,
+	}
+	alert := &DialogView{Kind: protocol.DialogAlert, Text: "Hello"}
+	download := &DownloadView{Name: "f.bin", Command: "curl -L -o 'f.bin' -- 'https://example.com/f.bin'"}
+	notice := &NoticeView{Title: "Notice", Message: "Body text"}
+
+	cases := []struct {
+		name string
+		draw func(*chromeCanvas, protocol.State) (int, int, int, int)
+	}{
+		{"menu", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawMenu(c, st)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+		{"select", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawSelect(c, st, selectView)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+		{"config", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawConfig(c, st, configView)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+		{"profile", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawProfile(c, st, profileView)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+		{"history", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawHistory(c, st, historyView)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+		{"dialog", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawDialog(c, st, alert)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+		{"download", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawDownload(c, st, download)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+		{"notice", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawNotice(c, st, notice)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			light := menuState
+			lc := newCanvas(light.Width, light.Height)
+			lx, ly, lw, lh := tc.draw(lc, light)
+			if lw <= 0 || lh <= 0 {
+				t.Fatalf("light layout = %d,%d %dx%d", lx, ly, lw, lh)
+			}
+			dark := light
+			dark.Flags |= protocol.StateDark
+			dc := newCanvas(dark.Width, dark.Height)
+			dx, dy, dw, dh := tc.draw(dc, dark)
+			if dw != lw || dh != lh {
+				t.Fatalf("layout changed with dark mode: light %dx%d dark %dx%d", lw, lh, dw, dh)
+			}
+			lightBody := lc.cells[(ly+2)*lc.w+lx+2]
+			darkBody := dc.cells[(dy+2)*dc.w+dx+2]
+			if modalColorBrightness(darkBody.BG) > 200 {
+				t.Fatalf("dark body BG = %+v, want a dark surface", darkBody.BG)
+			}
+			if modalColorBrightness(lightBody.BG) < 700 {
+				t.Fatalf("light body BG = %+v, want a light surface", lightBody.BG)
+			}
+			if modalColorBrightness(darkBody.FG) < 400 {
+				t.Fatalf("dark body FG = %+v, want light text", darkBody.FG)
+			}
+			if modalColorBrightness(dc.cells[0].BG) > 100 {
+				t.Fatalf("dark backdrop BG = %+v, want a near-black backdrop", dc.cells[0].BG)
+			}
+			if modalColorBrightness(lc.cells[0].BG) < 500 {
+				t.Fatalf("light backdrop BG = %+v, want the light backdrop", lc.cells[0].BG)
+			}
+		})
+	}
+}
+
+func TestConfigEditFieldUsesDarkSurface(t *testing.T) {
+	st := chromeState()
+	st.Flags |= protocol.StateDark
+	view := &ConfigView{
+		Rows:      []ConfigRowView{{Label: "Home", Value: "about:blank"}},
+		Index:     0,
+		Editing:   true,
+		EditValue: "about:blank",
+	}
+	c := newCanvas(st.Width, st.Height)
+	layout := DrawConfig(c, st, view)
+	field := c.cells[(layout.BoxY+2)*c.w+layout.ValueX+2]
+	if modalColorBrightness(field.BG) > 200 {
+		t.Fatalf("dark input BG = %+v, want a dark surface", field.BG)
+	}
+}
+
 func TestDialogLayoutAndDraw(t *testing.T) {
 	st := chromeState()
 	d := &DialogView{Kind: protocol.DialogPrompt, Text: "name?", Value: "alice", Cursor: 5, SelectAll: true}

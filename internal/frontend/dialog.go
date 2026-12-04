@@ -233,26 +233,27 @@ func DrawDialog(c *chromeCanvas, st protocol.State, d *DialogView) DialogLayout 
 	if len(msg) > maxLines {
 		msg = msg[:maxLines]
 	}
+	pal := modalPaletteFor(st)
 	modalFrame(c, MenuLayout{
 		Title: dialogTitle(d.Kind), Hint: "",
 		BoxX: layout.BoxX, BoxY: layout.BoxY, BoxW: layout.BoxW, BoxH: layout.BoxH,
 		Close: layout.Close,
-	})
-	fg := rgb(0x1f, 0x23, 0x28)
+	}, pal)
+	fg := pal.fg
 	for i, line := range msg {
 		c.text(layout.BoxX+2, layout.BoxY+3+i,
 			textwidth.Pad(textwidth.Truncate(line, inner), inner), fg, protocol.AttrBold)
 	}
 	row := layout.BoxY + 3 + len(msg)
 	if d.Kind == protocol.DialogPrompt {
-		c.fill(layout.BoxX+2, row, inner, 1, rgb(0xe8, 0xf0, 0xfe))
+		c.fill(layout.BoxX+2, row, inner, 1, pal.inputBG)
 		head, at, tail, show := promptParts("", d.Value, d.Cursor, d.SelectAll, inner)
 		c.text(layout.BoxX+2, row, head, fg, protocol.AttrBold)
 		cx := layout.BoxX + 2 + textwidth.StringWidth(head)
 		if show {
-			c.put(cx, row, at, rgb(0xff, 0xff, 0xff), protocol.AttrBold)
+			c.put(cx, row, at, pal.caretFG, protocol.AttrBold)
 			if cx < c.w {
-				c.cells[row*c.w+cx].BG = rgb(0x2f, 0x6f, 0xbf)
+				c.cells[row*c.w+cx].BG = pal.activeBG
 			}
 			cx++
 		}
@@ -269,7 +270,7 @@ func DrawDialog(c *chromeCanvas, st protocol.State, d *DialogView) DialogLayout 
 		textwidth.Pad(textwidth.Truncate(hint, layout.BoxW-4), layout.BoxW-4), fg, protocol.AttrBold)
 	modalDim(c, MenuLayout{
 		BoxX: layout.BoxX, BoxY: layout.BoxY, BoxW: layout.BoxW, BoxH: layout.BoxH,
-	})
+	}, pal)
 	return layout
 }
 

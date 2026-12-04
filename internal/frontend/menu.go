@@ -331,7 +331,7 @@ func DrawMenu(c *chromeCanvas, st protocol.State) MenuLayout {
 	if layout.BoxW <= 0 {
 		return layout
 	}
-	drawChoiceLayout(c, layout)
+	drawChoiceLayout(c, layout, modalPaletteFor(st))
 	return layout
 }
 
@@ -352,7 +352,7 @@ func DrawSelect(c *chromeCanvas, st protocol.State, view *SelectView) MenuLayout
 	if layout.BoxW <= 0 {
 		return layout
 	}
-	drawChoiceLayout(c, layout)
+	drawChoiceLayout(c, layout, modalPaletteFor(st))
 	return layout
 }
 
@@ -360,14 +360,11 @@ func DrawSelect(c *chromeCanvas, st protocol.State, view *SelectView) MenuLayout
 // left padding so it costs no layout width and stays visible without color.
 const choiceCursor = "›"
 
-func drawChoiceLayout(c *chromeCanvas, layout MenuLayout) {
+func drawChoiceLayout(c *chromeCanvas, layout MenuLayout, pal modalPalette) {
 	if layout.BoxW <= 0 || layout.BoxH <= 0 {
 		return
 	}
-	modalFrame(c, layout)
-	fg := rgb(0x1f, 0x23, 0x28)
-	activeBG := rgb(0x1f, 0x4f, 0x9f)
-	activeFG := rgb(0xff, 0xff, 0xff)
+	modalFrame(c, layout, pal)
 	inner := layout.BoxW - 4
 	for i := 0; i < len(layout.Rects); i++ {
 		idx := layout.Top + i
@@ -375,9 +372,9 @@ func drawChoiceLayout(c *chromeCanvas, layout MenuLayout) {
 			break
 		}
 		row := layout.Rows[idx]
-		rowBG, rowFG := colModalBG, fg
+		rowBG, rowFG := pal.bg, pal.fg
 		if idx == layout.Active {
-			rowBG, rowFG = activeBG, activeFG
+			rowBG, rowFG = pal.activeBG, pal.activeFG
 		}
 		y := layout.BoxY + 2 + i
 		c.fill(layout.BoxX+1, y, layout.BoxW-2, 1, rowBG)
@@ -387,52 +384,88 @@ func drawChoiceLayout(c *chromeCanvas, layout MenuLayout) {
 		c.text(layout.BoxX+2, y, textwidth.Pad(textwidth.Truncate(row.Marker+row.Label, inner), inner), rowFG, protocol.AttrBold)
 	}
 	c.text(layout.BoxX+2, layout.BoxY+layout.BoxH-2,
-		textwidth.Pad(textwidth.Truncate(layout.Hint, layout.BoxW-4), layout.BoxW-4), fg, protocol.AttrBold)
-	modalDim(c, layout)
+		textwidth.Pad(textwidth.Truncate(layout.Hint, layout.BoxW-4), layout.BoxW-4), pal.fg, protocol.AttrBold)
+	modalDim(c, layout, pal)
+}
+
+// modalPalette is the surface palette for a centred front-end window. Dark
+// mode uses a dark body, a near-black backdrop and lighter status colours so a
+// window opened over a dark page does not glare.
+type modalPalette struct {
+	bg, fg, border, titleFG     protocol.Color
+	dimBG, dimFG                protocol.Color
+	activeBG, activeFG          protocol.Color
+	inputBG, caretFG            protocol.Color
+	infoFG, warnFG, errFG, okFG protocol.Color
 }
 
 var (
 	colModalBG    = rgb(0xff, 0xff, 0xff)
 	colModalDimBG = rgb(0xdf, 0xe4, 0xea)
 	colModalDimFG = rgb(0xb2, 0xbc, 0xc8)
+
+	modalLight = modalPalette{
+		bg: colModalBG, fg: rgb(0x1f, 0x23, 0x28),
+		border: rgb(0x2f, 0x6f, 0xbf), titleFG: rgb(0xff, 0xff, 0xff),
+		dimBG: colModalDimBG, dimFG: colModalDimFG,
+		activeBG: rgb(0x1f, 0x4f, 0x9f), activeFG: rgb(0xff, 0xff, 0xff),
+		inputBG: rgb(0xe8, 0xf0, 0xfe), caretFG: rgb(0xff, 0xff, 0xff),
+		infoFG: rgb(0x5b, 0x66, 0x73), warnFG: rgb(0x9a, 0x5b, 0x00),
+		errFG: rgb(0xb3, 0x1d, 0x1d), okFG: rgb(0x17, 0x6b, 0x35),
+	}
+	modalDark = modalPalette{
+		bg: rgb(0x1b, 0x20, 0x27), fg: rgb(0xe6, 0xed, 0xf3),
+		border: rgb(0x2f, 0x6f, 0xbf), titleFG: rgb(0xff, 0xff, 0xff),
+		dimBG: rgb(0x0d, 0x11, 0x17), dimFG: rgb(0x3b, 0x44, 0x4f),
+		activeBG: rgb(0x1f, 0x4f, 0x9f), activeFG: rgb(0xff, 0xff, 0xff),
+		inputBG: rgb(0x11, 0x16, 0x1c), caretFG: rgb(0xff, 0xff, 0xff),
+		infoFG: rgb(0x9a, 0xa4, 0xb2), warnFG: rgb(0xf2, 0xc0, 0x4d),
+		errFG: rgb(0xff, 0x7a, 0x7a), okFG: rgb(0x74, 0xd6, 0x8f),
+	}
 )
 
+// modalPaletteFor selects the window palette from the engine's dark-mode state.
+func modalPaletteFor(st protocol.State) modalPalette {
+	if st.Flags&protocol.StateDark != 0 {
+		return modalDark
+	}
+	return modalLight
+}
+
 // modalFrame fills a solid box, title bar and close button.
-func modalFrame(c *chromeCanvas, l MenuLayout) {
-	border := rgb(0x2f, 0x6f, 0xbf)
-	titleFG := rgb(0xff, 0xff, 0xff)
-	c.fill(l.BoxX, l.BoxY, l.BoxW, l.BoxH, colModalBG)
+func modalFrame(c *chromeCanvas, l MenuLayout, pal modalPalette) {
+	c.fill(l.BoxX, l.BoxY, l.BoxW, l.BoxH, pal.bg)
 	x0, y0 := maxInt(l.BoxX, 0), maxInt(l.BoxY, 0)
 	x1, y1 := minInt(l.BoxX+l.BoxW, c.w), minInt(l.BoxY+l.BoxH, c.h)
 	for y := y0; y < y1; y++ {
 		for x := x0; x < x1; x++ {
 			cell := &c.cells[y*c.w+x]
 			cell.R = 0
-			cell.FG = rgb(0x1f, 0x23, 0x28)
+			cell.FG = pal.fg
 			cell.Attrs = 0
 			cell.Flags &^= protocol.CellCont | protocol.CellSkip
 			cell.Run = 0
 		}
 	}
-	c.fill(l.BoxX, l.BoxY, l.BoxW, 1, border)
-	c.fill(l.BoxX, l.BoxY+l.BoxH-1, l.BoxW, 1, border)
-	c.fill(l.BoxX, l.BoxY, 1, l.BoxH, border)
-	c.fill(l.BoxX+l.BoxW-1, l.BoxY, 1, l.BoxH, border)
-	c.fill(l.BoxX+1, l.BoxY+1, l.BoxW-2, 1, border)
-	c.text(l.BoxX+2, l.BoxY+1, textwidth.Truncate(" "+l.Title+" ", l.BoxW-8), titleFG, protocol.AttrBold)
-	c.put(l.BoxX+l.BoxW-2, l.BoxY, '×', titleFG, protocol.AttrBold)
+	c.fill(l.BoxX, l.BoxY, l.BoxW, 1, pal.border)
+	c.fill(l.BoxX, l.BoxY+l.BoxH-1, l.BoxW, 1, pal.border)
+	c.fill(l.BoxX, l.BoxY, 1, l.BoxH, pal.border)
+	c.fill(l.BoxX+l.BoxW-1, l.BoxY, 1, l.BoxH, pal.border)
+	c.fill(l.BoxX+1, l.BoxY+1, l.BoxW-2, 1, pal.border)
+	c.text(l.BoxX+2, l.BoxY+1, textwidth.Truncate(" "+l.Title+" ", l.BoxW-8), pal.titleFG, protocol.AttrBold)
+	c.put(l.BoxX+l.BoxW-2, l.BoxY, '×', pal.titleFG, protocol.AttrBold)
 }
 
 // modalDim mutes everything outside the modal box.
-func modalDim(c *chromeCanvas, l MenuLayout) {
+func modalDim(c *chromeCanvas, l MenuLayout, pal modalPalette) {
 	for y := 0; y < c.h; y++ {
 		for x := 0; x < c.w; x++ {
 			if x >= l.BoxX && x < l.BoxX+l.BoxW && y >= l.BoxY && y < l.BoxY+l.BoxH {
 				continue
 			}
 			cell := &c.cells[y*c.w+x]
-			cell.BG = colModalDimBG
-			cell.FG = colModalDimFG
+			cell.BG = pal.dimBG
+			cell.FG = pal.dimFG
 			cell.Attrs &^= protocol.AttrUnderline | protocol.AttrStrike
 		}
 	}

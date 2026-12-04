@@ -177,14 +177,15 @@ func DrawNotice(c *chromeCanvas, st protocol.State, v *NoticeView) MenuLayout {
 	if len(lines) > maxLines {
 		lines = lines[:maxLines]
 	}
-	modalFrame(c, layout)
-	fg := rgb(0x1f, 0x23, 0x28)
+	pal := modalPaletteFor(st)
+	modalFrame(c, layout, pal)
+	fg := pal.fg
 	for i, line := range lines {
 		c.text(layout.BoxX+2, layout.BoxY+3+i,
 			textwidth.Pad(textwidth.Truncate(line, inner), inner), fg, protocol.AttrBold)
 	}
 	c.text(layout.BoxX+2, layout.BoxY+layout.BoxH-2,
 		textwidth.Pad(textwidth.Truncate(" Enter / Esc: close ", layout.BoxW-4), layout.BoxW-4), fg, protocol.AttrBold)
-	modalDim(c, layout)
+	modalDim(c, layout, pal)
 	return layout
 }

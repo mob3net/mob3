@@ -816,16 +816,14 @@ func DrawProfile(c *chromeCanvas, st protocol.State, v *ProfileView) ProfileLayo
 	if layout.BoxW <= 0 {
 		return layout
 	}
+	pal := modalPaletteFor(st)
 	modalFrame(c, MenuLayout{
 		Title: layout.Title, BoxX: layout.BoxX, BoxY: layout.BoxY,
 		BoxW: layout.BoxW, BoxH: layout.BoxH, Close: layout.Close,
-	})
-	fg := rgb(0x1f, 0x23, 0x28)
-	activeBG := rgb(0x1f, 0x4f, 0x9f)
-	activeFG := rgb(0xff, 0xff, 0xff)
-	infoFG := rgb(0x5b, 0x66, 0x73)
+	}, pal)
+	fg := pal.fg
 	c.text(layout.BoxX+2, layout.BoxY+2,
-		textwidth.Pad(textwidth.Truncate(layout.Info, layout.BoxW-4), layout.BoxW-4), infoFG, 0)
+		textwidth.Pad(textwidth.Truncate(layout.Info, layout.BoxW-4), layout.BoxW-4), pal.infoFG, 0)
 
 	for i := 0; i < len(layout.Rects); i++ {
 		idx := layout.Top + i
@@ -834,9 +832,9 @@ func DrawProfile(c *chromeCanvas, st protocol.State, v *ProfileView) ProfileLayo
 		}
 		row := v.Rows[idx]
 		y := layout.BoxY + 3 + i
-		rowBG, rowFG := colModalBG, fg
+		rowBG, rowFG := pal.bg, fg
 		if idx == layout.Index {
-			rowBG, rowFG = activeBG, activeFG
+			rowBG, rowFG = pal.activeBG, pal.activeFG
 		}
 		c.fill(layout.BoxX+1, y, layout.BoxW-2, 1, rowBG)
 		if idx == layout.Index {
@@ -846,7 +844,7 @@ func DrawProfile(c *chromeCanvas, st protocol.State, v *ProfileView) ProfileLayo
 			c.text(layout.BoxX+2, y,
 				textwidth.Pad(textwidth.Truncate(v.EditLabel, layout.LabelW), layout.LabelW),
 				rowFG, protocol.AttrBold)
-			paintProfileInput(c, layout, y, v.EditValue, v.EditCursor, rowFG)
+			paintProfileInput(c, layout, y, v.EditValue, v.EditCursor, rowFG, pal)
 			continue
 		}
 		c.text(layout.BoxX+2, y,
@@ -868,7 +866,7 @@ func DrawProfile(c *chromeCanvas, st protocol.State, v *ProfileView) ProfileLayo
 			room = 0
 		}
 		hint = " " + textwidth.Truncate(v.ConfirmText, room) + suffix
-		hintFG = rgb(0x9a, 0x5b, 0x00)
+		hintFG = pal.warnFG
 	case v.Editing:
 		hint = " Enter accept · Esc cancel "
 		if inner < 28 {
@@ -879,23 +877,23 @@ func DrawProfile(c *chromeCanvas, st protocol.State, v *ProfileView) ProfileLayo
 		}
 	case v.Err != "":
 		hint = " ! " + v.Err
-		hintFG = rgb(0xb3, 0x1d, 0x1d)
+		hintFG = pal.errFG
 	case v.Status != "":
 		hint = " " + v.Status
-		hintFG = rgb(0x17, 0x6b, 0x35)
+		hintFG = pal.okFG
 	}
 	c.text(layout.BoxX+2, layout.BoxY+layout.BoxH-2,
 		textwidth.Pad(textwidth.Truncate(hint, layout.BoxW-4), layout.BoxW-4), hintFG, protocol.AttrBold)
 	modalDim(c, MenuLayout{
 		BoxX: layout.BoxX, BoxY: layout.BoxY, BoxW: layout.BoxW, BoxH: layout.BoxH,
-	})
+	}, pal)
 	return layout
 }
 
 // paintProfileInput draws a masked field with a caret cell.
-func paintProfileInput(c *chromeCanvas, layout ProfileLayout, y int, value string, cursor int, fg protocol.Color) {
+func paintProfileInput(c *chromeCanvas, layout ProfileLayout, y int, value string, cursor int, fg protocol.Color, pal modalPalette) {
 	masked := strings.Repeat("*", len([]rune(value)))
-	c.fill(layout.ValueX, y, layout.ValueW, 1, rgb(0xe8, 0xf0, 0xfe))
+	c.fill(layout.ValueX, y, layout.ValueW, 1, pal.inputBG)
 	c.text(layout.ValueX, y, textwidth.Truncate(masked, layout.ValueW), fg, protocol.AttrBold)
 	if cursor < 0 {
 		cursor = 0
@@ -905,7 +903,7 @@ func paintProfileInput(c *chromeCanvas, layout ProfileLayout, y int, value strin
 	}
 	cx := layout.ValueX + cursor
 	if cx >= 0 && cx < c.w && y >= 0 && y < c.h {
-		c.cells[y*c.w+cx].BG = colSelectedBG
+		c.cells[y*c.w+cx].BG = pal.activeBG
 	}
 }
 
