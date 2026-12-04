@@ -276,9 +276,10 @@ agreement, the non-negotiable constraints and the change protocol.
   preserves hues for links, headings and accents; images are left unchanged.
   Front-end windows (config, profile, view/zoom, select, history, dialogs,
   download and notices) and their dimmed backdrop also use a dark surface.
-  The preference persists across navigation and reload, and `-dark` starts with
-  it enabled, including in `-dump` mode. It also applies on top of reader
-  mode.
+  The preference is browser-wide: toggling it applies to every open tab, and
+  new or reopened tabs start in the same state. It persists across navigation
+  and reload, and `-dark` starts with it enabled, including in `-dump` mode. It
+  also applies on top of reader mode.
 - **JavaScript toggle:** `J` or the footer `JavaScript:on`/`JavaScript:off`
   label switches scripting off/on for the rest of the session and reloads the
   current URL, so the page's no-script fallback is applied immediately. The

@@ -166,8 +166,8 @@ renderer is part of the model.
   image/SVG work, so N tabs and an MCP engine divide the pools of that one
   process. `-process=per-tab` applies `-mem-limit` per process: every tab child,
   the MCP engine child and the parent each get their own limit.
-- Zoom and the image graphics mode stay browser-global across tabs; the
-  terminal cell size is process-wide.
+- Zoom, dark mode and the image graphics mode stay browser-global across tabs;
+  the terminal cell size is process-wide.
 - The front end is the only terminal writer. The engine has no terminal
   writer, ANSI encoder, graphics renderer or clipboard sink; it returns frames,
   placements and `Clipboard` events.
@@ -324,7 +324,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/session.go` | `Tab`: one tab's protocol session and core per-tab state. It applies events, owns history, routes keys/mouse, runs shell keys and scrollbar/chrome hit testing, handles crashes and the one-shot clipboard permission/failure path. |
 | `internal/frontend/crash.go` | Dead-tab error view: bounded sanitized reason and page URL, scrollable full content-area painting under the header and footer, and the movement/`r`/`t`/`W`/`q` key hint. |
 | `internal/frontend/overlay.go` | The overlay contract and the tab's ordered window stack. Each front-end window keeps its state in its subsystem file; the stack is sorted by layer and drives key, mouse, page-state, dismissal, tab-switch and crash handling in one place. |
-| `internal/frontend/tabs.go` | `SessionLoop`: the terminal-owned side of the browser. It owns the input/resize/quit channels, the stuck-tab channel, cell size, the active tab and the main select loop; the active tab holds the shared presenter pointer. `CloseTab` is graceful; `KillTab` force-stops a wedged tab without waiting for its session, `ReopenTab` attaches a fresh session to a crashed tab at its current URL, and `DiscardTab` force-stops while keeping the tab as a crashed one with the reason. |
+| `internal/frontend/tabs.go` | `SessionLoop`: the terminal-owned side of the browser. It owns the input/resize/quit channels, the stuck-tab channel, cell size, the browser-wide dark mode and graphics mode, the active tab and the main select loop; the active tab holds the shared presenter pointer. `CloseTab` is graceful; `KillTab` force-stops a wedged tab without waiting for its session, `ReopenTab` attaches a fresh session to a crashed tab at its current URL, and `DiscardTab` force-stops while keeping the tab as a crashed one with the reason. |
 | `internal/frontend/probe.go` | Liveness probe around one page session: commands, loading and a due JS timer keep a deadline armed; a missing event triggers a `Ping`, a missing `Pong` reports the tab as stuck, and an idle state disarms the probe. |
 | `internal/frontend/prompt.go` | URL/command prompt state and input, line editing, recall history, visible window and mouse caret mapping. |
 | `internal/frontend/linehistory.go` | Shell-style recall list for the URL prompt and console input rows: bounded entries, consecutive-duplicate removal, draft preservation and Up/Down. |

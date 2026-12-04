@@ -33,6 +33,7 @@ type TabActions struct {
 	OpenTabBackground func(url string)
 	Scroll            func(delta int)
 	ToggleGraphics    func()
+	ToggleDark        func()
 	// Reload restarts a dead tab's engine at the tab's current URL. It is nil
 	// when the shell cannot create a replacement backend.
 	Reload func(tab *Tab)
@@ -673,6 +674,10 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 	case "R":
 		return send(protocol.App{Action: protocol.AppToggleReader})
 	case "D":
+		if l.Actions.ToggleDark != nil {
+			l.Actions.ToggleDark()
+			return true, false
+		}
 		return send(protocol.App{Action: protocol.AppToggleDark})
 	case "+":
 		return send(protocol.App{Action: protocol.AppZoomIn})
@@ -1054,6 +1059,10 @@ func (l *Tab) activateChromeHit(hit ChromeHit) {
 	case ChromeHitReader:
 		body = protocol.App{Action: protocol.AppToggleReader}
 	case ChromeHitDark:
+		if l.Actions.ToggleDark != nil {
+			l.Actions.ToggleDark()
+			return
+		}
 		body = protocol.App{Action: protocol.AppToggleDark}
 	case ChromeHitGraphics:
 		if l.Actions.ToggleGraphics != nil {

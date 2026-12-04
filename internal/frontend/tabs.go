@@ -59,6 +59,9 @@ type SessionLoop struct {
 	// the mode shared by every tab.
 	GraphicsModes   []GraphicsMode
 	CurrentGraphics GraphicsMode
+	// Dark is the browser-wide dark-mode preference. Toggling it applies to
+	// every open tab and to tabs opened later.
+	Dark bool
 
 	lastTabs      []TabView
 	tabOffset     int
@@ -101,6 +104,7 @@ func (l *SessionLoop) Run() error {
 		}
 		l.installTabActions(tab)
 		l.sendGraphics(tab)
+		l.sendDark(tab)
 	}
 	l.syncTabBar()
 	if l.Active.Presenter == nil && l.Presenter != nil {
@@ -397,6 +401,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		OpenTabBackground: l.newTabBackground,
 		Scroll:            l.scrollTabs,
 		ToggleGraphics:    l.cycleGraphics,
+		ToggleDark:        l.toggleDark,
 		Reload:            l.reloadDead,
 	}
 }
@@ -433,6 +438,7 @@ func (l *SessionLoop) reloadDead(tab *Tab) {
 	tab.Revive()
 	l.installTabActions(tab)
 	l.sendGraphics(tab)
+	l.sendDark(tab)
 	if tab == l.Active {
 		l.setVisible(tab, true)
 		if l.Presenter != nil {
@@ -450,6 +456,26 @@ func (l *SessionLoop) sendGraphics(tab *Tab) {
 		return
 	}
 	_ = tab.Session.Send(protocol.Command{Body: protocol.Graphics{Mode: l.CurrentGraphics}})
+}
+
+// toggleDark flips the browser-wide dark preference and applies it to every
+// open tab. New tabs receive the same state when their session starts.
+func (l *SessionLoop) toggleDark() {
+	l.Dark = !l.Dark
+	for _, tab := range l.Tabs {
+		l.sendDark(tab)
+	}
+}
+
+func (l *SessionLoop) sendDark(tab *Tab) {
+	if tab == nil || tab.Session == nil {
+		return
+	}
+	arg := 0
+	if l.Dark {
+		arg = 1
+	}
+	_ = tab.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppSetDark, Arg: arg}})
 }
 
 func (l *SessionLoop) ensureHistory() *historyLog {
@@ -683,6 +709,7 @@ func (l *SessionLoop) newTabAt(target string, activate, afterActive bool) {
 	tab.historyLog = l.ensureHistory()
 	l.installTabActions(tab)
 	l.sendGraphics(tab)
+	l.sendDark(tab)
 	insert := len(l.Tabs)
 	if afterActive {
 		if current := l.activeIndex(); current >= 0 {

@@ -189,6 +189,9 @@ const (
 	// Arg is 1 while it is open and 0 when it closes; the engine then paints
 	// native images as half-block art and scaled text at normal size.
 	AppFrontendOverlay
+	// AppSetDark selects the dark palette explicitly so a new or reopened tab
+	// matches the browser-wide preference. Arg is 1 for dark and 0 for light.
+	AppSetDark
 )
 
 // App requests an application action. Arg carries an action-specific value.

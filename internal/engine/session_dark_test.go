@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"browser/internal/protocol"
 )
 
 func colorLum(c Color) float64 {
@@ -153,5 +155,33 @@ func TestDarkModeToggleAndFooterLabel(t *testing.T) {
 	}
 	if b.status != "Dark mode off" {
 		t.Fatalf("status = %q", b.status)
+	}
+}
+
+func TestExplicitDarkStateIsIdempotent(t *testing.T) {
+	doc := ParseHTML(`<html><body><p>Dark mode text</p></body></html>`)
+	u, _ := url.Parse("https://example.com/dark")
+	b := newTestSession(120, 20)
+	b.Page = &Page{URL: u, Base: u, Root: doc, Title: "Dark"}
+	b.rebuild()
+
+	if _, err := b.handleAppAction(protocol.App{Action: protocol.AppSetDark, Arg: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if !b.Dark || b.status != "Dark mode on" {
+		t.Fatalf("dark=%v status=%q", b.Dark, b.status)
+	}
+	b.status = "unchanged"
+	if _, err := b.handleAppAction(protocol.App{Action: protocol.AppSetDark, Arg: 1}); err != nil {
+		t.Fatal(err)
+	}
+	if b.status != "unchanged" {
+		t.Fatalf("matching state rebuilt the page: status = %q", b.status)
+	}
+	if _, err := b.handleAppAction(protocol.App{Action: protocol.AppSetDark, Arg: 0}); err != nil {
+		t.Fatal(err)
+	}
+	if b.Dark || b.status != "Dark mode off" {
+		t.Fatalf("dark=%v status=%q", b.Dark, b.status)
 	}
 }

@@ -551,7 +551,17 @@ func (b *Session) toggleReader() {
 }
 
 func (b *Session) toggleDark() {
-	b.Dark = !b.Dark
+	b.setDark(!b.Dark)
+}
+
+// setDark applies an explicit dark-mode state shared across tabs. It is a
+// no-op when the state already matches, so syncing a new tab does not rebuild
+// its first page.
+func (b *Session) setDark(dark bool) {
+	if b.Dark == dark {
+		return
+	}
+	b.Dark = dark
 	b.rebuild()
 	b.status = "Dark mode on"
 	if !b.Dark {

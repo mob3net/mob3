@@ -125,9 +125,10 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   asks sites for their dark styles with `prefers-color-scheme: dark`. Pages that
   already render a dark background keep their own palette; otherwise
   backgrounds, text, links and borders are remapped to a dark palette. Images
-  keep their original colors. The browser's own windows (config, profile,
-  view/zoom, select, history, dialogs, download and notices) use a matching dark
-  surface and backdrop.
+  keep their original colors. Toggling dark mode applies to every open tab and
+  to tabs opened later. The browser's own windows (config, profile, view/zoom,
+  select, history, dialogs, download and notices) use a matching dark surface
+  and backdrop.
 - Page zoom (`+` / `-`, `0` resets, or `-zoom N` at launch): changes how many
   CSS pixels a cell represents, so fixed-pixel layout, spacing, images and kitty
   scaled large headings grow or shrink while body text keeps its size and line

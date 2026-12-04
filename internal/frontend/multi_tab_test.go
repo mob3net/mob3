@@ -736,6 +736,51 @@ func TestNewTabFactoryActivatesTheTab(t *testing.T) {
 	}
 }
 
+func TestDarkModeAppliesToEveryTabAndNewTabs(t *testing.T) {
+	p := NewPresenter(io.Discard, true)
+	first := multiTab(1, "one")
+	first.Presenter = p
+	first.SessionID = 1
+	second := multiTab(2, "two")
+	second.SessionID = 2
+	loop := &SessionLoop{
+		Tabs: []*Tab{first, second}, Active: first, Presenter: p,
+	}
+	loop.installTabActions(first)
+	loop.installTabActions(second)
+	loop.syncTabBar()
+
+	if handled, _ := first.handleShellKey("D"); !handled {
+		t.Fatal("D was not handled")
+	}
+	if !loop.Dark {
+		t.Fatal("dark mode did not turn on")
+	}
+	on := protocol.App{Action: protocol.AppSetDark, Arg: 1}
+	if !hasCommand(first.Session.(*eventSession), on) || !hasCommand(second.Session.(*eventSession), on) {
+		t.Fatal("dark mode did not reach every open tab")
+	}
+
+	loop.OpenTab = func(id protocol.SessionID, w, h, top, contentH int, target string) (*Tab, error) {
+		tab := multiTab(int(id), "New Tab")
+		tab.State.Page.Width = w
+		tab.State.Page.Height = h
+		return tab, nil
+	}
+	loop.newTab()
+	if len(loop.Tabs) != 3 || !hasCommand(loop.Tabs[2].Session.(*eventSession), on) {
+		t.Fatal("new tab did not receive the current dark mode")
+	}
+
+	loop.toggleDark()
+	off := protocol.App{Action: protocol.AppSetDark, Arg: 0}
+	for _, tab := range loop.Tabs {
+		if !hasCommand(tab.Session.(*eventSession), off) {
+			t.Fatalf("tab did not receive dark mode off")
+		}
+	}
+}
+
 func TestCloseLastTabQuits(t *testing.T) {
 	tab := multiTab(1, "one")
 	tab.State.Page = chromeState()

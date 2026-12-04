@@ -118,6 +118,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 
 		GraphicsModes:   graphicsModesFor(graphicsMode),
 		CurrentGraphics: graphicsMode,
+		Dark:            o.Dark,
 		Profile:         ctrl,
 	}
 	if ctrl != nil {
