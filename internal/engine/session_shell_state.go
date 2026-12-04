@@ -180,6 +180,9 @@ func (b *Session) stateMessage() protocol.State {
 	if b.Selection.Mode != SelectionOff {
 		st.Flags |= protocol.StateKeyboardSelection
 	}
+	if b.NoJS {
+		st.Flags |= protocol.StateJSDisabled
+	}
 	if b.LoopStopped {
 		st.Flags |= protocol.StateLoopStopped
 	}

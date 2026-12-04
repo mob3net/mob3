@@ -60,8 +60,10 @@ opens the profile window, which creates a profile, saves immediately, clears
 history, cookies or storage, deletes the profile, sets or changes the password,
 and removes it. Every section the profile knows is saved; there are no
 per-section switches. The profile currently stores
-history, open tabs, settings, cookies and `localStorage`; `sessionStorage` and
-caches remain memory-only.
+history, open tabs, settings, cookies and `localStorage`; restored tabs keep
+their reader-mode and scripting preference, and explicit `-reader` or `-no-js`
+flags override the saved per-tab value. `sessionStorage` and caches remain
+memory-only.
 `-no-profile` skips probing for a run and hides the header action, and `-mcp`,
 `-dump` and `-png` never touch a profile.
 

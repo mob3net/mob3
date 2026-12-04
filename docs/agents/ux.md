@@ -27,7 +27,9 @@ agreement, the non-negotiable constraints and the change protocol.
   unprotected profile loads without a prompt. If another MOB3 holds the lock,
   startup names the lock file and asks whether to continue; Enter or `y` runs
   without persistence and Esc quits. On exit the profile saves history,
-  open tabs, settings, cookies and `localStorage`; `sessionStorage` and caches
+  open tabs, settings, cookies and `localStorage`; each restored tab also keeps
+  its reader-mode and scripting preference, while explicit `-reader` or
+  `-no-js` flags override the saved per-tab value. `sessionStorage` and caches
   stay memory-only.
   `-no-profile` hides the action, and headless modes never touch a profile.
 - **Chrome:** a browser-like top bar, two rows on terminals at least five rows
@@ -288,8 +290,8 @@ agreement, the non-negotiable constraints and the change protocol.
   cleared because cached pages carry the previous mode's DOM and runtime.
   The footer reports `JavaScript off — press J to re-enable` or
   `JavaScript on`; `-no-js` and the config window set the starting state. A
-  config-window change is saved with a profile; `J` applies to the session
-  only. The JS console remains available
+  config-window change is saved as a profile setting; `J` changes the current
+  tab and that per-tab state is saved with its tab. The JS console remains available
   through `!` and the `>_` icon, showing that scripting is disabled when a
   command is entered.
 - **Reader mode:** `R` or the footer `Reader:on`/`Reader:off` label toggles an
@@ -314,7 +316,8 @@ agreement, the non-negotiable constraints and the change protocol.
   `Reader mode is unavailable on the history page`.
   Toggling off restores the normal page and its previous scroll position.
   `-reader` starts with the preference on, including `-dump` mode, which prints
-  the extracted view when one is available. The config window remains available
+  the extracted view when one is available. The preference is per tab and is
+  saved with that tab in a profile. The config window remains available
   while reader mode is on. Reader
   mode is a snapshot: live JS mutations are not reflected while it is active,
   and interactive controls are not available. Reader link clicks do not run the

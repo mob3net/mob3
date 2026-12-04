@@ -127,6 +127,52 @@ func TestNormalizeTabsCapsAroundActive(t *testing.T) {
 	}
 }
 
+type modeTestSession struct{ cmds []protocol.Command }
+
+func (s *modeTestSession) Send(c protocol.Command) error { s.cmds = append(s.cmds, c); return nil }
+func (s *modeTestSession) Events() <-chan protocol.Event { return nil }
+func (s *modeTestSession) Abort()                        {}
+func (s *modeTestSession) Close() error                  { return nil }
+
+func TestCaptureProfileTabModes(t *testing.T) {
+	active := &frontend.Tab{State: frontend.LoopState{Page: protocol.State{
+		URL:   "https://example.com/",
+		Flags: protocol.StateReader | protocol.StateJSDisabled,
+	}}}
+	loop := &frontend.SessionLoop{Tabs: []*frontend.Tab{active}, Active: active}
+	st := captureProfileState(runOptions{}, loop)
+	if len(st.Tabs.Tabs) != 1 {
+		t.Fatalf("tabs = %+v", st.Tabs)
+	}
+	tab := st.Tabs.Tabs[0]
+	if tab.Reader == nil || !*tab.Reader || tab.NoJS == nil || !*tab.NoJS {
+		t.Fatalf("tab modes = %+v", tab)
+	}
+}
+
+func TestApplyRestoredTabSettings(t *testing.T) {
+	s := &modeTestSession{}
+	tab := &frontend.Tab{Session: s}
+	on := true
+	applyRestoredTabSettings(tab, storedTab{Reader: &on, NoJS: &on}, runOptions{})
+	if len(s.cmds) != 2 ||
+		s.cmds[0].Body != (protocol.Config{Action: protocol.ConfigSet, Field: protocol.ConfigNoJS, Value: "on"}) ||
+		s.cmds[1].Body != (protocol.App{Action: protocol.AppSetReader, Arg: 1}) {
+		t.Fatalf("restored commands = %#v", s.cmds)
+	}
+
+	s.cmds = nil
+	applyRestoredTabSettings(tab, storedTab{Reader: &on, NoJS: &on}, runOptions{
+		NoJS: false, Reader: false,
+		Explicit: map[string]bool{"no-js": true, "reader": true},
+	})
+	if len(s.cmds) != 2 ||
+		s.cmds[0].Body != (protocol.Config{Action: protocol.ConfigSet, Field: protocol.ConfigNoJS, Value: "off"}) ||
+		s.cmds[1].Body != (protocol.App{Action: protocol.AppSetReader, Arg: 0}) {
+		t.Fatalf("explicit override commands = %#v", s.cmds)
+	}
+}
+
 func TestCaptureProfileState(t *testing.T) {
 	active := &frontend.Tab{State: frontend.LoopState{
 		Scroll: 9,
@@ -171,6 +217,7 @@ func TestSaveAndReadProfileState(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
+	reader, noJS := true, true
 	want := profileState{
 		Settings: storedSettings{
 			Fields:   map[string]string{"no-js": "on", "home": "https://example.com/"},
@@ -179,7 +226,10 @@ func TestSaveAndReadProfileState(t *testing.T) {
 			Graphics: "blocks",
 		},
 		Tabs: storedTabs{
-			Tabs:   []storedTab{{URL: "https://example.com/", Title: "Example", Scroll: 4}},
+			Tabs: []storedTab{{
+				URL: "https://example.com/", Title: "Example", Scroll: 4,
+				Reader: &reader, NoJS: &noJS,
+			}},
 			Active: 0,
 		},
 		History: storedHistory{URLs: []string{"https://example.com/"}},

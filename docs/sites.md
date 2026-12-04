@@ -121,8 +121,8 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   `Esc` or scrolling dismisses the hints.
 - Reader mode (`R`, the footer `Reader:on`/`Reader:off` label, or `-reader` at
   launch): extracts the main article into a narrow, chrome-free text column,
-  stays enabled across navigation, and restores the normal page and scroll
-  position when toggled off.
+  stays enabled across navigation and in saved profiles, and restores the
+  normal page and scroll position when toggled off.
 - Dark mode (`D`, the footer `Dark:on`/`Dark:off` label, or `-dark` at launch):
   asks sites for their dark styles with `prefers-color-scheme: dark`. Pages that
   already render a dark background keep their own palette; otherwise
@@ -243,7 +243,7 @@ curl command.
 ## Tips
 
 - `-no-js` shows the no-script fallback, which is sometimes more useful.
-  `J` toggles scripting and reloads the page for the rest of the session.
+  `J` toggles scripting and reloads the page for the rest of the session; the per-tab state is saved with a profile.
 - `R` extracts the main article and removes navigation, sidebars and images.
 - `D` asks sites for `prefers-color-scheme: dark` and keeps an author dark
   palette when the page already renders a dark background.

@@ -96,6 +96,10 @@ type storedTab struct {
 	URL    string `json:"url"`
 	Title  string `json:"title,omitempty"`
 	Scroll int    `json:"scroll,omitempty"`
+	// Pointers distinguish an older profile that never stored these settings
+	// from a tab explicitly saved with reader/scripting off.
+	Reader *bool `json:"reader,omitempty"`
+	NoJS   *bool `json:"no_js,omitempty"`
 }
 
 type storedHistory struct {
@@ -644,10 +648,21 @@ func normalizeTabs(st storedTabs) storedTabs {
 		if scroll > 1_000_000 {
 			scroll = 1_000_000
 		}
+		var reader, noJS *bool
+		if tab.Reader != nil {
+			v := *tab.Reader
+			reader = &v
+		}
+		if tab.NoJS != nil {
+			v := *tab.NoJS
+			noJS = &v
+		}
 		valid = append(valid, storedTab{
 			URL:    tab.URL,
 			Title:  cleanText(tab.Title, 200),
 			Scroll: scroll,
+			Reader: reader,
+			NoJS:   noJS,
 		})
 	}
 	if len(valid) > maxRestoredTabs {
@@ -924,7 +939,11 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 		}
 	}
 	for _, tab := range snap.Tabs {
-		st.Tabs.Tabs = append(st.Tabs.Tabs, storedTab{URL: tab.URL, Title: tab.Title, Scroll: tab.Scroll})
+		reader, noJS := tab.Reader, tab.NoJS
+		st.Tabs.Tabs = append(st.Tabs.Tabs, storedTab{
+			URL: tab.URL, Title: tab.Title, Scroll: tab.Scroll,
+			Reader: &reader, NoJS: &noJS,
+		})
 	}
 	st.Tabs.Active = snap.Active
 	st.History.URLs = append([]string{}, snap.History...)

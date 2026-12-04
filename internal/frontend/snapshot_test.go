@@ -14,7 +14,7 @@ func TestSnapshotCapturesSession(t *testing.T) {
 			Title:       "A",
 			Scroll:      7,
 			ZoomPercent: 125,
-			Flags:       protocol.StateDark,
+			Flags:       protocol.StateDark | protocol.StateReader | protocol.StateJSDisabled,
 		},
 	}}
 	deferred := &Tab{
@@ -35,7 +35,8 @@ func TestSnapshotCapturesSession(t *testing.T) {
 	if len(snap.Tabs) != 2 {
 		t.Fatalf("tabs = %d", len(snap.Tabs))
 	}
-	if snap.Tabs[0].URL != "https://example.com/a" || snap.Tabs[0].Scroll != 7 {
+	if snap.Tabs[0].URL != "https://example.com/a" || snap.Tabs[0].Scroll != 7 ||
+		!snap.Tabs[0].Reader || !snap.Tabs[0].NoJS {
 		t.Fatalf("active tab = %+v", snap.Tabs[0])
 	}
 	if snap.Tabs[1].URL != "https://example.com/b" || snap.Tabs[1].Title != "B" || snap.Tabs[1].Scroll != 3 {

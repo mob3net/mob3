@@ -17,6 +17,8 @@ type SnapshotTab struct {
 	URL    string
 	Title  string
 	Scroll int
+	Reader bool
+	NoJS   bool
 }
 
 // Snapshot is the front-end-owned state the app persists in a profile. It
@@ -74,7 +76,11 @@ func (l *SessionLoop) Snapshot() Snapshot {
 		if scroll < 0 {
 			scroll = 0
 		}
-		out.Tabs = append(out.Tabs, SnapshotTab{URL: url, Title: title, Scroll: scroll})
+		out.Tabs = append(out.Tabs, SnapshotTab{
+			URL: url, Title: title, Scroll: scroll,
+			Reader: tab.State.Page.Flags&protocol.StateReader != 0,
+			NoJS:   tab.State.Page.Flags&protocol.StateJSDisabled != 0,
+		})
 		if i == active {
 			out.Active = len(out.Tabs) - 1
 		}

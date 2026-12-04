@@ -54,6 +54,7 @@ func TestStateMessage(t *testing.T) {
 	b.status = "Ready"
 	b.Dark = true
 	b.Reader = true
+	b.NoJS = true
 	b.jsErr = true
 	b.moduleErr = true
 	b.PageHasHover = true
@@ -71,9 +72,9 @@ func TestStateMessage(t *testing.T) {
 	if st.Kind != protocol.PageHTML {
 		t.Fatalf("kind = %v", st.Kind)
 	}
-	want := protocol.StateDark | protocol.StateReader | protocol.StateJSError |
-		protocol.StateModuleError | protocol.StateHover | protocol.StateImages |
-		protocol.StateBigText | protocol.StateLoopStopped
+	want := protocol.StateDark | protocol.StateReader | protocol.StateJSDisabled |
+		protocol.StateJSError | protocol.StateModuleError | protocol.StateHover |
+		protocol.StateImages | protocol.StateBigText | protocol.StateLoopStopped
 	if st.Flags != want {
 		t.Fatalf("flags = %#x, want %#x", st.Flags, want)
 	}

@@ -194,6 +194,9 @@ const (
 	// AppSetDark selects the dark palette explicitly so a new or reopened tab
 	// matches the browser-wide preference. Arg is 1 for dark and 0 for light.
 	AppSetDark
+	// AppSetReader selects the reader-mode preference explicitly so a restored
+	// tab can enable it before its saved page loads. Arg is 1 for on, 0 for off.
+	AppSetReader
 )
 
 // App requests an application action. Arg carries an action-specific value.

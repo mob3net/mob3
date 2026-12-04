@@ -519,6 +519,47 @@ func (b *Session) scaledTextWanted() bool {
 	return b.textSizingEnabled() && !b.NoBigText && !b.BigTextBlocked && !b.overlayOpen() && !b.LinkHints
 }
 
+// setReader selects the reader preference explicitly. A restored tab calls
+// this before its saved page loads; on an already loaded page it switches the
+// view immediately when the page can be extracted.
+func (b *Session) setReader(on bool) {
+	if b.Reader == on {
+		return
+	}
+	if b.URL == nil || strings.EqualFold(b.URL.Scheme, "about") {
+		b.Reader = on
+		b.ReaderRoot = nil
+		b.ReaderSavedScroll = 0
+		return
+	}
+	if !on {
+		b.Reader = false
+		b.ReaderRoot = nil
+		b.Scroll = b.ReaderSavedScroll
+		b.ReaderSavedScroll = 0
+		b.clampScroll()
+		b.rebuild()
+		b.status = "Reader mode off"
+		return
+	}
+	b.Reader = true
+	b.ReaderRoot = nil
+	if b.Page != nil && b.Page.Root != nil && b.Page.PDF == nil && !readerPageSkipped(b.URL) {
+		if root, ok := ExtractReaderPage(b.Page.Root, b.Page.Title); ok {
+			b.ReaderSavedScroll = b.Scroll
+			b.ReaderRoot = root
+			b.Scroll = 0
+			b.Focus = -1
+			b.clearSelection()
+			b.rebuild()
+			b.status = "Reader mode on"
+			return
+		}
+	}
+	b.rebuild()
+	b.status = "Reader mode unavailable"
+}
+
 // toggleReader switches between the page and an extracted article view without
 // touching history or the live page DOM.
 func (b *Session) toggleReader() {

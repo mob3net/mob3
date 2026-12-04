@@ -48,6 +48,35 @@ func TestReaderToggle(t *testing.T) {
 	}
 }
 
+func TestSetReaderPreferenceBeforeLoad(t *testing.T) {
+	b := newTestSession(60, 20)
+	b.URL = mustParse(t, "about:blank")
+	b.setReader(true)
+	if !b.Reader || b.ReaderRoot != nil {
+		t.Fatalf("reader=%v root=%v, want preference only", b.Reader, b.ReaderRoot != nil)
+	}
+	b.setReader(false)
+	if b.Reader {
+		t.Fatal("reader preference did not turn off")
+	}
+
+	doc := ParseHTML(`<html><body><article><p>` +
+		strings.Repeat("Reader paragraph text. ", 30) + `</p></article></body></html>`)
+	u := mustParse(t, "https://example.com/article")
+	b = newTestSession(60, 20)
+	b.URL = u
+	b.Page = &Page{URL: u, Base: u, Root: doc, Title: "Article"}
+	b.rebuild()
+	b.setReader(true)
+	if !b.Reader || b.ReaderRoot == nil {
+		t.Fatal("loaded page did not enter reader mode")
+	}
+	b.setReader(false)
+	if b.Reader {
+		t.Fatal("loaded page did not leave reader mode")
+	}
+}
+
 func TestReaderPersistsAcrossNavigation(t *testing.T) {
 	doc := ParseHTML(`<html><body><article><p>` +
 		strings.Repeat("Old article text. ", 20) + `</p></article></body></html>`)

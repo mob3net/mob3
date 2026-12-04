@@ -151,6 +151,8 @@ func (b *Session) handleAppAction(a protocol.App) (bool, error) {
 		b.toggleDark()
 	case protocol.AppSetDark:
 		b.setDark(a.Arg != 0)
+	case protocol.AppSetReader:
+		b.setReader(a.Arg != 0)
 	case protocol.AppToggleReader:
 		b.toggleReader()
 	case protocol.AppToggleImages:

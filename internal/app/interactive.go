@@ -141,6 +141,49 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 // openInitialTabs opens the explicit target, or restores the saved tab list
 // around its active tab. Non-active restored tabs start on about:blank and load
 // only when selected, so restoring many tabs does not fetch them all at once.
+// applyRestoredTabSettings restores per-tab reader and scripting state before
+// the saved page starts loading. Explicit command-line flags win over the
+// stored per-tab values.
+func applyRestoredTabSettings(tab *frontend.Tab, saved storedTab, o runOptions) {
+	if tab == nil || tab.Session == nil {
+		return
+	}
+	noJS := o.NoJS
+	if !o.Explicit["no-js"] && saved.NoJS != nil {
+		noJS = *saved.NoJS
+	}
+	reader := o.Reader
+	if !o.Explicit["reader"] && saved.Reader != nil {
+		reader = *saved.Reader
+	}
+	jsValue := "off"
+	if noJS {
+		jsValue = "on"
+	}
+	_ = tab.Session.Send(protocol.Command{Body: protocol.Config{
+		Action: protocol.ConfigSet, Field: protocol.ConfigNoJS, Value: jsValue,
+	}})
+	arg := 0
+	if reader {
+		arg = 1
+	}
+	_ = tab.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppSetReader, Arg: arg}})
+	// Mirror the preference in the cached tab state so a save before the
+	// background tab is first activated still writes the right values.
+	flags := tab.State.Page.Flags
+	if reader {
+		flags |= protocol.StateReader
+	} else {
+		flags &^= protocol.StateReader
+	}
+	if noJS {
+		flags |= protocol.StateJSDisabled
+	} else {
+		flags &^= protocol.StateJSDisabled
+	}
+	tab.State.Page.Flags = flags
+}
+
 func openInitialTabs(o *runOptions, ctrl *profileController, tabs *interactiveTabs, loader *engine.Loader, w, h, contentTop, contentHeight int) ([]*frontend.Tab, *frontend.Tab, error) {
 	if ctrl == nil || o.TargetSet || len(ctrl.state.Tabs.Tabs) == 0 {
 		tab, err := tabs.openWithLoader(1, w, h, contentTop, contentHeight, o.Target, loader)
@@ -162,13 +205,9 @@ func openInitialTabs(o *runOptions, ctrl *profileController, tabs *interactiveTa
 		var tab *frontend.Tab
 		var err error
 		if i == activeIndex {
-			tab, err = tabs.openWithLoader(id, w, h, contentTop, contentHeight, savedTab.URL, loader)
+			tab, err = tabs.openWithLoader(id, w, h, contentTop, contentHeight, "about:blank", loader)
 		} else {
 			tab, err = tabs.open(id, w, h, contentTop, contentHeight, "about:blank")
-			if err == nil {
-				tab.PendingURL = savedTab.URL
-				tab.PendingScroll = savedTab.Scroll
-			}
 		}
 		if err != nil {
 			if i == activeIndex {
@@ -176,10 +215,18 @@ func openInitialTabs(o *runOptions, ctrl *profileController, tabs *interactiveTa
 			}
 			continue
 		}
+		applyRestoredTabSettings(tab, savedTab, *o)
 		tab.PendingTitle = savedTab.Title
 		if i == activeIndex {
 			tab.RestoreScroll = savedTab.Scroll
+			tab.TargetURL = savedTab.URL
+			if tab.Session != nil {
+				_ = tab.Session.Send(protocol.Command{Body: protocol.Navigate{URL: savedTab.URL, Push: true}})
+			}
 			active = tab
+		} else {
+			tab.PendingURL = savedTab.URL
+			tab.PendingScroll = savedTab.Scroll
 		}
 		out = append(out, tab)
 	}
