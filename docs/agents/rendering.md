@@ -539,7 +539,10 @@ agreement, the non-negotiable constraints and the change protocol.
   The same fallback applies to an image with page text painted over it (a
   caption, a tab strip over a hero photo), since a placement would hide that
   text, and to an image under the keyboard selection caret, which is painted
-  into the cell grid.
+  into the cell grid. Sixel does not solve this: it has no text-over-image
+  layer, and writing text over it erases the affected image cells in the
+  terminals that implement it, so sixel images with page text over them keep
+  the half-block fallback.
 - **Iframes:** an iframe has no browsing context and its document is never
   fetched. It still behaves as a replaced box: CSS `width`/`height` (legacy
   `width`/`height` attributes are mapped before author CSS), `aspect-ratio` for
