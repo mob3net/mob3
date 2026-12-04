@@ -199,7 +199,7 @@ shown.</p>
 <h2>Mouse</h2>
 <table>
 <tr><th>Input</th><th>Action</th></tr>
-<tr><td>hover a link</td><td>show its target in the footer</td></tr>
+<tr><td>hover a link, then press <b>Alt-H</b></td><td>show its target in the footer (automatic mouse motion does not hit-test large pages)</td></tr>
 <tr><td>drag over page text</td><td>select it; <b>y</b> copies and clears it</td></tr>
 <tr><td>click a link</td><td>follow it; a download link shows the curl popup, except a .pdf download, which opens in the viewer</td></tr>
 <tr><td>middle-click a link</td><td>open it in a background tab after the current one</td></tr>

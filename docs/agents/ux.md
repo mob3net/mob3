@@ -503,7 +503,7 @@ agreement, the non-negotiable constraints and the change protocol.
   focused. A fixed-width or flex-stretched control keeps its box while typing,
   so value changes patch only that control's fragments; an auto-width control
   relayouts when its box grows or shrinks.
-- **Footer:** shows the hovered link target, status or the PDF page line on
+- **Footer:** shows the explicitly resolved Alt-H link target, status or the PDF page line on
   the left and, on the
   right, the active engine process's memory (`MEM 18MB`; per-tab mode shows the
   active tab's child, not the browser total),
