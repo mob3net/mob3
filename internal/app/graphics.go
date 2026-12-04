@@ -35,12 +35,18 @@ func capabilitiesFor(native frontend.GraphicsMode, cellW, cellH int) protocol.Ca
 	case frontend.GraphicsSixel:
 		caps |= protocol.CapSixelGraphics
 	}
-	// The graphics menu may switch to sixel even when another native protocol
-	// was selected automatically, so the engine must accept that mode.
-	if frontend.SixelCapable() {
+	// The graphics menu can switch to every native protocol the terminal is
+	// known to support, so the engine must accept all of them.
+	if frontend.GraphicsSupported(frontend.GraphicsKitty) {
+		caps |= protocol.CapKittyGraphics
+	}
+	if frontend.GraphicsSupported(frontend.GraphicsITerm) {
+		caps |= protocol.CapITermGraphics
+	}
+	if frontend.GraphicsSupported(frontend.GraphicsSixel) {
 		caps |= protocol.CapSixelGraphics
 	}
-	if g := frontend.NewGFXRenderer(native, cellW, cellH); g != nil && g.TextSizing() {
+	if g := frontend.NewGFXRenderer(frontend.GraphicsKitty, cellW, cellH); g != nil && g.TextSizing() {
 		caps |= protocol.CapKittyText
 	}
 	return caps
@@ -49,13 +55,25 @@ func capabilitiesFor(native frontend.GraphicsMode, cellW, cellH int) protocol.Ca
 // graphicsModesFor records the i-key cycle: native inline graphics when
 // available, then blocks, then none.
 func graphicsModesFor(requested frontend.GraphicsMode) []engine.GraphicsMode {
-	native := nativeGraphicsMode(requested)
 	modes := make([]engine.GraphicsMode, 0, 4)
-	if nativeGraphics(native) {
-		modes = append(modes, native)
+	add := func(mode frontend.GraphicsMode) {
+		if !nativeGraphics(mode) {
+			return
+		}
+		for _, existing := range modes {
+			if existing == mode {
+				return
+			}
+		}
+		modes = append(modes, mode)
 	}
-	if frontend.SixelCapable() && native != frontend.GraphicsSixel {
-		modes = append(modes, frontend.GraphicsSixel)
+	// Start from what auto-detection finds, then add sixel when the terminal
+	// is known to support it, and finally keep an explicitly requested native
+	// mode so a forced flag remains selectable.
+	add(nativeGraphicsMode(frontend.GraphicsAuto))
+	if frontend.SixelCapable() {
+		add(frontend.GraphicsSixel)
 	}
+	add(requested)
 	return append(modes, frontend.GraphicsBlocks, frontend.GraphicsNone)
 }

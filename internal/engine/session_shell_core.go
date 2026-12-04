@@ -502,7 +502,14 @@ func (b *Session) nativeGraphicsMode() GraphicsMode {
 // textSizingEnabled reports whether kitty scaled text is available in the
 // current mode.
 func (b *Session) textSizingEnabled() bool {
-	return b.caps&protocol.CapKittyText != 0 && b.nativeGraphicsEnabled()
+	if b.caps&protocol.CapKittyText == 0 || !b.nativeGraphicsEnabled() {
+		return false
+	}
+	mode := b.graphicsMode
+	if mode == GraphicsAuto {
+		mode = b.nativeGraphicsMode()
+	}
+	return mode == GraphicsKitty
 }
 
 // scaledTextWanted reports whether the page should use kitty scaled text.
