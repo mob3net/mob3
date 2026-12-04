@@ -107,8 +107,9 @@ agreement, the non-negotiable constraints and the change protocol.
   text scaling, JavaScript and graphics mode changes are saved with a profile,
   as are dark mode and zoom; the certificate store, blocklist override, memory
   limit and layout budget apply to the session only. Every choice window
-  (Config, Profile, Zoom, select and history) puts `›` in the left padding of
-  the active row, so the cursor stays visible with colors off. The window
+  (view, graphics, Config, Profile, Zoom, select and history) puts `›` in the
+  left padding of the active row, so the cursor stays visible with colors off.
+  The window
   works over any page, including reader mode, and `about:config?...` queries
   carry no settings. Page links to `about:config` ask the front end to open the
   same window.
@@ -169,7 +170,7 @@ agreement, the non-negotiable constraints and the change protocol.
   with kitty key disambiguation; legacy terminals send it as Tab, so `[`/`]`
   are the portable pair; arrow keys do not navigate), `r` reload, `R` toggle
   reader mode, `D` toggle dark mode, `J` toggle JavaScript and reload,
-  `i` cycle graphics modes, `+`/`-` zoom the page in/out (25% to 200%, `0`
+  `i` open the graphics menu, `+`/`-` zoom the page in/out (25% to 200%, `0`
   resets to 100%), `Z` opens the zoom window (also via the URL row's clickable
   zoom badge), `X` open the page view options window (a switch
   list navigated with Up/Down, `j`/`k`, the mouse wheel or pointer hover and
@@ -274,7 +275,7 @@ agreement, the non-negotiable constraints and the change protocol.
   page background is already dark, the author palette is kept as-is. Otherwise
   a post-layout remap makes light backgrounds dark, dark text light and
   preserves hues for links, headings and accents; images are left unchanged.
-  Front-end windows (config, profile, view/zoom, select, history, dialogs,
+  Front-end windows (config, profile, view, graphics, zoom, select, history, dialogs,
   download and notices) and their dimmed backdrop also use a dark surface.
   The preference is browser-wide: toggling it applies to every open tab, and
   new or reopened tabs start in the same state. It persists across navigation
@@ -513,7 +514,7 @@ agreement, the non-negotiable constraints and the change protocol.
   Clicking the `JavaScript:on`/`JavaScript:off` label toggles scripting for the
   session and reloads the current page, exactly like `J`; the console is
   opened by the `>_` icon or `!`.
-  Clicking the `Graphics:<mode>` label cycles graphics modes exactly like `i`,
+  Clicking the `Graphics:<mode>` label opens the same graphics menu as `i`,
   and the `i` in that label is underlined to advertise the shortcut.
   Right-side items are dropped as the terminal narrows in priority order:
   memory first, then `Reader:…`, `Dark:…` and `JavaScript`, keeping the
@@ -857,7 +858,7 @@ agreement, the non-negotiable constraints and the change protocol.
   native images return when it closes. Kitty scaled text is likewise disabled
   while a modal is open (the layout is rebuilt without it), because scaled
   glyphs are terminal-side and would be composited over the modal. The
-  front-end-owned view and zoom menus report their open state to the engine, so
+  front-end-owned view, graphics and zoom menus report their open state to the engine, so
   the page behind them is repainted with half-block images and normal-size text
   before the window is drawn.
 - **JS dialogs:** `alert`, `confirm` and `prompt` open a centered modal and

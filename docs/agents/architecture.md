@@ -332,7 +332,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/snapshot.go` | The profile snapshot: bounded tab/URL/scroll list centered on the active tab, the visited list, config-window changes, and effective dark/JS/zoom/graphics state. Also seeds saved history before the loop starts. |
 | `internal/frontend/history_overlay.go` | Front-end history overlay state and input: builds the newest-first popup from the shared visited-page log, handles keys/mouse through the shared choice layout, and opens the selected URL in the current tab. |
 | `internal/frontend/chrome.go` | Normal-page header/footer layout from `protocol.State`, header/footer hit regions, `ContentBounds` (the front-end-owned content rectangle) and the scrollbar painter hook. A focused page form still sends keys through the engine but does not hand it chrome. |
-| `internal/frontend/menu.go` | View/zoom menu state and input, full-screen dimmed choice box, row/close hit regions. |
+| `internal/frontend/menu.go` | View/graphics/zoom menu state and input, full-screen dimmed choice box, row/close hit regions. |
 | `internal/frontend/config.go` | Front-end Config window: fixed mutable-row definitions, engine value snapshots, inline text editing, immediate toggles/choices, layout and drawing. |
 | `internal/frontend/profile.go` | Front-end profile window: `ProfileControl` seam, action rows, confirmed clear-history/clear-cookies/clear-storage/delete actions, masked password steps, confirmations, layout and drawing. The app owns the file and the crypto. |
 | `internal/frontend/dialog.go` | JS alert/confirm/prompt state and input, modal layout, prompt editing and answer routing. |
@@ -373,7 +373,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/app/profile.go` | Profile controller: default-path and `-profile` resolution, lock, unlock, create-from-session, settings precedence over flags, tab/history/cookie/storage snapshots, password management and the atomic save on exit. |
 | `internal/app/profile_prompt.go` | The startup prompts: no-echo profile password (Esc or Ctrl-C skips) and continue-without-profile for a held lock (Enter or `y` continues, Esc quits). |
 | `internal/app/run_options.go` | The validated `runOptions` surface, explicit-flag tracking for profile precedence, `onOff` and `cleanError`. |
-| `internal/app/graphics.go` | Native graphics detection, engine capabilities and the `i`-key graphics-mode cycle. |
+| `internal/app/graphics.go` | Native graphics detection, engine capabilities and the graphics modes offered by the `i` menu. |
 | `internal/app/interactive.go` | Interactive session boot: terminal raw mode/size/cell detection, `SessionConfig`, presenter, restored-tab opening, start/cleanup sequences, key/signal goroutines, `Init`/`Navigate` and the session loop. Falls back to dump when raw mode is unavailable. |
 | `internal/app/interactive_tabs.go` | Interactive tab registry: creates a loader and one `tabBackend` per tab, keeps the tab-to-backend map, and exposes graceful close and force kill to the session loop. A close that exceeds the grace period is force-discarded. |
 | `internal/app/interactive_backend.go` | `tabBackend` interface and the in-process implementation. `Kill` abandons a wedged handler without waiting, and release runs later if it returns. |

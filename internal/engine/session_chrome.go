@@ -364,7 +364,11 @@ func (b *Session) graphicsStatusText() string {
 	case b.loader != nil && b.loader.NoImages:
 		mode = "none"
 	case b.nativeGraphicsEnabled():
-		switch b.nativeGraphicsMode() {
+		active := b.graphicsMode
+		if active == GraphicsAuto {
+			active = b.nativeGraphicsMode()
+		}
+		switch active {
 		case GraphicsITerm:
 			mode = "iterm"
 		case GraphicsSixel:
@@ -383,6 +387,17 @@ func (b *Session) graphicsStatusText() string {
 // adding visible filler characters.
 func (b *Session) graphicsFooterText() string {
 	return padFooterLabel(b.graphicsStatusText(), len("Graphics:blocks"))
+}
+
+// graphicsAvailableMask encodes the modes the graphics menu may offer.
+func (b *Session) graphicsAvailableMask() uint8 {
+	var mask uint8
+	for _, mode := range b.graphicsModes {
+		if mode >= GraphicsAuto && mode <= GraphicsSixel {
+			mask |= 1 << uint(mode)
+		}
+	}
+	return mask
 }
 
 // footerRight builds the right-aligned footer text: graphics and JS state,

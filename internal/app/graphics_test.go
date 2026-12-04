@@ -9,6 +9,28 @@ import (
 	"browser/internal/protocol"
 )
 
+func TestGraphicsMenuAddsKnownSixelMode(t *testing.T) {
+	for _, k := range []string{
+		"TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "WEZTERM_PANE",
+		"GHOSTTY_RESOURCES_DIR", "TMUX", "ZELLIJ", "STY", "LC_TERMINAL",
+	} {
+		t.Setenv(k, "")
+	}
+	t.Setenv("TERM", "xterm-256color")
+	t.Setenv("WEZTERM_PANE", "1")
+	want := []engine.GraphicsMode{
+		frontend.GraphicsKitty, frontend.GraphicsSixel,
+		frontend.GraphicsBlocks, frontend.GraphicsNone,
+	}
+	if got := graphicsModesFor(frontend.GraphicsAuto); !reflect.DeepEqual(got, want) {
+		t.Fatalf("WezTerm graphics modes = %v, want %v", got, want)
+	}
+	caps := capabilitiesFor(frontend.GraphicsKitty, 8, 16)
+	if caps&protocol.CapKittyGraphics == 0 || caps&protocol.CapSixelGraphics == 0 {
+		t.Fatalf("WezTerm capabilities = %v, want kitty and sixel", caps)
+	}
+}
+
 func TestSixelGraphicsWiring(t *testing.T) {
 	if got := normalizeGraphics("sixel"); got != "sixel" {
 		t.Fatalf("normalizeGraphics(sixel) = %q", got)

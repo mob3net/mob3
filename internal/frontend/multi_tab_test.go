@@ -285,7 +285,7 @@ func TestGraphicsModeIsSharedAcrossTabs(t *testing.T) {
 		CurrentGraphics: GraphicsKitty,
 	}
 	loop.syncTabBar()
-	loop.cycleGraphics()
+	loop.setGraphics(GraphicsBlocks)
 	if loop.CurrentGraphics != GraphicsBlocks {
 		t.Fatalf("current graphics = %v, want blocks", loop.CurrentGraphics)
 	}
@@ -297,7 +297,7 @@ func TestGraphicsModeIsSharedAcrossTabs(t *testing.T) {
 			t.Fatalf("tab %d did not receive the shared graphics mode", tab.SessionID)
 		}
 	}
-	loop.cycleGraphics()
+	loop.setGraphics(GraphicsNone)
 	if loop.CurrentGraphics != GraphicsNone {
 		t.Fatalf("current graphics = %v, want none", loop.CurrentGraphics)
 	}

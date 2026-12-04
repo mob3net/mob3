@@ -29,8 +29,11 @@ func (w *menuOverlay) start(l *Tab, kind protocol.MenuKind) {
 	w.menuKind = kind
 	w.menuBase = l.State.Page
 	w.menuIndex = 0
-	if kind == protocol.MenuZoom {
+	switch kind {
+	case protocol.MenuZoom:
 		w.menuIndex = zoomPresetIndex(l.State.Page.ZoomPercent)
+	case protocol.MenuGraphics:
+		w.menuIndex = graphicsMenuIndex(l.State.Page)
 	}
 	w.sync(l)
 }
@@ -88,11 +91,16 @@ func (w *menuOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 			w.close(l)
 			return true, false
 		}
+	case "i":
+		if w.menuKind == protocol.MenuGraphics {
+			w.close(l)
+			return true, false
+		}
 	case " ", "enter":
 		w.activate(l)
 		return true, false
 	}
-	if next, ok := moveList(k, w.menuIndex, menuRowCount(w.menuKind)); ok {
+	if next, ok := moveList(k, w.menuIndex, menuRowCount(l.State.Page)); ok {
 		w.menuIndex = next
 		w.sync(l)
 	}
@@ -115,6 +123,19 @@ func (w *menuOverlay) activate(l *Tab) {
 		pct := zoomPresets[w.menuIndex]
 		w.close(l)
 		_ = l.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppZoomSet, Arg: pct}})
+		return
+	}
+	if w.menuKind == protocol.MenuGraphics {
+		modes := graphicsMenuModes(l.State.Page)
+		if w.menuIndex >= 0 && w.menuIndex < len(modes) {
+			mode := modes[w.menuIndex]
+			w.close(l)
+			if l.Actions.SetGraphics != nil {
+				l.Actions.SetGraphics(mode)
+			} else if l.Session != nil {
+				_ = l.Session.Send(protocol.Command{Body: protocol.Graphics{Mode: mode}})
+			}
+		}
 	}
 }
 
@@ -124,7 +145,7 @@ func (w *menuOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		if ev.Wheel < 0 {
 			delta = -1
 		}
-		w.menuIndex = moveChoice(w.menuIndex, delta, menuRowCount(w.menuKind))
+		w.menuIndex = moveChoice(w.menuIndex, delta, menuRowCount(l.State.Page))
 		w.sync(l)
 		return true
 	}
@@ -154,11 +175,55 @@ func (w *menuOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	return true
 }
 
-func menuRowCount(kind protocol.MenuKind) int {
-	if kind == protocol.MenuZoom {
+func menuRowCount(st protocol.State) int {
+	switch st.Menu {
+	case protocol.MenuZoom:
 		return len(zoomPresets)
+	case protocol.MenuGraphics:
+		return len(graphicsMenuModes(st))
 	}
 	return 3
+}
+
+// graphicsMenuOrder fixes the row order shared by layout, movement and
+// activation. Only modes in the session's availability mask are shown.
+var graphicsMenuOrder = []GraphicsMode{
+	GraphicsKitty, GraphicsITerm, GraphicsSixel, GraphicsBlocks, GraphicsNone,
+}
+
+func graphicsMenuModes(st protocol.State) []GraphicsMode {
+	modes := make([]GraphicsMode, 0, len(graphicsMenuOrder))
+	for _, mode := range graphicsMenuOrder {
+		if st.GraphicsAvailable&(1<<uint(mode)) != 0 {
+			modes = append(modes, mode)
+		}
+	}
+	return modes
+}
+
+func graphicsMenuIndex(st protocol.State) int {
+	for i, mode := range graphicsMenuModes(st) {
+		if mode == st.GraphicsMode {
+			return i
+		}
+	}
+	return 0
+}
+
+func graphicsModeLabel(mode GraphicsMode) string {
+	switch mode {
+	case GraphicsKitty:
+		return "kitty"
+	case GraphicsITerm:
+		return "iterm"
+	case GraphicsSixel:
+		return "sixel"
+	case GraphicsBlocks:
+		return "blocks"
+	case GraphicsNone:
+		return "none"
+	}
+	return "auto"
 }
 
 func zoomPresetIndex(percent int) int {
@@ -235,6 +300,20 @@ func LayoutMenu(st protocol.State) MenuLayout {
 				m = "● "
 			}
 			view.Rows = append(view.Rows, MenuRow{Label: itoa(pct) + "%", Marker: m, On: pct == st.ZoomPercent})
+		}
+	case protocol.MenuGraphics:
+		view = ChoiceView{
+			Title:  "Graphics",
+			Hint:   " ↑↓ choose · Enter apply · Esc close ",
+			Active: st.MenuIndex,
+			MinW:   36,
+		}
+		for _, mode := range graphicsMenuModes(st) {
+			m := "  "
+			if mode == st.GraphicsMode {
+				m = "● "
+			}
+			view.Rows = append(view.Rows, MenuRow{Label: graphicsModeLabel(mode), Marker: m, On: mode == st.GraphicsMode})
 		}
 	default:
 		return MenuLayout{}

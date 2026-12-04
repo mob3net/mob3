@@ -55,8 +55,8 @@ type SessionLoop struct {
 	CellW        int
 	CellH        int
 
-	// GraphicsModes is the browser-wide image-mode cycle; CurrentGraphics is
-	// the mode shared by every tab.
+	// GraphicsModes records the modes available to this session; CurrentGraphics
+	// is the mode shared by every tab.
 	GraphicsModes   []GraphicsMode
 	CurrentGraphics GraphicsMode
 	// Dark is the browser-wide dark-mode preference. Toggling it applies to
@@ -400,7 +400,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		OpenTabForeground: l.newTabForeground,
 		OpenTabBackground: l.newTabBackground,
 		Scroll:            l.scrollTabs,
-		ToggleGraphics:    l.cycleGraphics,
+		SetGraphics:       l.setGraphics,
 		ToggleDark:        l.toggleDark,
 		Reload:            l.reloadDead,
 	}
@@ -517,20 +517,12 @@ func (l *SessionLoop) restoreScroll(tab *Tab, st protocol.State) {
 	}
 }
 
-func (l *SessionLoop) cycleGraphics() {
-	if len(l.GraphicsModes) == 0 {
-		return
-	}
-	next := l.GraphicsModes[0]
-	for i, mode := range l.GraphicsModes {
-		if mode == l.CurrentGraphics {
-			next = l.GraphicsModes[(i+1)%len(l.GraphicsModes)]
-			break
-		}
-	}
-	l.CurrentGraphics = next
+// setGraphics switches every tab and the presenter to one graphics mode. The
+// graphics menu selects from the session's available modes.
+func (l *SessionLoop) setGraphics(mode GraphicsMode) {
+	l.CurrentGraphics = mode
 	if l.Presenter != nil {
-		l.Presenter.SetGraphics(next, l.CellW, l.CellH)
+		l.Presenter.SetGraphics(mode, l.CellW, l.CellH)
 	}
 	for _, tab := range l.Tabs {
 		l.sendGraphics(tab)
