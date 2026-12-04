@@ -23,7 +23,10 @@ func TestGraphicsMenuAddsKnownSixelMode(t *testing.T) {
 		frontend.GraphicsBlocks, frontend.GraphicsNone,
 	}
 	if got := graphicsModesFor(frontend.GraphicsAuto); !reflect.DeepEqual(got, want) {
-		t.Fatalf("WezTerm graphics modes = %v, want %v", got, want)
+		t.Fatalf("WezTerm auto graphics modes = %v, want %v", got, want)
+	}
+	if got := graphicsModesFor(frontend.GraphicsSixel); !reflect.DeepEqual(got, want) {
+		t.Fatalf("WezTerm saved-sixel graphics modes = %v, want %v", got, want)
 	}
 	caps := capabilitiesFor(frontend.GraphicsKitty, 8, 16)
 	if caps&protocol.CapKittyGraphics == 0 || caps&protocol.CapSixelGraphics == 0 {
