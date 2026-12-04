@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<style>
+  body { color: #111; background: #fff; font-size: 16px; }
+  .vh:not(:focus):not(:active):not(:focus-within) {
+    clip-path: inset(50%);
+    white-space: nowrap;
+    width: 1px;
+    height: 1px;
+    position: absolute;
+    overflow: hidden;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid transparent;
+    background: #eef1f4;
+  }
+  .box {
+    border: 1px solid #444;
+    padding: 4px;
+  }
+</style>
+</head>
+<body>
+  <p>visible <span class="vh">screen reader text</span> text</p>
+  <p><span class="badge">12</span> after badge</p>
+  <div class="box">boxed</div>
+</body>
+</html>

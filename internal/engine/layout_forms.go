@@ -137,7 +137,15 @@ func (c *inlineCtx) addForm(n *Node, st *Style) {
 	if label == "" {
 		return
 	}
+	editable := IsTextInput(n)
 	maxW := c.lineMaxW()
+	if !editable && st.Width.Set && !st.Width.IsAuto() {
+		// A fixed-width icon button must not overflow its slot just because
+		// its text label is wider than the CSS width.
+		if target := st.Width.ResolveH(maxW, st.FontSize); target > 0 && target < maxW {
+			maxW = target
+		}
+	}
 	if w := textwidth.StringWidth(label); w > maxW && maxW > 0 {
 		if isActionControl(n) {
 			// A clipped "But" or "Butto" is worse than a compact marker.
@@ -154,7 +162,6 @@ func (c *inlineCtx) addForm(n *Node, st *Style) {
 	if w < 1 {
 		w = 1
 	}
-	editable := IsTextInput(n)
 	// A text-like control stretches its widget to an explicit CSS width, or to
 	// the width allocated by a flex row (used by the home search box).
 	if editable {

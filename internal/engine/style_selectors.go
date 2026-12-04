@@ -425,7 +425,8 @@ func parseCompound(s string) (SelPart, [3]int, int, bool) {
 				case "first-child", "last-child", "only-child",
 					"first-of-type", "last-of-type", "nth-child", "nth-last-child",
 					"root", "empty", "link", "any-link", "checked", "disabled",
-					"enabled", "hover", "focus", "active", "visited", "target", "never":
+					"enabled", "hover", "focus", "focus-visible", "focus-within",
+					"active", "visited", "target", "never":
 					p.Pseudos = append(p.Pseudos, name+"("+arg+")")
 					spec[1]++
 				default:
@@ -982,7 +983,7 @@ func matchPseudo(ps string, n *Node) bool {
 		return !n.HasAttr("disabled")
 	case "hover":
 		return n.Hovered
-	case "never", "focus", "active", "visited", "target":
+	case "never", "focus", "focus-visible", "focus-within", "active", "visited", "target":
 		return false
 	}
 	return false

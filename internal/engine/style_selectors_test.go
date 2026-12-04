@@ -84,6 +84,7 @@ func TestSelectors(t *testing.T) {
 		// Chained :where()/:is() are separate conditions, not alternatives.
 		{"p:where(.a):where(.b)", 1}, {"p:is(.a):is(.b)", 1},
 		{"p:where(.a):where([id])", 0}, {"p:where(.a):is([id])", 0},
+		{"p:not(:focus-within)", 2}, {"p:focus-visible", 0},
 	}
 	for _, c := range cases {
 		sel, err := ParseSelector(c.sel)

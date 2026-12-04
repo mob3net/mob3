@@ -353,7 +353,8 @@ agreement, the non-negotiable constraints and the change protocol.
   described under Tables. Per-side
   `border-style` is tracked; a side whose style is `none`/`hidden` reserves no
   border width even when `border-width` is declared, and a `border` shorthand
-  without a style keyword leaves the side borderless. Absolute boxes resolve
+  without a style keyword leaves the side borderless. A transparent border is
+  invisible in the terminal, so it reserves no cell rows or columns. Absolute boxes resolve
   their used width once against the containing block instead of re-applying
   `width` to the already-constrained box.
 - **Inline boxes with block content:** an inline element whose subtree contains

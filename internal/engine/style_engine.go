@@ -364,6 +364,13 @@ func (e *styleEngine) nodeStyle(n *Node, parent *Style) *Style {
 		applyDeclsPass(st, inline, parent, true, base, declNormal)
 	}
 	e.resolveStyleUnits(st)
+	if st.BorderColor.Set && st.BorderColor.A == 0 {
+		// A transparent border is invisible in a terminal and should not
+		// reserve a whole cell row or column around a small badge.
+		for i := range st.BorderStyle {
+			st.BorderStyle[i] = false
+		}
+	}
 	if n.Tag == "html" && st.FontSize > 0 {
 		// rem on the root element itself uses the initial font size; rem in
 		// the rest of the document follows the root's computed size.
