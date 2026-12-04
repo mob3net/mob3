@@ -49,7 +49,7 @@ mob3 -version
 Or run it directly with Go 1.27 or newer:
 
 ```
-go run github.com/mob3net/mob3/v7/cmd/mob3@latest https://example.com
+go run github.com/mob3net/mob3/v7/cmd/mob3@latest
 ```
 
 See [install](https://mob3.net/docs/install.html) for `go install`, Docker and source builds.

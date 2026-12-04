@@ -83,7 +83,7 @@ Claude Code, Cursor and Claude Desktop configuration details.
 Go 1.27 or newer can run the browser directly from the module:
 
 ```sh
-go run github.com/mob3net/mob3/v7/cmd/mob3@latest https://example.com
+go run github.com/mob3net/mob3/v7/cmd/mob3@latest
 ```
 
 Install the binary into `GOBIN` (or `$(go env GOPATH)/bin`) with:
