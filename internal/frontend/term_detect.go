@@ -72,6 +72,24 @@ func sixelTerminal() bool {
 // menu. It does not change auto graphics selection.
 func SixelCapable() bool { return sixelTerminal() }
 
+// GraphicsSupported reports whether the current terminal is known to implement
+// a concrete graphics mode. It is used when restoring a profile saved on a
+// different terminal, so a stale native protocol does not hide the modes the
+// current terminal actually supports.
+func GraphicsSupported(mode GraphicsMode) bool {
+	switch mode {
+	case GraphicsAuto, GraphicsNone, GraphicsBlocks:
+		return true
+	case GraphicsKitty:
+		return kittyTerminal()
+	case GraphicsITerm:
+		return itermTerminal()
+	case GraphicsSixel:
+		return sixelTerminal()
+	}
+	return false
+}
+
 // kittyKeyboardEnabled reports whether the terminal is expected to implement
 // the kitty keyboard protocol. Multiplexers are excluded because their
 // forwarding of the push/pop sequences is inconsistent.

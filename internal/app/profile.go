@@ -785,6 +785,9 @@ func applyProfileState(o *runOptions, st profileState) {
 	}
 	if !o.Explicit["graphics"] {
 		if g := normalizeGraphics(st.Settings.Graphics); g != "" {
+			if !frontend.GraphicsSupported(frontend.ParseGraphicsMode(g)) {
+				g = "auto"
+			}
 			o.Graphics = g
 		}
 	}
