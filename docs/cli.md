@@ -137,7 +137,9 @@ rasterization. When enabled, native terminal graphics are preferred:
 
 Sixel is auto-selected only on foot, which supports no other image protocol,
 and can be forced elsewhere with `-graphics=sixel`. It is palette-based, so
-photographs lose some colour precision. Auto-detection uses environment
+photographs lose some colour precision. With a profile, a saved graphics mode
+is used only when the current terminal is known to support it; otherwise
+auto-detection picks a usable mode. Auto-detection uses environment
 variables. Under tmux, screen or zellij it falls back to half-block art because
 the multiplexer usually consumes graphics escapes unless passthrough is
 configured. `-g` is an alias for `-graphics`.
