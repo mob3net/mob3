@@ -659,6 +659,21 @@ func (p *Presenter) presentSurface(sf surfaceFrame) error {
 	if sb.Len() == 0 {
 		return nil
 	}
+	// Sixel has to be cleared and repainted around scrolling. Bracket the
+	// whole frame in a synchronized update so terminals that support DECSET
+	// 2026 present the clear, text and images atomically instead of flickering
+	// through the intermediate states. Other terminals ignore the mode.
+	if p.gfx != nil && p.gfx.Mode() == GraphicsSixel {
+		if _, err := io.WriteString(p.out, "\x1b[?2026h"); err != nil {
+			return err
+		}
+		if _, err := io.WriteString(p.out, sb.String()); err != nil {
+			_, _ = io.WriteString(p.out, "\x1b[?2026l")
+			return err
+		}
+		_, err := io.WriteString(p.out, "\x1b[?2026l")
+		return err
+	}
 	_, err := io.WriteString(p.out, sb.String())
 	return err
 }

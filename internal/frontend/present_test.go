@@ -134,6 +134,9 @@ func TestPresenterRepaintsWhenSixelPlacementsMove(t *testing.T) {
 		return out.String()
 	}
 	first := present(0)
+	if !strings.HasPrefix(first, "\x1b[?2026h") || !strings.HasSuffix(first, "\x1b[?2026l") {
+		t.Fatalf("sixel frame is not a synchronized update: %.100q", first)
+	}
 	if !strings.Contains(first, "\x1bP1;1;0q") || !strings.Contains(first, "\x1b[2J") {
 		t.Fatalf("first sixel frame did not clear and paint: %.100q", first)
 	}
