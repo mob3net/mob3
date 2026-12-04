@@ -197,6 +197,8 @@ func (b *Session) stateMessage() protocol.State {
 	st.HeaderRows = b.headerRows()
 	st.FrontendChrome = b.frontendChromeActive()
 	st.ZoomLabel = b.zoomBadge()
+	st.GraphicsMode = b.graphicsMode
+	st.GraphicsAvailable = b.graphicsAvailableMask()
 	st.ZoomPercent = int(Zoom()*100 + 0.5)
 	if !b.HideFixed {
 		st.ViewFlags |= protocol.ViewFlagFixed

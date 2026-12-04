@@ -301,7 +301,6 @@ func TestHandleChromeMouseSendsHeaderActions(t *testing.T) {
 		body any
 	}{
 		{"reload", ChromeHitReload, protocol.App{Action: protocol.AppReload}},
-		{"graphics", ChromeHitGraphics, protocol.App{Action: protocol.AppToggleImages}},
 	}
 	st := chromeState()
 	for _, tc := range cases {
@@ -545,6 +544,75 @@ func TestChromeZoomHitStartsMenu(t *testing.T) {
 	}
 	if loop.menuKind != protocol.MenuZoom {
 		t.Fatalf("menu = %v", loop.menuKind)
+	}
+}
+
+func TestGraphicsFooterClickOpensMenu(t *testing.T) {
+	st := chromeState()
+	st.GraphicsMode = protocol.GraphicsBlocks
+	st.GraphicsAvailable = 1<<protocol.GraphicsSixel | 1<<protocol.GraphicsBlocks | 1<<protocol.GraphicsNone
+	tab := &Tab{Session: &recordSession{}}
+	tab.State.Page = st
+	for _, hit := range LayoutChrome(st).Hits {
+		if hit.Kind != ChromeHitGraphics {
+			continue
+		}
+		if !tab.handleChromeMouse(MouseEvent{X: hit.X + 1, Y: hit.Y + 1, Press: true}) {
+			t.Fatal("graphics hit was not consumed")
+		}
+		if !tab.menuOverlay.isOpen() || tab.menuOverlay.menuKind != protocol.MenuGraphics {
+			t.Fatalf("graphics click opened menu %v", tab.menuOverlay.menuKind)
+		}
+		return
+	}
+	t.Fatal("missing graphics hit")
+}
+
+func TestGraphicsMenuLayoutAndActivation(t *testing.T) {
+	st := chromeState()
+	st.Menu = protocol.MenuGraphics
+	st.GraphicsMode = protocol.GraphicsSixel
+	st.GraphicsAvailable = 1<<protocol.GraphicsKitty | 1<<protocol.GraphicsSixel |
+		1<<protocol.GraphicsBlocks | 1<<protocol.GraphicsNone
+	st.MenuIndex = 1
+	layout := LayoutMenu(st)
+	want := []string{"kitty", "sixel", "blocks", "none"}
+	if len(layout.Rows) != len(want) {
+		t.Fatalf("rows = %d, want %d", len(layout.Rows), len(want))
+	}
+	for i, label := range want {
+		if layout.Rows[i].Label != label {
+			t.Fatalf("row %d label = %q, want %q", i, layout.Rows[i].Label, label)
+		}
+		wantMarker := "  "
+		if i == 1 {
+			wantMarker = "● "
+		}
+		if layout.Rows[i].Marker != wantMarker {
+			t.Fatalf("row %d marker = %q, want %q", i, layout.Rows[i].Marker, wantMarker)
+		}
+	}
+	if !layout.Rows[1].On || layout.Active != 1 {
+		t.Fatalf("active row = %d, row = %+v", layout.Active, layout.Rows[1])
+	}
+
+	base := chromeState()
+	base.GraphicsMode = protocol.GraphicsSixel
+	base.GraphicsAvailable = st.GraphicsAvailable
+	tab := &Tab{Session: &recordSession{}}
+	tab.State.Page = base
+	var got GraphicsMode
+	tab.Actions.SetGraphics = func(mode GraphicsMode) { got = mode }
+	tab.menuOverlay.start(tab, protocol.MenuGraphics)
+	tab.menuOverlay.menuIndex = 1
+	if handled, _ := tab.menuOverlay.handleKey(tab, "enter"); !handled {
+		t.Fatal("enter was not handled")
+	}
+	if got != protocol.GraphicsSixel {
+		t.Fatalf("selected graphics = %v, want sixel", got)
+	}
+	if tab.menuOverlay.isOpen() {
+		t.Fatal("menu stayed open after activation")
 	}
 }
 

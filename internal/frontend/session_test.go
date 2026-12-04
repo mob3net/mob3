@@ -163,7 +163,6 @@ func TestShellKeysSendAppActions(t *testing.T) {
 		"-":      protocol.App{Action: protocol.AppZoomOut},
 		"0":      protocol.App{Action: protocol.AppZoomReset},
 		"J":      protocol.App{Action: protocol.AppToggleJS},
-		"i":      protocol.App{Action: protocol.AppToggleImages},
 		"E":      protocol.App{Action: protocol.AppStatusDetails},
 		"S":      protocol.App{Action: protocol.AppDownload},
 		"?":      protocol.Navigate{URL: "about:help", Push: true},
@@ -176,6 +175,22 @@ func TestShellKeysSendAppActions(t *testing.T) {
 		if len(s.cmds) != 1 || s.cmds[0].Body != want {
 			t.Fatalf("%q sent %#v, want %#v", key, s.cmds, want)
 		}
+	}
+}
+
+func TestGraphicsKeyOpensMenu(t *testing.T) {
+	s := &recordSession{}
+	tab := &Tab{Session: s}
+	tab.State.Page = protocol.State{
+		FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2,
+		GraphicsMode:      GraphicsSixel,
+		GraphicsAvailable: 1<<GraphicsSixel | 1<<GraphicsBlocks | 1<<GraphicsNone,
+	}
+	if handled, quit := tab.handleShellKey("i"); !handled || quit {
+		t.Fatal("i was not handled")
+	}
+	if !tab.menuOverlay.isOpen() || tab.menuOverlay.menuKind != protocol.MenuGraphics {
+		t.Fatalf("i opened menu %v", tab.menuOverlay.menuKind)
 	}
 }
 

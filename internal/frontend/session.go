@@ -32,7 +32,7 @@ type TabActions struct {
 	OpenTabForeground func(url string)
 	OpenTabBackground func(url string)
 	Scroll            func(delta int)
-	ToggleGraphics    func()
+	SetGraphics       func(mode GraphicsMode)
 	ToggleDark        func()
 	// Reload restarts a dead tab's engine at the tab's current URL. It is nil
 	// when the shell cannot create a replacement backend.
@@ -688,11 +688,8 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 	case "J":
 		return send(protocol.App{Action: protocol.AppToggleJS})
 	case "i":
-		if l.Actions.ToggleGraphics != nil {
-			l.Actions.ToggleGraphics()
-			return true, false
-		}
-		return send(protocol.App{Action: protocol.AppToggleImages})
+		l.menuOverlay.start(l, protocol.MenuGraphics)
+		return true, false
 	case "E":
 		return send(protocol.App{Action: protocol.AppStatusDetails})
 	case "S":
@@ -1065,11 +1062,8 @@ func (l *Tab) activateChromeHit(hit ChromeHit) {
 		}
 		body = protocol.App{Action: protocol.AppToggleDark}
 	case ChromeHitGraphics:
-		if l.Actions.ToggleGraphics != nil {
-			l.Actions.ToggleGraphics()
-			return
-		}
-		body = protocol.App{Action: protocol.AppToggleImages}
+		l.menuOverlay.start(l, protocol.MenuGraphics)
+		return
 	case ChromeHitDownload:
 		body = protocol.App{Action: protocol.AppDownload}
 	case ChromeHitStatus:

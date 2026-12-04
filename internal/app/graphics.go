@@ -35,6 +35,11 @@ func capabilitiesFor(native frontend.GraphicsMode, cellW, cellH int) protocol.Ca
 	case frontend.GraphicsSixel:
 		caps |= protocol.CapSixelGraphics
 	}
+	// The graphics menu may switch to sixel even when another native protocol
+	// was selected automatically, so the engine must accept that mode.
+	if frontend.SixelCapable() {
+		caps |= protocol.CapSixelGraphics
+	}
 	if g := frontend.NewGFXRenderer(native, cellW, cellH); g != nil && g.TextSizing() {
 		caps |= protocol.CapKittyText
 	}
@@ -45,9 +50,12 @@ func capabilitiesFor(native frontend.GraphicsMode, cellW, cellH int) protocol.Ca
 // available, then blocks, then none.
 func graphicsModesFor(requested frontend.GraphicsMode) []engine.GraphicsMode {
 	native := nativeGraphicsMode(requested)
-	modes := make([]engine.GraphicsMode, 0, 3)
+	modes := make([]engine.GraphicsMode, 0, 4)
 	if nativeGraphics(native) {
 		modes = append(modes, native)
+	}
+	if frontend.SixelCapable() && native != frontend.GraphicsSixel {
+		modes = append(modes, frontend.GraphicsSixel)
 	}
 	return append(modes, frontend.GraphicsBlocks, frontend.GraphicsNone)
 }

@@ -110,6 +110,20 @@ func TestFooterRightKeepsGraphicsBlocks(t *testing.T) {
 	}
 }
 
+func TestStateCarriesGraphicsMenuState(t *testing.T) {
+	b := newTestSession(80, 10)
+	b.graphicsMode = GraphicsKitty
+	b.graphicsModes = []GraphicsMode{GraphicsKitty, GraphicsSixel, GraphicsBlocks, GraphicsNone}
+	st := b.stateMessage()
+	if st.GraphicsMode != GraphicsKitty {
+		t.Fatalf("graphics mode = %v", st.GraphicsMode)
+	}
+	want := uint8(1<<GraphicsKitty | 1<<GraphicsSixel | 1<<GraphicsBlocks | 1<<GraphicsNone)
+	if st.GraphicsAvailable != want {
+		t.Fatalf("graphics available = %08b, want %08b", st.GraphicsAvailable, want)
+	}
+}
+
 func TestFooterGraphicsLabelsShareWidth(t *testing.T) {
 	b := newTestSession(160, 10)
 	b.loader = newTestLoader()

@@ -262,6 +262,8 @@ func AppendEvent(dst []byte, ev Event, lim Limits) ([]byte, error) {
 		e.i32(v.MenuIndex)
 		e.u32(v.ViewFlags)
 		e.i32(v.ZoomPercent)
+		e.u8(uint8(v.GraphicsMode))
+		e.u8(v.GraphicsAvailable)
 		e.bool(v.QuitPending)
 		e.bool(v.KeysEngine)
 	case Links:
@@ -582,32 +584,34 @@ func DecodeEvent(src []byte, lim Limits) (Event, []byte, error) {
 			Kind:      PageKind(d.u8()),
 			Flags:     d.u32(),
 
-			Width:           d.i32(),
-			Height:          d.i32(),
-			HeaderRows:      d.i32(),
-			FrontendChrome:  d.bool(),
-			FooterLeft:      d.str(),
-			FooterRight:     d.str(),
-			FooterLevel:     FooterLevel(d.u8()),
-			FooterStatusHit: d.bool(),
-			PDFHint:         d.str(),
-			PDFHintX:        d.i32(),
-			PromptActive:    d.bool(),
-			PromptText:      d.str(),
-			PromptCursor:    d.i32(),
-			PromptSelectAll: d.bool(),
-			ZoomLabel:       d.str(),
-			FindActive:      d.bool(),
-			FindText:        d.str(),
-			FindCursor:      d.i32(),
-			FindCurrent:     d.i32(),
-			FindTotal:       d.i32(),
-			Menu:            MenuKind(d.u8()),
-			MenuIndex:       d.i32(),
-			ViewFlags:       d.u32(),
-			ZoomPercent:     d.i32(),
-			QuitPending:     d.bool(),
-			KeysEngine:      d.bool(),
+			Width:             d.i32(),
+			Height:            d.i32(),
+			HeaderRows:        d.i32(),
+			FrontendChrome:    d.bool(),
+			FooterLeft:        d.str(),
+			FooterRight:       d.str(),
+			FooterLevel:       FooterLevel(d.u8()),
+			FooterStatusHit:   d.bool(),
+			PDFHint:           d.str(),
+			PDFHintX:          d.i32(),
+			PromptActive:      d.bool(),
+			PromptText:        d.str(),
+			PromptCursor:      d.i32(),
+			PromptSelectAll:   d.bool(),
+			ZoomLabel:         d.str(),
+			FindActive:        d.bool(),
+			FindText:          d.str(),
+			FindCursor:        d.i32(),
+			FindCurrent:       d.i32(),
+			FindTotal:         d.i32(),
+			Menu:              MenuKind(d.u8()),
+			MenuIndex:         d.i32(),
+			ViewFlags:         d.u32(),
+			ZoomPercent:       d.i32(),
+			GraphicsMode:      GraphicsMode(d.u8()),
+			GraphicsAvailable: d.u8(),
+			QuitPending:       d.bool(),
+			KeysEngine:        d.bool(),
 		}
 	case EvLinks:
 		version := d.u32()

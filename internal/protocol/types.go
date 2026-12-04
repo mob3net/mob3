@@ -17,8 +17,8 @@ import (
 )
 
 // Version is the wire protocol version. Bump it when a message changes shape.
-// 11: image-data invalidation command.
-const Version = 11
+// 12: graphics mode and available-modes fields on State.
+const Version = 12
 
 // SessionID identifies one page session. It exists before tabs so a later tab
 // front end does not need a protocol break.
@@ -249,6 +249,7 @@ const (
 	MenuNone MenuKind = iota
 	MenuView
 	MenuZoom
+	MenuGraphics
 )
 
 // ViewFlags carries the page-view switch states shown in the view window.
@@ -303,7 +304,11 @@ type State struct {
 	MenuIndex                 int
 	ViewFlags                 uint32
 	ZoomPercent               int
-	QuitPending               bool
+	// GraphicsMode is the active image protocol and GraphicsAvailable is a
+	// bitmask of the modes this session may switch to (1 << mode).
+	GraphicsMode      GraphicsMode
+	GraphicsAvailable uint8
+	QuitPending       bool
 	// KeysEngine is true while the engine owns key interpretation: a prompt,
 	// find bar, console, menu, dialog, form field, link hint or page input is
 	// active. The front end sends every key through when it is set.

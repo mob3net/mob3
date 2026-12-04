@@ -19,7 +19,7 @@ key, mouse and form reference for the running build.
 | `R` | Toggle reader mode |
 | `D` | Toggle dark mode |
 | `J` | Toggle JavaScript and reload the page without or with scripts |
-| `i` | Cycle graphics modes in place: full graphics, blocks, none (no reload) |
+| `i` | Open the graphics menu and choose full graphics, blocks or none (no reload) |
 | `+` / `-` | Zoom the page in / out (25% to 200%). Fixed pixel layout, spacing, images and large kitty headings grow; body text keeps its size and line height |
 | `0` | Reset zoom to 100% |
 | `Z` | Open the zoom window to choose a preset with the mouse, arrow keys, mouse wheel or pointer hover |
@@ -223,6 +223,7 @@ uploads are unsupported.
   OSC 52, and `Esc` cancels. Elsewhere it does nothing.
 - Any click dismisses the quit confirmation, like `Esc`.
 - The mouse back/forward buttons navigate.
+- Click `Graphics:<mode>` to open the graphics menu.
 - Click `Dark:on`/`Dark:off`, `Reader:on`/`Reader:off`,
   `JavaScript:on`/`JavaScript:off` or the `>_` icon in the footer.
 - The wheel scrolls three lines; drag the right-edge scrollbar to jump.

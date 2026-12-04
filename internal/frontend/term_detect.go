@@ -36,6 +36,42 @@ func footTerminal() bool {
 	return strings.HasPrefix(strings.ToLower(os.Getenv("TERM")), "foot")
 }
 
+// sixelTerminal reports whether the environment identifies a terminal known
+// to decode sixel. Auto graphics selection stays narrower; this only widens
+// the modes offered by the graphics menu.
+func sixelTerminal() bool {
+	if inMultiplexer() {
+		return false
+	}
+	if footTerminal() {
+		return true
+	}
+	term := strings.ToLower(os.Getenv("TERM"))
+	program := strings.ToLower(os.Getenv("TERM_PROGRAM"))
+	if strings.Contains(term, "sixel") || strings.Contains(term, "mlterm") ||
+		strings.Contains(term, "contour") {
+		return true
+	}
+	if strings.Contains(program, "wezterm") || os.Getenv("WEZTERM_PANE") != "" {
+		return true
+	}
+	if strings.Contains(program, "konsole") || os.Getenv("KONSOLE_VERSION") != "" {
+		return true
+	}
+	if os.Getenv("WT_SESSION") != "" {
+		return true
+	}
+	if (os.Getenv("MSYSTEM") != "" || os.Getenv("MINGW_PREFIX") != "") &&
+		(strings.HasPrefix(term, "xterm") || strings.HasPrefix(term, "cygwin")) {
+		return true
+	}
+	return false
+}
+
+// SixelCapable exposes sixel detection to the app wiring for the graphics
+// menu. It does not change auto graphics selection.
+func SixelCapable() bool { return sixelTerminal() }
+
 // kittyKeyboardEnabled reports whether the terminal is expected to implement
 // the kitty keyboard protocol. Multiplexers are excluded because their
 // forwarding of the push/pop sequences is inconsistent.
