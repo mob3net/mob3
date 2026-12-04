@@ -42,7 +42,8 @@ Works well:
   `showModal()` and `close()`.
 - URL-valued DOM properties: `href` and `src` reflect an absolute URL resolved
   against the document base, as they do in a browser; `getAttribute` keeps the
-  raw attribute value. `window.location = value` and `document.location = value`
+  raw attribute value and returns `null` for a missing attribute, which
+  selector libraries and delegated event handlers rely on. `window.location = value` and `document.location = value`
   stringify the value and queue a navigation, so assigning a URL-like object
   works. A `NamedNodeMap` exposes each attribute by name as well as by index.
 - Shadow DOM: `attachShadow` returns a detached `ShadowRoot` that holds nodes

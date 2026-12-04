@@ -153,6 +153,17 @@ func (ly *Layout) buildLinks() {
 		}
 		li.Rects = append(li.Rects, Rect{X: f.X, Y: f.Y, W: f.W, H: MaxInt(1, f.H)})
 	}
+	// A block-level or inline-block link is clickable across its padding and
+	// background, not only on its text cells. Navigation pills and card links
+	// otherwise leave their visible box unclickable outside the glyphs.
+	for a, li := range byNode {
+		if a.Style == nil || a.Style.Display == "inline" {
+			continue
+		}
+		if r, ok := ly.Boxes[a]; ok && r.W > 0 && r.H > 0 {
+			li.Rects = append(li.Rects, r)
+		}
+	}
 }
 
 func NearestAnchor(n *Node) *Node {

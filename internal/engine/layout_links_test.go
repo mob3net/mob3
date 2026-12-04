@@ -90,3 +90,16 @@ func TestEmptyOverlayAnchorIsLinkable(t *testing.T) {
 	}
 	t.Fatal("empty overlay anchor did not become a link")
 }
+
+func TestBlockLinkRectsCoverPadding(t *testing.T) {
+	ly := build(`<div style="width:20em"><a href="/x" style="display:block;padding:0 1em">x</a></div>`, 40)
+	if len(ly.Links) != 1 {
+		t.Fatalf("links = %d", len(ly.Links))
+	}
+	for _, r := range ly.Links[0].Rects {
+		if r.W > 3 {
+			return
+		}
+	}
+	t.Fatalf("block link rects do not cover its padding: %+v", ly.Links[0].Rects)
+}

@@ -525,7 +525,13 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 	}, nil)
 
 	j.protoMethod(p, "getAttribute", func(n *Node, call sobek.FunctionCall) sobek.Value {
-		return j.vm.ToValue(AttrValue(n, call.Argument(0).String()))
+		name := call.Argument(0).String()
+		for i := range n.Attrs {
+			if strings.EqualFold(n.Attrs[i].Key, name) {
+				return j.vm.ToValue(n.Attrs[i].Value)
+			}
+		}
+		return sobek.Null()
 	})
 	j.protoMethod(p, "setAttribute", func(n *Node, call sobek.FunctionCall) sobek.Value {
 		j.setAttr(n, call.Argument(0).String(), call.Argument(1).String())

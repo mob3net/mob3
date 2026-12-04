@@ -78,7 +78,10 @@ agreement, the non-negotiable constraints and the change protocol.
   offsets are applied to block boxes only (inline relative is ignored).
 - **Overlay links:** an empty anchor with an absolute or fixed box contributes
   an invisible `fragLink` rectangle, so card overlay links are clickable and
-  appear in Tab order; a focused overlay link gets a yellow border.
+  appear in Tab order; a focused overlay link gets a yellow border. A
+  block-level or inline-block anchor also adds its whole border box to the
+  clickable rectangles, so a navigation pill or card link responds on its
+  padding and background, not only on the glyph cells.
 - **Fixed positioning:** `position:fixed` boxes are anchored to the terminal
   viewport instead of the document. Layout receives the current viewport height
   from the browser, resolves `top`/`right`/`bottom`/`left` against it, excludes
