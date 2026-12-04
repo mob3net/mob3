@@ -611,11 +611,15 @@ agreement, the non-negotiable constraints and the change protocol.
   cube plus grays, transparent background, six-pixel bands and run-length
   encoding, capped below the PNG paths. It has no placement ids or delete
   command, so a changed placement set forces a full text repaint before the new
-  images are emitted; the cursor is saved and restored around each crop. Sixel
-  frames are bracketed in synchronized-update mode (`DECSET 2026`) so the clear,
-  text and image redraw appear atomically on terminals that support it;
-  unsupported terminals ignore it. Dump mode always uses half-block art for the
-  images that were loaded.
+  images are emitted; the cursor is saved and restored around each crop. A crop
+  that appears at the viewport edge while scrolling is re-encoded inline from
+  the cached scaled image, instead of briefly dropping the placement while the
+  async worker answers. Each placement also sets mode 8452 so terminals place
+  the post-image cursor to its right, reducing a scroll when the image ends on
+  the last content row. Sixel frames are bracketed in synchronized-update mode
+  (`DECSET 2026`) so the clear, text and image redraw appear atomically on
+  terminals that support it; unsupported terminals ignore it. Dump mode always
+  uses half-block art for the images that were loaded.
 - **PNG screenshots:** `-png` implies dump mode and writes a PNG stream to
   stdout; the file is capped at 2,000 rows and truncation is reported on stderr.
   For a PDF it renders one page (page 1 by default) so the image is a page, not

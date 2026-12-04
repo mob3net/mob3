@@ -16,6 +16,10 @@ const (
 	maxSixelDim    = 1024
 	maxSixelPixels = 1_000_000
 	maxSixelBytes  = 8 << 20
+	// Crops at the viewport edge are re-encoded during scrolling. Encode small
+	// ones inline from the cached scaled image instead of briefly dropping the
+	// placement while an async worker prepares it.
+	maxSyncSixelPixels = 400_000
 
 	// Palette layout: 216 RGB-cube entries, 39 grays, and 255 as the
 	// transparent sentinel. Register 255 is never defined or painted.
@@ -47,10 +51,41 @@ func (r *GFX) placeSixel(sb *strings.Builder, p protocol.Placement, key gfxKey, 
 	}
 	keep[key] = struct{}{}
 	r.touchSixel(sk)
+	// Position the post-image cursor to the right of the graphic. Terminals
+	// that otherwise move it below the image can otherwise scroll when the
+	// image sits on the last content row against the footer.
+	sb.WriteString("\x1b[?8452h")
 	fmt.Fprintf(sb, "\x1b7\x1b[%d;%dH", p.Y+1, p.X+1)
 	sb.Write(data)
-	sb.WriteString("\x1b8")
+	sb.WriteString("\x1b8\x1b[?8452l")
 	return true
+}
+
+// encodeCachedSixelCrop builds a missing sixel crop from the already scaled
+// image. It returns nil when the crop is too large or the source is not cached.
+func (r *GFX) encodeCachedSixelCrop(key gfxKey, sk sixelKey) []byte {
+	scaled := r.scaled[key]
+	if scaled == nil {
+		return nil
+	}
+	crop := sixelCrop(scaled, &sk)
+	if crop == nil {
+		return nil
+	}
+	b := crop.Bounds()
+	if int64(b.Dx())*int64(b.Dy()) > maxSyncSixelPixels {
+		return nil
+	}
+	data := encodeSixel(crop)
+	if len(data) == 0 {
+		return nil
+	}
+	if _, ok := r.sixel[sk]; !ok {
+		r.sixel[sk] = data
+		r.sixelBytes += int64(len(data))
+	}
+	r.touchSixel(sk)
+	return data
 }
 
 // encodeSixel converts an NRGBA crop to a bounded sixel stream. It uses a
