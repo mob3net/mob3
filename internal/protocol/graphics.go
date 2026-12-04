@@ -14,4 +14,6 @@ const (
 	GraphicsKitty
 	// GraphicsITerm uses the iTerm2 inline-image protocol.
 	GraphicsITerm
+	// GraphicsSixel uses DEC sixel graphics, opt-in for terminals such as foot.
+	GraphicsSixel
 )

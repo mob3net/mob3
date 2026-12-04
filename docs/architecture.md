@@ -166,8 +166,9 @@ positioning, backgrounds, borders and the text cursor. The front end owns the
 terminal encoding and presents only the active tab. Scaled text and native
 images are capabilities negotiated with the terminal.
 
-Optional images use kitty or iTerm2 native graphics first, then colored
-half-block art; there is no sixel. PDFs are read by an in-repo text extractor
+Optional images use kitty, iTerm2 or sixel native graphics first, then colored
+half-block art. Sixel is auto-selected on foot and otherwise opt-in. PDFs are
+read by an in-repo text extractor
 and shown as text pages, not rasterized. Images are off by default.
 
 ## JavaScript

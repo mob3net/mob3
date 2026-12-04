@@ -116,6 +116,37 @@ func TestPresenterPlaceholderFollowsDarkMode(t *testing.T) {
 	}
 }
 
+func TestPresenterRepaintsWhenSixelPlacementsMove(t *testing.T) {
+	var out bytes.Buffer
+	p := NewPresenter(&out, true)
+	p.SetGraphics(GraphicsSixel, 8, 16)
+	frame := protocol.Frame{W: 20, H: 6, Cells: make([]protocol.Cell, 20*6)}
+	for i := range frame.Cells {
+		frame.Cells[i] = protocol.Cell{R: ' ', BG: rgb(255, 255, 255)}
+	}
+	src := image.NewNRGBA(image.Rect(0, 0, 8, 16))
+	present := func(y int) string {
+		out.Reset()
+		frame.Placements = []protocol.Placement{testPlacement("1", src, 0, y, 1, 1, 0, 1)}
+		if err := p.Present(frame, 0, true); err != nil {
+			t.Fatal(err)
+		}
+		return out.String()
+	}
+	first := present(0)
+	if !strings.Contains(first, "\x1bP1;1;0q") || !strings.Contains(first, "\x1b[2J") {
+		t.Fatalf("first sixel frame did not clear and paint: %.100q", first)
+	}
+	second := present(0)
+	if strings.Contains(second, "\x1b[2J") {
+		t.Fatalf("unchanged sixel frame repainted the screen: %.100q", second)
+	}
+	third := present(1)
+	if !strings.Contains(third, "\x1b[2J") {
+		t.Fatalf("moved sixel placement did not force a repaint: %.100q", third)
+	}
+}
+
 func TestPresenterDiffsChangedRows(t *testing.T) {
 	var out bytes.Buffer
 	p := NewPresenter(&out, true)

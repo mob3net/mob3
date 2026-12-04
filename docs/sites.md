@@ -37,9 +37,11 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   right edge, like a browser window narrower than the page, instead of
   collapsing into one reflowed column.
 - PNG/JPEG/GIF/WebP/BMP/SVG/data-URI images when enabled with `-graphics`
-  (`auto`, `kitty`, `iterm`, or `blocks` for half-block art); press `i` to
-  cycle full graphics, blocks and none. Sized missing images keep a light-gray
-  alt placeholder. Images are off by default for speed.
+  (`auto`, `kitty`, `iterm`, `sixel`, or `blocks` for half-block art); press
+  `i` to cycle full graphics, blocks and none. Sixel is selected automatically
+  on foot and can be forced elsewhere; it uses a palette, so photographs lose
+  some colour precision. Sized missing images keep a light-gray alt placeholder.
+  Images are off by default for speed.
 - Responsive and lazy images: `srcset` candidates, `<picture>` sources and
   common `data-src`/`data-srcset` placeholders are selected, and images added
   or changed by scripts are loaded after the page runs.

@@ -483,7 +483,7 @@ func (b *Session) nativeGraphicsEnabled() bool {
 	if b.graphicsMode == GraphicsBlocks || b.graphicsMode == GraphicsNone {
 		return false
 	}
-	return b.caps&(protocol.CapKittyGraphics|protocol.CapITermGraphics) != 0
+	return b.caps&(protocol.CapKittyGraphics|protocol.CapITermGraphics|protocol.CapSixelGraphics) != 0
 }
 
 // nativeGraphicsMode reports the best native protocol the terminal supports.
@@ -493,6 +493,8 @@ func (b *Session) nativeGraphicsMode() GraphicsMode {
 		return GraphicsKitty
 	case b.caps&protocol.CapITermGraphics != 0:
 		return GraphicsITerm
+	case b.caps&protocol.CapSixelGraphics != 0:
+		return GraphicsSixel
 	}
 	return GraphicsNone
 }

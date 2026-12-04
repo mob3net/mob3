@@ -79,6 +79,10 @@ type Presenter struct {
 	tabs          []TabView
 	tabOffset     int
 	asyncImages   bool
+	// sixelSig identifies the sixel placements currently painted. Sixel
+	// paints into the grid and cannot delete a placement, so a changed set
+	// forces a full text repaint before the new images are emitted.
+	sixelSig string
 	// ImageRequests asks the active session to resend image bytes the cache no
 	// longer holds. AttachPresenter installs it.
 	ImageRequests func([]string)
@@ -179,6 +183,7 @@ func (p *Presenter) SetGraphics(mode GraphicsMode, cellW, cellH int) {
 		p.gfx.EnableAsync()
 	}
 	p.prev = nil
+	p.sixelSig = ""
 	p.nativeSet = false
 	p.lastNative = false
 }
@@ -248,6 +253,7 @@ func (p *Presenter) ResetForTab() {
 	p.console = nil
 	p.consoleActive = false
 	p.lastOverlay = false
+	p.sixelSig = ""
 	p.screen = protocol.Frame{}
 	p.resetWindows()
 }
@@ -599,6 +605,16 @@ func (p *Presenter) presentSurface(sf surfaceFrame) error {
 		return nil
 	}
 	needClear := p.prev == nil || len(p.prev) != len(lines)
+	if p.gfx != nil && p.gfx.Mode() == GraphicsSixel {
+		sig := sixelPlacementSignature(sf.placements)
+		if sig != p.sixelSig {
+			p.sixelSig = sig
+			needClear = true
+		}
+		if sf.leavingNative || sf.clearGraphics {
+			needClear = true
+		}
+	}
 	if needClear {
 		p.prev = make([]string, len(lines))
 	}

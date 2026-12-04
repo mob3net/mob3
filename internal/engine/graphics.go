@@ -11,6 +11,7 @@ const (
 	GraphicsBlocks = protocol.GraphicsBlocks
 	GraphicsKitty  = protocol.GraphicsKitty
 	GraphicsITerm  = protocol.GraphicsITerm
+	GraphicsSixel  = protocol.GraphicsSixel
 )
 
 // serializeSVG keeps the historical browser test surface while the
