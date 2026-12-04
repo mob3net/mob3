@@ -834,6 +834,32 @@ func (l *Layouter) blockLayout(n *Node, x, y, availW, forceContentH int, widthRe
 	return l.blockLayoutPct(n, x, y, availW, forceContentH, widthResolved, availW)
 }
 
+// dropTightBorders removes the border and padding from a border-box with a
+// definite height when its content box would round to zero rows. At very small
+// zoom levels a button cannot fit both a border row and its text; showing the
+// text without a box is more useful than drawing a box whose label sits on the
+// bottom border.
+func (l *Layouter) dropTightBorders(st *Style) {
+	if st == nil || st.BoxSizing != "border-box" || !st.Height.Set || st.Height.IsAuto() {
+		return
+	}
+	if st.Height.U == UnitPercent || st.Height.CalcPct != 0 || st.Height.Func != nil {
+		return
+	}
+	if st.Height.CSSPx(st.FontSize) <= 0 {
+		return
+	}
+	if l.heightValue(st, st.Height, l.Width) != 0 {
+		return
+	}
+	for i := range st.BorderStyle {
+		st.BorderStyle[i] = false
+	}
+	for i := range st.Padding {
+		st.Padding[i] = Length{}
+	}
+}
+
 // blockLayoutPct is blockLayout with a separate basis for percentage lengths.
 // A flex or grid item's used width is the slot the line assigned it, but its
 // percentage margins, padding, borders and min/max sizes resolve against the
@@ -842,6 +868,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	if l.outOfTime() {
 		return 0, Rect{}
 	}
+	l.dropTightBorders(n.Style)
 	if l.truncated || l.overRowLimit(y) {
 		l.truncated = true
 		return 0, Rect{}

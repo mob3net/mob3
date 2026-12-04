@@ -242,10 +242,13 @@ agreement, the non-negotiable constraints and the change protocol.
   and padding off in CSS pixels before the remainder is rounded to rows,
   including padding or borders written as a percentage-free `calc()`, so a
   1px border does not consume a whole row of the declared height; the box then
-  still spends a row on each visible border and padding side. A short
-  `inline-flex` control with one line of content and an explicit height keeps
-  that one content row instead of rounding a 32px control height up to two
-  content rows, so the control stays three rows including its borders. A
+  still spends a row on each visible border and padding side. If the declared
+  height cannot fit even one content row between its borders and padding, the
+  box drops them and paints the text bare instead of placing the label on a
+  border. A short `inline-flex` control with one line of content and an
+  explicit height keeps that one content row instead of rounding a 32px
+  control height up to two content rows, so the control stays three rows
+  including its borders. A
   declared fixed `width` (px, em, rem, pt, viewport units) is used even when
   it is wider than the containing block, so a fixed desktop canvas overflows
   to the right and clips instead of collapsing to the terminal width and

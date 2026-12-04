@@ -496,6 +496,7 @@ func (c *inlineCtx) addWord(w string, st *Style, node *Node) {
 // contents in place. The line sees the whole border box; the paint pass calls
 // the block path so borders, backgrounds and child layout are handled once.
 func (c *inlineCtx) addInlineFlex(n *Node, st *Style) {
+	c.l.dropTightBorders(st)
 	avail := c.lineMaxW()
 	contentW, _ := c.l.measure(n)
 	ml, mr, mt, mb, _, _, bt, bb, _, _, pt, pb := c.l.BoxMetrics(st, avail)
