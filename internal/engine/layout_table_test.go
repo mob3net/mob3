@@ -521,3 +521,18 @@ func TestTableRowspanSuppressesInternalBorder(t *testing.T) {
 		}
 	}
 }
+
+func TestCenterCentersFixedWidthTable(t *testing.T) {
+	root := ParseHTML(`<center><table style="width:40px"><tr><td>cell</td></tr></table></center>`)
+	ly := BuildLayout(root, nil, 80)
+	table := root.FindFirst("table")
+	if table == nil {
+		t.Fatal("table missing")
+	}
+	box := ly.Boxes[table]
+	left := box.X
+	right := 79 - (box.X + box.W)
+	if left < 2 || right < 2 || left-right < -1 || left-right > 1 {
+		t.Fatalf("centered table box = %+v, gaps %d/%d", box, left, right)
+	}
+}

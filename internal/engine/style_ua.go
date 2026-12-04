@@ -44,6 +44,7 @@ small { font-size:12px; }
 big { font-size:20px; }
 sub, sup { font-size:12px; }
 center { text-align:center; }
+center > * { margin-left:auto; margin-right:auto; }
 `
 
 // uaRules is parsed once; rebuilding layout must not re-parse the UA sheet.

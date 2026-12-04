@@ -324,9 +324,11 @@ agreement, the non-negotiable constraints and the change protocol.
 - **UA page style:** the grid defaults to a white page background and
   near-black text, with an `8px` `body` margin so pages get the usual browser
   gutter unless author CSS overrides it. The UA sheet hides `[hidden]` with
-  `display:none`, matching the HTML presentational hint. The UA sheet does not paint `html` or
-  `body` backgrounds itself, so an author wrapper or an unsupported gradient
-  leaves room for the fallback below.
+  `display:none`, matching the HTML presentational hint. The UA `<center>` rule
+  also gives its block children auto horizontal margins, so legacy fixed-width
+  tables and wrappers stay centered instead of hugging the left edge. The UA
+  sheet does not paint `html` or `body` backgrounds itself, so an author wrapper
+  or an unsupported gradient leaves room for the fallback below.
 - **Page background fallback:** when neither `html` nor `body` has an opaque
   background, the largest opaque fill covering at least 60% of the first
   viewport (or of a short document) becomes `PageBG`. This rescues full-page
