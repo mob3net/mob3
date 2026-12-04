@@ -671,7 +671,19 @@ func (l *Layouter) widthValue(st *Style, v Length, basis int) int {
 // absoluteLength reports whether l resolves without the containing block or a
 // runtime viewport function, so it can be computed in CSS pixels up front.
 func absoluteLength(l Length) bool {
-	return !l.Set || (!l.Auto && !l.Calc && l.Func == nil && l.U != UnitPercent)
+	if !l.Set {
+		return true
+	}
+	if l.Auto || l.Func != nil || l.U == UnitPercent {
+		return false
+	}
+	// A calc() without a percentage term is still a definite CSS-pixel
+	// length once em/rem are resolved, so border-box height accounting can
+	// subtract it before rounding to rows.
+	if l.Calc {
+		return l.CalcPct == 0
+	}
+	return true
 }
 
 // boxHeightPx returns the vertical border and padding of a box in CSS pixels.

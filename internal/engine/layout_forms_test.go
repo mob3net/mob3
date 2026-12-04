@@ -218,3 +218,29 @@ func TestFormControlGlyphs(t *testing.T) {
 		}
 	}
 }
+
+func TestBorderBoxCalcPaddingKeepsContentRowAtZoom(t *testing.T) {
+	SetZoom(0.67)
+	defer SetZoom(1)
+	rules := ParseStylesheet(`.button{display:inline-flex;height:44px;line-height:1.5;font-size:16px;` +
+		`border:1px solid #333;box-sizing:border-box;padding:calc(0.5em - 1px) 1em}`)
+	doc := ParseHTML(`<a class="button" href="/x">Source Code</a>`)
+	ly := BuildLayout(doc, rules, 152)
+	top, bottom, textY := -1, -1, -1
+	for _, f := range ly.Frags {
+		switch {
+		case f.Kind == FragRule && strings.HasPrefix(f.Text, "┌"):
+			top = f.Y
+		case f.Kind == FragRule && strings.HasPrefix(f.Text, "└"):
+			bottom = f.Y
+		case f.Kind == FragText && strings.Contains(f.Text, "Source"):
+			textY = f.Y
+		}
+	}
+	if top < 0 || bottom < 0 || textY < 0 {
+		t.Fatalf("button fragments missing: top=%d bottom=%d text=%d", top, bottom, textY)
+	}
+	if !(top < textY && textY < bottom) {
+		t.Fatalf("button text row %d is not between borders %d and %d", textY, top, bottom)
+	}
+}

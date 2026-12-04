@@ -239,7 +239,8 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Box sizing and constraints:** `box-sizing:border-box` makes declared
   widths/heights/min/max include padding and borders in block and absolute
   layout and in flex item widths/basis. A border-box height takes its border
-  and padding off in CSS pixels before the remainder is rounded to rows, so a
+  and padding off in CSS pixels before the remainder is rounded to rows,
+  including padding or borders written as a percentage-free `calc()`, so a
   1px border does not consume a whole row of the declared height; the box then
   still spends a row on each visible border and padding side. A short
   `inline-flex` control with one line of content and an explicit height keeps
