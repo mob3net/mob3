@@ -80,6 +80,42 @@ func TestPresenterClampsStateSize(t *testing.T) {
 	}
 }
 
+func TestPresenterPlaceholderFollowsDarkMode(t *testing.T) {
+	cases := []struct {
+		name string
+		dark bool
+	}{
+		{"light", false},
+		{"dark", true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			p := NewPresenter(&out, true)
+			st := protocol.State{
+				Width: 40, Height: 10, HeaderRows: 2, FrontendChrome: true,
+			}
+			if tc.dark {
+				st.Flags |= protocol.StateDark
+			}
+			p.SetState(st)
+			if err := p.Refresh(); err != nil {
+				t.Fatal(err)
+			}
+			if !p.hasFrame || len(p.lastFrame.Cells) == 0 {
+				t.Fatal("placeholder frame was not presented")
+			}
+			bg := p.lastFrame.Cells[0].BG
+			if tc.dark && modalColorBrightness(bg) > 200 {
+				t.Fatalf("dark placeholder BG = %+v, want a dark surface", bg)
+			}
+			if !tc.dark && modalColorBrightness(bg) < 700 {
+				t.Fatalf("light placeholder BG = %+v, want white", bg)
+			}
+		})
+	}
+}
+
 func TestPresenterDiffsChangedRows(t *testing.T) {
 	var out bytes.Buffer
 	p := NewPresenter(&out, true)

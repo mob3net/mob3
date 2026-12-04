@@ -453,7 +453,13 @@ func (p *Presenter) Refresh() error {
 	// content rectangle so the download/notice/dialog is still visible.
 	h := height - p.state.HeaderRows - 1
 	f := protocol.Frame{W: w, H: h, Cells: make([]protocol.Cell, w*h)}
+	// A tab switch presents this placeholder while the target engine answers
+	// the visibility change. It must follow the target's palette, or dark mode
+	// flashes a full white page for a frame.
 	bg := rgb(255, 255, 255)
+	if p.state.Flags&protocol.StateDark != 0 {
+		bg = rgb(0x1b, 0x20, 0x27)
+	}
 	for i := range f.Cells {
 		f.Cells[i] = protocol.Cell{R: ' ', BG: bg}
 	}
