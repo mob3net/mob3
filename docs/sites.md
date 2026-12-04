@@ -248,6 +248,8 @@ curl command.
 - YouTube is not usable. Its player needs video, WebAudio and a far larger
   JavaScript API than MOB3 provides, and MOB3 never plays audio or video, so
   even a partial render would be silent.
+- Reddit login is blocked by the async generator limitation above, not by a
+  Reddit-specific form difference.
 
 ## Tips
 

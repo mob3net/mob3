@@ -15,14 +15,14 @@ GitHub: [github.com/mob3net/mob3](https://github.com/mob3net/mob3)
 ## Documentation
 
 - [Documentation index](https://mob3.net/docs/index.html)
-- [Use cases](docs/use-cases.md) — developers, AI agents, terminal users and automation
-- [Architecture](docs/architecture.md) — process model, package boundaries and design tradeoffs
-- [Install](docs/install.md) — releases, Docker and source builds
-- [Command line](docs/cli.md) — every flag, default and limit
-- [Keyboard and mouse](docs/keys.md)
-- [Automation with MCP](docs/automation.md) — headless control for scripts and AI tools
-- [Site support](docs/sites.md) — what works well, the rough edges and what is not supported
-- [Security and privacy](docs/security.md) and [development](docs/development.md)
+- [Use cases](https://mob3.net/docs/use-cases.html) — developers, AI agents, terminal users and automation
+- [Architecture](https://mob3.net/docs/architecture.html) — process model, package boundaries and design tradeoffs
+- [Install](https://mob3.net/docs/install.html) — releases, Docker and source builds
+- [Command line](https://mob3.net/docs/cli.html) — every flag, default and limit
+- [Keyboard and mouse](https://mob3.net/docs/keys.html)
+- [Automation with MCP](https://mob3.net/docs/automation.html) — headless control for scripts and AI tools
+- [Site support](https://mob3.net/docs/sites.html) — what works well, the rough edges and what is not supported
+- [Security and privacy](https://mob3.net/docs/security.html) and [development](https://mob3.net/docs/development.html)
 
 ## Try it with Docker:
 
@@ -66,12 +66,13 @@ If MOB3 has been useful to you, please consider [giving the project a star on Gi
 
 ## What to expect
 
-MOB3 is a content browser, not a full browser engine. It is happiest with text-focused pages and gets rough on modern JavaScript-heavy apps. See [site support](docs/sites.md) for the full list of what works well, the rough edges and what is not supported.
+MOB3 is a content browser, not a full browser engine. It is happiest with text-focused pages and gets rough on modern JavaScript-heavy apps. See [site support](https://mob3.net/docs/sites.html) for the full list of what works well, the rough edges and what is not supported.
 
 A few sites behave in ways worth knowing before you try them:
 
 - Google search only works when you are already signed in to Google. Signed out, Google serves an anti-bot block instead of results.
-- YouTube does not work, so do not try it. Even if a page rendered, MOB3 has no video or audio playback, so there would be no sound.
+- YouTube does not work. Even if a page rendered, MOB3 has no video or audio playback.
+- Reddit and old.reddit.com use the same JavaScript-based login form, which MOB3 cannot render because it doesn't yet support async generators.
 
 ## Using command line options
 
@@ -79,9 +80,9 @@ Start reading Wikipedia in dark mode:
 ```
 mob3 -dark -reader 'https://en.wikipedia.org/wiki/Vim_(text_editor)'
 ```
-See all available options with -h flag. Every flag and default is listed in the [command-line reference](docs/cli.md).
+See all available options with -h flag. Every flag and default is listed in the [command-line reference](https://mob3.net/docs/cli.html).
 
-Profiles are opt-in. `-profile PATH` opens an existing profile; without the flag MOB3 uses the standard location when a profile is already there. The `Profile` header action (P underlined; blue when active and unprotected, green when unlocked, red when locked, gray when unused) or `P` opens the profile window, where you can create a profile, save now, clear history, cookies or storage, delete the profile, and set or change a password. A profile saves history, open tabs, settings, cookies and `localStorage` in one file; `sessionStorage` and caches stay in memory. Without one, MOB3 writes nothing; the password prompt names the profile file, and Esc runs the session without a profile. If another MOB3 holds the lock, startup names the lock file and asks whether to continue; Enter runs without saving and Esc quits. A profile with cookies keeps logins across restarts, so treat it as a credential store and enable full-disk encryption. See [security](docs/security.md#persistence-opt-in).
+Profiles are opt-in. `-profile PATH` opens an existing profile; without the flag MOB3 uses the standard location when a profile is already there. The `Profile` header action (P underlined; blue when active and unprotected, green when unlocked, red when locked, gray when unused) or `P` opens the profile window, where you can create a profile, save now, clear history, cookies or storage, delete the profile, and set or change a password. A profile saves history, open tabs, settings, cookies and `localStorage` in one file; `sessionStorage` and caches stay in memory. Without one, MOB3 writes nothing; the password prompt names the profile file, and Esc runs the session without a profile. If another MOB3 holds the lock, startup names the lock file and asks whether to continue; Enter runs without saving and Esc quits. A profile with cookies keeps logins across restarts, so treat it as a credential store and enable full-disk encryption. See [security](https://mob3.net/docs/security.html#persistence-opt-in).
 
 Capture a PNG screenshot:
 
@@ -106,7 +107,7 @@ mob3 -png -width 120 bbc.com/news > bbc.png
 
 Tools: `navigate`, `snapshot`, `links`, `form`, `fill`, `select`, `toggle`, `submit`, `click` (link number, CSS selector or `x`/`y`), `type`, `press`, `wait`, `wait_for`, `scroll`, `back`, `forward`, `reload`, `evaluate`, `history`, `screenshot`, `requests`, `logs` and `source`. `snapshot` returns the page text, paged with `offset`/`rows` for long pages; `links` and `form` page through the full link and control lists with selectors. `screenshot` returns a PNG of the terminal-cell raster, not a browser pixel capture.
 
-The server is local and unauthenticated, sessions and storage are memory-only, and nothing is written to disk. Do not expose it as a network service. See the [full MCP reference](docs/automation.md) for the protocol, snapshot format, tool details, and setup instructions for OpenCode, Claude Code, Cursor and Claude Desktop.
+The server is local and unauthenticated, sessions and storage are memory-only, and nothing is written to disk. Do not expose it as a network service. See the [full MCP reference](https://mob3.net/docs/automation.html) for the protocol, snapshot format, tool details, and setup instructions for OpenCode, Claude Code, Cursor and Claude Desktop.
 
 ## Development
 
@@ -136,6 +137,6 @@ MOB3 is licensed under the GNU Affero General Public License, version 3 only (AG
 
 A separate commercial license is available on request for use without the AGPL's source-disclosure requirements.
 
-MOB3 is provided “as is”, without warranty of any kind. It is not a security boundary; see [Security and privacy](docs/security.md).
+MOB3 is provided “as is”, without warranty of any kind. It is not a security boundary; see [Security and privacy](https://mob3.net/docs/security.html).
 
 Third-party module licenses are listed in [THIRD_PARTY_NOTICES](https://github.com/mob3net/mob3/blob/main/THIRD_PARTY_NOTICES).
