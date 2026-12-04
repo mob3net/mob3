@@ -41,6 +41,13 @@ const isDocs = bodyClass === "docs-page";
 const fullTitle =
   isDocs && !title.includes("MOB3") ? `${title} — MOB3 documentation` : title;
 const ogType = isDocs ? "article" : "website";
+const docsPath = isDocs ? canonical.replace(/^https:\/\/mob3\.net\/docs\/(.+)\.html$/, "$1") : "";
+const editUrl = docsPath
+  ? `https://github.com/mob3net/mob3/edit/main/docs/${docsPath}.md`
+  : "";
+const editHtml = editUrl
+  ? `<p class="edit-page"><a href="${editUrl}">Edit this page on GitHub</a></p>`
+  : "";
 
 // Structured data: the landing page describes the software itself, docs pages
 // describe one article inside the site.
@@ -151,6 +158,7 @@ const values = {
   "{{SIDEBAR}}": sidebar,
   "{{LAYOUT_END}}": layoutEnd,
   "{{TOC}}": tocHtml,
+  "{{EDIT}}": editHtml,
   "{{CONTENT}}": body,
 };
 let html = template;
@@ -297,7 +305,9 @@ for (const file of files(out)) {
   const html = fs.readFileSync(file, "utf8");
   const title = strip((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1] || rel);
   const main = (html.match(/<main[^>]*>([\s\S]*?)<\/main>/i) || [])[1] || html;
-  const body = main.replace(/<nav class="toc"[\s\S]*?<\/nav>/i, " ");
+  const body = main
+    .replace(/<nav class="toc"[\s\S]*?<\/nav>/i, " ")
+    .replace(/<p class="edit-page"[\s\S]*?<\/p>/i, " ");
   const headings = [...body.matchAll(/<h2 id="([^"]+)"[^>]*>([\s\S]*?)<\/h2>/gi)].map(
     (m) => ({ id: m[1], text: strip(m[2]) }),
   );

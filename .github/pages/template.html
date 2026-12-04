@@ -355,6 +355,15 @@ try {
   .toc a { color: var(--muted); text-decoration: none; }
   .toc a:hover { color: var(--primary-dark); text-decoration: underline; }
 
+  .edit-page {
+    margin: 2.5rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: .92rem;
+  }
+  .edit-page a { color: var(--muted); }
+  .edit-page a:hover { color: var(--primary-dark); }
+
   .site-footer {
     max-width: var(--max-width);
     margin: 0 auto;
@@ -489,6 +498,7 @@ try {
 <main class="content" id="content">
 {{CONTENT}}
 {{TOC}}
+{{EDIT}}
 </main>
 {{LAYOUT_END}}
 <footer class="site-footer">

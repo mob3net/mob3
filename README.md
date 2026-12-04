@@ -14,7 +14,7 @@ GitHub: [github.com/mob3net/mob3](https://github.com/mob3net/mob3)
 
 ## Documentation
 
-- [Documentation index](docs/index.md)
+- [Documentation index](https://mob3.net/docs/index.html)
 - [Use cases](docs/use-cases.md) — developers, AI agents, terminal users and automation
 - [Architecture](docs/architecture.md) — process model, package boundaries and design tradeoffs
 - [Install](docs/install.md) — releases, Docker and source builds

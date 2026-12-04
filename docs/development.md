@@ -101,8 +101,9 @@ for `mob3.net` and `.nojekyll`. Relative `.md` links are rewritten to `.html`
 for the site. Docs pages share a generated sidebar, on-page “On this page”
 contents list and a compact search box at the right edge of the header, with
 Docs, GitHub, Releases and Contact links, a light/dark theme toggle after the
-search and a mobile menu. On phones the search is dropped so the whole header
-stays on one line. Every page carries a canonical URL, description, Open
+search and a mobile menu. Each docs page also ends with an “Edit this page on
+GitHub” link to its Markdown source. On phones the search is dropped so the
+whole header stays on one line. Every page carries a canonical URL, description, Open
 Graph and Twitter card tags and JSON-LD structured data, so search results and
 link previews use the intended title, summary and 1200×630 image. The assets
 under `.github/pages/assets/` and the README screenshots under
