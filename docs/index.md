@@ -21,6 +21,11 @@ container:
 docker run --rm -it ghcr.io/mob3net/mob3 -graphics blocks
 ```
 
+The container uses `-graphics blocks` because `docker run` does not forward the
+host terminal's identity variables, so native image protocols cannot be
+detected from inside it; force `-graphics kitty`, `iterm` or `sixel` if your
+terminal supports one and passes the escapes through.
+
 Build from source:
 
 ```sh

@@ -240,6 +240,15 @@ curl command.
 - Browser pixel screenshots for automation; the MCP `screenshot` tool exports
   the terminal-cell raster instead.
 
+## Site-specific notes
+
+- Google search needs an existing Google sign-in. When signed out, the search
+  page answers with an anti-bot check instead of results, so open it from a
+  profile that is already logged in or search with another engine.
+- YouTube is not usable. Its player needs video, WebAudio and a far larger
+  JavaScript API than MOB3 provides, and MOB3 never plays audio or video, so
+  even a partial render would be silent.
+
 ## Tips
 
 - `-no-js` shows the no-script fallback, which is sometimes more useful.

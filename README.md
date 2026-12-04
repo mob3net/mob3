@@ -30,6 +30,8 @@ GitHub: [github.com/mob3net/mob3](https://github.com/mob3net/mob3)
 docker run --rm -it ghcr.io/mob3net/mob3 -graphics blocks
 ```
 
+The container starts with `-graphics blocks` because `docker run` does not pass the host terminal's identity variables (`TERM_PROGRAM`, `KITTY_WINDOW_ID` and similar), so MOB3 cannot detect a kitty, iTerm2 or sixel terminal from inside the container and half-block art is the only mode it can offer.
+
 ## Download and install
 
 [Download the latest release](https://github.com/mob3net/mob3/releases/latest) from GitHub Releases.
@@ -65,6 +67,11 @@ If MOB3 has been useful to you, please consider [giving the project a star on Gi
 ## What to expect
 
 MOB3 is a content browser, not a full browser engine. It is happiest with text-focused pages and gets rough on modern JavaScript-heavy apps. See [site support](docs/sites.md) for the full list of what works well, the rough edges and what is not supported.
+
+A few sites behave in ways worth knowing before you try them:
+
+- Google search only works when you are already signed in to Google. Signed out, Google serves an anti-bot block instead of results.
+- YouTube does not work, so do not try it. Even if a page rendered, MOB3 has no video or audio playback, so there would be no sound.
 
 ## Using command line options
 

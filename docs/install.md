@@ -47,6 +47,13 @@ The image is published for `linux/386`, `linux/amd64`, `linux/arm64`,
 `LICENSE` and third-party notices. It is a terminal application: use `-it` to
 attach it to a TTY.
 
+The command passes `-graphics blocks` explicitly. `docker run` does not forward
+the host terminal's identity variables (`TERM_PROGRAM`, `KITTY_WINDOW_ID` and
+similar), so native image protocols cannot be detected from inside the
+container and half-block art is the only safe default. Forcing `-graphics
+kitty`, `-graphics iterm` or `-graphics sixel` can still work when the host
+terminal implements the protocol and the escape sequences pass through.
+
 The image installs no CA certificate package. HTTPS uses the Mozilla NSS bundle
 compiled into the binary, which Go's fallback trust applies when the container
 has no platform roots, so the trust set is the one that shipped with that
