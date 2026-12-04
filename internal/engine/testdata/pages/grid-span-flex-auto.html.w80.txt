@@ -1,0 +1,3 @@
+Section headline                                                       View more
+A long spanning row that must not collapse the flexible heading column next to
+the auto-width action link.

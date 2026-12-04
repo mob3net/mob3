@@ -1,5 +1,4 @@
-Left rail         Lead story written first in the     Right rail
-                  DOM
+Left rail            Lead story written first in the DOM       Right rail
 
 
 A full-width row below

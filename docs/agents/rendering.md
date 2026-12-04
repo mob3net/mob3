@@ -212,6 +212,8 @@ agreement, the non-negotiable constraints and the change protocol.
   whose average track would be under 6 cells fall back to block flow so text
   stays readable, but only when the placed items themselves are also under 6
   cells: a 24-track page grid whose cards span 6-12 tracks keeps its columns.
+  A spanning item's extra width is charged to flexible tracks, so a full-width
+  lower row does not starve an `fr` column beside an `auto` track.
   An explicit numeric `grid-row` places the item in that row even when it
   appears after a card to its right in the DOM, so a centre lead card and side
   rails written in a different order stay on one row. Named `grid-template-areas`

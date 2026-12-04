@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { margin: 0; font-size: 16px; }
+.page { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "heading cta" "promos promos"; grid-template-rows: auto 1fr; }
+.heading { grid-area: heading; }
+.cta { grid-area: cta; display: flex; align-self: end; }
+.promos { grid-area: promos; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="heading">Section headline</div>
+  <div class="cta">View more</div>
+  <div class="promos">A long spanning row that must not collapse the flexible heading column next to the auto-width action link.</div>
+</div>
+</body>
+</html>

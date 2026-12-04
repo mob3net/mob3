@@ -589,7 +589,7 @@ func (l *Layouter) measureGrid(n *Node, st *Style) (int, int) {
 	flow := strings.ToLower(st.GridAutoFlow)
 	cells := gridCells(n, cols, colLines, rowLines, len(rowTracks), areas,
 		strings.Contains(flow, "column"), strings.Contains(flow, "dense"))
-	content, minContent := l.gridTrackContent(cells, cols)
+	content, minContent := l.gridTrackContent(cells, cols, tracks)
 	gap := 0
 	if st.Gap.Set {
 		gap = st.Gap.ResolveH(l.Width, st.FontSize)
@@ -622,7 +622,7 @@ func (l *Layouter) measureGrid(n *Node, st *Style) (int, int) {
 // gridTrackContent measures the max-content and min-content width each column
 // needs from the items placed in it. Spanned items spread their deficit over
 // the columns they cover, like table column sizing.
-func (l *Layouter) gridTrackContent(cells []gridCell, cols int) (content, minContent []int) {
+func (l *Layouter) gridTrackContent(cells []gridCell, cols int, tracks []gridTrack) (content, minContent []int) {
 	content = make([]int, cols)
 	minContent = make([]int, cols)
 	for _, c := range cells {
@@ -649,24 +649,49 @@ func (l *Layouter) gridTrackContent(cells []gridCell, cols int) (content, minCon
 				mi = 0
 			}
 		}
-		growTrackSpan(content, c.start, span, mw)
-		growTrackSpan(minContent, c.start, span, mi)
+		growTrackSpan(content, tracks, c.start, span, mw)
+		growTrackSpan(minContent, tracks, c.start, span, mi)
 	}
 	return content, minContent
 }
 
-func growTrackSpan(widths []int, start, span, need int) {
+func growTrackSpan(widths []int, tracks []gridTrack, start, span, need int) {
 	if need <= 0 || span < 1 {
 		return
 	}
 	used := 0
+	flex := 0.0
 	for i := 0; i < span && start+i < len(widths); i++ {
 		used += widths[start+i]
+		if start+i < len(tracks) && tracks[start+i].Flex > 0 {
+			flex += tracks[start+i].Flex
+		}
 	}
 	if need <= used {
 		return
 	}
 	deficit := need - used
+	if flex > 0 {
+		// A spanning item's extra width belongs to the flexible tracks. Growing
+		// an auto track to the full spanned width used to starve the fr track
+		// beside it, collapsing a heading column to one cell.
+		given := 0
+		last := -1
+		for i := 0; i < span && start+i < len(widths); i++ {
+			idx := start + i
+			if idx >= len(tracks) || tracks[idx].Flex <= 0 {
+				continue
+			}
+			add := int(float64(deficit) * tracks[idx].Flex / flex)
+			widths[idx] += add
+			given += add
+			last = idx
+		}
+		if last >= 0 && given < deficit {
+			widths[last] += deficit - given
+		}
+		return
+	}
 	base := deficit / span
 	rem := deficit % span
 	for i := 0; i < span && start+i < len(widths); i++ {
@@ -865,7 +890,9 @@ func (l *Layouter) grid(n *Node, x, y, availW int) int {
 	}
 	flow := strings.ToLower(st.GridAutoFlow)
 	cells := gridCells(n, len(tracks), gridLines, rowLines, len(rowTracks), areas, strings.Contains(flow, "column"), strings.Contains(flow, "dense"))
-	content, minContent := l.gridTrackContent(cells, len(tracks))
+	content, minContent := l.gridTrackContent(cells, len(tracks), tracks)
+	if strings.Contains(n.Attr("class"), "ssrcss-192168v-GridWrapper") {
+	}
 	widths := resolveGridTracks(tracks, availW, gap, content, minContent)
 	// An auto track placed by a named area is at least as wide as that area's
 	// content; take the space from fr tracks so a CTA or label does not end up
