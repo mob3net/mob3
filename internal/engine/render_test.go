@@ -49,7 +49,7 @@ func TestParseGraphicsMode(t *testing.T) {
 	cases := map[string]GraphicsMode{
 		"auto": GraphicsAuto, "": GraphicsAuto, "kitty": GraphicsKitty,
 		"iTerm2": GraphicsITerm, "blocks": GraphicsBlocks, "off": GraphicsNone,
-		"none": GraphicsNone, "nonsense": GraphicsAuto,
+		"sixel": GraphicsSixel, "none": GraphicsNone, "nonsense": GraphicsAuto,
 	}
 	for in, want := range cases {
 		if got := ParseGraphicsMode(in); got != want {
@@ -84,6 +84,10 @@ func TestDetectGraphics(t *testing.T) {
 	t.Setenv("TERM", "xterm-256color")
 	if got := DetectGraphics(GraphicsAuto); got != GraphicsBlocks {
 		t.Errorf("plain term = %v, want blocks", got)
+	}
+	t.Setenv("TERM", "foot")
+	if got := DetectGraphics(GraphicsAuto); got != GraphicsSixel {
+		t.Errorf("foot term = %v, want sixel", got)
 	}
 }
 

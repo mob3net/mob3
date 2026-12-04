@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"math"
 	"sort"
 	"strings"
 
@@ -21,6 +22,7 @@ const (
 	GraphicsBlocks = protocol.GraphicsBlocks
 	GraphicsKitty  = protocol.GraphicsKitty
 	GraphicsITerm  = protocol.GraphicsITerm
+	GraphicsSixel  = protocol.GraphicsSixel
 )
 
 // ParseGraphicsMode turns a -graphics flag value into a mode.
@@ -36,6 +38,8 @@ func ParseGraphicsMode(s string) GraphicsMode {
 		return GraphicsKitty
 	case "iterm", "iterm2", "iterm-2":
 		return GraphicsITerm
+	case "sixel":
+		return GraphicsSixel
 	}
 	return GraphicsAuto
 }
@@ -56,6 +60,11 @@ func DetectGraphics(mode GraphicsMode) GraphicsMode {
 	if itermTerminal() {
 		return GraphicsITerm
 	}
+	// Sixel is opt-in except for foot, which supports no other image protocol
+	// and identifies itself reliably through TERM.
+	if footTerminal() {
+		return GraphicsSixel
+	}
 	return GraphicsBlocks
 }
 
@@ -70,6 +79,14 @@ type gfxKey struct {
 }
 
 type itermKey struct {
+	gfxKey
+	rowStart int
+	cropRows int
+}
+
+// sixelKey identifies one cropped sixel image. Sixel has no placement crop
+// parameters, so a partially visible image needs its own encoded crop.
+type sixelKey struct {
 	gfxKey
 	rowStart int
 	cropRows int
@@ -91,6 +108,7 @@ type GFX struct {
 	scaled       map[gfxKey]*image.NRGBA
 	encoded      map[gfxKey][]byte
 	iterm        map[itermKey]string
+	sixel        map[sixelKey][]byte
 
 	// Byte budget and recency for the image caches. Visible frame entries are
 	// always retained; non-visible entries are evicted oldest-first.
@@ -100,9 +118,11 @@ type GFX struct {
 	scaledBytes  int64
 	encodedBytes int64
 	itermBytes   int64
+	sixelBytes   int64
 	usedSrc      map[string]uint64
 	usedGfx      map[gfxKey]uint64
 	usedIterm    map[itermKey]uint64
+	usedSixel    map[sixelKey]uint64
 
 	// Async image preparation. In async mode PlaceAll only submits missing
 	// images and emits ones the worker has finished; the presenter wakes and
@@ -127,7 +147,7 @@ const maxCachedImageBytes = int64(64) << 20
 // half-block art should be used.
 func NewGFXRenderer(mode GraphicsMode, cellW, cellH int) *GFX {
 	mode = DetectGraphics(mode)
-	if mode != GraphicsKitty && mode != GraphicsITerm {
+	if mode != GraphicsKitty && mode != GraphicsITerm && mode != GraphicsSixel {
 		return nil
 	}
 	if cellW <= 0 {
@@ -146,10 +166,12 @@ func NewGFXRenderer(mode GraphicsMode, cellW, cellH int) *GFX {
 		scaled:    make(map[gfxKey]*image.NRGBA),
 		encoded:   make(map[gfxKey][]byte),
 		iterm:     make(map[itermKey]string),
+		sixel:     make(map[sixelKey][]byte),
 		maxBytes:  maxCachedImageBytes,
 		usedSrc:   make(map[string]uint64),
 		usedGfx:   make(map[gfxKey]uint64),
 		usedIterm: make(map[itermKey]uint64),
+		usedSixel: make(map[sixelKey]uint64),
 		pending:   make(map[gfxKey]struct{}),
 		failed:    make(map[gfxKey]struct{}),
 		missing:   make(map[string]struct{}),
@@ -164,19 +186,23 @@ type imageRequest struct {
 	pxW   int
 	pxH   int
 	iterm *itermKey
+	sixel *sixelKey
 }
 
 // imageResult is the worker's prepared image. decoded/scaled/encoded are
-// shared by the kitty and iTerm2 paths; payload is the iTerm2 crop.
+// shared by the kitty and iTerm2 paths; payload is the iTerm2 crop and
+// sixelData the sixel crop.
 type imageResult struct {
-	gen     uint64
-	key     gfxKey
-	decoded image.Image
-	scaled  *image.NRGBA
-	encoded []byte
-	iterm   *itermKey
-	payload string
-	ok      bool
+	gen       uint64
+	key       gfxKey
+	decoded   image.Image
+	scaled    *image.NRGBA
+	encoded   []byte
+	iterm     *itermKey
+	payload   string
+	sixel     *sixelKey
+	sixelData []byte
+	ok        bool
 }
 
 // EnableAsync starts the image preparation worker. Presenter calls this for
@@ -241,25 +267,23 @@ func buildImage(req imageRequest) imageResult {
 		return res
 	}
 	scaled := scaleImage(src, req.pxW, req.pxH)
+	res.decoded = src
+	res.scaled = scaled
+	if req.sixel != nil {
+		crop := sixelCrop(scaled, req.sixel)
+		res.sixel = req.sixel
+		res.sixelData = encodeSixel(crop)
+		res.ok = len(res.sixelData) > 0
+		return res
+	}
 	data, err := encodePNG(scaled)
 	if err != nil {
 		return res
 	}
-	res.decoded = src
-	res.scaled = scaled
 	res.encoded = data
 	res.ok = true
 	if req.iterm != nil {
-		b := scaled.Bounds()
-		y0 := req.iterm.rowStart * b.Dy() / req.iterm.gfxKey.rows
-		y1 := (req.iterm.rowStart + req.iterm.cropRows) * b.Dy() / req.iterm.gfxKey.rows
-		if y1 <= y0 {
-			y1 = y0 + 1
-		}
-		if y1 > b.Dy() {
-			y1 = b.Dy()
-		}
-		crop := scaled.SubImage(image.Rect(0, y0, b.Dx(), y1)).(*image.NRGBA)
+		crop := cropScaled(scaled, req.iterm.rowStart, req.iterm.cropRows, req.iterm.gfxKey.rows)
 		cropData, err := encodePNG(crop)
 		if err != nil {
 			return imageResult{gen: req.gen, key: req.key}
@@ -268,6 +292,25 @@ func buildImage(req imageRequest) imageResult {
 		res.payload = base64.StdEncoding.EncodeToString(cropData)
 	}
 	return res
+}
+
+// cropScaled returns the visible row band of a scaled image. Sixel and iTerm2
+// both need an encoded crop because their placement protocols cannot crop.
+func cropScaled(scaled *image.NRGBA, rowStart, cropRows, totalRows int) *image.NRGBA {
+	b := scaled.Bounds()
+	y0 := rowStart * b.Dy() / totalRows
+	y1 := (rowStart + cropRows) * b.Dy() / totalRows
+	if y1 <= y0 {
+		y1 = y0 + 1
+	}
+	if y1 > b.Dy() {
+		y1 = b.Dy()
+	}
+	return scaled.SubImage(image.Rect(0, y0, b.Dx(), y1)).(*image.NRGBA)
+}
+
+func sixelCrop(scaled *image.NRGBA, key *sixelKey) *image.NRGBA {
+	return cropScaled(scaled, key.rowStart, key.cropRows, key.gfxKey.rows)
 }
 
 func decodeImageData(data []byte) image.Image {
@@ -334,6 +377,13 @@ func (r *GFX) applyImageResult(res imageResult) {
 		}
 		r.touchITerm(*res.iterm)
 	}
+	if res.sixel != nil && len(res.sixelData) > 0 {
+		if _, ok := r.sixel[*res.sixel]; !ok {
+			r.sixel[*res.sixel] = res.sixelData
+			r.sixelBytes += int64(len(res.sixelData))
+		}
+		r.touchSixel(*res.sixel)
+	}
 }
 
 func (r *GFX) imagePendingOrFailed(key gfxKey) bool {
@@ -344,7 +394,7 @@ func (r *GFX) imagePendingOrFailed(key gfxKey) bool {
 	return ok
 }
 
-func (r *GFX) requestImage(p protocol.Placement, key gfxKey, pxW, pxH int, iterm *itermKey) {
+func (r *GFX) requestImage(p protocol.Placement, key gfxKey, pxW, pxH int, iterm *itermKey, sixel *sixelKey) {
 	if r == nil {
 		return
 	}
@@ -356,7 +406,7 @@ func (r *GFX) requestImage(p protocol.Placement, key gfxKey, pxW, pxH int, iterm
 	}
 	req := imageRequest{
 		gen: r.generation, key: key, data: p.Data,
-		pxW: pxW, pxH: pxH, iterm: iterm,
+		pxW: pxW, pxH: pxH, iterm: iterm, sixel: sixel,
 	}
 	if !r.async {
 		r.applyImageResult(buildImage(req))
@@ -464,6 +514,7 @@ func (r *GFX) ResetForTab(sb *strings.Builder) {
 	}
 	r.kitty = make(map[gfxKey]*kittyImage)
 	r.iterm = make(map[itermKey]string)
+	r.sixel = make(map[sixelKey][]byte)
 	r.decoded = make(map[string]image.Image)
 	r.scaled = make(map[gfxKey]*image.NRGBA)
 	r.encoded = make(map[gfxKey][]byte)
@@ -471,9 +522,11 @@ func (r *GFX) ResetForTab(sb *strings.Builder) {
 	r.scaledBytes = 0
 	r.encodedBytes = 0
 	r.itermBytes = 0
+	r.sixelBytes = 0
 	r.usedSrc = make(map[string]uint64)
 	r.usedGfx = make(map[gfxKey]uint64)
 	r.usedIterm = make(map[itermKey]uint64)
+	r.usedSixel = make(map[sixelKey]uint64)
 	r.pending = make(map[gfxKey]struct{})
 	r.failed = make(map[gfxKey]struct{})
 	r.missing = make(map[string]struct{})
@@ -514,7 +567,7 @@ func (r *GFX) PlaceAll(sb *strings.Builder, placements []protocol.Placement) {
 					}
 					continue
 				}
-				r.requestImage(p, key, pxW, pxH, nil)
+				r.requestImage(p, key, pxW, pxH, nil, nil)
 				r.placeKitty(sb, p, key, keep)
 			}
 		case GraphicsITerm:
@@ -526,8 +579,20 @@ func (r *GFX) PlaceAll(sb *strings.Builder, placements []protocol.Placement) {
 					}
 					continue
 				}
-				r.requestImage(p, key, pxW, pxH, &ik)
+				r.requestImage(p, key, pxW, pxH, &ik, nil)
 				r.placeITerm(sb, p, key, ik, keep)
+			}
+		case GraphicsSixel:
+			sk := sixelKey{gfxKey: key, rowStart: p.RowStart, cropRows: p.H}
+			if !r.placeSixel(sb, p, key, sk, keep) {
+				if len(p.Data) == 0 {
+					if !r.imagePendingOrFailed(key) {
+						r.missing[p.Key] = struct{}{}
+					}
+					continue
+				}
+				r.requestImage(p, key, pxW, pxH, nil, &sk)
+				r.placeSixel(sb, p, key, sk, keep)
 			}
 		}
 	}
@@ -556,6 +621,7 @@ const (
 	pruneEncoded
 	pruneKitty
 	pruneITerm
+	pruneSixel
 )
 
 type pruneCandidate struct {
@@ -563,6 +629,7 @@ type pruneCandidate struct {
 	src   string
 	gfx   gfxKey
 	iterm itermKey
+	sixel sixelKey
 	used  uint64
 	size  int64
 }
@@ -593,14 +660,20 @@ func (r *GFX) touchITerm(key itermKey) uint64 {
 	return r.clock
 }
 
+func (r *GFX) touchSixel(key sixelKey) uint64 {
+	r.clock++
+	r.usedSixel[key] = r.clock
+	return r.clock
+}
+
 // prune evicts the oldest non-visible image cache entries until the byte
 // budget is met. The current frame is never evicted, even if it is over the
 // soft budget, so a large viewport does not thrash the caches.
 func (r *GFX) prune(sb *strings.Builder, keep map[gfxKey]struct{}, keepSrc map[string]struct{}) {
-	if r.decodedBytes+r.scaledBytes+r.encodedBytes+r.itermBytes <= r.maxBytes {
+	if r.decodedBytes+r.scaledBytes+r.encodedBytes+r.itermBytes+r.sixelBytes <= r.maxBytes {
 		return
 	}
-	candidates := make([]pruneCandidate, 0, len(r.decoded)+len(r.scaled)+len(r.encoded)+len(r.kitty)+len(r.iterm))
+	candidates := make([]pruneCandidate, 0, len(r.decoded)+len(r.scaled)+len(r.encoded)+len(r.kitty)+len(r.iterm)+len(r.sixel))
 	for key, img := range r.decoded {
 		if _, ok := keepSrc[key]; ok {
 			continue
@@ -641,11 +714,19 @@ func (r *GFX) prune(sb *strings.Builder, keep map[gfxKey]struct{}, keepSrc map[s
 			kind: pruneITerm, iterm: key, used: r.usedIterm[key], size: int64(len(payload)),
 		})
 	}
+	for key, payload := range r.sixel {
+		if _, ok := keep[key.gfxKey]; ok {
+			continue
+		}
+		candidates = append(candidates, pruneCandidate{
+			kind: pruneSixel, sixel: key, used: r.usedSixel[key], size: int64(len(payload)),
+		})
+	}
 	sort.Slice(candidates, func(i, j int) bool {
 		return candidates[i].used < candidates[j].used
 	})
 	for _, c := range candidates {
-		if r.decodedBytes+r.scaledBytes+r.encodedBytes+r.itermBytes <= r.maxBytes {
+		if r.decodedBytes+r.scaledBytes+r.encodedBytes+r.itermBytes+r.sixelBytes <= r.maxBytes {
 			return
 		}
 		switch c.kind {
@@ -687,6 +768,14 @@ func (r *GFX) prune(sb *strings.Builder, keep map[gfxKey]struct{}, keepSrc map[s
 			delete(r.iterm, c.iterm)
 			delete(r.usedIterm, c.iterm)
 			r.itermBytes -= int64(len(payload))
+		case pruneSixel:
+			payload, ok := r.sixel[c.sixel]
+			if !ok {
+				continue
+			}
+			delete(r.sixel, c.sixel)
+			delete(r.usedSixel, c.sixel)
+			r.sixelBytes -= int64(len(payload))
 		}
 		if c.kind == pruneScaled || c.kind == pruneEncoded || c.kind == pruneKitty {
 			if _, scaled := r.scaled[c.gfx]; !scaled {
@@ -752,7 +841,14 @@ const maxPlacementPixels = 25_000_000
 // targetPixels chooses a bounded pixel size for a cell box while preserving its
 // aspect ratio, so cropping stays proportional.
 func (r *GFX) targetPixels(cols, rows int) (int, int) {
-	const maxDim = 2048
+	maxDim := 2048
+	maxPixels := 0
+	if r.mode == GraphicsSixel {
+		// Sixel data grows with every pixel and colour pass, so keep its
+		// working set smaller than the PNG-based protocols.
+		maxDim = maxSixelDim
+		maxPixels = maxSixelPixels
+	}
 	w := cols * r.cellW
 	h := rows * r.cellH
 	if w < 1 {
@@ -768,6 +864,13 @@ func (r *GFX) targetPixels(cols, rows int) (int, int) {
 	if h > maxDim {
 		if s := float64(maxDim) / float64(h); s < scale {
 			scale = s
+		}
+	}
+	if maxPixels > 0 {
+		if pixels := w * h; pixels > maxPixels {
+			if s := math.Sqrt(float64(maxPixels) / float64(pixels)); s < scale {
+				scale = s
+			}
 		}
 	}
 	if scale < 1 {

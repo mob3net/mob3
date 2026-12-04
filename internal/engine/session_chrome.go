@@ -325,7 +325,7 @@ func (b *Session) cycleGraphics() {
 // SetGraphicsMode applies a browser-wide graphics mode to this session. An
 // unknown value is ignored rather than persisted.
 func (b *Session) SetGraphicsMode(mode GraphicsMode) {
-	if mode < GraphicsAuto || mode > GraphicsITerm {
+	if mode < GraphicsAuto || mode > GraphicsSixel {
 		return
 	}
 	b.setGraphicsMode(mode)
@@ -364,9 +364,12 @@ func (b *Session) graphicsStatusText() string {
 	case b.loader != nil && b.loader.NoImages:
 		mode = "none"
 	case b.nativeGraphicsEnabled():
-		if b.nativeGraphicsMode() == GraphicsITerm {
+		switch b.nativeGraphicsMode() {
+		case GraphicsITerm:
 			mode = "iterm"
-		} else {
+		case GraphicsSixel:
+			mode = "sixel"
+		default:
 			mode = "kitty"
 		}
 	default:

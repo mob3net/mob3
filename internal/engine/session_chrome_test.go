@@ -123,6 +123,7 @@ func TestFooterGraphicsLabelsShareWidth(t *testing.T) {
 		{GraphicsKitty, protocol.CapKittyGraphics, true, "Graphics:kitty "},
 		{GraphicsBlocks, 0, true, "Graphics:blocks"},
 		{GraphicsITerm, protocol.CapITermGraphics, true, "Graphics:iterm "},
+		{GraphicsSixel, protocol.CapSixelGraphics, true, "Graphics:sixel "},
 	}
 	for _, tc := range modes {
 		b.graphicsMode = tc.mode

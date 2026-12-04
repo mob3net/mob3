@@ -177,6 +177,29 @@ func TestKittyKeyboardDetection(t *testing.T) {
 	clear()
 }
 
+func TestSixelDetectionAndParsing(t *testing.T) {
+	for _, k := range []string{
+		"TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "WEZTERM_PANE",
+		"GHOSTTY_RESOURCES_DIR", "TMUX", "ZELLIJ", "STY", "LC_TERMINAL",
+	} {
+		t.Setenv(k, "")
+	}
+	if got := ParseGraphicsMode("sixel"); got != GraphicsSixel {
+		t.Fatalf("ParseGraphicsMode(sixel) = %v", got)
+	}
+	t.Setenv("TERM", "foot-extra")
+	if got := DetectGraphics(GraphicsAuto); got != GraphicsSixel {
+		t.Fatalf("foot auto = %v, want sixel", got)
+	}
+	t.Setenv("TERM", "xterm-256color")
+	if got := DetectGraphics(GraphicsAuto); got != GraphicsBlocks {
+		t.Fatalf("plain xterm auto = %v, want blocks", got)
+	}
+	if got := DetectGraphics(GraphicsSixel); got != GraphicsSixel {
+		t.Fatalf("explicit sixel = %v", got)
+	}
+}
+
 func TestReadKeyDrainsTerminalReplies(t *testing.T) {
 	cases := []string{
 		"\x1b]11;rgb:0000/0000/0000\x07j",

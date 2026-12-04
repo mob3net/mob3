@@ -20,7 +20,7 @@ in `internal/protocol`; this section records ownership.
 | `internal/profile` | The opt-in profile file: default-path resolution, unprotected and PBKDF2/AES-GCM formats, atomic replacement, exclusive locking, size caps and the versioned section payload. Standard library only; owned by `app`. |
 | `internal/engine` | HTML/CSS parsing and style, document loading through `protocol.Host`, layout, paint into a content-rect frame, sobek and the DOM, PDF text extraction, image and SVG decoding, find, selection, hints, reader, dark palette. |
 | `internal/host` | HTTP/S, TLS and certificates, cookie jar (including profile snapshot/restore), resource cache, runtime settings and the request log. Session back/forward history lives in the front end, the download/curl hint is presentation, and the engine keeps only a memory-only page cache. |
-| `internal/frontend` | Terminal raw mode and key/mouse decoding, chrome and dialogs, session history, ANSI encoding, kitty/iTerm2 placement, PNG output, clipboard. |
+| `internal/frontend` | Terminal raw mode and key/mouse decoding, chrome and dialogs, session history, ANSI encoding, kitty/iTerm2/sixel placement, PNG output, clipboard. |
 | `internal/app` | Wiring: constructs one host, engine session and frontend, connects them over a transport, and runs the event loop. |
 
 Allowed imports:
@@ -348,7 +348,8 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/mouse.go` | Aliases to the shared protocol mouse event, button constants and SGR/X10/token codecs. |
 | `internal/protocol/mouse.go` | Shared terminal mouse event, button constants, SGR/X10 decoding and token encoding. |
 | `internal/frontend/gfx.go` | Graphics renderer, capability detection, PNG decode/scale/crop and kitty/iTerm2 placement output; the mode type aliases `protocol.GraphicsMode`. |
-| `internal/protocol/graphics.go` | Shared graphics mode values (`auto`, `none`, `blocks`, `kitty`, `iterm`). |
+| `internal/frontend/gfx_sixel.go` | Sixel encoder and placement path: bounded fixed cube/grayscale palette, six-pixel bands, run-length output, cached crops and the placement signature that drives conservative repaints. |
+| `internal/protocol/graphics.go` | Shared graphics mode values (`auto`, `none`, `blocks`, `kitty`, `iterm`, `sixel`). |
 | `internal/protocol/origin.go` | Canonical tuple origin: lowercase scheme and host, default port omitted, opaque for non-HTTP(S), `String`/`HeaderValue`/`Equal`/`SameOrigin` helpers shared by the engine and host. |
 | `internal/protocol/http.go` | HTTP method constants and standard status reason phrases shared by navigation and the loader. |
 | `internal/protocol/cookies.go` | Display-safe cookie rows for the storage inspector. |
@@ -474,7 +475,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/engine/js_modules.go` | ES modules: the module graph cache, specifier resolution against the importing module's URL, size/depth caps, `import.meta.url`, dynamic import finishing, and linking/evaluation under the script guard. After the page's own scripts finish, an interactive dynamic import fetches and parses its graph on a background goroutine and the event loop links and evaluates it, so a slow chunk cannot freeze drawing, input or image loading; the graph shares the page's record cache, so a dependency imported by several chunks is fetched and evaluated once. Page-load and headless imports stay synchronous. |
 | `internal/engine/js_web.go` | `URL`/`URLSearchParams`, promise-based `fetch` with `Headers`/`Request`/`Response`, and `XMLHttpRequest`; requests are same-origin or CORS cross-origin, with an OPTIONS preflight when the method or a header is non-simple. Credentialed cross-origin requests are not sent. |
 | `internal/engine/js_intl.go` | English-only `Intl` formatter subset. |
-| `internal/frontend/term_detect.go` | Terminal capability detection from the environment (`COLORTERM`, `TERM`, `TERM_PROGRAM`, multiplexer variables). The paint path receives capabilities instead of reading the environment. |
+| `internal/frontend/term_detect.go` | Terminal capability detection from the environment (`COLORTERM`, `TERM`, `TERM_PROGRAM`, multiplexer variables), including foot for the kitty keyboard protocol and sixel auto-selection. The paint path receives capabilities instead of reading the environment. |
 | `internal/frontend/term_unix.go` | Shared Linux/macOS key and escape-sequence decoding: legacy sequences, `alt-<key>` ESC prefixes, modified arrows/keys (`ctrl-left`, `alt-delete`, …), and kitty keyboard protocol keys with press/repeat/release filtering for both `CSI u` and legacy-encoded functional keys (`CSI 1;mods:event A`). |
 | `internal/frontend/term_linux.go` | Linux termios raw mode, window size and cell pixels via ioctl. |
 | `internal/frontend/term_darwin.go` | macOS termios raw mode, window size and cell pixels via ioctl. |

@@ -53,7 +53,7 @@ Start with `mob3 -mcp` and the [automation reference](automation.md).
   in memory, or opt in to a single profile; without one, closing MOB3 saves
   nothing.
 - **Inline image viewing** — view web images directly in compatible terminals
-  with `-graphics=auto|kitty|iterm|blocks`.
+  with `-graphics=auto|kitty|iterm|sixel|blocks`.
 
 ## Automation and integration
 

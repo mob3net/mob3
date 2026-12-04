@@ -220,7 +220,10 @@ published by the Pages build.
 - **Images.** Disabled by default for speed (`-graphics=none`): no external
   image downloads and no inline SVG rasterization, leaving `alt` text or
   labels. When enabled, native terminal graphics come first — kitty, then
-  iTerm2 — with colored half-block art (`▀`/`▄`) as the fallback. No sixel.
+  iTerm2, then opt-in sixel — with colored half-block art (`▀`/`▄`) as the
+  fallback. Sixel is auto-selected only on foot and can be forced with
+  `-graphics=sixel`; it is palette-based and cannot delete individual
+  placements, so its repaint path is deliberately conservative.
 - **JavaScript via sobek.** Page scripts run in a per-page sobek runtime;
   classic scripts execute in document order, `async`/`defer` are ignored, and
   ES modules (static, dynamic `import()`, import maps) are evaluated in order.

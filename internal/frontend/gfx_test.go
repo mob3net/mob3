@@ -1,6 +1,7 @@
 package frontend
 
 import (
+	"bytes"
 	"fmt"
 	"image"
 	"image/color"
@@ -58,6 +59,83 @@ func TestTargetPixels(t *testing.T) {
 	}
 	if w*2 != h {
 		t.Errorf("bounded target lost aspect ratio: %d,%d", w, h)
+	}
+}
+
+func TestTargetPixelsSixelIsBounded(t *testing.T) {
+	r := NewGFXRenderer(GraphicsSixel, 8, 16)
+	if r == nil {
+		t.Fatal("sixel renderer is nil")
+	}
+	w, h := r.targetPixels(1000, 1000)
+	if w > maxSixelDim || h > maxSixelDim || w*h > maxSixelPixels {
+		t.Fatalf("sixel target not bounded: %d x %d", w, h)
+	}
+}
+
+func TestEncodeSixelPaletteBandsAndTransparency(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 2, 6))
+	img.SetNRGBA(0, 0, color.NRGBA{R: 255, A: 255})
+	img.SetNRGBA(1, 0, color.NRGBA{B: 255, A: 255})
+	out := encodeSixel(img)
+	if !bytes.HasPrefix(out, []byte("\x1bP1;1;0q")) {
+		t.Fatalf("missing sixel introducer: %.40q", out)
+	}
+	if !bytes.Contains(out, []byte(`"1;1;2;6`)) {
+		t.Fatalf("missing raster attributes: %.80q", out)
+	}
+	if !bytes.Contains(out, []byte("#180;2;100;0;0")) || !bytes.Contains(out, []byte("#5;2;0;0;100")) {
+		t.Fatalf("missing cube colour definitions: %.160q", out)
+	}
+	if !bytes.HasSuffix(out, []byte("\x1b\\")) {
+		t.Fatalf("missing sixel terminator: %.40q", out)
+	}
+
+	clear := image.NewNRGBA(image.Rect(0, 0, 2, 6))
+	clearOut := encodeSixel(clear)
+	if bytes.Contains(clearOut, []byte("#")) || bytes.Contains(clearOut, []byte("~")) {
+		t.Fatalf("transparent image emitted colour data: %.80q", clearOut)
+	}
+}
+
+func TestSixelPlacementUsesCachedCrop(t *testing.T) {
+	r := NewGFXRenderer(GraphicsSixel, 8, 16)
+	src := image.NewNRGBA(image.Rect(0, 0, 32, 64))
+	for y := 0; y < 64; y++ {
+		for x := 0; x < 32; x++ {
+			src.SetNRGBA(x, y, color.NRGBA{R: uint8(x * 8), G: uint8(y * 4), B: 120, A: 255})
+		}
+	}
+	p := testPlacement("x.png", src, 2, 3, 4, 2, 0, 4)
+	var sb strings.Builder
+	r.PlaceAll(&sb, []protocol.Placement{p})
+	out := sb.String()
+	if !strings.Contains(out, "\x1b7\x1b[4;3H") {
+		t.Fatalf("placement did not position at the cell box: %.60q", out)
+	}
+	if !strings.Contains(out, "\x1bP1;1;0q") || !strings.HasSuffix(out, "\x1b8") {
+		t.Fatalf("placement is not a saved-cursor sixel sequence: %.80q", out)
+	}
+	if len(r.sixel) != 1 {
+		t.Fatalf("sixel cache = %d, want 1", len(r.sixel))
+	}
+
+	// The encoded crop is reused when the engine omits the payload.
+	sb.Reset()
+	r.PlaceAll(&sb, []protocol.Placement{{Key: p.Key, X: p.X, Y: p.Y, W: p.W, H: p.H, RowStart: p.RowStart, TotalRows: p.TotalRows, Format: protocol.PlacementPNG}})
+	if !strings.Contains(sb.String(), "\x1bP1;1;0q") {
+		t.Fatalf("cached sixel crop was not reused: %.80q", sb.String())
+	}
+}
+
+func TestSixelPlacementSignature(t *testing.T) {
+	if got := sixelPlacementSignature(nil); got != "" {
+		t.Fatalf("empty signature = %q", got)
+	}
+	a := sixelPlacementSignature([]protocol.Placement{{Key: "1", X: 1, Y: 2, W: 3, H: 4, RowStart: 0, TotalRows: 5}})
+	b := sixelPlacementSignature([]protocol.Placement{{Key: "1", X: 1, Y: 2, W: 3, H: 4, RowStart: 1, TotalRows: 5}})
+	if a == "" || a == b {
+		t.Fatalf("signature did not track the crop: %q vs %q", a, b)
 	}
 }
 

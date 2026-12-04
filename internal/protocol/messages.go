@@ -39,6 +39,8 @@ const (
 	CapITermGraphics
 	// CapKittyText enables scaled text runs.
 	CapKittyText
+	// CapSixelGraphics enables sixel image placements.
+	CapSixelGraphics
 )
 
 // Init flag bits.

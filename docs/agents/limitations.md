@@ -176,7 +176,10 @@ agreement, the non-negotiable constraints and the change protocol.
   styled only at runtime by emotion or styled-components render unstyled, and
   their visually-hidden focus controls can appear as visible text.
 - Graphics-protocol detection is environment-based, not an active terminal
-  query; users may need `-graphics` in unusual setups.
+  query; users may need `-graphics` in unusual setups. Sixel is auto-selected
+  only on foot and is otherwise opt-in. It uses a fixed palette, cannot delete
+  individual placements, and forces a full text repaint when its placement set
+  changes, so it is slower and less colourful than kitty or iTerm2.
 - No font files; no real text scaling outside kitty’s `OSC 66`.
 - Page zoom deliberately leaves text at its normal cell size, so fluid
   percentage layouts barely change in cells while fixed-pixel content grows.

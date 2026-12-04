@@ -21,7 +21,7 @@ falls back to dump mode and prints the rendered page.
 | `-width int` | terminal width or 100 | Layout width in columns |
 | `-height int` | 0 | Layout viewport height and output limit; 0 uses the full page for dump/PNG and 30 rows for MCP; MCP snapshots are independent of the viewport and page with `offset`/`rows` |
 | `-pdf-page string` | `auto` | PDF page for dump/PNG: `auto`, `all`, or a page number. `-png` defaults to page 1; a dump defaults to all pages |
-| `-graphics string` | `none` | Image mode: `none`, `auto`, `kitty`, `iterm`, `blocks` |
+| `-graphics string` | `none` | Image mode: `none`, `auto`, `kitty`, `iterm`, `sixel`, `blocks` |
 | `-g string` | `none` | Alias for `-graphics` |
 | `-no-js` | off | Disable page script fetching and execution |
 | `-no-pdf` | off | Disable the built-in PDF text viewer and show the download prompt instead |
@@ -132,11 +132,15 @@ rasterization. When enabled, native terminal graphics are preferred:
 
 1. kitty graphics protocol
 2. iTerm2 inline images
-3. colored half-block art (`▀`/`▄`)
+3. sixel graphics
+4. colored half-block art (`▀`/`▄`)
 
-Auto-detection uses environment variables. Under tmux, screen or zellij it
-falls back to half-block art because the multiplexer usually consumes graphics
-escapes unless passthrough is configured. `-g` is an alias for `-graphics`.
+Sixel is auto-selected only on foot, which supports no other image protocol,
+and can be forced elsewhere with `-graphics=sixel`. It is palette-based, so
+photographs lose some colour precision. Auto-detection uses environment
+variables. Under tmux, screen or zellij it falls back to half-block art because
+the multiplexer usually consumes graphics escapes unless passthrough is
+configured. `-g` is an alias for `-graphics`.
 
 Dump mode always uses half-block art for images that were loaded. An image
 with page text painted over it, such as a caption or a tab strip on a hero

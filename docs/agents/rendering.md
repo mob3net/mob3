@@ -529,7 +529,7 @@ agreement, the non-negotiable constraints and the change protocol.
   block width, so aspect-ratio wrappers keep their intended shape.
   In interactive mode with a detected graphics terminal, the same rectangles
   are filled with a real inline image
-  (kitty/iTerm2) instead of half-block art; images clipped by the viewport are
+  (kitty/iTerm2/sixel) instead of half-block art; images clipped by the viewport are
   cropped to the visible cell rows. A focused linked image loses its border
   highlight because inline graphics paint above text; the footer still shows
   the target. A page image whose visible rows intersect an opaque fixed-chrome
@@ -562,7 +562,7 @@ agreement, the non-negotiable constraints and the change protocol.
   stretch it over the whole page. Repeating background tiles and
   `background-attachment` are not rendered; linear, radial and repeating
   linear/radial gradients are sampled per cell. Backgrounds are always drawn as
-  half-block art, never as kitty/iTerm2 placements: terminal placements
+  half-block art, never as kitty/iTerm2/sixel placements: terminal placements
   composite above the cell grid and would hide the text sitting on the image.
   They are skipped with `-graphics=none` (no image requests) and can be
   toggled at runtime with `X` → Background images. Switching them off keeps
@@ -576,19 +576,22 @@ agreement, the non-negotiable constraints and the change protocol.
   that are not a clean shift fall back to the normal row diff. This removes the
   full-screen rewrite and the clear on every scroll step.
 - **Graphics protocol preference:** default is `none` (no image loading or
-  drawing, for speed). When enabled with `-graphics=auto|kitty|iterm|blocks`,
-  kitty comes first, then iTerm2, then half-block art. Auto is selected from
-  environment variables. Under tmux/screen/zellij auto-detection
-  falls back to half-block art because the multiplexer consumes graphics
-  escapes unless passthrough is configured. `i` cycles native graphics →
-  blocks → none (or blocks → none when native graphics are unavailable),
+  drawing, for speed). When enabled with
+  `-graphics=auto|kitty|iterm|sixel|blocks`, kitty comes first, then iTerm2,
+  then sixel, then half-block art. Auto is selected from environment variables;
+  sixel is auto-selected only on foot (`TERM` beginning with `foot`) and can be
+  forced elsewhere with `-graphics=sixel`. Under tmux/screen/zellij
+  auto-detection falls back to half-block art because the multiplexer consumes
+  graphics escapes unless passthrough is configured. `i` cycles native graphics
+  → blocks → none (or blocks → none when native graphics are unavailable),
   rebuilding the current page in place while keeping the scroll row. It does
   not reload the page or re-run its scripts: decoded images stay on the page
   and layout hides them in `none` mode, and images not yet loaded are fetched
   on the first switch that enables them.
-- **Graphics encoding:** images are transmitted as PNG (kitty `f=100`, base64;
-  iTerm2 `OSC 1337;File`). Text is still painted as ANSI cells; only image
-  rectangles are overlaid. Kitty deletes previous placements each frame
+- **Graphics encoding:** kitty and iTerm2 images are transmitted as PNG (kitty
+  `f=100`, base64; iTerm2 `OSC 1337;File`), while sixel is encoded directly as
+  palette sixel. Text is still painted as ANSI cells; only image rectangles
+  are overlaid. Kitty deletes previous placements each frame
   (`a=d`) and re-places images, scaled to the layout cell box, with `q=2` so
   replies do not pollute stdin; APC replies are drained defensively. A
   scroll/resize/mode-switch repaint clears text with `ED 1` + `ED 0` instead of
@@ -601,8 +604,12 @@ agreement, the non-negotiable constraints and the change protocol.
   redraws can never fall into a reset-and-rebuild-every-image loop. iTerm2
   saves/restores the cursor around an inline image sized in cells with
   `preserveAspectRatio=0`. Source images are downscaled to about the terminal
-  cell size (default 8×16 px) before encoding. Dump mode always uses half-block
-  art for the images that were loaded.
+  cell size (default 8×16 px) before encoding. Sixel uses a fixed 216-colour
+  cube plus grays, transparent background, six-pixel bands and run-length
+  encoding, capped below the PNG paths. It has no placement ids or delete
+  command, so a changed placement set forces a full text repaint before the new
+  images are emitted; the cursor is saved and restored around each crop. Dump
+  mode always uses half-block art for the images that were loaded.
 - **PNG screenshots:** `-png` implies dump mode and writes a PNG stream to
   stdout; the file is capped at 2,000 rows and truncation is reported on stderr.
   For a PDF it renders one page (page 1 by default) so the image is a page, not
@@ -627,7 +634,7 @@ agreement, the non-negotiable constraints and the change protocol.
   URLs, storage values and the HTML section, and kitty OSC 66 scaled text is
   stripped explicitly. Dump-mode loader errors are stripped before writing to
   stderr. The only raw escapes written are app-generated ANSI styling, mouse
-  mode, clipboard OSC 52 (base64 payload), kitty/iTerm2 image protocols and
+  mode, clipboard OSC 52 (base64 payload), kitty/iTerm2/sixel image protocols and
   OSC 66.
 - **Color depth:** cell output uses 24-bit `38;2`/`48;2` SGR by default. macOS
   Terminal.app (`TERM_PROGRAM=Apple_Terminal`) does not implement those

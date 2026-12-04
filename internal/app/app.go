@@ -35,7 +35,7 @@ func Run(args []string) int {
 	certs := fs.String("certs", "system", "TLS trust store: system or embedded")
 	search := fs.String("search", engine.DefaultSearchURL, "search URL template with %s; empty disables search fallback")
 	showVersion := fs.Bool("version", false, "print the version and exit")
-	graphics := fs.String("graphics", "none", "image mode: none, auto, kitty, iterm or blocks")
+	graphics := fs.String("graphics", "none", "image mode: none, auto, kitty, iterm, sixel or blocks")
 	fs.StringVar(graphics, "g", "none", "alias for -graphics")
 	noJS := fs.Bool("no-js", false, "disable page JavaScript")
 	noPDF := fs.Bool("no-pdf", false, "disable the built-in PDF text viewer")

@@ -851,6 +851,8 @@ func normalizeGraphics(value string) string {
 		return "kitty"
 	case "iterm", "iterm2", "iterm-2":
 		return "iterm"
+	case "sixel":
+		return "sixel"
 	}
 	return ""
 }
@@ -865,6 +867,8 @@ func graphicsLabel(mode frontend.GraphicsMode) string {
 		return "kitty"
 	case frontend.GraphicsITerm:
 		return "iterm"
+	case frontend.GraphicsSixel:
+		return "sixel"
 	}
 	return "auto"
 }

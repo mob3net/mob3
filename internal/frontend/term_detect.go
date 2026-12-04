@@ -29,6 +29,13 @@ func kittyTerminal() bool {
 	return false
 }
 
+// footTerminal reports whether TERM identifies foot. foot does not set a
+// vendor-specific environment variable, so the terminal name is the only
+// reliable local signal.
+func footTerminal() bool {
+	return strings.HasPrefix(strings.ToLower(os.Getenv("TERM")), "foot")
+}
+
 // kittyKeyboardEnabled reports whether the terminal is expected to implement
 // the kitty keyboard protocol. Multiplexers are excluded because their
 // forwarding of the push/pop sequences is inconsistent.
@@ -39,7 +46,7 @@ func KittyKeyboardEnabled() bool {
 	if kittyTerminal() {
 		return true
 	}
-	return strings.HasPrefix(strings.ToLower(os.Getenv("TERM")), "foot")
+	return footTerminal()
 }
 
 func itermTerminal() bool {

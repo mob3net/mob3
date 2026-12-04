@@ -10,13 +10,17 @@ import (
 // GraphicsNone when only half-block art is available.
 func nativeGraphicsMode(requested frontend.GraphicsMode) frontend.GraphicsMode {
 	current := frontend.DetectGraphics(requested)
-	if current == frontend.GraphicsKitty || current == frontend.GraphicsITerm {
+	if nativeGraphics(current) {
 		return current
 	}
-	if detected := frontend.DetectGraphics(frontend.GraphicsAuto); detected == frontend.GraphicsKitty || detected == frontend.GraphicsITerm {
+	if detected := frontend.DetectGraphics(frontend.GraphicsAuto); nativeGraphics(detected) {
 		return detected
 	}
 	return frontend.GraphicsNone
+}
+
+func nativeGraphics(mode frontend.GraphicsMode) bool {
+	return mode == frontend.GraphicsKitty || mode == frontend.GraphicsITerm || mode == frontend.GraphicsSixel
 }
 
 // capabilitiesFor reports the terminal features the engine may assume. Native
@@ -28,6 +32,8 @@ func capabilitiesFor(native frontend.GraphicsMode, cellW, cellH int) protocol.Ca
 		caps |= protocol.CapKittyGraphics
 	case frontend.GraphicsITerm:
 		caps |= protocol.CapITermGraphics
+	case frontend.GraphicsSixel:
+		caps |= protocol.CapSixelGraphics
 	}
 	if g := frontend.NewGFXRenderer(native, cellW, cellH); g != nil && g.TextSizing() {
 		caps |= protocol.CapKittyText
@@ -40,7 +46,7 @@ func capabilitiesFor(native frontend.GraphicsMode, cellW, cellH int) protocol.Ca
 func graphicsModesFor(requested frontend.GraphicsMode) []engine.GraphicsMode {
 	native := nativeGraphicsMode(requested)
 	modes := make([]engine.GraphicsMode, 0, 3)
-	if native == frontend.GraphicsKitty || native == frontend.GraphicsITerm {
+	if nativeGraphics(native) {
 		modes = append(modes, native)
 	}
 	return append(modes, frontend.GraphicsBlocks, frontend.GraphicsNone)
