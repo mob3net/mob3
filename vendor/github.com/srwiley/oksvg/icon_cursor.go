@@ -1,6 +1,5 @@
 // Copyright 2017 The oksvg Authors. All rights reserved.
 // created: 2/12/2017 by S.R.Wiley
-//
 
 package oksvg
 
@@ -23,7 +22,16 @@ type (
 		style                  PathStyle
 		attr                   []xml.Attr // Stored for some tags
 		text                   string     // Text accumulates here
+		textPath               *textPath  // Set by a <textPath> ancestor
 		inGrad, inDefs, inText bool
+	}
+
+	// textPath holds the geometry and layout attributes of a <textPath> element.
+	// spacing is accepted but has no effect: auto is treated as exact.
+	textPath struct {
+		d, href, side, method, lengthAdjust string
+		startOffset, textLength             float64
+		percent, hasTextLength              bool
 	}
 
 	// definition is used to store XML-tags of SVG source definitions data.
@@ -35,11 +43,14 @@ type (
 	// IconCursor is used while parsing SVG files.
 	IconCursor struct {
 		PathCursor
-		icon       *SvgIcon
-		states     []state
-		grad       *rasterx.Gradient
-		fonts      []Ttx
-		currentDef []definition
+		icon         *SvgIcon
+		states       []state
+		grad         *rasterx.Gradient
+		fonts        []Ttx
+		textX, textY float64 // current text pen position
+		currentDef   []definition
+		// activeUses is the set of href ids whose <use> expansion is in progress.
+		activeUses map[string]bool
 	}
 )
 
@@ -161,7 +172,7 @@ func (c *IconCursor) readTransformAttr(m1 rasterx.Matrix2D, k string) (rasterx.M
 	case "scale":
 		switch ln {
 		case 1:
-			m1 = m1.Scale(c.points[0], 0)
+			m1 = m1.Scale(c.points[0], c.points[0])
 		case 2:
 			m1 = m1.Scale(c.points[0], c.points[1])
 		default:
@@ -220,6 +231,13 @@ func (c *IconCursor) readStyleAttr(curStyle *PathStyle, k, v string) error {
 		var err error
 		curStyle.fillerColor, err = ParseSVGColor(v)
 		return err
+	case "fill-rule":
+		switch v {
+		case "nonzero":
+			curStyle.UseNonZeroWinding = true
+		case "evenodd":
+			curStyle.UseNonZeroWinding = false
+		}
 	case "stroke":
 		gradient, ok := c.ReadGradURL(v, curStyle.linerColor)
 		if ok {
@@ -325,23 +343,39 @@ func (c *IconCursor) readStyleAttr(curStyle *PathStyle, k, v string) error {
 		if k != "fill-opacity" {
 			curStyle.LineOpacity *= op
 		}
+	case "font-name":
+		curStyle.fontIndex = 0
+		for i, f := range c.fonts {
+			if f.Name == v {
+				curStyle.fontIndex = i
+				break
+			}
+		}
+	case "color":
+		col, err := ParseSVGColor(v)
+		if err != nil {
+			return err
+		}
+		if col != nil {
+			curStyle.currentColor = col
+		}
 	case "transform":
 		m, err := c.parseTransform(v)
 		if err != nil {
 			return err
 		}
 		curStyle.mAdder.M = m
-		//case "font-family":
-		//curStyle.FontFamily = v
-		//case "font-kerning":
-		//curStyle.FontKerning = true
-		// if v == "false" || v == "no" || v == "0" {
-		// 	curStyle.FontKerning = false
-		// }
-		//case "font-size":
-		//curStyle.FontSize = v
 	}
 	return nil
+}
+
+// parseStopColor parses a stop-color value, resolving currentColor to the
+// inherited color property.
+func (c *IconCursor) parseStopColor(v string) (color.Color, error) {
+	if strings.EqualFold(strings.TrimSpace(v), "currentColor") {
+		return c.states[len(c.states)-1].style.currentColor, nil
+	}
+	return ParseSVGColor(v)
 }
 
 func (c *IconCursor) readStartElement(se xml.StartElement) (err error) {
