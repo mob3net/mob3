@@ -28,10 +28,12 @@ type UploadRequest struct {
 	Files  []UploadFile
 }
 
-// UploadHost is the optional host port for streaming multipart uploads. The
-// engine type-asserts it so hosts without file transfer can omit uploads.
+// UploadHost is the optional host port for streaming multipart uploads and
+// reading selected file ranges. The engine type-asserts it so hosts without
+// file transfer can omit uploads.
 type UploadHost interface {
 	Upload(ctx context.Context, req UploadRequest) (HostFetch, error)
+	ReadUpload(token string, offset, length int64) ([]byte, error)
 	ReleaseUpload(token string) error
 }
 

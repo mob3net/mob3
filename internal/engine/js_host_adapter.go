@@ -106,6 +106,16 @@ func (h frameJSHost) JSFetch(ctx context.Context, req protocol.FetchRequest) (pr
 	}
 	return h.b.loader.Host.JSFetch(ctx, req)
 }
+func (h frameJSHost) ReadUpload(token string, offset, length int64) ([]byte, error) {
+	if h.b.loader == nil || h.b.loader.Host == nil {
+		return nil, errors.New("loader unavailable")
+	}
+	host, ok := h.b.loader.Host.(protocol.UploadHost)
+	if !ok {
+		return nil, errors.New("uploads are unavailable")
+	}
+	return host.ReadUpload(token, offset, length)
+}
 
 func (h frameJSHost) RequestContext(kind string, page *url.URL, pageLocal bool, target *url.URL) context.Context {
 	ctx := protocol.WithRequestKind(h.b.jsRequestContext(), kind)

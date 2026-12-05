@@ -2,6 +2,7 @@ package engine
 
 import (
 	"errors"
+	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
@@ -349,7 +350,8 @@ func (j *jsRuntime) fetchFunc(call sobek.FunctionCall) sobek.Value {
 	init := jsObject(call.Argument(1))
 	target := ""
 	method := "GET"
-	body := ""
+	var body []byte
+	var bodyType string
 	headers := map[string][]string{}
 	mode := "cors"
 	if ro := jsObject(input); ro != nil {
@@ -362,7 +364,11 @@ func (j *jsRuntime) fetchFunc(call sobek.FunctionCall) sobek.Value {
 				headers = j.parseHeaders(h)
 			}
 			if b := ro.Get("body"); b != nil && !sobek.IsUndefined(b) && !sobek.IsNull(b) {
-				body = b.String()
+				data, typ, e := j.requestBody(b)
+				if e != nil {
+					return fail(e.Error())
+				}
+				body, bodyType = data, typ
 			}
 			if v := ro.Get("mode"); v != nil && !sobek.IsUndefined(v) && !sobek.IsNull(v) && v.String() != "" {
 				mode = v.String()
@@ -386,7 +392,11 @@ func (j *jsRuntime) fetchFunc(call sobek.FunctionCall) sobek.Value {
 			headers = j.parseHeaders(h)
 		}
 		if b := init.Get("body"); b != nil && !sobek.IsUndefined(b) && !sobek.IsNull(b) {
-			body = b.String()
+			data, typ, e := j.requestBody(b)
+			if e != nil {
+				return fail(e.Error())
+			}
+			body, bodyType = data, typ
 		}
 		if v := init.Get("mode"); v != nil && !sobek.IsUndefined(v) && !sobek.IsNull(v) && v.String() != "" {
 			mode = v.String()
@@ -432,7 +442,7 @@ func (j *jsRuntime) fetchFunc(call sobek.FunctionCall) sobek.Value {
 			reqHeaders[canonicalHeaderKey(k)] = strings.Join(vs, ", ")
 		}
 	}
-	status, data, ctype, respHeaders, final, err := j.HTTPXHR("fetch", method, u, []byte(body), reqHeaders, mode == "no-cors")
+	status, data, ctype, respHeaders, final, err := j.HTTPXHR("fetch", method, u, body, bodyType, reqHeaders, mode == "no-cors")
 	if err != nil {
 		return fail(err.Error())
 	}
@@ -938,15 +948,26 @@ func (j *jsRuntime) xmlHTTPRequestObject() *sobek.Object {
 			return sobek.Undefined()
 		}
 		var body []byte
+		var bodyType string
 		if len(call.Arguments) > 0 && !sobek.IsNull(call.Argument(0)) && !sobek.IsUndefined(call.Argument(0)) {
-			body = []byte(call.Argument(0).String())
+			data, typ, err := j.requestBody(call.Argument(0))
+			if err != nil {
+				st.readyState = 4
+				st.status = 0
+				st.err = err
+				j.fireXHR(st, "readystatechange")
+				j.fireXHR(st, "error")
+				j.fireXHR(st, "loadend")
+				return sobek.Undefined()
+			}
+			body, bodyType = data, typ
 		}
 		st.readyState = 2
 		j.fireXHR(st, "readystatechange")
 		st.readyState = 3
 		j.fireXHR(st, "readystatechange")
 
-		status, data, ctype, headers, final, err := j.HTTPXHR("xhr", st.method, st.url, body, st.reqHeaders, false)
+		status, data, ctype, headers, final, err := j.HTTPXHR("xhr", st.method, st.url, body, bodyType, st.reqHeaders, false)
 		st.readyState = 4
 		if err != nil {
 			st.status = 0
@@ -1012,7 +1033,32 @@ func (j *jsRuntime) dispatchXHR(st *xhrState, ev *sobek.Object) {
 	}
 }
 
-func (j *jsRuntime) HTTPXHR(kind string, method string, u *url.URL, body []byte, reqHeaders map[string]string, noCORS bool) (status int, data []byte, ctype string, headers map[string][]string, final *url.URL, err error) {
+// requestBody converts a fetch/XHR body value into wire bytes. FormData is
+// serialized as multipart, Blob/File values read their stored or token-backed
+// bytes, and everything else stringifies like the browser's BodyInit.
+func (j *jsRuntime) requestBody(v sobek.Value) ([]byte, string, error) {
+	if v == nil || sobek.IsUndefined(v) || sobek.IsNull(v) {
+		return nil, "", nil
+	}
+	if o := jsObject(v); o != nil {
+		if _, ok := j.formData[o]; ok {
+			return j.encodeFormData(o)
+		}
+		if _, ok := j.blobs[o]; ok {
+			data, typ, ok := j.blobBytes(v)
+			if !ok {
+				return nil, "", fmt.Errorf("file is no longer available")
+			}
+			return data, typ, nil
+		}
+		if ab, ok := o.Export().(sobek.ArrayBuffer); ok {
+			return append([]byte(nil), ab.Bytes()...), "", nil
+		}
+	}
+	return []byte(v.String()), "", nil
+}
+
+func (j *jsRuntime) HTTPXHR(kind string, method string, u *url.URL, body []byte, bodyType string, reqHeaders map[string]string, noCORS bool) (status int, data []byte, ctype string, headers map[string][]string, final *url.URL, err error) {
 	if len(body) > maxResourceSize {
 		return 0, nil, "", nil, nil, errors.New("request body too large")
 	}
@@ -1036,6 +1082,9 @@ func (j *jsRuntime) HTTPXHR(kind string, method string, u *url.URL, body []byte,
 	}
 	for k, v := range reqHeaders {
 		req.Headers = append(req.Headers, protocol.Header{Name: k, Value: v})
+	}
+	if bodyType != "" {
+		req.Headers = append(req.Headers, protocol.Header{Name: "Content-Type", Value: bodyType})
 	}
 	ctx := j.host.RequestContext(kind, j.page.URL, j.page.Local, u)
 	// A synchronous fetch blocks the runtime: keep the script watchdog from

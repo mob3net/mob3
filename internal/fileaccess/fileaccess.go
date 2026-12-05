@@ -247,6 +247,14 @@ func (f *File) Read(p []byte) (int, error) {
 	return f.file.Read(p)
 }
 
+// Seek changes the read position for range reads.
+func (f *File) Seek(offset int64, whence int) (int64, error) {
+	if f == nil || f.file == nil {
+		return 0, errors.New("file is closed")
+	}
+	return f.file.Seek(offset, whence)
+}
+
 // Close releases the opened file.
 func (f *File) Close() error {
 	if f == nil || f.file == nil {

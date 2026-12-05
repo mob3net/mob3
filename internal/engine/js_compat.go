@@ -1,9 +1,13 @@
 package engine
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/base64"
 	"fmt"
+	"mime"
+	"mime/multipart"
+	"net/textproto"
 	"strconv"
 	"strings"
 	"time"
@@ -606,10 +610,18 @@ func (j *jsRuntime) newBlobFromRange(name, typ string, size int64, token string,
 		return j.newBlobFromRange("", sliceType, end-start, token, offset+start)
 	})
 	j.method(o, "text", func(sobek.FunctionCall) sobek.Value {
-		return j.resolvedPromise("")
+		data, _, ok := j.blobBytes(o)
+		if !ok {
+			return j.resolvedPromise("")
+		}
+		return j.resolvedPromise(string(data))
 	})
 	j.method(o, "arrayBuffer", func(sobek.FunctionCall) sobek.Value {
-		return j.resolvedPromise(j.vm.NewArrayBuffer(nil))
+		data, _, ok := j.blobBytes(o)
+		if !ok {
+			return j.resolvedPromise(j.vm.NewArrayBuffer(nil))
+		}
+		return j.resolvedPromise(j.vm.NewArrayBuffer(data))
 	})
 	return o
 }
@@ -675,6 +687,16 @@ func (j *jsRuntime) blobBytes(v sobek.Value) ([]byte, string, bool) {
 		return nil, "", false
 	}
 	if blob, ok := j.blobs[o]; ok {
+		if blob.token != "" {
+			if j.host == nil {
+				return nil, blob.typ, false
+			}
+			data, err := j.host.ReadUpload(blob.token, blob.offset, blob.length)
+			if err != nil || data == nil {
+				return nil, blob.typ, false
+			}
+			return data, blob.typ, true
+		}
 		return append([]byte(nil), blob.data...), blob.typ, true
 	}
 	return nil, "", false
@@ -771,9 +793,10 @@ func (j *jsRuntime) newFileReader() *sobek.Object {
 }
 
 type formEntry struct {
-	name  string
-	value string
-	blob  *sobek.Object
+	name     string
+	value    string
+	blob     *sobek.Object
+	filename string
 }
 
 func (j *jsRuntime) newFormData(form sobek.Value) *sobek.Object {
@@ -800,16 +823,28 @@ func (j *jsRuntime) newFormData(form sobek.Value) *sobek.Object {
 		})
 	}
 	o := j.vm.NewObject()
+	j.formData[o] = entries
+	syncEntries := func() { j.formData[o] = entries }
 	add := func(call sobek.FunctionCall, replace bool) {
 		name := call.Argument(0).String()
 		blob := jsObject(call.Argument(1))
 		val := ""
+		filename := ""
 		if blob != nil && j.blobs[blob] != nil {
 			// Blob/File value.
+			if len(call.Arguments) > 2 && !sobek.IsUndefined(call.Argument(2)) && !sobek.IsNull(call.Argument(2)) {
+				filename = call.Argument(2).String()
+			}
+			if filename == "" {
+				if n := blob.Get("name"); n != nil && !sobek.IsUndefined(n) && !sobek.IsNull(n) {
+					filename = n.String()
+				}
+			}
 		} else {
 			blob = nil
 			val = call.Argument(1).String()
 		}
+		entry := formEntry{name: name, value: val, blob: blob, filename: filename}
 		if replace {
 			first := -1
 			for i, e := range entries {
@@ -818,9 +853,9 @@ func (j *jsRuntime) newFormData(form sobek.Value) *sobek.Object {
 					break
 				}
 			}
-			entry := formEntry{name: name, value: val, blob: blob}
 			if first < 0 {
 				entries = append(entries, entry)
+				syncEntries()
 				return
 			}
 			kept := entries[:0]
@@ -834,9 +869,11 @@ func (j *jsRuntime) newFormData(form sobek.Value) *sobek.Object {
 				}
 			}
 			entries = kept
+			syncEntries()
 			return
 		}
-		entries = append(entries, formEntry{name: name, value: val, blob: blob})
+		entries = append(entries, entry)
+		syncEntries()
 	}
 	j.method(o, "append", func(call sobek.FunctionCall) sobek.Value {
 		add(call, false)
@@ -890,6 +927,7 @@ func (j *jsRuntime) newFormData(form sobek.Value) *sobek.Object {
 			}
 		}
 		entries = kept
+		syncEntries()
 		return sobek.Undefined()
 	})
 	j.method(o, "forEach", func(call sobek.FunctionCall) sobek.Value {
@@ -935,6 +973,50 @@ func (j *jsRuntime) newFormData(form sobek.Value) *sobek.Object {
 		return j.iteratorObject(items)
 	})
 	return o
+}
+
+func (j *jsRuntime) encodeFormData(form *sobek.Object) ([]byte, string, error) {
+	entries, ok := j.formData[form]
+	if !ok {
+		return nil, "", fmt.Errorf("not a FormData object")
+	}
+	var buf bytes.Buffer
+	mw := multipart.NewWriter(&buf)
+	for _, entry := range entries {
+		if entry.blob == nil {
+			if err := mw.WriteField(entry.name, entry.value); err != nil {
+				return nil, "", err
+			}
+			continue
+		}
+		data, typ, ok := j.blobBytes(entry.blob)
+		if !ok {
+			return nil, "", fmt.Errorf("file is no longer available")
+		}
+		filename := entry.filename
+		if filename == "" {
+			filename = "blob"
+		}
+		header := make(textproto.MIMEHeader)
+		header.Set("Content-Disposition", mime.FormatMediaType("form-data", map[string]string{
+			"name": entry.name, "filename": filename,
+		}))
+		if typ == "" {
+			typ = "application/octet-stream"
+		}
+		header.Set("Content-Type", typ)
+		part, err := mw.CreatePart(header)
+		if err != nil {
+			return nil, "", err
+		}
+		if _, err := part.Write(data); err != nil {
+			return nil, "", err
+		}
+	}
+	if err := mw.Close(); err != nil {
+		return nil, "", err
+	}
+	return buf.Bytes(), mw.FormDataContentType(), nil
 }
 
 func (j *jsRuntime) iteratorObject(items []sobek.Value) sobek.Value {

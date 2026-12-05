@@ -6,10 +6,12 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/mob3net/mob3/v7/internal/host"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
@@ -543,6 +545,67 @@ func TestJSFetch(t *testing.T) {
 	}
 	if gotMethod != "POST" || gotPath != "/api" || gotBody != "abc" || gotHeader != "yes" {
 		t.Fatalf("request = %s %s body %q header %q", gotMethod, gotPath, gotBody, gotHeader)
+	}
+}
+
+func TestJSFetchFormDataFile(t *testing.T) {
+	loader := newTestLoader()
+	hostSession, ok := loader.Host.(*host.Session)
+	if !ok {
+		t.Fatal("test loader host is not a host session")
+	}
+	dir := t.TempDir()
+	path := dir + "/upload.txt"
+	if err := os.WriteFile(path, []byte("0123456789"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := hostSession.RegisterUpload("token", file, 10); err != nil {
+		t.Fatal(err)
+	}
+	var gotContentType, gotBody string
+	testSetHTTPClient(loader, &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		gotContentType = req.Header.Get("Content-Type")
+		data, _ := io.ReadAll(req.Body)
+		gotBody = string(data)
+		h := make(http.Header)
+		h.Set("Content-Type", "application/json")
+		return &http.Response{
+			StatusCode: 200, Status: "200 OK", Header: h,
+			Body: io.NopCloser(strings.NewReader(`{"ok":true}`)), Request: req,
+		}, nil
+	})})
+	page := newJSPage(`<html><body><input id="pick" type="file"></body></html>`, `
+		const input = document.getElementById("pick");
+		const form = new FormData();
+		form.append("title", "demo");
+		form.append("file", input.files[0].slice(2, 5), "part.bin");
+		fetch("/upload", {method: "POST", body: form})
+			.then(function (r) { return r.json(); })
+			.then(function (j) { document.title = String(j.ok); })
+			.catch(function (e) { document.title = "error:" + e; });
+	`)
+	input := page.Root.FindFirst("input")
+	input.FileName = "upload.txt"
+	input.FileType = "text/plain"
+	input.FileSize = 10
+	input.FileToken = "token"
+	b := newTestSession(40, 10)
+	b.loader = loader
+	b.startJS(page)
+	if page.Title != "true" {
+		t.Fatalf("title = %q (logs %v, status %q)", page.Title, b.jsLog, b.status)
+	}
+	if !strings.HasPrefix(gotContentType, "multipart/form-data; boundary=") {
+		t.Fatalf("content type = %q", gotContentType)
+	}
+	for _, want := range []string{`name="title"`, "demo", "name=file", "filename=part.bin", "234"} {
+		if !strings.Contains(gotBody, want) {
+			t.Fatalf("multipart body is missing %q: %q", want, gotBody)
+		}
 	}
 }
 

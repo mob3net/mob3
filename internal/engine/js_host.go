@@ -78,4 +78,5 @@ type JSHost interface {
 	SetDocumentCookie(u *url.URL, raw string)
 	FetchResource(ctx context.Context, u *url.URL) (data []byte, ctype string, final *url.URL, status int, err error)
 	JSFetch(ctx context.Context, req protocol.FetchRequest) (protocol.FetchResponse, error)
+	ReadUpload(token string, offset, length int64) ([]byte, error)
 }

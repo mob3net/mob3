@@ -147,9 +147,11 @@ Intentional limits of the shims:
   in-flight script requests, so a page looping on fetches cannot hold the loop.
 - `FormData` and Blob object URLs are in-memory only. File inputs expose their
   selected `File` metadata through `input.files`, and `File.slice` returns a
-  range-backed Blob, but `FormData` request bodies and multipart uploads through
-  `fetch`/XHR are not implemented yet. Blob image loading and general
-  request-body streaming are also not implemented.
+  range-backed Blob. `fetch`/XHR serialize `FormData` with `File`/`Blob` parts
+  into a multipart request; file slices are read from the app-owned reader. The
+  whole request body remains subject to the 12 MiB host request cap, so chunked
+  uploaders must keep each request below it. Blob image loading and general
+  request-body streaming are still not implemented.
 - `MutationObserver` is a no-op, `MessageChannel` is timer-backed,
   `getSelection`/`Range` are informational, and `TreeWalker` rebuilds the
   preorder list on each step.
@@ -183,7 +185,7 @@ Known unsupported families (do not present these as available):
   opaque: status 0, empty body and headers), `sendBeacon` (the call is accepted
   but delivers nothing),
   full History API (`pushState`/`replaceState` are no-ops, `back`/`forward`
-  are stubs), multipart forms.
+  are stubs).
 - CSS/layout: full flexbox (column `justify-content`/`align-items` are not
   applied), grid `align-content`/`place-content`, implicit
   `grid-auto-rows`/`grid-auto-columns` sizing and `subgrid`, floats inside

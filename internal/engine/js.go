@@ -147,6 +147,7 @@ type jsRuntime struct {
 	selection *sobek.Object
 	ranges    map[*sobek.Object]*jsRange
 	blobs     map[*sobek.Object]*blobData
+	formData  map[*sobek.Object][]formEntry
 	blobURLs  map[string]*sobek.Object
 	blobSeq   int64
 
@@ -226,6 +227,7 @@ func NewJSRuntime(host JSHost, page *Page) *jsRuntime {
 		canvasContexts: make(map[*Node]sobek.Value),
 		ranges:         make(map[*sobek.Object]*jsRange),
 		blobs:          make(map[*sobek.Object]*blobData),
+		formData:       make(map[*sobek.Object][]formEntry),
 		blobURLs:       make(map[string]*sobek.Object),
 	}
 	j.start = time.Now()

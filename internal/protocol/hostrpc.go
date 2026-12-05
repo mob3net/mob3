@@ -44,6 +44,7 @@ const (
 	HostOpCertSource
 	HostOpUpload
 	HostOpReleaseUpload
+	HostOpReadUpload
 	// HostOpCancel cancels the call with the same ID. It has no result.
 	HostOpCancel
 )

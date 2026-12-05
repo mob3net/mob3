@@ -33,7 +33,7 @@ type Session struct {
 	attestedOrder []uint64
 
 	uploadMu sync.Mutex
-	uploads  map[string]uploadSource
+	uploads  map[string]*uploadSource
 }
 
 // attestedSlots bounds the attested-URL map. It comfortably covers the

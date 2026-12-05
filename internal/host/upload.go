@@ -11,6 +11,7 @@ import (
 	"net/textproto"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
@@ -18,7 +19,9 @@ import (
 // uploadSource is one app-registered file reader. The token is opaque to the
 // engine; the host consumes and closes the source once.
 type uploadSource struct {
+	mu     sync.Mutex
 	reader io.ReadCloser
+	seeker io.Seeker
 	size   int64
 }
 
@@ -35,13 +38,50 @@ func (s *Session) RegisterUpload(token string, r io.ReadCloser, size int64) erro
 	s.uploadMu.Lock()
 	defer s.uploadMu.Unlock()
 	if s.uploads == nil {
-		s.uploads = make(map[string]uploadSource)
+		s.uploads = make(map[string]*uploadSource)
 	}
 	if _, exists := s.uploads[token]; exists {
 		return errors.New("upload token already registered")
 	}
-	s.uploads[token] = uploadSource{reader: r, size: size}
+	seeker, _ := r.(io.Seeker)
+	s.uploads[token] = &uploadSource{reader: r, seeker: seeker, size: size}
 	return nil
+}
+
+// ReadUpload reads a bounded range from one registered source without
+// consuming it, for a page script slicing a selected File.
+func (s *Session) ReadUpload(token string, offset, length int64) ([]byte, error) {
+	if s == nil {
+		return nil, errors.New("host session is unavailable")
+	}
+	if offset < 0 || length < 0 {
+		return nil, errors.New("invalid upload range")
+	}
+	s.uploadMu.Lock()
+	src, ok := s.uploads[token]
+	s.uploadMu.Unlock()
+	if !ok {
+		return nil, errors.New("upload file is no longer available")
+	}
+	if src.seeker == nil {
+		return nil, errors.New("upload source cannot seek")
+	}
+	if src.size >= 0 && offset > src.size {
+		return nil, errors.New("upload range is out of bounds")
+	}
+	if src.size >= 0 && length > src.size-offset {
+		return nil, errors.New("upload range is out of bounds")
+	}
+	src.mu.Lock()
+	defer src.mu.Unlock()
+	if _, err := src.seeker.Seek(offset, io.SeekStart); err != nil {
+		return nil, err
+	}
+	buf := make([]byte, length)
+	if _, err := io.ReadFull(src.reader, buf); err != nil {
+		return nil, err
+	}
+	return buf, nil
 }
 
 // ReleaseUpload closes and drops one registered source.
@@ -61,7 +101,7 @@ func (s *Session) ReleaseUpload(token string) error {
 	return src.reader.Close()
 }
 
-func (s *Session) takeUpload(token string) (uploadSource, bool) {
+func (s *Session) takeUpload(token string) (*uploadSource, bool) {
 	s.uploadMu.Lock()
 	defer s.uploadMu.Unlock()
 	src, ok := s.uploads[token]
@@ -77,7 +117,7 @@ func (s *Session) Upload(ctx context.Context, req protocol.UploadRequest) (proto
 	if s == nil {
 		return protocol.HostFetch{}, errors.New("host session is unavailable")
 	}
-	sources := make(map[string]uploadSource, len(req.Files))
+	sources := make(map[string]*uploadSource, len(req.Files))
 	closeSources := func() {
 		for _, src := range sources {
 			_ = src.reader.Close()
@@ -117,7 +157,7 @@ func (s *Session) Upload(ctx context.Context, req protocol.UploadRequest) (proto
 	}, nil
 }
 
-func (f *Fetcher) uploadRequest(ctx context.Context, req protocol.UploadRequest, sources map[string]uploadSource, info *fetchInfo) (data []byte, ctype string, final *url.URL, status int, err error) {
+func (f *Fetcher) uploadRequest(ctx context.Context, req protocol.UploadRequest, sources map[string]*uploadSource, info *fetchInfo) (data []byte, ctype string, final *url.URL, status int, err error) {
 	u, err := url.Parse(req.URL)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return nil, "", u, 0, errors.New("upload URL must be http or https")
@@ -260,7 +300,7 @@ func (f *Fetcher) uploadRequest(ctx context.Context, req protocol.UploadRequest,
 	return b, resultType, final, resp.StatusCode, nil
 }
 
-func writeMultipart(mw *multipart.Writer, req protocol.UploadRequest, sources map[string]uploadSource) error {
+func writeMultipart(mw *multipart.Writer, req protocol.UploadRequest, sources map[string]*uploadSource) error {
 	for _, field := range req.Fields {
 		if err := mw.WriteField(field.Name, field.Value); err != nil {
 			return err

@@ -313,7 +313,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/host/certs.go` | `system`/`embedded` trust-store selection, the embedded Mozilla CA pool and the stable `CertTransport` wrapper. |
 | `internal/host/network.go` | Request metadata, local-network and mixed-content policy, dialers, pooled transport and HTTP client construction. |
 | `internal/host/fetch.go` | `Fetcher`: raw HTTP/data requests, size and encoding limits, cache use, request accounting and header-time document/download classification. Page parsing/assembly is engine-owned; the host returns raw bytes only for documents. JavaScript `fetch`/XHR policy lives in `jsnet.go`, and CORS preflight plus its short-lived grant cache in `jsnet_cors.go`. |
-| `internal/host/upload.go` | App-registered multipart upload sources and the streaming multipart request path. File readers are keyed by opaque tokens; the host never opens a path and text parts stay bounded. |
+| `internal/host/upload.go` | App-registered multipart upload sources, bounded range reads for scripted `File.slice`, and the streaming multipart request path. File readers are keyed by opaque tokens; the host never opens a path and text parts stay bounded. |
 | `internal/host/fetch_document.go` | Document/download header classification, `Content-Disposition` filename extraction, and the small PDF/HTML prefix sniff used only when a response type is ambiguous. |
 | `internal/host/stream.go` | Unbuffered download streaming through the session client and policy, with no page-resource size cap; used only by the app-owned download manager. |
 | `internal/engine/page_loader.go` | `PageFetcher` contract and HTML page assembly: parse, base/title, stylesheets, scripts and import map. The engine loader implements the contract. |
@@ -366,7 +366,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/protocol/cookies.go` | Display-safe cookie rows for the storage inspector. |
 | `internal/protocol/clipboard.go` | `SanitizeClipboard`: drops C0/C1 and display-format controls from copied text while keeping newlines and tabs. |
 | `internal/protocol/host.go` | `Host` port, host fetch result, `AttestedURL` and request record. |
-| `internal/protocol/upload.go` | Multipart upload field/file descriptors and the optional streaming `UploadHost` port. File parts carry app-registered tokens, never paths or bytes. |
+| `internal/protocol/upload.go` | Multipart upload field/file descriptors, range-read descriptors and the optional streaming `UploadHost` port. File parts carry app-registered tokens, never paths or bytes. |
 | `internal/protocol/netctx.go` | Shared request metadata, page-space and local-network/mixed-content error values used by loader and host. |
 | `internal/host/client.go` | Session HTTP client and swappable TLS transport wrapper; the browser reaches it through `protocol.Host`. |
 | `internal/host/session.go` | `protocol.Host` implementation: fetch, policy, settings, cache, cookies, certificates, request log and the final-URL attestation lookup. |

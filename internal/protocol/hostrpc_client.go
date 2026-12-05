@@ -182,6 +182,20 @@ func (h *RemoteHost) ReleaseUpload(token string) error {
 	return result.Error()
 }
 
+// ReadUpload reads a byte range from one app-registered upload source.
+func (h *RemoteHost) ReadUpload(token string, offset, length int64) ([]byte, error) {
+	result, err := h.call(context.Background(), HostCall{
+		Op: HostOpReadUpload, Text: token, Limit: offset, Size: int(length),
+	})
+	if err != nil {
+		return nil, err
+	}
+	if err := result.Error(); err != nil {
+		return nil, err
+	}
+	return result.Fetch.Data, nil
+}
+
 func (h *RemoteHost) JSFetch(ctx context.Context, req FetchRequest) (FetchResponse, error) {
 	result, err := h.call(ctx, HostCall{Op: HostOpJSFetch, JS: req})
 	return result.JS, err

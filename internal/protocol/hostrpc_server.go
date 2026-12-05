@@ -187,6 +187,12 @@ func (s *HostServer) dispatch(ctx context.Context, call HostCall) HostResult {
 		} else {
 			err = fmt.Errorf("%w: uploads are unavailable", ErrInvalid)
 		}
+	case HostOpReadUpload:
+		if uh, ok := s.host.(UploadHost); ok {
+			result.Fetch.Data, err = uh.ReadUpload(call.Text, call.Limit, int64(call.Size))
+		} else {
+			err = fmt.Errorf("%w: uploads are unavailable", ErrInvalid)
+		}
 	default:
 		err = fmt.Errorf("%w: host op %d", ErrInvalid, call.Op)
 	}
