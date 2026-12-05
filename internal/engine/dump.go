@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
@@ -47,6 +48,34 @@ func (h *dumpHandler) Serve(ctx context.Context, abort <-chan struct{}, in <-cha
 	return h.run(ctx, out)
 }
 
+// downloadPlaceholderPage turns a classified download into a renderable page
+// for -dump and -png, which have no save prompt.
+func downloadPlaceholderPage(page *Page) *Page {
+	if page == nil {
+		return nil
+	}
+	title := "Download"
+	if name := strings.TrimSpace(page.DownloadName); name != "" {
+		title += " " + name
+	}
+	rawURL := ""
+	if page.URL != nil {
+		rawURL = page.URL.String()
+	}
+	doc := AppPageHTML(title, "",
+		`<h1>`+EscapeHTML(title)+`</h1>
+<p>A direct file download has no page to render. The URL was:</p>
+<pre>`+EscapeHTML(rawURL)+`</pre>`)
+	root := ParseHTML(doc)
+	out := *page
+	out.Root = root
+	out.RawHTML = doc
+	out.Title = title
+	out.Download = false
+	ApplyPageStyles(root, &out)
+	return &out
+}
+
 func (h *dumpHandler) warn(out protocol.EventSink, format string, args ...any) {
 	_ = out.Send(protocol.Event{Body: protocol.Console{
 		Level: protocol.ConsoleWarn,
@@ -80,6 +109,9 @@ func (h *dumpHandler) run(ctx context.Context, out protocol.EventSink) error {
 		if err != nil {
 			return err
 		}
+	}
+	if page.Download {
+		page = downloadPlaceholderPage(page)
 	}
 	if page.PDF != nil && o.PDFPage > 0 && page.PDF.TotalPages > 0 && len(page.PDF.Pages) == 0 {
 		return fmt.Errorf("-pdf-page %d is out of range (document has %d pages)", o.PDFPage, page.PDF.TotalPages)
