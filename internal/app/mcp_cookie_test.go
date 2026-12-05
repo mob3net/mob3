@@ -3,6 +3,7 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
@@ -77,6 +78,104 @@ func TestMCPSetCookieErrors(t *testing.T) {
 				t.Fatalf("error = %v, want %q", err, tt.want)
 			}
 		})
+	}
+}
+
+func TestMCPCookies(t *testing.T) {
+	h := host.NewSession()
+	u, _ := url.Parse("https://example.com/app/page")
+	expires := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+	if !h.SetCookie(u, &http.Cookie{Name: "sid", Value: "secret", Path: "/", HttpOnly: true, Secure: true, Expires: expires}) {
+		t.Fatal("set sid")
+	}
+	if !h.SetCookie(u, &http.Cookie{Name: "theme", Value: "dark", Path: "/", SameSite: http.SameSiteStrictMode}) {
+		t.Fatal("set theme")
+	}
+	other, _ := url.Parse("https://other.test/")
+	if !h.SetCookie(other, &http.Cookie{Name: "other", Value: "1", Path: "/"}) {
+		t.Fatal("set other")
+	}
+
+	got, err := listMCPCookies(h, json.RawMessage(`{"url":"https://example.com/"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var list []mcpCookie
+	if err := json.Unmarshal([]byte(got), &list); err != nil {
+		t.Fatalf("output is not JSON: %v: %s", err, got)
+	}
+	if len(list) != 2 {
+		t.Fatalf("cookies = %+v", list)
+	}
+	if list[0].Name != "sid" || list[1].Name != "theme" {
+		t.Fatalf("order = %+v", list)
+	}
+	if !list[0].HttpOnly || !list[0].Secure || list[0].Value != "secret" || list[0].Expires == "" {
+		t.Fatalf("sid = %+v", list[0])
+	}
+	if list[1].SameSite != "strict" || list[1].HttpOnly {
+		t.Fatalf("theme = %+v", list[1])
+	}
+
+	got, err = listMCPCookies(h, json.RawMessage(`{"url":"https://example.com/","name":"sid"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(got), &list); err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Name != "sid" {
+		t.Fatalf("filtered = %+v", list)
+	}
+
+	got, err = listMCPCookies(h, json.RawMessage(`{"url":"https://example.com/","name":"missing"}`))
+	if err != nil || got != "[]" {
+		t.Fatalf("missing = %q, %v", got, err)
+	}
+
+	if _, err := listMCPCookies(h, json.RawMessage(`{"url":"ftp://example.com/"}`)); err == nil {
+		t.Fatal("ftp URL was accepted")
+	}
+}
+
+func TestMCPCookiesTool(t *testing.T) {
+	h := host.NewSession()
+	u, _ := url.Parse("https://example.com/")
+	if !h.SetCookie(u, &http.Cookie{Name: "sid", Value: "secret", Path: "/", HttpOnly: true}) {
+		t.Fatal("set sid")
+	}
+	a := &fakeAutomation{}
+	runner := parentRunner{
+		automationRunner: a,
+		listCookies: func(args json.RawMessage) (string, error) {
+			return listMCPCookies(h, args)
+		},
+	}
+	input := strings.Join([]string{
+		`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"cookies","arguments":{"url":"https://example.com/","name":"sid"}}}`,
+		`{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`,
+	}, "\n")
+	var out, errOut bytes.Buffer
+	if code := RunMCP(runner, strings.NewReader(input), &out, &errOut); code != 0 {
+		t.Fatalf("RunMCP = %d: %s", code, errOut.String())
+	}
+	resps := mcpResponses(t, out.String())
+	got := mcpText(t, resps[1])
+	if !strings.Contains(got, `"name":"sid"`) || !strings.Contains(got, `"http_only":true`) {
+		t.Fatalf("cookies = %q", got)
+	}
+	list, _ := resps[2]["result"].(map[string]any)
+	tools, _ := list["tools"].([]any)
+	found := false
+	for _, item := range tools {
+		tool, _ := item.(map[string]any)
+		if tool["name"] == "cookies" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("cookies missing from tools/list")
 	}
 }
 

@@ -458,6 +458,16 @@ func mcpToolDefinitions() []map[string]any {
 			}, "url", "name", "value"),
 		},
 		{
+			"name": "cookies",
+			"description": "List the cookies that apply to an absolute http or https URL, including HttpOnly cookies, " +
+				"as a JSON array with name, value, domain, path, secure, http_only, same_site and expires. " +
+				"Use name to filter. Cookie values can be session credentials, so connect only trusted MCP clients.",
+			"inputSchema": object(map[string]any{
+				"url":  str("absolute http or https URL to read cookies for"),
+				"name": str("optional exact cookie name"),
+			}, "url"),
+		},
+		{
 			"name": "save_profile",
 			"description": "Save cookies and localStorage to the explicit -profile file. Requires -mcp -profile PATH; " +
 				"never uses the default profile and never saves history, tabs or settings.",

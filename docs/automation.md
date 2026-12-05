@@ -256,6 +256,7 @@ inside it.
 | `source` | `{selector?}` | Raw decoded HTML, or one element's serialized HTML |
 | `clear_site_data` | `{}` | Clear the current site's cookies, storage and resource cache |
 | `set_cookie` | `{url, name, value, domain?, path?, secure?, http_only?, same_site?, expires?, max_age?}` | Set one host-side cookie |
+| `cookies` | `{url, name?}` | JSON array of cookies applying to the URL |
 | `save_profile` | `{}` | Save cookies and localStorage to the explicit `-profile` file |
 
 ### `navigate`
@@ -544,6 +545,20 @@ bad `__Host-`/`__Secure-` prefix or an oversized value is rejected.
 
 The cookie is in memory only. Call `save_profile` afterward to persist it to an
 explicit `-profile`, and `clear_site_data` to remove it again.
+
+### `cookies`
+
+Lists every cookie that applies to an absolute `http` or `https` URL, including
+HttpOnly cookies, as a JSON array:
+
+```json
+[{"name":"sid","value":"secret","domain":"example.com","path":"/","secure":true,"http_only":true,"same_site":"lax","expires":"2030-01-02T03:04:05Z"}]
+```
+
+Pass `name` to return only that cookie. The list is sorted by name, domain and
+path; `same_site` and `expires` are omitted when unset. Cookie values can be
+session credentials, so connect only MCP clients you trust. The tool reads the
+host cookie jar without changing it, and works without `-profile`.
 
 ## Typical agent loop
 

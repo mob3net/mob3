@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -34,12 +35,9 @@ func setMCPCookie(h *host.Session, args json.RawMessage) (string, error) {
 	if h == nil {
 		return "", errors.New("cookie store is unavailable")
 	}
-	if strings.TrimSpace(p.URL) == "" {
-		return "", errors.New("url is required")
-	}
-	u, err := url.Parse(p.URL)
-	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
-		return "", errors.New("url must be an absolute http or https URL")
+	u, err := parseMCPHTTPURL(p.URL)
+	if err != nil {
+		return "", err
 	}
 	if p.Name == "" {
 		return "", errors.New("name is required")
@@ -81,4 +79,75 @@ func setMCPCookie(h *host.Session, args json.RawMessage) (string, error) {
 		return "", errors.New("cookie rejected: check the URL scope, Domain, Path, name prefix and size")
 	}
 	return fmt.Sprintf("set cookie %q for %s://%s", c.Name, u.Scheme, u.Host), nil
+}
+
+// mcpCookie is the JSON shape returned by the cookies tool. Values are
+// included, including HttpOnly cookies, so MCP clients must be trusted.
+type mcpCookie struct {
+	Name     string `json:"name"`
+	Value    string `json:"value"`
+	Domain   string `json:"domain"`
+	Path     string `json:"path"`
+	Secure   bool   `json:"secure"`
+	HttpOnly bool   `json:"http_only"`
+	SameSite string `json:"same_site,omitempty"`
+	Expires  string `json:"expires,omitempty"`
+}
+
+// listMCPCookies returns the cookies that apply to one URL as a JSON array.
+func listMCPCookies(h *host.Session, args json.RawMessage) (string, error) {
+	var p struct {
+		URL  string `json:"url"`
+		Name string `json:"name"`
+	}
+	if err := decodeMCPArgs(args, &p); err != nil {
+		return "", err
+	}
+	if h == nil {
+		return "", errors.New("cookie store is unavailable")
+	}
+	u, err := parseMCPHTTPURL(p.URL)
+	if err != nil {
+		return "", err
+	}
+	views := h.CookieViews(u)
+	out := make([]mcpCookie, 0, len(views))
+	for _, v := range views {
+		if p.Name != "" && v.Name != p.Name {
+			continue
+		}
+		c := mcpCookie{
+			Name: v.Name, Value: v.Value, Domain: v.Domain, Path: v.Path,
+			Secure: v.Secure, HttpOnly: v.HttpOnly, SameSite: v.SameSite,
+		}
+		if !v.Expires.IsZero() {
+			c.Expires = v.Expires.UTC().Format(time.RFC3339)
+		}
+		out = append(out, c)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		if out[i].Domain != out[j].Domain {
+			return out[i].Domain < out[j].Domain
+		}
+		return out[i].Path < out[j].Path
+	})
+	data, err := json.Marshal(out)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+func parseMCPHTTPURL(raw string) (*url.URL, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, errors.New("url is required")
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return nil, errors.New("url must be an absolute http or https URL")
+	}
+	return u, nil
 }

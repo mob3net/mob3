@@ -10,8 +10,9 @@ import (
 // and forwards every other command to the engine runner.
 type parentRunner struct {
 	automationRunner
-	save      func() (string, error)
-	setCookie func(json.RawMessage) (string, error)
+	save        func() (string, error)
+	setCookie   func(json.RawMessage) (string, error)
+	listCookies func(json.RawMessage) (string, error)
 }
 
 func (r parentRunner) RunCommand(ctx context.Context, name string, args json.RawMessage) (string, error) {
@@ -26,6 +27,11 @@ func (r parentRunner) RunCommand(ctx context.Context, name string, args json.Raw
 			return "", errors.New("cookie store is unavailable")
 		}
 		return r.setCookie(args)
+	case "cookies":
+		if r.listCookies == nil {
+			return "", errors.New("cookie store is unavailable")
+		}
+		return r.listCookies(args)
 	default:
 		return r.automationRunner.RunCommand(ctx, name, args)
 	}
