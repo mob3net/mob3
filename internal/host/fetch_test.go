@@ -187,6 +187,118 @@ func TestCacheSkipsCookieVaryingResponses(t *testing.T) {
 	}
 }
 
+func TestDocumentFetchClassifiesBeforeReadingBody(t *testing.T) {
+	const large = "0123456789abcdef"
+	tests := []struct {
+		name         string
+		header       http.Header
+		body         string
+		download     bool
+		downloadName string
+		wantData     string
+		maxRead      int
+	}{
+		{
+			name: "audio", header: http.Header{"Content-Type": {"audio/mpeg"}},
+			body: strings.Repeat(large, 1024), download: true, downloadName: "file", maxRead: 0,
+		},
+		{
+			name: "archive", header: http.Header{"Content-Type": {"application/zip"}},
+			body: strings.Repeat(large, 1024), download: true, downloadName: "file", maxRead: 0,
+		},
+		{
+			name: "attachment",
+			header: http.Header{
+				"Content-Type":        {"text/html"},
+				"Content-Disposition": {`attachment; filename="report.csv"`},
+			},
+			body: "<html>saved</html>", download: true, downloadName: "report.csv", maxRead: 0,
+		},
+		{
+			name: "html", header: http.Header{"Content-Type": {"text/html; charset=utf-8"}},
+			body: "<html><body>ok</body></html>", wantData: "<html><body>ok</body></html>",
+			maxRead: len("<html><body>ok</body></html>"),
+		},
+		{
+			name: "octet stream pdf", header: http.Header{"Content-Type": {"application/octet-stream"}},
+			body: "%PDF-1.7 body", wantData: "%PDF-1.7 body", maxRead: len("%PDF-1.7 body"),
+		},
+		{
+			name: "octet stream html", header: http.Header{"Content-Type": {"application/octet-stream"}},
+			body: "<!doctype html><p>ok</p>", wantData: "<!doctype html><p>ok</p>",
+			maxRead: len("<!doctype html><p>ok</p>"),
+		},
+		{
+			name: "octet stream binary", header: http.Header{"Content-Type": {"application/octet-stream"}},
+			body: strings.Repeat(large, 1024), download: true, downloadName: "file", maxRead: documentSniffBytes,
+		},
+		{
+			name: "missing type text", header: http.Header{},
+			body: "plain text", wantData: "plain text", maxRead: len("plain text"),
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			body := &countingReader{r: strings.NewReader(tc.body)}
+			s := NewSession()
+			s.SetHTTPClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				return &http.Response{
+					StatusCode: http.StatusOK, Header: tc.header,
+					Body: io.NopCloser(body), Request: r,
+				}, nil
+			})})
+			u := mustURL(t, "https://public.example/file")
+			got, err := s.Fetch(publicRequestContext(t, "doc"), http.MethodGet, u, nil, "")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Download != tc.download || got.DownloadName != tc.downloadName {
+				t.Fatalf("download = %v %q, want %v %q", got.Download, got.DownloadName, tc.download, tc.downloadName)
+			}
+			if string(got.Data) != tc.wantData {
+				t.Fatalf("data = %q, want %q", got.Data, tc.wantData)
+			}
+			if body.n > tc.maxRead {
+				t.Fatalf("read %d body bytes, want at most %d", body.n, tc.maxRead)
+			}
+			if tc.download && body.n != tc.maxRead {
+				t.Fatalf("download read %d body bytes, want %d", body.n, tc.maxRead)
+			}
+		})
+	}
+}
+
+func TestSubresourceFetchIgnoresDocumentClassification(t *testing.T) {
+	body := &countingReader{r: strings.NewReader("Pixels")}
+	s := NewSession()
+	s.SetHTTPClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": {"application/octet-stream"}},
+			Body:       io.NopCloser(body), Request: r,
+		}, nil
+	})})
+	u := mustURL(t, "https://cdn.example/pic")
+	got, err := s.Fetch(publicRequestContext(t, "img"), http.MethodGet, u, nil, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Download || string(got.Data) != "Pixels" {
+		t.Fatalf("subresource = %+v, want full body and no download", got)
+	}
+}
+
+type countingReader struct {
+	r io.Reader
+	n int
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += n
+	return n, err
+}
+
 func TestSessionFetchAndPolicyWrappers(t *testing.T) {
 	s := NewSession()
 	s.SetHTTPClient(&http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {

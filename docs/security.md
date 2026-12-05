@@ -202,13 +202,15 @@ uploads and download writes for the process. Other documents come from `http`,
 
 A download is saved only after the user enters a file name in the current
 download folder. The folder defaults to the latest folder saved in the profile
-or the home directory, and can be changed with the folder selector. MOB3 streams
-the response into a temporary file in that folder and renames it into place when
-complete; there is no MOB3 size limit, no overwrite, and the finished file uses
-normal user/umask permissions. The download manager shows progress and can
-interrupt active jobs. With `-no-file-transfer`, no download is written and the
-curl popup remains available for copying. A `.pdf` download opens in the text
-viewer instead; download it from the viewer’s download action.
+or the home directory, and can be changed with the folder selector. MOB3
+classifies a document response from its headers and closes a download body
+before reading it; confirming then streams a fresh request into a temporary
+file in that folder and renames it into place when complete. There is no MOB3
+size limit, no overwrite, and the finished file uses normal user/umask
+permissions. The download manager shows progress and can interrupt active jobs.
+With `-no-file-transfer`, no download is written and the curl popup remains
+available for copying. A `.pdf` download opens in the text viewer instead;
+download it from the viewer’s download action.
 
 ## TLS trust store
 

@@ -11,9 +11,11 @@ import (
 
 // fixtureDoc is one in-memory document served at a synthetic URL.
 type fixtureDoc struct {
-	data   []byte
-	ctype  string
-	status int
+	data         []byte
+	ctype        string
+	status       int
+	download     bool
+	downloadName string
 }
 
 // fixtureHost serves in-memory documents for tests that need the real loader
@@ -36,6 +38,7 @@ func (h *fixtureHost) fixture(u *url.URL) (protocol.HostFetch, bool) {
 	return protocol.HostFetch{
 		Data: f.data, ContentType: f.ctype, FinalURL: u,
 		Status: f.status, PageLocal: false,
+		Download: f.download, DownloadName: f.downloadName,
 	}, true
 }
 
@@ -73,4 +76,21 @@ func fixtureLoader(t *testing.T, data []byte, ctype string) (*Loader, string) {
 func htmlFixtureLoader(t *testing.T, html string) (*Loader, string) {
 	t.Helper()
 	return fixtureLoader(t, []byte(html), "text/html; charset=utf-8")
+}
+
+// downloadFixtureLoader serves one response the host already classified as a
+// download, so the loader must not assemble a page from an empty body.
+func downloadFixtureLoader(t *testing.T, ctype, name string) (*Loader, string) {
+	t.Helper()
+	u, err := url.Parse("https://fixture.test/file")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &fixtureHost{
+		Session: host.NewSession(),
+		docs: map[string]fixtureDoc{
+			u.String(): {ctype: ctype, status: 200, download: true, downloadName: name},
+		},
+	}
+	return NewLoader(h), u.String()
 }

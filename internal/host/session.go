@@ -104,17 +104,31 @@ func (s *Session) Fetch(ctx context.Context, method string, u *url.URL, body []b
 		space = &protocol.PageSpace{}
 		ctx = protocol.WithPageSpace(ctx, space)
 	}
-	data, ctype, final, status, err := s.fetcher().FetchRequest(ctx, method, u, body, contentType)
+	meta := protocol.RequestMetaFrom(ctx)
+	var info fetchInfo
+	var data []byte
+	var ctype string
+	var final *url.URL
+	var status int
+	var err error
+	if meta.Kind == "doc" {
+		data, ctype, final, status, err = s.fetcher().fetchRequest(ctx, method, u, body, contentType, &info)
+	} else {
+		data, ctype, final, status, err = s.fetcher().FetchRequest(ctx, method, u, body, contentType)
+	}
 	if err != nil {
 		return protocol.HostFetch{}, err
 	}
 	local := IsLocalHost(final.Hostname()) || (space.Local.Load() && !RequestUsesProxy(final.String()))
 	if final != nil {
-		if meta := protocol.RequestMetaFrom(ctx); meta.EntryID != 0 && meta.Kind == "doc" {
+		if meta.EntryID != 0 && meta.Kind == "doc" {
 			s.attest(meta.EntryID, final.String())
 		}
 	}
-	return protocol.HostFetch{Data: data, ContentType: ctype, FinalURL: final, Status: status, PageLocal: local}, nil
+	return protocol.HostFetch{
+		Data: data, ContentType: ctype, FinalURL: final, Status: status, PageLocal: local,
+		Download: info.download, DownloadName: info.downloadName,
+	}, nil
 }
 
 func (s *Session) FetchCtx(ctx context.Context, u *url.URL) (protocol.HostFetch, error) {

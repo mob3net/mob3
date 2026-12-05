@@ -100,6 +100,13 @@ func (f *Fetcher) RecordBlocked(gen int, method string, u *url.URL, kind string,
 }
 
 func (f *Fetcher) FetchRequest(ctx context.Context, method string, u *url.URL, body []byte, contentType string) (data []byte, ctype string, final *url.URL, status int, err error) {
+	return f.fetchRequest(ctx, method, u, body, contentType, nil)
+}
+
+// fetchRequest performs the request. When info is non-nil the response is for
+// a top-level document, so a non-displayable type is classified as a download
+// before its body is read.
+func (f *Fetcher) fetchRequest(ctx context.Context, method string, u *url.URL, body []byte, contentType string, info *fetchInfo) (data []byte, ctype string, final *url.URL, status int, err error) {
 	if err := ctx.Err(); err != nil {
 		return nil, "", u, 0, err
 	}
@@ -250,9 +257,34 @@ func (f *Fetcher) FetchRequest(ctx context.Context, method string, u *url.URL, b
 			// bytes and produce meaningless output, so report it instead.
 			return nil, "", u, resp.StatusCode, errors.New("unsupported Content-Encoding: " + enc)
 		}
-		b, e := io.ReadAll(io.LimitReader(resp.Body, maxResourceSize+1))
+		var prefix []byte
+		if info != nil {
+			download, name, sniff := classifyDocumentHeaders(resultType, resp.Header.Get("Content-Disposition"))
+			if sniff {
+				prefix, e = io.ReadAll(io.LimitReader(resp.Body, documentSniffBytes))
+				if e != nil {
+					return nil, "", u, resp.StatusCode, e
+				}
+				if !documentPrefix(prefix, documentMediaType(resultType) == "") {
+					download = true
+				}
+			}
+			info.download = download
+			info.downloadName = name
+			if download {
+				if info.downloadName == "" && resp.Request != nil {
+					info.downloadName = downloadNameFromURL(resp.Request.URL)
+				}
+				return nil, resultType, resp.Request.URL, resp.StatusCode, nil
+			}
+		}
+		limit := int64(maxResourceSize + 1 - len(prefix))
+		b, e := io.ReadAll(io.LimitReader(resp.Body, limit))
 		if e != nil {
 			return nil, "", u, resp.StatusCode, e
+		}
+		if len(prefix) > 0 {
+			b = append(prefix, b...)
 		}
 		if len(b) > maxResourceSize {
 			return nil, "", u, resp.StatusCode, ErrResourceTooLarge

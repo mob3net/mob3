@@ -312,7 +312,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/host/settings.go` | User agent, search template and decoded-image caps, shared by navigation and image workers. |
 | `internal/host/certs.go` | `system`/`embedded` trust-store selection, the embedded Mozilla CA pool and the stable `CertTransport` wrapper. |
 | `internal/host/network.go` | Request metadata, local-network and mixed-content policy, dialers, pooled transport and HTTP client construction. |
-| `internal/host/fetch.go` | `Fetcher`: raw HTTP/data requests, size and encoding limits, cache use and request accounting. Page parsing/assembly is engine-owned; the host returns raw bytes. JavaScript `fetch`/XHR policy lives in `jsnet.go`, and CORS preflight plus its short-lived grant cache in `jsnet_cors.go`. |
+| `internal/host/fetch.go` | `Fetcher`: raw HTTP/data requests, size and encoding limits, cache use, request accounting and header-time document/download classification. Page parsing/assembly is engine-owned; the host returns raw bytes only for documents. JavaScript `fetch`/XHR policy lives in `jsnet.go`, and CORS preflight plus its short-lived grant cache in `jsnet_cors.go`. |
 | `internal/host/stream.go` | Unbuffered download streaming through the session client and policy, with no page-resource size cap; used only by the app-owned download manager. |
 | `internal/engine/page_loader.go` | `PageFetcher` contract and HTML page assembly: parse, base/title, stylesheets, scripts and import map. The engine loader implements the contract. |
 | `internal/engine/page_assemble.go` | About/blocked/PDF page assembly, the anti-bot response heuristic and `AboutPageName`. |

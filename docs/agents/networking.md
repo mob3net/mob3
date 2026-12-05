@@ -21,6 +21,22 @@ agreement, the non-negotiable constraints and the change protocol.
   URIs are rejected when the encoded or decoded size exceeds the cap. Images
   are rejected before decoding when they exceed 25 megapixels, to avoid
   decompression bombs.
+- **Document download classification:** a top-level document request inspects
+  the final response headers before reading the body. `Content-Disposition:
+  attachment`, or a type the engine cannot display, becomes a download result
+  with no buffered body; `text/html`, `application/xhtml+xml`, `text/plain` and
+  `application/pdf` are read normally. A missing type or
+  `application/octet-stream` reads at most 1 KiB to recognize a PDF header or
+  HTML, then either continues as a document or closes as a download.
+  `Content-Disposition` supplies the suggested file name, falling back to the
+  final URL basename. Subresources and
+  JavaScript `fetch`/XHR keep their normal buffered path. The 12 MB document
+  cap applies only to a body the host reads. The flow is:
+
+  ```text
+  GET -> inspect headers -> close or read body -> show prompt -> GET again -> save
+  ```
+
 - **JS memory budget:** each guarded script/callback has a 2-second CPU timeout,
   and one sampler per active page runtime checks an absolute heap ceiling every
   75 ms. The ceiling is measured above the heap when the runtime was created;

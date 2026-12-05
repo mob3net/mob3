@@ -728,9 +728,12 @@ agreement, the non-negotiable constraints and the change protocol.
   starts at the home directory, `Enter` opens a subfolder, `Space` uses the
   current folder, `h` goes to the parent and `g` returns home. The chosen
   folder is saved with the profile; without a profile it lasts for the run.
-  `Enter` checks the destination and starts the stream, which the app writes
-  through `internal/fileaccess` to a temporary file in that folder and renames
-  when complete. An existing name is rejected at the prompt, before the
+  The response is classified from its headers before the body is read: an
+  attachment or a type the engine cannot display opens the prompt without
+  buffering the body, and a `Content-Disposition` file name is used when
+  present. `Enter` checks the destination and starts the stream, which the app
+  writes through `internal/fileaccess` to a temporary file in that folder and
+  renames when complete. An existing name is rejected at the prompt, before the
   download starts. There is no size cap and no overwrite; finished files use
   user/umask permissions. A PDF
   link is still fetched and shown in the viewer instead; its footer hint and
@@ -738,8 +741,7 @@ agreement, the non-negotiable constraints and the change protocol.
   download manager, `j`/`k` select, `x` interrupts, `Esc` closes without
   stopping active downloads, and the newest 20 terminal jobs are kept. The
   header shows `↓N` while jobs are active. With `-no-file-transfer`, the curl
-  popup remains available and `y` copies its command. `Content-Disposition` is
-  not inspected, so attachment HTML pages still render normally.
+  popup remains available and `y` copies its command.
 - **JavaScript scope:** classic inline and external scripts run in document
   order after load and before layout. `<script type="module">` scripts are
   linked and evaluated in document order through sobek's module records:

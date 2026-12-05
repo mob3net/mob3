@@ -169,6 +169,12 @@ func (l *Loader) loadRequest(ctx context.Context, method, input string, body []b
 	}
 	data, ctype, finalURL, status := res.Data, res.ContentType, res.FinalURL, res.Status
 	pageLocal := res.PageLocal
+	if res.Download {
+		return &Page{
+			URL: finalURL, Base: finalURL, Download: true, DownloadName: res.DownloadName,
+			Status: status, Local: pageLocal,
+		}, nil
+	}
 	// Every subresource fetch inherits this context, so the guard knows
 	// whether the document itself came from a local address.
 	ctx = protocol.WithRequestPage(ctx, finalURL, pageLocal)
@@ -200,13 +206,7 @@ func (l *Loader) loadRequest(ctx context.Context, method, input string, body []b
 	case mediaType != "" && mediaType != "text/html" && mediaType != "application/xhtml+xml" && !strings.HasSuffix(mediaType, "+html"):
 		if finalURL.Scheme == "http" || finalURL.Scheme == "https" {
 			download = true
-			downloadName = finalURL.Path
-			if i := strings.LastIndexByte(downloadName, '/'); i >= 0 {
-				downloadName = downloadName[i+1:]
-			}
-			if unescaped, err := url.PathUnescape(downloadName); err == nil {
-				downloadName = unescaped
-			}
+			downloadName = downloadNameFromURL(finalURL)
 		}
 		text = CannotDisplayPageHTML(mediaType, finalURL)
 	}
@@ -221,6 +221,21 @@ func (l *Loader) loadRequest(ctx context.Context, method, input string, body []b
 		l.LoadImages(ctx, root, page.Base)
 	}
 	return page, nil
+}
+
+// downloadNameFromURL derives a file name from a response URL.
+func downloadNameFromURL(finalURL *url.URL) string {
+	if finalURL == nil {
+		return ""
+	}
+	name := finalURL.Path
+	if i := strings.LastIndexByte(name, '/'); i >= 0 {
+		name = name[i+1:]
+	}
+	if unescaped, err := url.PathUnescape(name); err == nil {
+		name = unescaped
+	}
+	return name
 }
 
 func (l *Loader) LoadAbout(ctx context.Context, u *url.URL) (*Page, error) {
