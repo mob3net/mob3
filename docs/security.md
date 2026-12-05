@@ -50,9 +50,9 @@ not a sandbox:
   browser-global.
 - Only the active tab draws. A background tab keeps loading and updates its own
   state, history and title, but its timers and deferred image work pause.
-- A crashed MCP engine does not stop the MCP server, but the server does not
-  respawn it: later tool calls report the crash until the client restarts the
-  server.
+- A crashed MCP engine does not stop the MCP server, and the `restart` tool
+  spawns a fresh engine in its place. Until it is restarted, later tool calls
+  report the crash.
 
 No DOM or sobek value crosses a tab boundary. This is logical isolation, not
 memory or site isolation. A compromised engine or a JavaScript-engine escape

@@ -150,15 +150,15 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
 - Headless MCP automation (`-mcp`): navigate, snapshot page text, list links and
   forms, click links or elements by text, fill forms, select options, submit,
   wait for async content, type, press keys, scroll, evaluate JavaScript, inspect
-  history, read request logs, JS errors or page source, and save cookies/localStorage with `save_profile`. `snapshot` returns
+  history, read request logs, JS errors or page source, save cookies/localStorage with `save_profile`, and restart a crashed engine. `snapshot` returns
   page text independently of the interaction viewport — whole pages up to one
   response and `offset`/`rows` windows with a `Next` offset for longer ones — so
   reading does not require scrolling. `links` and `form` page through large
   listings the same way. Screen captures are terminal-cell rasters; sessions are
   memory-only unless explicitly given an unprotected `-mcp -profile PATH`.
   The automation engine runs in a child process by default, so an
-  engine crash does not take down the MCP server; later tool calls report the
-  crash until the client restarts the server, and `-process=single` keeps the
+  engine crash does not take down the MCP server; call `restart` to spawn a
+  fresh engine and reopen the last page, while `-process=single` keeps the
   engine in the server process. See the [MCP reference](automation.md).
 
 ## PDF documents

@@ -28,10 +28,13 @@ mob3 -mcp -profile /path/to/automation-profile.bin
   for the run, and saves nothing until the `save_profile` tool is called.
 - The automation engine runs in a child process by default, so an engine crash
   does not take down the MCP server or its stdio transport. The in-flight tool
-  call and later calls return an `engine crashed` error; the engine is not
-  respawned, so restart the server to recover. `-process=single` keeps the
-  engine in the server process, where a fatal error also ends the server. The
-  process model is described in [architecture](architecture.md#the-process-tree).
+  call and later calls return an `engine crashed` error; call `restart` to
+  spawn a fresh engine and reopen the last page, or pass a `url`. Cookies,
+  `localStorage` and the explicit profile stay in the parent and survive the
+  restart; page and JavaScript state do not. `-process=single` keeps the engine
+  in the server process, where a fatal runtime error also ends the server and
+  cannot be restarted. The process model is described in
+  [architecture](architecture.md#the-process-tree).
 - `-mem-limit` applies per process in per-tab mode (the engine child and the
   MCP server parent) and to the single server process with `-process=single`.
 
@@ -243,6 +246,7 @@ inside it.
 | `back` | `{}` | Snapshot |
 | `forward` | `{}` | Snapshot |
 | `reload` | `{}` | Snapshot |
+| `restart` | `{url?}` | Snapshot of the reopened page |
 | `evaluate` | `{expression}` | JavaScript result as text |
 | `history` | `{}` | Session history, most recent first |
 | `requests` | `{limit?}` | Current page's request log and cache usage |
@@ -497,6 +501,16 @@ These expose the same diagnostics as the in-browser `!` console:
 ### `history`
 
 Lists session history, most recent first; `*` marks the current entry.
+
+### `restart`
+
+Replaces the automation engine with a fresh one and returns a snapshot. Without
+`url`, it reopens the last page; with `url`, it opens that page instead. Use it
+after an `engine crashed` error, and after other failures when a clean page and
+JavaScript state are wanted. Cookies, `localStorage` and an explicit `-profile`
+survive because the host and profile stay in the server process. Session
+history, scroll position and page state do not. In `-process=single` mode a
+fatal runtime error terminates the server, so `restart` cannot recover it.
 
 ## Typical agent loop
 

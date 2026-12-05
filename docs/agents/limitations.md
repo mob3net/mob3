@@ -98,8 +98,8 @@ agreement, the non-negotiable constraints and the change protocol.
   out-of-memory failure to that tab's child or the MCP engine child and shows
   the captured message there, while single mode terminates the whole browser
   and may leave the terminal in raw or alternate-screen mode. A crashed MCP
-  engine does not stop the server, but it is not respawned: later tool calls
-  report the crash until the client restarts the server.
+  engine does not stop the server; the `restart` tool spawns a fresh engine and
+  reopens the last page, while session history and page state are lost.
 - Tabs are implemented, but iframes are permanent inert stubs, not a pending
   target. The default is one Go process per tab with one sobek VM in each
   engine process; iframe

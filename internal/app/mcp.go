@@ -138,7 +138,8 @@ func (s *mcpServer) initialize(req mcpRequest) *mcpResponse {
 			"links as [n], and form-control positions; click accepts link, text, selector, x/y. " +
 			"Use links for every off-screen link and form for every control's selector and value, fill/select/toggle to set them, " +
 			"and submit to send a form. Use evaluate for DOM queries, and requests/logs/source " +
-			"to diagnose loading, script and markup problems. Sessions and storage are memory-only.",
+			"to diagnose loading, script and markup problems. Use restart after an engine crash. " +
+			"Sessions are memory-only unless an explicit -profile is configured.",
 	})
 }
 
@@ -412,6 +413,14 @@ func mcpToolDefinitions() []map[string]any {
 			"name":        "reload",
 			"description": "Reload the current page and return a snapshot.",
 			"inputSchema": object(map[string]any{}),
+		},
+		{
+			"name": "restart",
+			"description": "Restart the automation engine after a crash and reopen the last page, or a given URL. " +
+				"Cookies, localStorage and the explicit profile survive; page and JavaScript state do not.",
+			"inputSchema": object(map[string]any{
+				"url": str("optional URL to open after the restart (default: last page)"),
+			}),
 		},
 		{
 			"name":        "evaluate",

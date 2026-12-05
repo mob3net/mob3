@@ -141,7 +141,8 @@ renderer is part of the model.
   error is not recoverable in-process, so single mode remains process-fatal.
   MCP gets the same containment at the server level: a crashed engine
   child does not end the stdin/stdout server, the in-flight and later tool
-  calls return an engine-crashed error, and the engine is not respawned.
+  calls return an engine-crashed error, and the `restart` tool replaces the
+  engine and reopens the last page.
 - A tab owns one top-level browsing frame. Iframes stay inert stub documents
   with no browsing context; there is no child frame tree and none is planned.
   The frame owns its document/`Page`, `Layout`, URL and origin, viewport,
@@ -379,7 +380,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/app/interactive_backend.go` | `tabBackend` interface and the in-process implementation. `Kill` abandons a wedged handler without waiting, and release runs later if it returns. |
 | `internal/app/process_worker.go` | Engine worker mode: parses the normal CLI flags, opens the host and storage RPC clients, and serves one tab session or one automation handler over the page protocol until the parent closes the pipes. The worker kind comes from the parent's config. |
 | `internal/app/process_backend.go`, `process_stderr.go` | Process-backed engine handle shared by tabs and MCP: self-exec, stdin/stdout pipes, shared host and storage RPC peers, worker-ready handshake, graceful close and process kill. Child stderr is captured in a bounded sanitized beginning and end and included in the crash message; it never writes to the terminal directly. |
-| `internal/app/run_mcp.go`, `mcp_profile.go` | Start the automation session in a child engine by default, or in-process with `-process=single`, and serve the MCP transport. The profile runner handles `save_profile` in the parent, forwards other tools to the engine, and keeps profile filesystem access out of the engine. |
+| `internal/app/run_mcp.go`, `mcp_profile.go`, `mcp_restart.go` | Start the automation session in a child engine by default, or in-process with `-process=single`, and serve the MCP transport. The profile runner handles `save_profile` in the parent, forwards other tools to the engine, and keeps profile filesystem access out of the engine. The restart runner owns the current engine, replaces it after a crash, and reopens the last page while the host, browser context and profile stay in the parent. |
 | `internal/app/dump.go` | One-shot `runDump`/`dumpPage` transport loop for `-dump`/`-png`: terminal sizing/color, protocol session, frame encoding and diagnostics. |
 | `internal/engine/page.go` | `Page` and `Script`: the loaded document model, author rules, import map, PDF/download state and post-load inline-style collection. |
 | `internal/engine/loader.go`, `loader_config.go` | Document loader: `Loader` over `protocol.Host`, fetch/response classification, charset decode, about/blocked/PDF dispatch, request accounting and the app-facing config constructor. |

@@ -105,7 +105,7 @@ An engine crash is contained to that child. The tab stays in the strip marked
 `Crashed` and can be restarted in place at its current URL with `r`/`Ctrl-R` or
 the reload button; history and tab position stay with it. Other tabs keep
 running, and an MCP server stays alive but reports the crash on later tool calls
-until the client restarts it. In `single` mode
+until the `restart` tool spawns a fresh engine. In `single` mode
 the engine shares the browser process, so the same fatal error takes the whole
 browser down; terminal cleanup may not run.
 
@@ -234,7 +234,7 @@ page large results instead of returning them without bound.
 | Images off by default | The fastest configuration is also the one without pictures. |
 | Text PDFs | Scanned pages, figures and annotations are not rendered. |
 | No sandbox or site isolation | The architecture is not a security boundary. |
-| Report-only MCP crash recovery | The server survives an engine crash but does not respawn it. |
+| Manual MCP crash recovery | The server survives an engine crash; the `restart` tool respawns the engine and loses page and JavaScript state. |
 
 ## Further reading
 
