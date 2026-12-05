@@ -189,14 +189,13 @@ complete most browser checks, and it is not a security boundary.
 
 ## Local files and downloads
 
-Local file pages are not supported. `file:` URLs are rejected, bare paths are
-never probed on disk, and documents come from `http`, `https`, `about:` or an
-explicit `-pdf-file PATH`. The PDF path is read by the parent through the
-app-owned file boundary; the engine receives only the bytes and never a path.
-`data:` is accepted only as an inline subresource (images, stylesheets,
-scripts), never as a document. Remote pages therefore cannot use the viewport,
-a stylesheet, a script, an image or XHR to read a local file. `-no-file-transfer`
-disables local PDF input, uploads and download writes for the process.
+Local file pages are not supported. `file:` URLs are rejected and bare paths
+are never probed. With `-pdf-file PATH`, MOB3 reads that one file when it
+starts and opens it in the text viewer; it does not scan directories or read
+other local files. `-no-file-transfer` disables local PDF input, uploads and
+download writes for the process. Other documents come from `http`, `https` or
+`about:`; `data:` is accepted only as an inline subresource (images,
+stylesheets, scripts), never as a document.
 
 MOB3 never saves downloads. A download link opens a popup with a
 ready-to-copy `curl` command without fetching the file, except for a `.pdf`
