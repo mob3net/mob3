@@ -128,11 +128,20 @@ func Run(args []string) int {
 	}
 	interactive := !o.Dump && !o.PNG && !o.MCP &&
 		frontend.IsTTY(os.Stdin) && frontend.IsTTY(os.Stdout)
-	if o.Profile != "" && !interactive {
-		fmt.Fprintln(os.Stderr, "mob3: -profile is only available in interactive mode")
+	if o.Profile != "" && !interactive && !o.MCP {
+		fmt.Fprintln(os.Stderr, "mob3: -profile is only available in interactive mode or with -mcp")
 		return 2
 	}
 	var ctrl *profileController
+	if o.MCP && o.Profile != "" {
+		c, err := prepareMCPProfile(o.Profile)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "mob3: %s\n", cleanError(err))
+			return 2
+		}
+		ctrl = c
+		defer ctrl.Close()
+	}
 	if interactive {
 		ctrl = prepareProfile(&o)
 		if ctrl != nil && ctrl.State() == frontend.ProfileBusy {

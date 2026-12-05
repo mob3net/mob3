@@ -211,6 +211,74 @@ func prepareProfile(o *runOptions) *profileController {
 	return c
 }
 
+// prepareMCPProfile opens an explicit, unprotected automation profile for an
+// MCP session. It never probes the standard profile location, never prompts
+// for a password, and holds the profile lock for the server's lifetime. A
+// missing file is allowed and is created by SaveMCPProfile on demand.
+func prepareMCPProfile(path string) (*profileController, error) {
+	if strings.TrimSpace(path) == "" {
+		return nil, errors.New("-profile requires a path with -mcp")
+	}
+	if def, ok := profile.SystemDefaultPath(); ok && sameProfilePath(path, def) {
+		return nil, fmt.Errorf("MCP cannot use the default profile %q; pass a separate automation profile", path)
+	}
+	c := newProfileController(path)
+	lock, err := profile.LockDir(filepath.Dir(path))
+	if err != nil {
+		return nil, fmt.Errorf("cannot lock profile %q: %s", path, cleanError(err))
+	}
+	c.lock = lock
+
+	fi, err := os.Stat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		c.refreshInfo()
+		return c, nil
+	}
+	if err != nil {
+		lock.Close()
+		return nil, fmt.Errorf("cannot read profile %q: %s", path, cleanError(err))
+	}
+	if !fi.Mode().IsRegular() {
+		lock.Close()
+		return nil, fmt.Errorf("profile %q is not a regular file", path)
+	}
+	p, err := profile.Load(path)
+	if err != nil {
+		lock.Close()
+		return nil, fmt.Errorf("cannot load profile %q: %s", path, cleanError(err))
+	}
+	if p.Kind() == profile.KindProtected {
+		lock.Close()
+		return nil, fmt.Errorf("MCP profiles must be unprotected; %q is password protected", path)
+	}
+	st, err := readProfileState(p.Payload())
+	if err != nil {
+		lock.Close()
+		return nil, fmt.Errorf("profile %q is damaged: %s", path, cleanError(err))
+	}
+	c.store = p
+	c.state = st
+	c.baseFields = copyFields(st.Settings.Fields)
+	c.status = frontend.ProfileUnprotected
+	c.refreshInfo()
+	return c, nil
+}
+
+// sameProfilePath compares two profile paths after cleaning and resolving
+// symlinks where the file exists.
+func sameProfilePath(a, b string) bool {
+	resolve := func(p string) string {
+		if abs, err := filepath.Abs(p); err == nil {
+			p = abs
+		}
+		if real, err := filepath.EvalSymlinks(p); err == nil {
+			p = real
+		}
+		return filepath.Clean(p)
+	}
+	return resolve(a) == resolve(b)
+}
+
 func (c *profileController) unavailable(message string) {
 	if c == nil {
 		return
@@ -428,8 +496,18 @@ func (c *profileController) applySections(p *profile.Payload, st profileState) e
 // cookie jar and the parent storage broker.
 func (c *profileController) captureState(o runOptions, loop *frontend.SessionLoop) profileState {
 	st := captureProfileState(o, loop)
+	stores := c.captureStores()
+	st.Cookies = stores.Cookies
+	st.Storage = stores.Storage
+	return st
+}
+
+// captureStores snapshots only the cookie jar and localStorage, for MCP profile
+// saves that must leave history, tabs and settings untouched.
+func (c *profileController) captureStores() profileState {
+	var st profileState
 	st.Cookies = storedCookies{Cookies: make([]storedCookie, 0)}
-	if c.hostSess != nil {
+	if c != nil && c.hostSess != nil {
 		var bytes int
 		for _, ck := range c.hostSess.SnapshotCookies() {
 			cost := len(ck.Domain) + len(ck.Path) + len(ck.Name) + len(ck.Value) + 32
@@ -445,7 +523,7 @@ func (c *profileController) captureState(o runOptions, loop *frontend.SessionLoo
 		}
 	}
 	st.Storage = storedStorage{Origins: make([]storedOrigin, 0)}
-	if c.browser != nil {
+	if c != nil && c.browser != nil {
 		for _, entry := range c.browser.Storage().SnapshotLocal(5 << 20) {
 			data := make(map[string]string, len(entry.Data))
 			for k, v := range entry.Data {
@@ -455,6 +533,43 @@ func (c *profileController) captureState(o runOptions, loop *frontend.SessionLoo
 		}
 	}
 	return st
+}
+
+// SaveMCPProfile writes cookies and localStorage to the explicit MCP profile.
+// The file is created on the first save with the unprotected format; an
+// existing profile keeps its other sections.
+func (c *profileController) SaveMCPProfile() (string, error) {
+	if c == nil || c.path == "" {
+		return "", errors.New("no profile configured for MCP")
+	}
+	if c.lock == nil {
+		return "", errors.New("profile lock is not held")
+	}
+	st := c.captureStores()
+	if c.store == nil {
+		p, err := profile.Create(c.path, profile.NewPayload(), nil)
+		if err != nil {
+			return "", fmt.Errorf("cannot create profile %q: %s", c.path, cleanError(err))
+		}
+		c.store = p
+	}
+	p := c.store.Payload()
+	if err := p.Set("cookies", 1, st.Cookies); err != nil {
+		return "", err
+	}
+	if err := p.Set("storage", 1, st.Storage); err != nil {
+		return "", err
+	}
+	if err := c.store.Save(); err != nil {
+		return "", fmt.Errorf("cannot save profile %q: %s", c.path, cleanError(err))
+	}
+	c.state.Cookies = st.Cookies
+	c.state.Storage = st.Storage
+	c.status = frontend.ProfileUnprotected
+	c.savedAt = time.Now()
+	c.refreshInfo()
+	return fmt.Sprintf("Saved profile %s (%d cookies, %d localStorage origins)",
+		c.path, len(st.Cookies.Cookies), len(st.Storage.Origins)), nil
 }
 
 // restoreStores loads cookies and localStorage before any session starts.

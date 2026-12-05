@@ -9,6 +9,7 @@ set of text-oriented tools.
 mob3 -mcp
 mob3 -mcp -width 100 about:home
 mob3 -mcp -width 120 https://en.wikipedia.org/
+mob3 -mcp -profile /path/to/automation-profile.bin
 ```
 
 - Optional starting URL; otherwise `about:home`.
@@ -21,8 +22,10 @@ mob3 -mcp -width 120 https://en.wikipedia.org/
 - Images are disabled.
 - `-no-js`, `-layout-budget`, `-reader`, `-dark` and search settings
   are honored.
-- History, cookies and storage are in memory only; MCP sessions do not probe or
-  save a profile.
+- History, cookies and storage are in memory by default. MCP never probes or
+  uses the default profile. An explicit `-profile PATH` loads only cookies and
+  `localStorage` from an unprotected automation profile, holds the profile lock
+  for the run, and saves nothing until the `save_profile` tool is called.
 - The automation engine runs in a child process by default, so an engine crash
   does not take down the MCP server or its stdio transport. The in-flight tool
   call and later calls return an `engine crashed` error; the engine is not
@@ -31,6 +34,28 @@ mob3 -mcp -width 120 https://en.wikipedia.org/
   process model is described in [architecture](architecture.md#the-process-tree).
 - `-mem-limit` applies per process in per-tab mode (the engine child and the
   MCP server parent) and to the single server process with `-process=single`.
+
+## Profiles
+
+`-mcp -profile PATH` loads an explicit, unprotected automation profile. The
+path is required, must not be the standard profile location, and is held under
+lock for the whole server run. Only cookies and `localStorage` are restored;
+history, tabs, settings, zoom and graphics are ignored.
+
+Nothing is written automatically. Call `save_profile` when the session should
+be persisted:
+
+```json
+{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"save_profile","arguments":{}}}
+```
+
+It writes only the `cookies` and `storage` sections to the same `-profile`
+file, creating a valid unprotected profile on the first save if the file did
+not exist. Other sections already in the file are preserved. The MCP server
+never uses the default profile, rejects password-protected profiles, and
+reports an error instead of prompting. The file is unencrypted, so use a
+dedicated automation profile and full-disk encryption. Do not expose the MCP
+server as a network service.
 
 ## Client configuration
 
@@ -223,6 +248,7 @@ inside it.
 | `requests` | `{limit?}` | Current page's request log and cache usage |
 | `logs` | `{limit?}` | JavaScript console messages and errors |
 | `source` | `{selector?}` | Raw decoded HTML, or one element's serialized HTML |
+| `save_profile` | `{}` | Save cookies and localStorage to the explicit `-profile` file |
 
 ### `navigate`
 

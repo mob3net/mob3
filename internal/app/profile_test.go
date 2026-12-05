@@ -593,3 +593,111 @@ func TestProfileControllerClearStorage(t *testing.T) {
 		t.Fatalf("saved storage = %+v", st.Storage)
 	}
 }
+
+func TestMCPProfileCreatesOnSave(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mcp-profile.bin")
+	c, err := prepareMCPProfile(path)
+	if err != nil {
+		t.Fatalf("prepare: %v", err)
+	}
+	defer c.Close()
+	c.hostSess = host.NewSession()
+	c.browser = engine.NewBrowserContext()
+	c.hostSess.RestoreCookies([]host.StoredCookie{{
+		Domain: "example.com", Path: "/", Name: "sid", Value: "v", HostOnly: true,
+	}})
+	origin := protocol.Origin{Scheme: "https", Host: "example.com"}
+	if err := c.browser.Storage().View(engine.StorageLocal, 0, origin).Set("token", "abc"); err != nil {
+		t.Fatalf("set storage: %v", err)
+	}
+	if _, err := c.SaveMCPProfile(); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	loaded, err := profile.Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	if loaded.Kind() != profile.KindUnprotected {
+		t.Fatalf("kind = %v, want unprotected", loaded.Kind())
+	}
+	st, err := readProfileState(loaded.Payload())
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if len(st.Cookies.Cookies) != 1 || st.Cookies.Cookies[0].Name != "sid" {
+		t.Fatalf("cookies = %+v", st.Cookies)
+	}
+	if len(st.Storage.Origins) != 1 || st.Storage.Origins[0].Data["token"] != "abc" {
+		t.Fatalf("storage = %+v", st.Storage)
+	}
+	c.Close()
+	loadedCtrl, err := prepareMCPProfile(path)
+	if err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	defer loadedCtrl.Close()
+	loadedCtrl.hostSess = host.NewSession()
+	loadedCtrl.browser = engine.NewBrowserContext()
+	loadedCtrl.restoreStores()
+	if got := loadedCtrl.hostSess.SnapshotCookies(); len(got) != 1 || got[0].Name != "sid" {
+		t.Fatalf("restored cookies = %+v", got)
+	}
+	if got, ok := loadedCtrl.browser.Storage().View(engine.StorageLocal, 0, origin).Get("token"); !ok || got != "abc" {
+		t.Fatalf("restored storage = %q, %v", got, ok)
+	}
+}
+
+func TestMCPProfileRejectsProtected(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "protected.bin")
+	if _, err := profile.Create(path, profile.NewPayload(), []byte("secret123")); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	if _, err := prepareMCPProfile(path); err == nil {
+		t.Fatal("protected MCP profile was accepted")
+	}
+}
+
+func TestMCPProfileRejectsDefaultPath(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("XDG_STATE_HOME", filepath.Join(home, "state"))
+	def, ok := profile.SystemDefaultPath()
+	if !ok {
+		t.Skip("no default profile path on this platform")
+	}
+	if _, err := prepareMCPProfile(def); err == nil {
+		t.Fatal("default profile path was accepted for MCP")
+	}
+}
+
+func TestMCPProfileSavePreservesOtherSections(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "existing.bin")
+	payload := profile.NewPayload()
+	if err := payload.Set("tabs", 1, storedTabs{Tabs: []storedTab{{URL: "https://example.com/"}}}); err != nil {
+		t.Fatalf("set tabs: %v", err)
+	}
+	if _, err := profile.Create(path, payload, nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	c, err := prepareMCPProfile(path)
+	if err != nil {
+		t.Fatalf("prepare: %v", err)
+	}
+	defer c.Close()
+	c.hostSess = host.NewSession()
+	c.browser = engine.NewBrowserContext()
+	if _, err := c.SaveMCPProfile(); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	loaded, err := profile.Load(path)
+	if err != nil {
+		t.Fatalf("load: %v", err)
+	}
+	st, err := readProfileState(loaded.Payload())
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if len(st.Tabs.Tabs) != 1 || st.Tabs.Tabs[0].URL != "https://example.com/" {
+		t.Fatalf("tabs = %+v, want preserved", st.Tabs)
+	}
+}

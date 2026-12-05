@@ -14,7 +14,7 @@ import (
 // runMCP starts one headless automation session and serves the MCP transport.
 // The default keeps the engine in a child process so an engine crash cannot
 // take down the server; -process=single keeps it in this process.
-func runMCP(o runOptions, hostSess *host.Session, browserContext *engine.BrowserContext, graphicsMode frontend.GraphicsMode, budget engine.LayoutBudget, zoomFactor float64) int {
+func runMCP(o runOptions, ctrl *profileController, hostSess *host.Session, browserContext *engine.BrowserContext, graphicsMode frontend.GraphicsMode, budget engine.LayoutBudget, zoomFactor float64) int {
 	var runner automationRunner
 	stop := func() {}
 	if o.Process == "single" {
@@ -53,6 +53,13 @@ func runMCP(o runOptions, hostSess *host.Session, browserContext *engine.Browser
 		runner = &automationClient{s: eng.Session(), exit: eng}
 	}
 	defer stop()
+	saveProfile := func() (string, error) {
+		if ctrl == nil {
+			return "", fmt.Errorf("no profile configured; start the server with -mcp -profile PATH")
+		}
+		return ctrl.SaveMCPProfile()
+	}
+	runner = profileRunner{automationRunner: runner, save: saveProfile}
 	ctx := context.Background()
 	if err := runner.Navigate(ctx, o.Target); err != nil {
 		fmt.Fprintf(os.Stderr, "mob3 mcp: initial page: %s\n", cleanError(err))

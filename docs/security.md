@@ -76,8 +76,13 @@ download file, and closing MOB3 saves nothing.
   `$XDG_STATE_HOME/mob3/profile.bin` (`~/.local/state/mob3/profile.bin` when
   the variable is unset) on Linux, or
   `~/Library/Application Support/mob3/profile.bin` on macOS, or at the path
-  passed with `-profile`. `-no-profile` disables probing for a run, and the
-  headless modes (`-mcp`, `-dump`, `-png`) never probe or save one.
+  passed with `-profile`. `-no-profile` disables probing for a run. `-dump` and
+  `-png` never probe or save a profile. `-mcp` never probes; an explicit
+  `-profile PATH` may load an unprotected automation profile, must not be the
+  standard profile path, holds the lock for the run and restores only cookies
+  and `localStorage`. The `save_profile` MCP tool writes those two sections on
+  demand; nothing is saved on exit. Use a dedicated automation profile and
+  full-disk encryption because the MCP profile is unencrypted.
 - The profile stores history, open tabs, settings, cookies and `localStorage`.
   `sessionStorage`, the image cache and per-tab JavaScript state remain
   memory-only.
@@ -228,7 +233,9 @@ This is best-effort networking, not a security boundary.
 `-mcp` runs a local, unauthenticated automation server over stdin/stdout. Any
 process connected to that stdin/stdout can navigate, click, type and evaluate
 JavaScript in the page. Do not expose the MCP server as a network service and
-do not connect untrusted clients. Sessions and storage remain memory-only.
+do not connect untrusted clients. Sessions are memory-only unless the server is
+started with an explicit `-mcp -profile PATH`; an unencrypted automation
+profile can then be read and updated with `save_profile`.
 
 ## Media decoding
 

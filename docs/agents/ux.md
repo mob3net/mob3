@@ -31,7 +31,10 @@ agreement, the non-negotiable constraints and the change protocol.
   its reader-mode and scripting preference, while explicit `-reader` or
   `-no-js` flags override the saved per-tab value. `sessionStorage` and caches
   stay memory-only.
-  `-no-profile` hides the action, and headless modes never touch a profile.
+  `-no-profile` hides the action. `-dump` and `-png` never touch a profile.
+  `-mcp` never probes, but an explicit `-profile PATH` loads an unprotected
+  automation profile for cookies and `localStorage`, and `save_profile` writes
+  those sections back on demand.
 - **Chrome:** a browser-like top bar, two rows on terminals at least five rows
   tall (one row on shorter terminals). The toolbar row holds `← Back`,
   `→`, `⟳`, `⌂`, the page title, and `? Help` / `Config` / `Profile` pinned to
@@ -121,9 +124,8 @@ agreement, the non-negotiable constraints and the change protocol.
   `-layout-budget` and `-zoom` are honored, and images are disabled. Tools cover
   navigate, snapshot, click, link listing, form/control listing, fill, select,
   toggle, submit, wait/wait_for, type, press, scroll, history navigation,
-  JS evaluation, session history, diagnostics (`requests`, `logs`, `source`) and
-  a
-  PNG `screenshot` of the current viewport. The snapshot is text plus visible
+  JS evaluation, session history, diagnostics (`requests`, `logs`, `source`),
+  `save_profile` and a PNG `screenshot` of the current viewport. The snapshot is text plus visible
   `[n]` links and form-control coordinates. `links` lists every rendered anchor
   (including off-screen ones) with its `[n]` index, href and selector; `click`
   also accepts visible `text` and prefers exact matches on links and buttons.
@@ -137,7 +139,10 @@ agreement, the non-negotiable constraints and the change protocol.
   logs and request list cover the current page, reset on navigation and are
   memory-only. The screenshot is a terminal-cell raster,
   not a browser pixel capture. Stdout is protocol-only. Sessions, cookies and
-  history are memory-only, and the server is local and unauthenticated. Client
+  history are memory-only by default. An explicit `-mcp -profile PATH` loads
+  only cookies and `localStorage` from an unprotected automation profile under
+  its lock, and `save_profile` writes those sections on demand; the server
+  never probes the default profile and the server is local and unauthenticated. Client
   setup for OpenCode, Claude Code, Cursor and Claude Desktop is documented in
   `docs/automation.md`.
 - **Home:** `-home URL` sets the home target (default `about:home`); the

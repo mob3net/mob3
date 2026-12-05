@@ -39,7 +39,7 @@ falls back to dump mode and prints the rendered page.
 | `-search string` | DuckDuckGo HTML endpoint | Search URL template with `%s`; empty disables the fallback |
 | `-certs string` | `system` | TLS trust store: `system` or `embedded` |
 | `-process string` | `per-tab` | Engine placement: `per-tab` (one child engine process per interactive tab or MCP session) or `single` (one process; lowest memory, debugging and constrained hosts) |
-| `-profile string` | standard location | Load an existing profile file. The default is `$XDG_STATE_HOME/mob3/profile.bin` (`~/.local/state/mob3/profile.bin`) on Linux or `~/Library/Application Support/mob3/profile.bin` on macOS. Interactive mode only |
+| `-profile string` | standard location | Load an existing profile file. The default is `$XDG_STATE_HOME/mob3/profile.bin` (`~/.local/state/mob3/profile.bin`) on Linux or `~/Library/Application Support/mob3/profile.bin` on macOS. With `-mcp`, the path is required, must not be the default profile, must be unprotected, and is held under lock for the run |
 | `-no-profile` | off | Do not load or save a profile for this run |
 | `-mcp` | off | Run the MCP automation server on stdin/stdout |
 | `-version` | | Print the version and exit |
@@ -64,8 +64,13 @@ history, open tabs, settings, cookies and `localStorage`; restored tabs keep
 their reader-mode and scripting preference, and explicit `-reader` or `-no-js`
 flags override the saved per-tab value. `sessionStorage` and caches remain
 memory-only.
-`-no-profile` skips probing for a run and hides the header action, and `-mcp`,
-`-dump` and `-png` never touch a profile.
+`-no-profile` skips probing for a run and hides the header action. `-dump` and
+`-png` never touch a profile. `-mcp` never probes or uses the default profile;
+`-mcp -profile PATH` loads only cookies and `localStorage` from an explicit,
+unprotected automation profile, holds its lock for the run, and saves nothing
+until the MCP `save_profile` tool is called. That tool writes cookies and
+`localStorage` only, and leaves history, tabs and settings untouched. The MCP
+profile is unencrypted; use a dedicated automation profile.
 
 A profile may be unprotected (plaintext JSON, mode 0600) or protected with a
 password. A protected file is unlocked before the browser starts; the prompt

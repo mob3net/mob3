@@ -67,7 +67,7 @@ func execute(o runOptions, ctrl *profileController) int {
 	zoomFactor := zoomPct / 100
 
 	if o.MCP {
-		return runMCP(o, hostSess, browserContext, graphicsMode, budget, zoomFactor)
+		return runMCP(o, ctrl, hostSess, browserContext, graphicsMode, budget, zoomFactor)
 	}
 	loaderConfig := loaderConfigFor(o, graphicsMode, interactive)
 	loader, err := engine.NewConfiguredLoader(hostSess, loaderConfig)

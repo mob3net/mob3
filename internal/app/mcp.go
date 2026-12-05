@@ -423,6 +423,12 @@ func mcpToolDefinitions() []map[string]any {
 			"description": "List session history, most recent first; * marks the current entry.",
 			"inputSchema": object(map[string]any{}),
 		},
+		{
+			"name": "save_profile",
+			"description": "Save cookies and localStorage to the explicit -profile file. Requires -mcp -profile PATH; " +
+				"never uses the default profile and never saves history, tabs or settings.",
+			"inputSchema": object(map[string]any{}),
+		},
 	}
 }
 

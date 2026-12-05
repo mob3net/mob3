@@ -141,3 +141,40 @@ func TestMCPScreenshotAndErrors(t *testing.T) {
 		t.Fatalf("unknown tool not marked error: %+v", resps[2])
 	}
 }
+
+func TestMCPSaveProfileTool(t *testing.T) {
+	a := &fakeAutomation{}
+	called := false
+	runner := profileRunner{automationRunner: a, save: func() (string, error) {
+		called = true
+		return "Saved profile /tmp/example.bin (1 cookies, 2 localStorage origins)", nil
+	}}
+	input := strings.Join([]string{
+		`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"save_profile","arguments":{}}}`,
+		`{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}`,
+	}, "\n")
+	var out, errOut bytes.Buffer
+	if code := RunMCP(runner, strings.NewReader(input), &out, &errOut); code != 0 {
+		t.Fatalf("RunMCP = %d: %s", code, errOut.String())
+	}
+	if !called {
+		t.Fatal("save_profile did not call the save function")
+	}
+	resps := mcpResponses(t, out.String())
+	if got := mcpText(t, resps[1]); !strings.Contains(got, "Saved profile") {
+		t.Fatalf("save_profile = %q", got)
+	}
+	list, _ := resps[2]["result"].(map[string]any)
+	tools, _ := list["tools"].([]any)
+	found := false
+	for _, item := range tools {
+		tool, _ := item.(map[string]any)
+		if tool["name"] == "save_profile" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("save_profile missing from tools/list")
+	}
+}
