@@ -40,7 +40,30 @@ func TestFileRequestOpensPickerAndSendsSelection(t *testing.T) {
 	if !tab.uploadOverlay.isOpen() || tab.uploadOverlay.path != "/home/user" {
 		t.Fatal("file picker did not start at home")
 	}
+	var opened, closed bool
+	for _, cmd := range rec.cmds {
+		if a, ok := cmd.Body.(protocol.App); ok && a.Action == protocol.AppFrontendOverlay {
+			if a.Arg == 1 {
+				opened = true
+			}
+			if a.Arg == 0 {
+				closed = true
+			}
+		}
+	}
+	if !opened {
+		t.Fatal("file picker did not tell the engine it covers the page")
+	}
 	tab.handleShellKey("enter")
+	closed = false
+	for _, cmd := range rec.cmds {
+		if a, ok := cmd.Body.(protocol.App); ok && a.Action == protocol.AppFrontendOverlay && a.Arg == 0 {
+			closed = true
+		}
+	}
+	if !closed {
+		t.Fatal("file picker did not clear the frontend overlay")
+	}
 	var got *protocol.FileSelection
 	for _, cmd := range rec.cmds {
 		if v, ok := cmd.Body.(protocol.FileSelection); ok {

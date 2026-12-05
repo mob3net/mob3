@@ -59,6 +59,7 @@ func (w *uploadOverlay) start(l *Tab, v protocol.FileRequest) {
 	w.top = 0
 	w.status = ""
 	w.base = l.State.Page
+	l.setFrontendOverlay(true)
 	w.refresh(l)
 	w.sync(l)
 }
@@ -112,6 +113,7 @@ func (w *uploadOverlay) close(l *Tab) {
 		return
 	}
 	w.active = false
+	l.setFrontendOverlay(false)
 	l.State.Page = w.base
 	if l.Presenter != nil {
 		l.Presenter.SetUpload(nil)
