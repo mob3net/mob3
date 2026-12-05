@@ -104,6 +104,61 @@ func (a *Access) ListDirs(path string) ([]string, error) {
 	return out, nil
 }
 
+// Entry is one file or directory in an explicit directory listing.
+type Entry struct {
+	Name string
+	Path string
+	Dir  bool
+	Size int64
+}
+
+// List returns the files and directories inside one explicit directory,
+// directories first and then names in sorted order. It never recurses and caps
+// the result. Special files are skipped.
+func (a *Access) List(path string) ([]Entry, error) {
+	if !a.Enabled() {
+		return nil, ErrDisabled
+	}
+	if strings.TrimSpace(path) == "" || strings.ContainsRune(path, 0) {
+		return nil, ErrInvalid
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, ErrNotRegular
+	}
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Entry, 0, len(entries))
+	for _, entry := range entries {
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		if !info.IsDir() && !info.Mode().IsRegular() {
+			continue
+		}
+		out = append(out, Entry{
+			Name: entry.Name(), Path: filepath.Join(path, entry.Name()),
+			Dir: info.IsDir(), Size: info.Size(),
+		})
+		if len(out) >= 2000 {
+			break
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Dir != out[j].Dir {
+			return out[i].Dir
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out, nil
+}
+
 // Read opens one explicit regular-file path and returns at most max bytes.
 // max must be positive. Directories, devices, FIFOs and other non-regular
 // files are rejected after opening so the check matches the opened object.

@@ -346,7 +346,8 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/dialog.go` | JS alert/confirm/prompt state and input, modal layout, prompt editing and answer routing. |
 | `internal/frontend/select.go` | Page select popup state and input, layout and `SelectResult` answer. |
 | `internal/frontend/download.go` | Download file-name prompt, folder selector, download-manager list, progress/selection/interruption input, and curl-hint fallback state, layout and drawing. |
-| `internal/frontend/upload.go` | App-owned file-selection interface and the selected-file metadata passed to the engine. |
+| `internal/frontend/upload.go` | Upload file browser state, layout, drawing, keyboard/mouse navigation and the selection handoff to the engine. |
+| `internal/frontend/upload_control.go` | App-owned upload selector interface and selected-file metadata. |
 | `internal/frontend/download_manager.go` | The `DownloadControl` interface and status values the app-owned manager implements. |
 | `internal/frontend/notice.go` | Informational notice state and input, layout and drawing. |
 | `internal/frontend/hints.go` | Hint state and input, prefix matching and overlay painting, including the red generated labels for dismiss mode. |

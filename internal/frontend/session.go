@@ -111,6 +111,7 @@ type Tab struct {
 	profileOverlay
 	historyOverlay
 	dialogOverlay
+	uploadOverlay
 	promptOverlay
 	findOverlay
 	menuOverlay
@@ -548,7 +549,7 @@ func (l *Tab) applyEvent(ev protocol.Event) (bool, error) {
 	case protocol.Dialog:
 		l.dialogOverlay.start(l, v)
 	case protocol.FileRequest:
-		l.dialogOverlay.startFile(l, v)
+		l.uploadOverlay.start(l, v)
 	case protocol.FindResults:
 		if l.findOverlay.isOpen() {
 			l.findOverlay.setResults(l, v.Current, v.Total)

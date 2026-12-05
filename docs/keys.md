@@ -232,10 +232,11 @@ disabled; the curl popup remains available and `y` copies its command.
 
 ## Uploads
 
-Clicking a file input opens an exact-path prompt. `Enter` opens the named file
-and attaches it to the form; `Esc` cancels. The file is streamed into a
-multipart POST without passing the path to the page. Uploads are disabled by
-`-no-file-transfer`.
+Clicking a file input opens a file browser at your home directory. `Enter`
+opens a folder or chooses the highlighted file, `h`/`Backspace` goes to the
+parent, `g` returns home and `Esc` cancels. The app streams the chosen file into
+the multipart form without passing the path to the page. Uploads are disabled
+by `-no-file-transfer`.
 
 ## Mouse
 

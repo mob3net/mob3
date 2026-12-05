@@ -51,6 +51,29 @@ func TestOpenStreamsRegularFile(t *testing.T) {
 	}
 }
 
+func TestListReturnsDirsThenFiles(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "b.txt"), []byte("b"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	entries, err := New(Config{Enabled: true}).List(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(entries) != 3 || !entries[0].Dir || entries[0].Name != "sub" {
+		t.Fatalf("entries = %+v", entries)
+	}
+	if entries[1].Name != "a.txt" || entries[2].Name != "b.txt" {
+		t.Fatalf("file order = %+v", entries)
+	}
+}
+
 func TestReadRegularFileAndLimit(t *testing.T) {
 	dir := t.TempDir()
 	path := writeTestFile(t, dir, "input.txt", "hello")

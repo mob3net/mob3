@@ -212,10 +212,10 @@ With `-no-file-transfer`, no download is written and the curl popup remains
 available for copying. A PDF reached by normal navigation opens in the text
 viewer instead; download it from the viewer’s download action.
 
-Clicking a file input opens an exact-path prompt. The app opens the named
-regular file through `internal/fileaccess` and streams it into a multipart
-request; the page never receives the path. `-no-file-transfer` disables
-uploads.
+Clicking a file input opens a file browser at the user's home directory. The
+app opens the chosen regular file through `internal/fileaccess` and streams it
+into a multipart request; the page never receives the path. `-no-file-transfer`
+disables uploads.
 
 ## TLS trust store
 

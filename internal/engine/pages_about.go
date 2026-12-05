@@ -299,8 +299,9 @@ and streams the file from disk.</p>
 opens the save prompt. Enter a destination path and press <b>Enter</b>; the
 download manager shows progress and <b>S</b> reopens it later. With
 <b>-no-file-transfer</b> the curl popup is shown instead.</p>
-<p>Click the file control below to choose an exact path. The app opens the file
-and streams it into the multipart form without passing the path to the page.</p>
+<p>Click the file control below to open a browser at your home directory. Choose
+a file and press <b>Enter</b>; the app opens it and streams it into the
+multipart form without passing the path to the page.</p>
 <h3>Form controls</h3>
 <form action="about:help" method="get">
 <p><label>Text input: <input name="demo-text" placeholder="try typing here"></label></p>

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"mime"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -19,14 +20,43 @@ import (
 type uploadControl struct {
 	access *fileaccess.Access
 	host   *host.Session
+	home   string
 }
 
 func newUploadControl(access *fileaccess.Access, hostSession *host.Session) *uploadControl {
-	return &uploadControl{access: access, host: hostSession}
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		home = "."
+	}
+	return &uploadControl{access: access, host: hostSession, home: home}
 }
 
 func (u *uploadControl) Enabled() bool {
 	return u != nil && u.access != nil && u.access.Enabled() && u.host != nil
+}
+
+func (u *uploadControl) HomeDir() string {
+	if u == nil {
+		return ""
+	}
+	return u.home
+}
+
+func (u *uploadControl) List(path string) ([]frontend.UploadEntry, error) {
+	if !u.Enabled() {
+		return nil, fileaccess.ErrDisabled
+	}
+	entries, err := u.access.List(path)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]frontend.UploadEntry, len(entries))
+	for i, entry := range entries {
+		out[i] = frontend.UploadEntry{
+			Name: entry.Name, Path: entry.Path, Dir: entry.Dir, Size: entry.Size,
+		}
+	}
+	return out, nil
 }
 
 func (u *uploadControl) Select(path string) (frontend.UploadFile, error) {

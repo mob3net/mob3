@@ -67,6 +67,7 @@ type Presenter struct {
 	showProfile   bool
 	history       *historyView
 	download      *DownloadView
+	upload        *UploadView
 	downloads     int
 	downloadShown bool
 	notice        *NoticeView
@@ -386,6 +387,15 @@ func (p *Presenter) SetDownload(v *DownloadView) {
 	p.prev = nil
 }
 
+// SetUpload installs or clears the local-file selector.
+func (p *Presenter) SetUpload(v *UploadView) {
+	p.upload = v
+	p.setViewWindow(layerDownload, v != nil, func(c *chromeCanvas, st protocol.State) {
+		DrawUpload(c, st, v)
+	})
+	p.prev = nil
+}
+
 // SetNotice installs or clears the informational notice.
 func (p *Presenter) SetNotice(v *NoticeView) {
 	p.notice = v
@@ -437,7 +447,7 @@ func (p *Presenter) SetState(st protocol.State) {
 func (p *Presenter) overlayOpen() bool {
 	return p.state.Menu != protocol.MenuNone || p.dialog != nil ||
 		p.selectView != nil || p.configView != nil || p.history != nil ||
-		p.download != nil || p.notice != nil || p.crash != nil || p.hint != nil
+		p.download != nil || p.upload != nil || p.notice != nil || p.crash != nil || p.hint != nil
 }
 
 // Refresh re-presents the last frame with the current state. It is used when

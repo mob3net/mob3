@@ -8,12 +8,17 @@ import (
 )
 
 type fakeUploadControl struct {
+	entries  []UploadEntry
 	file     UploadFile
 	err      error
 	released string
 }
 
-func (f *fakeUploadControl) Enabled() bool { return true }
+func (f *fakeUploadControl) Enabled() bool   { return true }
+func (f *fakeUploadControl) HomeDir() string { return "/home/user" }
+func (f *fakeUploadControl) List(string) ([]UploadEntry, error) {
+	return f.entries, nil
+}
 func (f *fakeUploadControl) Select(string) (UploadFile, error) {
 	return f.file, f.err
 }
@@ -21,18 +26,20 @@ func (f *fakeUploadControl) Release(token string) { f.released = token }
 
 func TestFileRequestOpensPickerAndSendsSelection(t *testing.T) {
 	rec := &recordSession{}
-	uploads := &fakeUploadControl{file: UploadFile{
-		Token: "token", Name: "notes.txt", ContentType: "text/plain", Size: 12,
-	}}
+	uploads := &fakeUploadControl{
+		entries: []UploadEntry{{Name: "notes.txt", Path: "/home/user/notes.txt", Size: 12}},
+		file: UploadFile{
+			Token: "token", Name: "notes.txt", ContentType: "text/plain", Size: 12,
+		},
+	}
 	tab := &Tab{Session: rec, Actions: TabActions{Uploads: uploads}}
 	tab.State.Page = protocol.State{FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2}
 	if _, err := tab.applyEvent(protocol.Event{Body: protocol.FileRequest{ID: 4, Accept: ".txt"}}); err != nil {
 		t.Fatal(err)
 	}
-	if !tab.dialogOverlay.isOpen() || !tab.dialogOverlay.dialogFile {
-		t.Fatal("file picker did not open")
+	if !tab.uploadOverlay.isOpen() || tab.uploadOverlay.path != "/home/user" {
+		t.Fatal("file picker did not start at home")
 	}
-	tab.dialogOverlay.dialogView.Value = "notes.txt"
 	tab.handleShellKey("enter")
 	var got *protocol.FileSelection
 	for _, cmd := range rec.cmds {
@@ -45,19 +52,21 @@ func TestFileRequestOpensPickerAndSendsSelection(t *testing.T) {
 	}
 }
 
-func TestFilePickerKeepsPathError(t *testing.T) {
+func TestFilePickerKeepsSelectionError(t *testing.T) {
 	rec := &recordSession{}
-	uploads := &fakeUploadControl{err: errors.New("missing")}
+	uploads := &fakeUploadControl{
+		entries: []UploadEntry{{Name: "missing.txt", Path: "/home/user/missing.txt"}},
+		err:     errors.New("missing"),
+	}
 	tab := &Tab{Session: rec, Actions: TabActions{Uploads: uploads}}
 	tab.State.Page = protocol.State{FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2}
 	tab.applyEvent(protocol.Event{Body: protocol.FileRequest{ID: 5}})
-	tab.dialogOverlay.dialogView.Value = "/missing"
 	tab.handleShellKey("enter")
-	if !tab.dialogOverlay.isOpen() {
+	if !tab.uploadOverlay.isOpen() {
 		t.Fatal("picker closed on a read error")
 	}
-	if tab.dialogOverlay.dialogView.Text != "Cannot use file: missing" {
-		t.Fatalf("picker text = %q", tab.dialogOverlay.dialogView.Text)
+	if tab.uploadOverlay.status != "missing" {
+		t.Fatalf("picker status = %q", tab.uploadOverlay.status)
 	}
 }
 
@@ -66,7 +75,7 @@ func TestFileRequestDisabledSendsError(t *testing.T) {
 	tab := &Tab{Session: rec}
 	tab.State.Page = protocol.State{FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2}
 	tab.applyEvent(protocol.Event{Body: protocol.FileRequest{ID: 6}})
-	if tab.dialogOverlay.isOpen() {
+	if tab.uploadOverlay.isOpen() {
 		t.Fatal("picker opened without an upload control")
 	}
 	var got *protocol.FileSelection

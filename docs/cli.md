@@ -99,8 +99,9 @@ when the server reports a length. Up to
 With `-no-file-transfer`, no files are written; the curl popup remains
 available and `y` copies its command.
 
-Clicking a file input opens an exact-path prompt. `Enter` opens the named file
-and attaches it to the form; `Esc` cancels. The app streams the file into a
+Clicking a file input opens a file browser at your home directory. `Enter`
+opens a folder or chooses the highlighted file, `h` goes to the parent, `g`
+returns home and `Esc` cancels. The app streams the chosen file into a
 multipart POST; `-no-file-transfer` disables uploads.
 
 ## Profiles

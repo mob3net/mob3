@@ -55,8 +55,8 @@ type overlay interface {
 // allWindows returns every front-end window in registration order. The order
 // only identifies them; windowStack derives priority from layer. The console is
 // a full-screen surface, not a window, and is dispatched directly by the tab.
-func (l *Tab) allWindows() [12]overlay {
-	return [12]overlay{
+func (l *Tab) allWindows() [13]overlay {
+	return [13]overlay{
 		&l.linkPreviewOverlay,
 		&l.hintOverlay,
 		&l.downloadOverlay,
@@ -66,6 +66,7 @@ func (l *Tab) allWindows() [12]overlay {
 		&l.profileOverlay,
 		&l.historyOverlay,
 		&l.dialogOverlay,
+		&l.uploadOverlay,
 		&l.promptOverlay,
 		&l.findOverlay,
 		&l.menuOverlay,
@@ -75,7 +76,7 @@ func (l *Tab) allWindows() [12]overlay {
 // windowStack returns the open windows in input order, topmost first. Equal
 // layers keep registration order. The fixed array avoids an allocation on the
 // input path.
-func (l *Tab) windowStack() (stack [12]overlay, count int) {
+func (l *Tab) windowStack() (stack [13]overlay, count int) {
 	for _, o := range l.allWindows() {
 		if !o.isOpen() {
 			continue
