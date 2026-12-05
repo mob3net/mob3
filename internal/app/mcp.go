@@ -269,8 +269,8 @@ func mcpToolDefinitions() []map[string]any {
 		{
 			"name": "request",
 			"description": "Return one request as JSON, including status, size, elapsed time, final URL, content type " +
-				"and response headers. Set-Cookie headers are omitted. Omit id for the newest request; ids come " +
-				"from the requests list.",
+				"and response headers, including Set-Cookie. Treat details as capable of containing credentials. " +
+				"Omit id for the newest request; ids come from the requests list.",
 			"inputSchema": object(map[string]any{
 				"id": integer("request id from requests; omit or pass 0 for the newest"),
 			}),

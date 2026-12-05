@@ -513,8 +513,9 @@ These expose the same diagnostics as the in-browser `!` console:
   0 shows all, up to the 512-entry cap).
 - `request` returns one entry as JSON with id, method, URL, final URL, kind,
   status, size, elapsed milliseconds, cache state, error, content type and
-  bounded response headers. Omit `id` for the newest request. `Set-Cookie` is
-  omitted from the stored headers; use `cookies` for cookie values.
+  bounded response headers, including `Set-Cookie`. Omit `id` for the newest
+  request. Response headers can contain session credentials, so request details
+  are for trusted clients like the interactive console.
 - `logs` returns JavaScript console messages and uncaught errors in order, with
   `· error` in the header when the page has a script error. `limit` keeps the
   newest entries (default 200; 0 shows all retained entries). Logs and the

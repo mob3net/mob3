@@ -35,7 +35,7 @@ func testCommands() []Command {
 		{Session: 11, Seq: 11, Body: SelectResult{ID: 9, Index: 2, Cancel: true}},
 		{Session: 12, Seq: 12, Body: ModalClose{Kind: ModalDownload, Copied: true, Chars: 12}},
 		{Session: 13, Seq: 13, Body: HintResult{Target: 2}},
-		{Session: 15, Seq: 15, Body: ConsoleAction{Op: ConsoleWindow, Pane: 3, Start: 4, Rows: 7, Width: 80, Enter: true, Text: "1+1"}},
+		{Session: 15, Seq: 15, Body: ConsoleAction{Op: ConsoleWindow, Pane: 3, Start: 4, Rows: 7, Width: 80, Enter: true, Detail: true, Text: "1+1"}},
 		{Session: 16, Seq: 16, Body: History{Entries: []HistoryEntry{{URL: "https://example.test/a"}, {URL: "about:help"}}, Current: 1}},
 		{Session: 17, Seq: 17, Body: Restore{EntryID: 42, URL: "https://example.test/a", Scroll: 9}},
 		{Session: 18, Seq: 18, Body: Visibility{Active: true}},

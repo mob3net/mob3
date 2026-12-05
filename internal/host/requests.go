@@ -2,6 +2,7 @@ package host
 
 import (
 	"net/http"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -156,16 +157,14 @@ func (l *RequestLog) Snapshot() []Record {
 	return out
 }
 
-// logResponseHeaders copies the response headers kept for request details.
-// Set-Cookie is omitted so HttpOnly values do not leak into the general
-// request log; the cookies tool is the explicit host-side reader.
+// logResponseHeaders copies the response headers kept for request details,
+// including Set-Cookie. The request log is a privileged diagnostic surface, not
+// page script; protocol.FetchResponse filtering still keeps these headers away
+// from fetch/XHR. Treat detail output as capable of containing credentials.
 func logResponseHeaders(h http.Header) []protocol.Header {
 	out := make([]protocol.Header, 0, len(h))
 	total := 0
 	for name, values := range h {
-		if strings.EqualFold(name, "Set-Cookie") || strings.EqualFold(name, "Set-Cookie2") {
-			continue
-		}
 		for _, value := range values {
 			if len(out) >= maxRequestLogHeaders {
 				return out
@@ -181,6 +180,12 @@ func logResponseHeaders(h http.Header) []protocol.Header {
 			total += size
 		}
 	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Name != out[j].Name {
+			return out[i].Name < out[j].Name
+		}
+		return out[i].Value < out[j].Value
+	})
 	return out
 }
 

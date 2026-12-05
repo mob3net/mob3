@@ -304,7 +304,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/frame.go` | Protocol-only ANSI encoder: color modes, SGR, 256-color mapping, structured scaled runs, mono attributes. |
 | `internal/frontend/png.go` | Protocol-frame-to-PNG renderer for `-png` and the MCP `screenshot` tool. Uses Go Mono faces from the approved `golang.org/x/image` module, 8×16 pixel cells, per-cell colors/attributes, half-block image cells, and underline/strike. |
 | `internal/engine/frame_protocol.go` | Mapper from the painted content grid to `protocol.Frame`; the only place internal cell fields become wire values. |
-| `internal/host/requests.go` | In-memory console request log, page generation, start/finish accounting, bounded response-header details (excluding `Set-Cookie`) and snapshots. |
+| `internal/host/requests.go` | In-memory console request log, page generation, start/finish accounting, bounded response-header details (including `Set-Cookie` for privileged diagnostics) and snapshots. |
 | `internal/host/settings.go` | User agent, search template and decoded-image caps, shared by navigation and image workers. |
 | `internal/host/certs.go` | `system`/`embedded` trust-store selection, the embedded Mozilla CA pool and the stable `CertTransport` wrapper. |
 | `internal/host/network.go` | Request metadata, local-network and mixed-content policy, dialers, pooled transport and HTTP client construction. |
@@ -341,7 +341,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/download.go` | Download curl hint state and input, layout and drawing. |
 | `internal/frontend/notice.go` | Informational notice state and input, layout and drawing. |
 | `internal/frontend/hints.go` | Hint state and input, prefix matching and overlay painting, including the red generated labels for dismiss mode. |
-| `internal/frontend/console.go` | Console view, per-section scroll, input, history, quit and find state, the confirmed site-data and cache clears; layout, renderer, status/input row, tabs, HTML highlight plus the shared find bar, window requests and console overlay stacking. |
+| `internal/frontend/console.go` | Console view, per-section scroll, input, history, quit and find state, the confirmed site-data and cache clears, and the Requests detail toggle; layout, renderer, status/input row, tabs, HTML highlight plus the shared find bar, window requests and console overlay stacking. |
 | `internal/frontend/find.go` | In-page find bar state, results status and its footer row. |
 | `internal/frontend/findbar.go` | Shared find query, caret and key handling for the page find bar and the console HTML find bar; the engine owns matching. |
 | `internal/frontend/listnav.go` | Shared list-selection movement for the history, view/zoom menu, select popup and Config window: the line/top/bottom subset of the movement key table plus clamped index moves. |
@@ -424,7 +424,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/engine/automation_inspect.go` | Paged link listing, request log, JSON request details, JS logs and page source. |
 | `internal/engine/automation_command.go` | `RunCommand` dispatch and JSON argument decoding. |
 | `internal/app/mcp.go` | Newline-delimited JSON-RPC 2.0 MCP server over stdin/stdout; tool calls go through the `automationRunner` interface, which in production is the protocol client. |
-| `internal/engine/session_console.go` | Console data, evaluation, tools, copy and stateless `ConsoleView` window slices; JS dialog request/response state; download/notice state; the confirmed site-data and resource-cache clears. The front end owns view, scroll, layout, input, history, quit, rendering and the find bar. |
+| `internal/engine/session_console.go` | Console data, evaluation, tools, copy and stateless `ConsoleView` window slices, including human-readable request-detail blocks; JS dialog request/response state; download/notice state; the confirmed site-data and resource-cache clears. The front end owns view, scroll, layout, input, history, quit, rendering and the find bar. |
 | `internal/engine/session_find.go` | Find state, navigation, result messages and page highlight painting; match computation calls `FindPageMatches`/`FindHTMLMatches`. The visible find bar, query, caret, next/previous and console HTML find scrolling are front-end-owned. |
 | `internal/engine/session_hints.go` | Hint-mode state, key handling, following, background-tab opening, the destination-preview step and the `x` dismiss targets; target discovery, glyph collection and label assignment call `BuildHintTargets`, `CollectHintGlyphs`, `AssignLinkHints` and `dismissTargets`. Overlay painting and input are front-end-owned (`frontend/hints.go`). |
 | `internal/engine/reader.go` | Reader-mode article extraction: candidate scoring, junk filtering, filtered tree cloning and the narrow `ReaderRules` stylesheet. |

@@ -176,6 +176,7 @@ func AppendCommand(dst []byte, c Command, lim Limits) ([]byte, error) {
 		e.i32(v.Rows)
 		e.i32(v.Width)
 		e.bool(v.Enter)
+		e.bool(v.Detail)
 		e.str(v.Text)
 	case ClientError:
 		kind = CmdClientError
@@ -505,7 +506,7 @@ func DecodeCommand(src []byte, lim Limits) (Command, []byte, error) {
 	case CmdHintResult:
 		body = HintResult{Target: d.i32(), Cancel: d.bool()}
 	case CmdConsoleAction:
-		body = ConsoleAction{Op: ConsoleOp(d.u8()), Pane: d.i32(), Start: d.i32(), Rows: d.i32(), Width: d.i32(), Enter: d.bool(), Text: d.str()}
+		body = ConsoleAction{Op: ConsoleOp(d.u8()), Pane: d.i32(), Start: d.i32(), Rows: d.i32(), Width: d.i32(), Enter: d.bool(), Detail: d.bool(), Text: d.str()}
 	case CmdClientError:
 		body = ClientError{Message: d.str()}
 	case CmdAutomation:

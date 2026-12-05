@@ -143,7 +143,8 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   `form`, `links`, `requests`, `logs`, `source`, `snapshot`, `history`,
   `clear`); evaluate one-line expressions in the page's runtime, with Up/Down or
   Ctrl-P/Ctrl-N history and results appended to the log. In the Requests tab,
-  `X` clears the in-memory resource cache after confirmation. In the Storage
+  `Enter` toggles request details and `X` clears the in-memory resource cache
+  after confirmation. In the Storage
   tab, `X` clears the current site's cookies, localStorage and sessionStorage
   after confirmation, which logs the page out. `clear`/`cls` empties either the
   JS log or the Tools scrollback, and the `×` in the console menu closes it.

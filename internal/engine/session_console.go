@@ -18,11 +18,12 @@ import (
 // a request cache, not UI state: the front end owns the pane, scroll, input and
 // history, and the engine only slices the section it asks for.
 type consoleWindow struct {
-	pane  int
-	start int
-	rows  int
-	width int
-	valid bool
+	pane   int
+	start  int
+	rows   int
+	width  int
+	detail bool
+	valid  bool
 }
 
 // consoleState is the JavaScript console data: the per-page log, the Tools
@@ -230,7 +231,7 @@ func (b *Session) applyConsoleWindow(v protocol.ConsoleAction) {
 	if width < 1 {
 		width = 1
 	}
-	b.window = consoleWindow{pane: pane, start: v.Start, rows: rows, width: width, valid: true}
+	b.window = consoleWindow{pane: pane, start: v.Start, rows: rows, width: width, detail: v.Detail, valid: true}
 }
 
 // consoleCopyText returns the full text of one console section. The HTML
@@ -238,6 +239,9 @@ func (b *Session) applyConsoleWindow(v protocol.ConsoleAction) {
 func (b *Session) consoleCopyText(pane int) string {
 	switch pane {
 	case consoleRequests:
+		if b.window.detail {
+			return strings.Join(b.requestDetailLines(), "\n")
+		}
 		return strings.Join(b.requestLines(), "\n")
 	case consoleStorage:
 		return strings.Join(b.storageLines(), "\n")
@@ -362,6 +366,75 @@ func (b *Session) requestLinesWidth(width int) []string {
 			line += "  " + StripTerminalControls(r.Err)
 		}
 		out = appendWrappedHanging(out, line, width)
+	}
+	if len(out) == 0 {
+		out = append(out, "(no requests for this page)")
+	}
+	return out
+}
+
+func (b *Session) requestDetailLines() []string {
+	return b.requestDetailLinesWidth(0)
+}
+
+// requestDetailLinesWidth formats the request log as human-readable blocks:
+// one summary line per request followed by status, final URL, content type,
+// error and response headers. Response headers include Set-Cookie; this is a
+// privileged diagnostic view, not page script.
+func (b *Session) requestDetailLinesWidth(width int) []string {
+	if b.loader == nil {
+		return []string{"(requests unavailable)"}
+	}
+	records := b.loader.RequestSnapshot()
+	out := make([]string, 0, len(records)*4)
+	for _, r := range records {
+		if len(out) > 0 {
+			out = append(out, "")
+		}
+		url := StripTerminalControls(r.URL)
+		out = appendWrappedHanging(out, fmt.Sprintf("[%d] %s %s", r.ID, r.Method, url), width)
+
+		status := "..."
+		size := "-"
+		if r.Done {
+			status = fmt.Sprintf("%d", r.Status)
+			if text := protocol.HTTPStatusText(r.Status); text != "" {
+				status += " " + text
+			}
+			size = humanSize(r.Size)
+		}
+		if r.Cached {
+			size = "cached"
+		}
+		if r.Err != "" {
+			status = "ERR"
+		}
+		meta := fmt.Sprintf("    %s · %s", status, size)
+		if r.Elapsed > 0 {
+			meta += " · " + r.Elapsed.String()
+		}
+		if r.Kind != "" {
+			meta += " · " + r.Kind
+		}
+		if r.Cached {
+			meta += " · cached"
+		}
+		out = appendWrappedHanging(out, meta, width)
+		if r.FinalURL != "" && r.FinalURL != r.URL {
+			out = appendWrappedHanging(out, "    final: "+StripTerminalControls(r.FinalURL), width)
+		}
+		if r.ContentType != "" {
+			out = appendWrappedHanging(out, "    type: "+StripTerminalControls(r.ContentType), width)
+		}
+		if r.Err != "" {
+			out = appendWrappedHanging(out, "    error: "+StripTerminalControls(r.Err), width)
+		}
+		if len(r.Headers) > 0 {
+			out = append(out, "    headers:")
+			for _, h := range r.Headers {
+				out = appendWrappedHanging(out, "      "+StripTerminalControls(h.Name)+": "+StripTerminalControls(h.Value), width)
+			}
+		}
 	}
 	if len(out) == 0 {
 		out = append(out, "(no requests for this page)")
@@ -804,7 +877,11 @@ func (b *Session) emitConsoleView() {
 		var lines []string
 		switch req.pane {
 		case consoleRequests:
-			lines = b.requestLinesWidth(contentWidth)
+			if req.detail {
+				lines = b.requestDetailLinesWidth(contentWidth)
+			} else {
+				lines = b.requestLinesWidth(contentWidth)
+			}
 			v.Summary = textwidth.Truncate(b.requestCacheSummary(), contentWidth)
 		case consoleStorage:
 			lines = b.storageLinesWidth(contentWidth)

@@ -81,26 +81,29 @@ func TestRequestLogFinishResult(t *testing.T) {
 	}
 }
 
-func TestLogResponseHeadersOmitsCookiesAndBounds(t *testing.T) {
+func TestLogResponseHeadersIncludesCookiesAndBounds(t *testing.T) {
 	h := http.Header{
 		"Content-Type": {"text/html; charset=utf-8"},
 		"Set-Cookie":   {"sid=secret"},
 		"X-Large":      {strings.Repeat("a", maxRequestLogHeaderValue+50)},
 	}
 	got := logResponseHeaders(h)
-	found := false
+	var cookie, large bool
 	for _, header := range got {
-		if header.Name == "Set-Cookie" {
-			t.Fatal("Set-Cookie leaked into request details")
-		}
-		if header.Name == "X-Large" {
-			found = true
+		switch header.Name {
+		case "Set-Cookie":
+			cookie = header.Value == "sid=secret"
+		case "X-Large":
+			large = true
 			if len(header.Value) > maxRequestLogHeaderValue {
 				t.Fatalf("header value = %d bytes", len(header.Value))
 			}
 		}
 	}
-	if !found {
+	if !cookie {
+		t.Fatalf("Set-Cookie missing from details: %+v", got)
+	}
+	if !large {
 		t.Fatalf("headers = %+v", got)
 	}
 }

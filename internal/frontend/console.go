@@ -26,7 +26,7 @@ const (
 	clearStorageText = " Clear this site's cookies and storage? y/N "
 	consoleHint      = "JavaScript input"
 	toolsHint        = "Tools: help · form · links · requests · logs · source · snapshot"
-	requestsHint     = "X to clear cache"
+	requestsHint     = "Enter: details · X to clear cache"
 	storageHint      = "X to clear site data"
 	htmlHint         = "/ to search"
 	consoleCloseIcon = " × "
@@ -42,25 +42,26 @@ const consoleLoadingLine = "(opening console…)"
 // the active section, scroll, input, history and quit state; the engine only
 // supplies the requested section window.
 type consoleOverlay struct {
-	consoleActive       bool
-	consoleView         protocol.ConsoleView
-	consoleViewURL      string
-	consolePane         int
-	consoleStart        [consolePaneCount]int
-	consoleTotal        [consolePaneCount]int
-	consoleFollow       [consolePaneCount]bool
-	consoleEdit         bool
-	consoleText         string
-	consoleCursor       int
-	consoleHist         [consolePaneCount]lineHistory
-	consoleQuit         bool
-	consoleConfirmClear bool
-	consoleClearOp      protocol.ConsoleOp
-	consoleClearText    string
-	consoleFindActive   bool
-	consoleFind         findBar
-	consoleFindLine     int
-	consoleFindSet      bool
+	consoleActive        bool
+	consoleView          protocol.ConsoleView
+	consoleViewURL       string
+	consolePane          int
+	consoleStart         [consolePaneCount]int
+	consoleTotal         [consolePaneCount]int
+	consoleFollow        [consolePaneCount]bool
+	consoleEdit          bool
+	consoleText          string
+	consoleCursor        int
+	consoleRequestDetail bool
+	consoleHist          [consolePaneCount]lineHistory
+	consoleQuit          bool
+	consoleConfirmClear  bool
+	consoleClearOp       protocol.ConsoleOp
+	consoleClearText     string
+	consoleFindActive    bool
+	consoleFind          findBar
+	consoleFindLine      int
+	consoleFindSet       bool
 }
 
 func (w *consoleOverlay) isOpen() bool { return w.consoleActive }
@@ -68,6 +69,7 @@ func (w *consoleOverlay) isOpen() bool { return w.consoleActive }
 func (w *consoleOverlay) reset(l *Tab) {
 	w.consoleActive = false
 	w.consoleEdit = false
+	w.consoleRequestDetail = false
 	w.consoleQuit = false
 	w.consoleConfirmClear = false
 	w.consoleClearOp = 0
@@ -100,6 +102,7 @@ func (w *consoleOverlay) close(l *Tab) {
 func (w *consoleOverlay) deactivate() {
 	w.consoleActive = false
 	w.consoleEdit = false
+	w.consoleRequestDetail = false
 	w.consoleQuit = false
 	w.consoleConfirmClear = false
 	w.consoleClearOp = 0
@@ -133,6 +136,7 @@ func (w *consoleOverlay) open(l *Tab) {
 		w.consoleFollow[consolePaneHTML] = false
 	}
 	w.consoleEdit = false
+	w.consoleRequestDetail = false
 	w.consoleText = ""
 	w.consoleCursor = 0
 	w.consoleQuit = false
@@ -318,6 +322,7 @@ func (w *consoleOverlay) request(l *Tab, enter bool) {
 	_ = l.Session.Send(protocol.Command{Body: protocol.ConsoleAction{
 		Op: protocol.ConsoleWindow, Pane: w.consolePane, Start: start,
 		Rows: w.contentRows(height), Width: width, Enter: enter,
+		Detail: w.consoleRequestDetail,
 	}})
 }
 
@@ -575,7 +580,17 @@ func (w *consoleOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		w.cycle(l, 1)
 	case "backtab", "h", "left":
 		w.cycle(l, -1)
-	case ":", "enter":
+	case "enter":
+		if w.consolePane == consolePaneRequests {
+			w.consoleRequestDetail = !w.consoleRequestDetail
+			w.consoleStart[w.consolePane] = -1
+			w.consoleFollow[w.consolePane] = true
+			w.present(l)
+			w.request(l, false)
+			return true, false
+		}
+		w.focusInput(l)
+	case ":":
 		w.focusInput(l)
 	case "y":
 		l.expectClipboard()

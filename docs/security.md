@@ -237,8 +237,9 @@ do not connect untrusted clients. Sessions are memory-only unless the server is
 started with an explicit `-mcp -profile PATH`; an unencrypted automation
 profile can then be read and updated with `save_profile`. The `set_cookie` and
 `cookies` tools write and read cookies, including HttpOnly cookies, for any
-`http` or `https` URL the client supplies, so cookie values can be session
-credentials and MCP access is equivalent to controlling the browser session.
+`http` or `https` URL the client supplies, and the `request` tool exposes
+response headers including `Set-Cookie`. These values can be session
+credentials, so MCP access is equivalent to controlling the browser session.
 Only connect MCP clients you trust. The `clear_site_data` tool clears the
 current site's cookies, storage and cached resources but does not delete the
 profile file or its other saved data.

@@ -82,6 +82,37 @@ func TestConsoleClearCacheConfirm(t *testing.T) {
 	}
 }
 
+func TestConsoleRequestsDetailToggle(t *testing.T) {
+	rec := &recordSession{}
+	tab := &Tab{Session: rec}
+	w := &tab.consoleOverlay
+	w.consoleActive = true
+	w.consolePane = consolePaneRequests
+	w.consoleView.Width = 80
+	w.consoleView.Height = 24
+
+	w.handleKey(tab, "enter")
+	if !w.consoleRequestDetail {
+		t.Fatal("Enter did not enable request details")
+	}
+	if got := w.ui().Hint; !strings.Contains(got, "details") {
+		t.Fatalf("hint = %q", got)
+	}
+	found := false
+	for _, cmd := range rec.cmds {
+		if a, ok := cmd.Body.(protocol.ConsoleAction); ok && a.Op == protocol.ConsoleWindow && a.Detail {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("detail window request missing: %+v", rec.cmds)
+	}
+	w.handleKey(tab, "enter")
+	if w.consoleRequestDetail {
+		t.Fatal("Enter did not disable request details")
+	}
+}
+
 func TestConsoleStatusRows(t *testing.T) {
 	for pane := 0; pane < consolePaneCount; pane++ {
 		l := consoleLayoutFor(24, pane)
@@ -113,7 +144,7 @@ func TestConsoleRequestsStatusRow(t *testing.T) {
 		t.Fatalf("content row = %q", got)
 	}
 	status := frameRowText(f, 22)
-	if !strings.HasPrefix(status, " Cache: 1B/2B · X to clear cache") {
+	if !strings.HasPrefix(status, " Cache: 1B/2B · Enter: details · X to clear cache") {
 		t.Fatalf("status row = %q", status)
 	}
 	if strings.Contains(status, ">") {

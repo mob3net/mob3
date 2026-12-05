@@ -368,13 +368,14 @@ const (
 
 // ConsoleAction applies one console operation.
 type ConsoleAction struct {
-	Op    ConsoleOp
-	Pane  int
-	Start int
-	Rows  int
-	Width int
-	Enter bool
-	Text  string
+	Op     ConsoleOp
+	Pane   int
+	Start  int
+	Rows   int
+	Width  int
+	Enter  bool
+	Detail bool
+	Text   string
 }
 
 func (ConsoleAction) commandKind() Kind { return CmdConsoleAction }

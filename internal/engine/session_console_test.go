@@ -185,6 +185,34 @@ func TestConsoleRequestLinesWrap(t *testing.T) {
 	}
 }
 
+func TestConsoleRequestDetailLines(t *testing.T) {
+	b := newTestSession(80, 24)
+	testHost(b.loader).Requests().SetRecords([]requestRecord{
+		{
+			ID: 1, Method: "GET", URL: "https://example.com/page", FinalURL: "https://example.com/home",
+			Kind: "doc", Status: 200, Size: 433, Done: true, ContentType: "text/html; charset=utf-8",
+			Headers: []protocol.Header{
+				{Name: "X-Test", Value: "detail"},
+				{Name: "Content-Type", Value: "text/html; charset=utf-8"},
+			},
+		},
+	})
+	lines := b.requestDetailLinesWidth(0)
+	got := strings.Join(lines, "\n")
+	for _, want := range []string{
+		"[1] GET https://example.com/page",
+		"200 OK",
+		"final: https://example.com/home",
+		"type: text/html; charset=utf-8",
+		"Content-Type: text/html; charset=utf-8",
+		"X-Test: detail",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("details missing %q:\n%s", want, got)
+		}
+	}
+}
+
 func TestConsoleToolLinesWrap(t *testing.T) {
 	b := newTestSession(60, 20)
 	b.appendToolLine(strings.Repeat("z", 200))
