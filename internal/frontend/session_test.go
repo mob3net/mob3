@@ -178,7 +178,7 @@ func TestShellKeysSendAppActions(t *testing.T) {
 	}
 }
 
-func TestGraphicsKeyOpensMenu(t *testing.T) {
+func TestGraphicsKeysCycleAndOpenMenu(t *testing.T) {
 	s := &recordSession{}
 	tab := &Tab{Session: s}
 	tab.State.Page = protocol.State{
@@ -186,11 +186,22 @@ func TestGraphicsKeyOpensMenu(t *testing.T) {
 		GraphicsMode:      GraphicsSixel,
 		GraphicsAvailable: 1<<GraphicsSixel | 1<<GraphicsBlocks | 1<<GraphicsNone,
 	}
+	cycled := false
+	tab.Actions.CycleGraphics = func() { cycled = true }
 	if handled, quit := tab.handleShellKey("i"); !handled || quit {
 		t.Fatal("i was not handled")
 	}
+	if !cycled {
+		t.Fatal("i did not cycle graphics")
+	}
+	if handled, quit := tab.handleShellKey("I"); !handled || quit {
+		t.Fatal("I was not handled")
+	}
 	if !tab.menuOverlay.isOpen() || tab.menuOverlay.menuKind != protocol.MenuGraphics {
-		t.Fatalf("i opened menu %v", tab.menuOverlay.menuKind)
+		t.Fatalf("I opened menu %v", tab.menuOverlay.menuKind)
+	}
+	if handled, _ := tab.menuOverlay.handleKey(tab, "I"); !handled || tab.menuOverlay.isOpen() {
+		t.Fatal("I did not close the graphics menu")
 	}
 }
 
@@ -1619,5 +1630,24 @@ func TestConsoleFindKeys(t *testing.T) {
 	}
 	if f, ok := s.cmds[0].Body.(protocol.Find); !ok || f.Scope != protocol.FindHTML || f.Query != "" {
 		t.Fatalf("ctrl-f open find = %#v", s.cmds[0].Body)
+	}
+}
+
+func TestCycleGraphicsWrapsAvailableModes(t *testing.T) {
+	loop := &SessionLoop{
+		GraphicsModes:   []GraphicsMode{GraphicsSixel, GraphicsBlocks, GraphicsNone},
+		CurrentGraphics: GraphicsSixel,
+	}
+	loop.cycleGraphics()
+	if loop.CurrentGraphics != GraphicsBlocks {
+		t.Fatalf("cycle 1 = %v, want blocks", loop.CurrentGraphics)
+	}
+	loop.cycleGraphics()
+	if loop.CurrentGraphics != GraphicsNone {
+		t.Fatalf("cycle 2 = %v, want none", loop.CurrentGraphics)
+	}
+	loop.cycleGraphics()
+	if loop.CurrentGraphics != GraphicsSixel {
+		t.Fatalf("cycle 3 = %v, want sixel", loop.CurrentGraphics)
 	}
 }

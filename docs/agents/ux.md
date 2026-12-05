@@ -172,7 +172,7 @@ agreement, the non-negotiable constraints and the change protocol.
   with kitty key disambiguation; legacy terminals send it as Tab, so `[`/`]`
   are the portable pair; arrow keys do not navigate), `r` reload, `R` toggle
   reader mode, `D` toggle dark mode, `J` toggle JavaScript and reload,
-  `i` open the graphics menu, `+`/`-` zoom the page in/out (25% to 200%, `0`
+  `i` cycle graphics modes, `I` open the graphics menu, `+`/`-` zoom the page in/out (25% to 200%, `0`
   resets to 100%), `Z` opens the zoom window (also via the URL row's clickable
   zoom badge), `X` open the page view options window (a switch
   list navigated with Up/Down, `j`/`k`, the mouse wheel or pointer hover and
@@ -521,8 +521,8 @@ agreement, the non-negotiable constraints and the change protocol.
   Clicking the `JavaScript:on`/`JavaScript:off` label toggles scripting for the
   session and reloads the current page, exactly like `J`; the console is
   opened by the `>_` icon or `!`.
-  Clicking the `Graphics:<mode>` label opens the same graphics menu as `i`,
-  and the `i` in that label is underlined to advertise the shortcut.
+  Clicking the `Graphics:<mode>` label opens the same graphics menu as `I`;
+  the `i` in that label is underlined as a click hint.
   Right-side items are dropped as the terminal narrows in priority order:
   memory first, then `Reader:…`, `Dark:…` and `JavaScript`, keeping the
   `Graphics` label longest because it is the mode indicator and a click target.

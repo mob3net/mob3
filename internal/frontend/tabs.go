@@ -401,6 +401,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		OpenTabBackground: l.newTabBackground,
 		Scroll:            l.scrollTabs,
 		SetGraphics:       l.setGraphics,
+		CycleGraphics:     l.cycleGraphics,
 		ToggleDark:        l.toggleDark,
 		Reload:            l.reloadDead,
 	}
@@ -515,6 +516,27 @@ func (l *SessionLoop) restoreScroll(tab *Tab, st protocol.State) {
 	if tab.Session != nil {
 		_ = tab.Session.Send(protocol.Command{Body: protocol.Scroll{To: to, HasTo: true}})
 	}
+}
+
+// cycleGraphics advances through the modes available on this terminal and
+// applies the next one to every tab.
+func (l *SessionLoop) cycleGraphics() {
+	if len(l.GraphicsModes) == 0 {
+		return
+	}
+	idx := -1
+	for i, mode := range l.GraphicsModes {
+		if mode == l.CurrentGraphics {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		idx = 0
+	} else {
+		idx = (idx + 1) % len(l.GraphicsModes)
+	}
+	l.setGraphics(l.GraphicsModes[idx])
 }
 
 // setGraphics switches every tab and the presenter to one graphics mode. The

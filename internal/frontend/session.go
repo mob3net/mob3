@@ -33,6 +33,7 @@ type TabActions struct {
 	OpenTabBackground func(url string)
 	Scroll            func(delta int)
 	SetGraphics       func(mode GraphicsMode)
+	CycleGraphics     func()
 	ToggleDark        func()
 	// Reload restarts a dead tab's engine at the tab's current URL. It is nil
 	// when the shell cannot create a replacement backend.
@@ -688,6 +689,11 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 	case "J":
 		return send(protocol.App{Action: protocol.AppToggleJS})
 	case "i":
+		if l.Actions.CycleGraphics != nil {
+			l.Actions.CycleGraphics()
+		}
+		return true, false
+	case "I":
 		l.menuOverlay.start(l, protocol.MenuGraphics)
 		return true, false
 	case "E":

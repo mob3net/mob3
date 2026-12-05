@@ -94,6 +94,14 @@ func (w *menuOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	case "i":
 		if w.menuKind == protocol.MenuGraphics {
 			w.close(l)
+			if l.Actions.CycleGraphics != nil {
+				l.Actions.CycleGraphics()
+			}
+			return true, false
+		}
+	case "I":
+		if w.menuKind == protocol.MenuGraphics {
+			w.close(l)
 			return true, false
 		}
 	case " ", "enter":

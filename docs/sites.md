@@ -38,7 +38,7 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   collapsing into one reflowed column.
 - PNG/JPEG/GIF/WebP/BMP/SVG/data-URI images when enabled with `-graphics`
   (`auto`, `kitty`, `iterm`, `sixel`, or `blocks` for half-block art); press
-  `i` to open the graphics menu and choose a mode. Sixel is selected automatically
+  `i` to cycle graphics modes, or `I` to open the graphics menu and choose a mode. Sixel is selected automatically
   on foot and can be forced elsewhere; it uses a palette, so photographs lose
   some colour precision. Sized missing images keep a light-gray alt placeholder.
   Images are off by default for speed.

@@ -64,7 +64,8 @@ The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
 <tr><td><b>R</b></td><td>toggle reader mode</td></tr>
 <tr><td><b>D</b></td><td>toggle dark mode</td></tr>
 <tr><td><b>J</b></td><td>toggle JavaScript and reload without or with scripts</td></tr>
-<tr><td><b>i</b></td><td>open the graphics menu: native protocol, blocks or none</td></tr>
+<tr><td><b>i</b></td><td>cycle through the available graphics modes</td></tr>
+<tr><td><b>I</b></td><td>open the graphics menu: native protocol, blocks or none</td></tr>
 <tr><td><b>+</b> / <b>-</b></td><td>zoom the page in / out (25% to 200%); fixed pixel layout, spacing, images and large kitty headings grow, body text keeps its size</td></tr>
 <tr><td><b>0</b></td><td>reset zoom to 100%</td></tr>
 <tr><td><b>Z</b></td><td>open the zoom window to choose a preset with the mouse, arrow keys, mouse wheel or pointer hover (the badge at the right end of the URL row does the same with the mouse)</td></tr>
@@ -216,7 +217,7 @@ shown.</p>
 <tr><td>right click a link</td><td>preview its URL; <b>Enter</b> follows, <b>y</b> copies, <b>Esc</b> cancels</td></tr>
 <tr><td>side back/forward button</td><td>go back / forward</td></tr>
 <tr><td>click the footer status message</td><td>open the full warning or error text, like <b>E</b></td></tr>
-<tr><td>click the footer <b>Graphics:…</b> label</td><td>open the graphics menu, like <b>i</b></td></tr>
+<tr><td>click the footer <b>Graphics:…</b> label</td><td>open the graphics menu, like <b>I</b></td></tr>
 <tr><td>click the footer <b>JavaScript:on</b>/<b>JavaScript:off</b> label</td><td>toggle JavaScript and reload the page, like <b>J</b></td></tr>
 <tr><td>click the footer <b>Dark:on</b>/<b>Dark:off</b> label</td><td>toggle dark mode</td></tr>
 <tr><td>click the footer <b>Reader:on</b>/<b>Reader:off</b> label</td><td>toggle reader mode</td></tr>

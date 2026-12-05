@@ -603,7 +603,7 @@ agreement, the non-negotiable constraints and the change protocol.
   sixel is auto-selected only on foot (`TERM` beginning with `foot`) and can be
   forced elsewhere with `-graphics=sixel`. Under tmux/screen/zellij
   auto-detection falls back to half-block art because the multiplexer consumes
-  graphics escapes unless passthrough is configured. `i` opens a graphics menu
+  graphics escapes unless passthrough is configured. `I` opens a graphics menu
   listing the available native protocols, blocks and none. Choosing a mode
   rebuilds the current page in place while keeping the scroll row. It does
   not reload the page or re-run its scripts: decoded images stay on the page

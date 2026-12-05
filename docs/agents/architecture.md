@@ -373,7 +373,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/app/profile.go` | Profile controller: default-path and `-profile` resolution, lock, unlock, create-from-session, settings precedence over flags, tab/history/cookie/storage snapshots, password management and the atomic save on exit. |
 | `internal/app/profile_prompt.go` | The startup prompts: no-echo profile password (Esc or Ctrl-C skips) and continue-without-profile for a held lock (Enter or `y` continues, Esc quits). |
 | `internal/app/run_options.go` | The validated `runOptions` surface, explicit-flag tracking for profile precedence, `onOff` and `cleanError`. |
-| `internal/app/graphics.go` | Native graphics detection, engine capabilities and the graphics modes offered by the `i` menu. |
+| `internal/app/graphics.go` | Native graphics detection, engine capabilities and the graphics modes offered by the `I` menu. |
 | `internal/app/interactive.go` | Interactive session boot: terminal raw mode/size/cell detection, `SessionConfig`, presenter, restored-tab opening, start/cleanup sequences, key/signal goroutines, `Init`/`Navigate` and the session loop. Falls back to dump when raw mode is unavailable. |
 | `internal/app/interactive_tabs.go` | Interactive tab registry: creates a loader and one `tabBackend` per tab, keeps the tab-to-backend map, and exposes graceful close and force kill to the session loop. A close that exceeds the grace period is force-discarded. |
 | `internal/app/interactive_backend.go` | `tabBackend` interface and the in-process implementation. `Kill` abandons a wedged handler without waiting, and release runs later if it returns. |
