@@ -38,7 +38,7 @@ func testHostResult() HostResult {
 		ID: 7,
 		Fetch: HostFetch{
 			Data: []byte("data"), ContentType: "text/html", FinalURL: final,
-			Status: 200, PageLocal: true,
+			Status: 200, PageLocal: true, Download: true, DownloadName: "file.bin",
 		},
 		JS: FetchResponse{
 			Status: 201, Headers: []Header{{Name: "X-Test", Value: "1"}},

@@ -14,6 +14,11 @@ type HostFetch struct {
 	FinalURL    *url.URL
 	Status      int
 	PageLocal   bool
+	// Download marks a response the host classified as a download before
+	// reading its body. Data is empty in that case and DownloadName carries the
+	// server-provided file name when one was present.
+	Download     bool
+	DownloadName string
 }
 
 // RequestRecord is one row in the console request log.

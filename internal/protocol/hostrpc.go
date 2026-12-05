@@ -366,15 +366,19 @@ func (e *encoder) hostFetch(r HostFetch) {
 	e.str(urlString(r.FinalURL))
 	e.i32(r.Status)
 	e.bool(r.PageLocal)
+	e.bool(r.Download)
+	e.str(r.DownloadName)
 }
 
 func (d *decoder) hostFetch() HostFetch {
 	return HostFetch{
-		Data:        d.blob(d.lim.MaxMessageBytes),
-		ContentType: d.str(),
-		FinalURL:    parseURLString(d.str()),
-		Status:      d.i32(),
-		PageLocal:   d.bool(),
+		Data:         d.blob(d.lim.MaxMessageBytes),
+		ContentType:  d.str(),
+		FinalURL:     parseURLString(d.str()),
+		Status:       d.i32(),
+		PageLocal:    d.bool(),
+		Download:     d.bool(),
+		DownloadName: d.str(),
 	}
 }
 
