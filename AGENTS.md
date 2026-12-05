@@ -277,6 +277,10 @@ published by the Pages build.
 - `internal/profile/` — the opt-in profile file: default-path resolution, outer
   format, PBKDF2/AES-GCM, atomic replacement, exclusive locking, size caps and
   the versioned section payload. Standard library only; owned by `app`.
+- `internal/fileaccess/` — the app-owned explicit local-file boundary: bounded
+  reads, regular-file checks, streaming temporary downloads, atomic commit and
+  overwrite refusal. Standard library only; never imported by the engine or
+  host. No user-facing file path is wired yet.
 - **Target boundary.** The code splits into `internal/protocol` (wire types,
   portable stream mux, single-stream page/host dispatcher, serializable host
   and storage RPC, liveness Ping/Pong, codec, shared-state ports and limits;
@@ -285,7 +289,8 @@ published by the Pages build.
   line editing; standard library only), `internal/textwidth` (pure
   terminal-cell text arithmetic; standard library only), `internal/movekeys`
   (pure viewport movement; standard library only), `internal/profile`
-  (opt-in profile storage; standard library only), `internal/engine` (HTML,
+  (opt-in profile storage; standard library only), `internal/fileaccess`
+  (explicit local file I/O; standard library only; app-owned), `internal/engine` (HTML,
   CSS, layout, paint, JS/DOM, PDF, images, document loading, find, selection,
   hints, reader),
   `internal/host` (network, cookies, cache, certificates, settings, request
@@ -294,10 +299,11 @@ published by the Pages build.
   lives in the front end and the download/curl hint is presentation; the
   engine keeps only a memory-only page cache. MOB3 keeps no global visited list
   or download history outside the opt-in profile. The allowed
-  imports are `app` → `engine`, `host`, `frontend`, `protocol`, `profile`, and
-  each of `engine`, `frontend` → `protocol`, `textedit`, `textwidth`,
-  `movekeys`, plus `host` → `protocol`; `internal/profile` imports only the
-  standard library. The
+  imports are `app` → `engine`, `host`, `frontend`, `protocol`, `profile`,
+  `fileaccess`, and each of `engine`, `frontend` → `protocol`, `textedit`,
+  `textwidth`, `movekeys`, plus `host` → `protocol`;
+  `internal/profile` and `internal/fileaccess` import only the standard
+  library. The
   front end and the host never
   import `engine`, and `engine` never imports `frontend`, `host`, `net` or
   `syscall`. A dependency test enforces the graph. The front end never names an

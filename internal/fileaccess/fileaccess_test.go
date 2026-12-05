@@ -1,0 +1,212 @@
+package fileaccess
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func writeTestFile(t *testing.T, dir, name, data string) string {
+	t.Helper()
+	path := filepath.Join(dir, name)
+	if err := os.WriteFile(path, []byte(data), 0o666); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+func TestReadRegularFileAndLimit(t *testing.T) {
+	dir := t.TempDir()
+	path := writeTestFile(t, dir, "input.txt", "hello")
+	a := New(Config{Enabled: true})
+
+	got, err := a.Read(path, 5)
+	if err != nil || string(got) != "hello" {
+		t.Fatalf("read = %q, %v", got, err)
+	}
+	if _, err := a.Read(path, 4); !errors.Is(err, ErrTooLarge) {
+		t.Fatalf("short limit error = %v", err)
+	}
+	if _, err := a.Read(path, 0); err == nil {
+		t.Fatal("zero limit was accepted")
+	}
+	if _, err := a.Read("", 10); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("empty path error = %v", err)
+	}
+	if _, err := a.Read(filepath.Join(dir, "missing"), 10); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("missing error = %v", err)
+	}
+}
+
+func TestReadRejectsDirectoriesAndSymlinkedDirectories(t *testing.T) {
+	dir := t.TempDir()
+	a := New(Config{Enabled: true})
+	if _, err := a.Read(dir, 1024); !errors.Is(err, ErrNotRegular) {
+		t.Fatalf("directory error = %v", err)
+	}
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink(dir, link); err == nil {
+		if _, err := a.Read(link, 1024); !errors.Is(err, ErrNotRegular) {
+			t.Fatalf("symlinked directory error = %v", err)
+		}
+	}
+}
+
+func TestDisabledAccessDoesNotTouchFilesystem(t *testing.T) {
+	a := New(Config{})
+	if _, err := a.Read("definitely-missing", 10); !errors.Is(err, ErrDisabled) {
+		t.Fatalf("read error = %v", err)
+	}
+	if _, err := a.CreateTemp("definitely-missing", "file"); !errors.Is(err, ErrDisabled) {
+		t.Fatalf("create error = %v", err)
+	}
+}
+
+func TestTempFileCommitAndPermissions(t *testing.T) {
+	dir := t.TempDir()
+	a := New(Config{Enabled: true})
+	tf, err := a.CreateTemp(dir, "download.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tf.Write([]byte("payload")); err != nil {
+		t.Fatal(err)
+	}
+	if got := tf.FinalPath(); got != filepath.Join(dir, "download.bin") {
+		t.Fatalf("final path = %q", got)
+	}
+	if err := tf.Commit(false); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "download.bin"))
+	if err != nil || string(got) != "payload" {
+		t.Fatalf("committed file = %q, %v", got, err)
+	}
+	info, err := os.Stat(filepath.Join(dir, "download.bin"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm()&0o600 != 0o600 {
+		t.Fatalf("permissions = %v", info.Mode().Perm())
+	}
+	if _, err := tf.Write([]byte("late")); err == nil {
+		t.Fatal("write after commit was accepted")
+	}
+	assertNoTempFiles(t, dir)
+}
+
+func TestTempFileCommitRefusesOverwrite(t *testing.T) {
+	dir := t.TempDir()
+	final := writeTestFile(t, dir, "download.bin", "old")
+	a := New(Config{Enabled: true})
+	tf, err := a.CreateTemp(dir, "download.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tf.Write([]byte("new")); err != nil {
+		t.Fatal(err)
+	}
+	if err := tf.Commit(false); !errors.Is(err, ErrOverwrite) {
+		t.Fatalf("commit error = %v", err)
+	}
+	got, _ := os.ReadFile(final)
+	if string(got) != "old" {
+		t.Fatalf("destination changed: %q", got)
+	}
+	assertNoTempFiles(t, dir)
+}
+
+func TestTempFileCommitOverwrite(t *testing.T) {
+	dir := t.TempDir()
+	final := writeTestFile(t, dir, "download.bin", "old")
+	a := New(Config{Enabled: true})
+	tf, err := a.CreateTemp(dir, "download.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tf.Write([]byte("new")); err != nil {
+		t.Fatal(err)
+	}
+	if err := tf.Commit(true); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(final)
+	if string(got) != "new" {
+		t.Fatalf("destination = %q", got)
+	}
+	assertNoTempFiles(t, dir)
+}
+
+func TestTempFileAbort(t *testing.T) {
+	dir := t.TempDir()
+	a := New(Config{Enabled: true})
+	tf, err := a.CreateTemp(dir, "download.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tf.Write([]byte("partial")); err != nil {
+		t.Fatal(err)
+	}
+	tf.Abort()
+	tf.Abort()
+	if _, err := os.Stat(filepath.Join(dir, "download.bin")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("final file exists: %v", err)
+	}
+	if _, err := tf.Write([]byte("late")); err == nil {
+		t.Fatal("write after abort was accepted")
+	}
+	assertNoTempFiles(t, dir)
+}
+
+func TestCreateTempValidation(t *testing.T) {
+	dir := t.TempDir()
+	a := New(Config{Enabled: true})
+	for _, name := range []string{"", ".", "..", "a/b"} {
+		if _, err := a.CreateTemp(dir, name); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("name %q error = %v", name, err)
+		}
+	}
+	if _, err := a.CreateTemp(filepath.Join(dir, "missing"), "file"); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("missing dir error = %v", err)
+	}
+	file := writeTestFile(t, dir, "plain", "x")
+	if _, err := a.CreateTemp(file, "file"); !errors.Is(err, ErrNotRegular) {
+		t.Fatalf("file as dir error = %v", err)
+	}
+}
+
+func TestTempFileCommitFailureCleansUp(t *testing.T) {
+	dir := t.TempDir()
+	a := New(Config{Enabled: true})
+	tf, err := a.CreateTemp(dir, "download.bin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tf.Write([]byte("payload")); err != nil {
+		t.Fatal(err)
+	}
+	// Point the destination at a path whose parent is a file so the rename
+	// fails and cleanup must remove the temporary file.
+	blocked := writeTestFile(t, dir, "blocked", "x")
+	tf.finalPath = filepath.Join(blocked, "download.bin")
+	if err := tf.Commit(false); err == nil {
+		t.Fatal("commit unexpectedly succeeded")
+	}
+	assertNoTempFiles(t, dir)
+}
+
+func assertNoTempFiles(t *testing.T, dir string) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".mob3-part-") {
+			t.Fatalf("temporary file remains: %s", entry.Name())
+		}
+	}
+}

@@ -18,6 +18,7 @@ in `internal/protocol`; this section records ownership.
 | `internal/textwidth` | Shared terminal-cell text arithmetic: rune/string widths and the wide-rune table, truncation, padding, tail windows and wrapping. Standard library only. |
 | `internal/movekeys` | Shared movement table and line/half/page step deltas for page and console scrolling, the wheel direction, and the line/top/bottom subset used by list selection. Standard library only. |
 | `internal/profile` | The opt-in profile file: default-path resolution, unprotected and PBKDF2/AES-GCM formats, atomic replacement, exclusive locking, size caps and the versioned section payload. Standard library only; owned by `app`. |
+| `internal/fileaccess` | The app-owned explicit local-file boundary: bounded reads, regular-file checks, streaming temporary downloads, atomic commit and overwrite refusal. Standard library only; never imported by the engine or host. No user-facing file path is wired yet. |
 | `internal/engine` | HTML/CSS parsing and style, document loading through `protocol.Host`, layout, paint into a content-rect frame, sobek and the DOM, PDF text extraction, image and SVG decoding, find, selection, hints, reader, dark palette. |
 | `internal/host` | HTTP/S, TLS and certificates, cookie jar (including profile snapshot/restore), resource cache, runtime settings and the request log. Session back/forward history lives in the front end, the download/curl hint is presentation, and the engine keeps only a memory-only page cache. |
 | `internal/frontend` | Terminal raw mode and key/mouse decoding, chrome and dialogs, session history, ANSI encoding, kitty/iTerm2/sixel placement, PNG output, clipboard. |
@@ -26,12 +27,13 @@ in `internal/protocol`; this section records ownership.
 Allowed imports:
 
 ```
-app         -> engine, host, frontend, protocol, profile
+app         -> engine, host, frontend, protocol, profile, fileaccess
 frontend    -> protocol, textedit, textwidth, movekeys
 engine      -> protocol, textedit, textwidth, movekeys
 host        -> protocol
 protocol    -> standard library only
 profile     -> standard library only
+fileaccess  -> standard library only
 textedit    -> standard library only
 textwidth   -> standard library only
 movekeys    -> standard library only
