@@ -64,25 +64,40 @@ func (w *historyOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	}
 	if next, ok := moveList(k, w.historyView.index, n); ok {
 		w.historyView.index = next
+		rows := l.State.Page.Height - 4
+		if rows < 1 {
+			rows = 1
+		}
+		w.historyView.top = listEnsureVisible(w.historyView.index, w.historyView.top, rows, n)
 	}
 	w.sync(l)
 	return true, false
 }
 
 func (w *historyOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
-	if ev.Wheel != 0 {
-		return true
-	}
 	layout := LayoutHistory(l.State.Page, &w.historyView)
 	if layout.BoxW <= 0 {
 		return true
 	}
-	if index, changed := listHover(layout.Rects, layout.Top, ev, w.historyView.index); changed {
-		w.historyView.index = index
+	rows := l.State.Page.Height - 4
+	if rows < 1 {
+		rows = 1
+	}
+	n := len(w.historyView.entries)
+	if ev.Wheel != 0 {
+		w.historyView.top = listWheelTop(w.historyView.top, ev.Wheel, rows, n)
 		w.sync(l)
 		return true
 	}
 	if ev.Motion {
+		x, y := mouseCell(ev)
+		if index, ok := listRowAt(layout.Rects, layout.Top, x, y); ok {
+			next, top := listHoverWindow(w.historyView.index, w.historyView.top, rows, n, index)
+			if next != w.historyView.index || top != w.historyView.top {
+				w.historyView.index, w.historyView.top = next, top
+				w.sync(l)
+			}
+		}
 		return true
 	}
 	if !ev.Press || ev.Button != MouseButtonLeft {
@@ -104,6 +119,7 @@ type historyView struct {
 	entries []historyEntry
 	current int
 	index   int
+	top     int
 }
 
 // LayoutHistory computes the history popup geometry without drawing it.
@@ -128,6 +144,8 @@ func LayoutHistory(st protocol.State, view *historyView) MenuLayout {
 		Hint:   " ↑↓ choose · Enter open · Esc close ",
 		Rows:   rows,
 		Active: active,
+		Top:    view.top,
+		TopSet: true,
 		MinW:   50,
 	})
 }

@@ -9,6 +9,7 @@ import (
 type menuOverlay struct {
 	menuKind  protocol.MenuKind
 	menuIndex int
+	menuTop   int
 	menuBase  protocol.State
 }
 
@@ -35,6 +36,7 @@ func (w *menuOverlay) start(l *Tab, kind protocol.MenuKind) {
 	case protocol.MenuGraphics:
 		w.menuIndex = graphicsMenuIndex(l.State.Page)
 	}
+	w.menuTop = menuStartTop(l.State.Page, w.menuIndex)
 	w.sync(l)
 }
 
@@ -45,6 +47,7 @@ func (w *menuOverlay) sync(l *Tab) {
 	st := l.State.Page
 	st.Menu = w.menuKind
 	st.MenuIndex = w.menuIndex
+	st.MenuTop = w.menuTop
 	st.KeysEngine = true
 	st.FrontendChrome = true
 	l.State.Page = st
@@ -110,6 +113,7 @@ func (w *menuOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	}
 	if next, ok := moveList(k, w.menuIndex, menuRowCount(l.State.Page)); ok {
 		w.menuIndex = next
+		w.menuTop = listEnsureVisible(w.menuIndex, w.menuTop, menuVisibleRows(l.State.Page), menuRowCount(l.State.Page))
 		w.sync(l)
 	}
 	return true, false
@@ -149,18 +153,20 @@ func (w *menuOverlay) activate(l *Tab) {
 
 func (w *menuOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if ev.Wheel != 0 {
-		delta := 1
-		if ev.Wheel < 0 {
-			delta = -1
-		}
-		w.menuIndex = moveChoice(w.menuIndex, delta, menuRowCount(l.State.Page))
+		w.menuTop = listWheelTop(w.menuTop, ev.Wheel, menuVisibleRows(l.State.Page), menuRowCount(l.State.Page))
 		w.sync(l)
 		return true
 	}
 	layout := LayoutMenu(l.State.Page)
-	if index, changed := listHover(layout.Rects, layout.Top, ev, w.menuIndex); changed {
-		w.menuIndex = index
-		w.sync(l)
+	if ev.Motion {
+		x, y := mouseCell(ev)
+		if index, ok := listRowAt(layout.Rects, layout.Top, x, y); ok {
+			next, top := listHoverWindow(w.menuIndex, w.menuTop, menuVisibleRows(l.State.Page), menuRowCount(l.State.Page), index)
+			if next != w.menuIndex || top != w.menuTop {
+				w.menuIndex, w.menuTop = next, top
+				w.sync(l)
+			}
+		}
 		return true
 	}
 	if ev.Motion {
@@ -185,6 +191,21 @@ func menuRowCount(st protocol.State) int {
 		return len(graphicsMenuModes(st))
 	}
 	return 3
+}
+
+func menuVisibleRows(st protocol.State) int {
+	rows := st.Height - 4
+	if rows < 1 {
+		rows = 1
+	}
+	if rows > menuRowCount(st) {
+		rows = menuRowCount(st)
+	}
+	return rows
+}
+
+func menuStartTop(st protocol.State, index int) int {
+	return listEnsureVisible(index, 0, menuVisibleRows(st), menuRowCount(st))
 }
 
 // graphicsMenuOrder fixes the row order shared by layout, movement and
@@ -287,6 +308,8 @@ func LayoutMenu(st protocol.State) MenuLayout {
 				{Label: "Background images", Marker: marker(st.ViewFlags&protocol.ViewFlagBackgrounds != 0), On: st.ViewFlags&protocol.ViewFlagBackgrounds != 0},
 			},
 			Active: st.MenuIndex,
+			Top:    st.MenuTop,
+			TopSet: true,
 			MinW:   40,
 		}
 	case protocol.MenuZoom:
@@ -294,6 +317,8 @@ func LayoutMenu(st protocol.State) MenuLayout {
 			Title:  "Zoom",
 			Hint:   " ↑↓ choose · Enter apply · Esc close ",
 			Active: st.MenuIndex,
+			Top:    st.MenuTop,
+			TopSet: true,
 			MinW:   32,
 		}
 		for _, pct := range zoomPresets {
@@ -308,6 +333,8 @@ func LayoutMenu(st protocol.State) MenuLayout {
 			Title:  "Graphics",
 			Hint:   " ↑↓ choose · Enter apply · Esc close ",
 			Active: st.MenuIndex,
+			Top:    st.MenuTop,
+			TopSet: true,
 			MinW:   36,
 		}
 		for _, mode := range graphicsMenuModes(st) {

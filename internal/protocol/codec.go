@@ -267,6 +267,7 @@ func AppendEvent(dst []byte, ev Event, lim Limits) ([]byte, error) {
 		e.i32(v.FindTotal)
 		e.u8(uint8(v.Menu))
 		e.i32(v.MenuIndex)
+		e.i32(v.MenuTop)
 		e.u32(v.ViewFlags)
 		e.i32(v.ZoomPercent)
 		e.u8(uint8(v.GraphicsMode))
@@ -616,6 +617,7 @@ func DecodeEvent(src []byte, lim Limits) (Event, []byte, error) {
 			FindTotal:         d.i32(),
 			Menu:              MenuKind(d.u8()),
 			MenuIndex:         d.i32(),
+			MenuTop:           d.i32(),
 			ViewFlags:         d.u32(),
 			ZoomPercent:       d.i32(),
 			GraphicsMode:      GraphicsMode(d.u8()),

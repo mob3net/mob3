@@ -75,6 +75,7 @@ type ProfileView struct {
 	Info   string
 	Rows   []profileRow
 	Index  int
+	Top    int
 	Status string
 	Err    string
 
@@ -102,6 +103,7 @@ type profileOverlay struct {
 	mode   profileMode
 
 	index int
+	top   int
 	rows  []profileRow
 
 	inputAction    profileAction
@@ -165,6 +167,7 @@ func (w *profileOverlay) start(l *Tab) {
 	w.base = l.State.Page
 	w.mode = profileModeMenu
 	w.index = 0
+	w.top = 0
 	w.status = ""
 	w.err = ""
 	w.clearPending()
@@ -220,6 +223,7 @@ func (w *profileOverlay) sync(l *Tab) {
 		Info:        profileInfoLine(l),
 		Rows:        append([]profileRow(nil), w.rows...),
 		Index:       w.index,
+		Top:         w.top,
 		Status:      w.viewStatus(),
 		Err:         w.err,
 		Editing:     w.mode == profileModeInput,
@@ -379,6 +383,7 @@ func (w *profileOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	}
 	if next, ok := moveList(k, w.index, len(w.rows)); ok {
 		w.index = next
+		w.top = listEnsureVisible(w.index, w.top, profileVisibleRows(l.State.Page), len(w.rows))
 		w.sync(l)
 	}
 	return true, false
@@ -668,11 +673,7 @@ func zeroBytes(b []byte) {
 
 func (w *profileOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if ev.Wheel != 0 {
-		delta := 1
-		if ev.Wheel < 0 {
-			delta = -1
-		}
-		w.index = moveChoice(w.index, delta, len(w.rows))
+		w.top = listWheelTop(w.top, ev.Wheel, profileVisibleRows(l.State.Page), len(w.rows))
 		w.sync(l)
 		return true
 	}
@@ -680,14 +681,17 @@ func (w *profileOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if layout.BoxW <= 0 {
 		return true
 	}
-	if w.mode == profileModeMenu {
-		if index, changed := listHover(layout.Rects, layout.Top, ev, w.index); changed {
-			w.index = index
-			w.sync(l)
-			return true
-		}
-	}
 	if ev.Motion {
+		if w.mode == profileModeMenu {
+			x, y := mouseCell(ev)
+			if index, ok := listRowAt(layout.Rects, layout.Top, x, y); ok {
+				next, top := listHoverWindow(w.index, w.top, profileVisibleRows(l.State.Page), len(w.rows), index)
+				if next != w.index || top != w.top {
+					w.index, w.top = next, top
+					w.sync(l)
+				}
+			}
+		}
 		return true
 	}
 	if !ev.Press || ev.Button != MouseButtonLeft {
@@ -707,6 +711,14 @@ func (w *profileOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	}
 	w.close(l)
 	return true
+}
+
+func profileVisibleRows(st protocol.State) int {
+	rows := st.Height - 7
+	if rows < 1 {
+		rows = 1
+	}
+	return rows
 }
 
 // ProfileLayout describes the profile window in terminal cells.
@@ -768,7 +780,7 @@ func LayoutProfile(st protocol.State, v *ProfileView) ProfileLayout {
 	if visible > maxRows {
 		visible = maxRows
 	}
-	top := listStart(active, visible, len(v.Rows))
+	top := listClampTop(v.Top, visible, len(v.Rows))
 	boxH := visible + 5
 	if boxH > st.Height {
 		boxH = st.Height

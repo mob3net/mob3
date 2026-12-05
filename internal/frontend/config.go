@@ -74,6 +74,7 @@ type ConfigRowView struct {
 type ConfigView struct {
 	Rows          []ConfigRowView
 	Index         int
+	Top           int
 	Editing       bool
 	EditValue     string
 	EditCursor    int
@@ -86,6 +87,7 @@ type ConfigView struct {
 type configOverlay struct {
 	configActive    bool
 	configIndex     int
+	configTop       int
 	configEditing   bool
 	configEditValue string
 	configEditCur   int
@@ -125,6 +127,7 @@ func (w *configOverlay) start(l *Tab) {
 	l.dismissOverlays()
 	w.configActive = true
 	w.configIndex = 0
+	w.configTop = 0
 	w.configEditing = false
 	w.configErr = ""
 	w.configBase = l.State.Page
@@ -203,6 +206,7 @@ func (w *configOverlay) buildView() {
 	w.configView = ConfigView{
 		Rows:          rows,
 		Index:         w.configIndex,
+		Top:           w.configTop,
 		Editing:       w.configEditing,
 		EditValue:     w.configEditValue,
 		EditCursor:    w.configEditCur,
@@ -408,6 +412,7 @@ func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	}
 	if next, ok := moveList(k, w.configIndex, len(configDefinitions)); ok {
 		w.configIndex = next
+		w.configTop = listEnsureVisible(w.configIndex, w.configTop, configVisibleRows(l.State.Page), len(configDefinitions))
 		w.sync(l)
 	}
 	return true, false
@@ -415,11 +420,7 @@ func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 
 func (w *configOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if ev.Wheel != 0 {
-		delta := 1
-		if ev.Wheel < 0 {
-			delta = -1
-		}
-		w.configIndex = moveChoice(w.configIndex, delta, len(configDefinitions))
+		w.configTop = listWheelTop(w.configTop, ev.Wheel, configVisibleRows(l.State.Page), len(configDefinitions))
 		w.sync(l)
 		return true
 	}
@@ -427,12 +428,18 @@ func (w *configOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if layout.BoxW <= 0 {
 		return true
 	}
-	if index, changed := listHover(layout.Rects, layout.Top, ev, w.configIndex); changed && !w.configEditing {
-		w.configIndex = index
-		w.sync(l)
-		return true
-	}
 	if ev.Motion {
+		if w.configEditing {
+			return true
+		}
+		x, y := mouseCell(ev)
+		if index, ok := listRowAt(layout.Rects, layout.Top, x, y); ok {
+			next, top := listHoverWindow(w.configIndex, w.configTop, configVisibleRows(l.State.Page), len(configDefinitions), index)
+			if next != w.configIndex || top != w.configTop {
+				w.configIndex, w.configTop = next, top
+				w.sync(l)
+			}
+		}
 		return true
 	}
 	if !ev.Press || ev.Button != MouseButtonLeft {
@@ -464,6 +471,14 @@ func (w *configOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	}
 	w.close(l)
 	return true
+}
+
+func configVisibleRows(st protocol.State) int {
+	rows := st.Height - 4
+	if rows < 1 {
+		rows = 1
+	}
+	return rows
 }
 
 // ConfigLayout describes the settings window in terminal cells.
@@ -520,7 +535,7 @@ func LayoutConfig(st protocol.State, v *ConfigView) ConfigLayout {
 	if visible > maxRows {
 		visible = maxRows
 	}
-	top := listStart(active, visible, len(v.Rows))
+	top := listClampTop(v.Top, visible, len(v.Rows))
 	boxH := visible + 4
 	if boxH > st.Height {
 		boxH = st.Height

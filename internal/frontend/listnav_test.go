@@ -91,6 +91,18 @@ func TestListWindowHelpers(t *testing.T) {
 	}
 }
 
+func TestListHoverWindowOnlyScrollsAtEdges(t *testing.T) {
+	if index, top := listHoverWindow(5, 2, 4, 12, 6); index != 6 || top != 2 {
+		t.Fatalf("middle hover = %d/%d, want 6/2", index, top)
+	}
+	if index, top := listHoverWindow(2, 2, 4, 12, 2); index != 1 || top != 1 {
+		t.Fatalf("top edge = %d/%d, want 1/1", index, top)
+	}
+	if index, top := listHoverWindow(5, 2, 4, 12, 5); index != 6 || top != 3 {
+		t.Fatalf("bottom edge = %d/%d, want 6/3", index, top)
+	}
+}
+
 func TestMoveChoiceClamps(t *testing.T) {
 	if got := moveChoice(0, -1, 3); got != 0 {
 		t.Fatalf("moveChoice below zero = %d", got)

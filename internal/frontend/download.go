@@ -32,11 +32,13 @@ type downloadOverlay struct {
 	selectAll  bool
 	items      []DownloadStatus
 	selected   int
+	managerTop int
 	statusLine string
 
 	dirPath     string
 	dirEntries  []string
 	dirSelected int
+	dirTop      int
 	dirStatus   string
 }
 
@@ -94,6 +96,7 @@ func (w *downloadOverlay) startManager(l *Tab) {
 	w.mode = downloadViewManager
 	w.statusLine = ""
 	w.selected = 0
+	w.managerTop = 0
 	l.setFrontendOverlay(true)
 	w.refreshItems(l)
 	w.sync(l)
@@ -106,6 +109,7 @@ func (w *downloadOverlay) startDirectory(l *Tab) {
 	w.mode = downloadViewDir
 	w.dirPath = l.Actions.Downloads.HomeDir()
 	w.dirSelected = 0
+	w.dirTop = 0
 	w.dirStatus = ""
 	w.refreshDir(l)
 	w.sync(l)
@@ -150,9 +154,9 @@ func (w *downloadOverlay) view(l *Tab) DownloadView {
 	v := DownloadView{
 		Mode: w.mode, Name: w.request.Name, Command: w.request.Command,
 		Path: w.path, Cursor: w.cursor, SelectAll: w.selectAll,
-		Items: w.items, Selected: w.selected, Status: w.statusLine,
+		Items: w.items, Selected: w.selected, Top: w.managerTop, Status: w.statusLine,
 		DirPath: w.dirPath, DirEntries: w.dirEntries,
-		DirSelected: w.dirSelected, DirStatus: w.dirStatus,
+		DirSelected: w.dirSelected, DirTop: w.dirTop, DirStatus: w.dirStatus,
 	}
 	if l != nil && l.Actions.Downloads != nil {
 		v.Directory = l.Actions.Downloads.Directory()
@@ -264,6 +268,7 @@ func (w *downloadOverlay) handlePromptKey(l *Tab, k string) (handled, quit bool)
 		}
 		w.mode = downloadViewManager
 		w.selected = 0
+		w.managerTop = 0
 		w.statusLine = "Download started"
 		w.refreshItems(l)
 		w.sync(l)
@@ -302,12 +307,14 @@ func (w *downloadOverlay) handleDirKey(l *Tab, k string) (handled, quit bool) {
 		if parent != w.dirPath {
 			w.dirPath = parent
 			w.dirSelected = 0
+			w.dirTop = 0
 			w.refreshDir(l)
 			w.sync(l)
 		}
 	case "g", "home":
 		w.dirPath = l.Actions.Downloads.HomeDir()
 		w.dirSelected = 0
+		w.dirTop = 0
 		w.refreshDir(l)
 		w.sync(l)
 	case "r":
@@ -316,6 +323,12 @@ func (w *downloadOverlay) handleDirKey(l *Tab, k string) (handled, quit bool) {
 	}
 	if next, ok := moveList(k, w.dirSelected, len(w.dirEntries)); ok {
 		w.dirSelected = next
+		layout := downloadLayout(l.State.Page, &w.downloadView)
+		rows := layout.BoxH - 7
+		if rows < 1 {
+			rows = 1
+		}
+		w.dirTop = listEnsureVisible(w.dirSelected, w.dirTop, rows, len(w.dirEntries))
 		w.sync(l)
 	}
 	return true, false
@@ -342,6 +355,7 @@ func (w *downloadOverlay) activateDir(l *Tab, index int) {
 	}
 	w.dirPath = w.dirEntries[index]
 	w.dirSelected = 0
+	w.dirTop = 0
 	w.refreshDir(l)
 	w.sync(l)
 }
@@ -349,6 +363,12 @@ func (w *downloadOverlay) activateDir(l *Tab, index int) {
 func (w *downloadOverlay) handleManagerKey(l *Tab, k string) (handled, quit bool) {
 	if next, ok := moveList(k, w.selected, len(w.items)); ok {
 		w.selected = next
+		layout := downloadLayout(l.State.Page, &w.downloadView)
+		rows := layout.BoxH - 4
+		if rows < 1 {
+			rows = 1
+		}
+		w.managerTop = listEnsureVisible(w.selected, w.managerTop, rows, len(w.items))
 		w.sync(l)
 		return true, false
 	}
@@ -373,9 +393,6 @@ func (w *downloadOverlay) handleManagerKey(l *Tab, k string) (handled, quit bool
 }
 
 func (w *downloadOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
-	if ev.Wheel != 0 {
-		return true
-	}
 	layout := downloadLayout(l.State.Page, &w.downloadView)
 	if layout.BoxW <= 0 {
 		return true
@@ -391,18 +408,38 @@ func (w *downloadOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		w.closeWith(l, false, 0)
 		return true
 	}
+	if ev.Wheel != 0 {
+		switch w.mode {
+		case downloadViewManager:
+			rows := layout.BoxH - 4
+			if rows < 1 {
+				rows = 1
+			}
+			w.managerTop = listWheelTop(w.managerTop, ev.Wheel, rows, len(w.items))
+			w.sync(l)
+		case downloadViewDir:
+			rows := layout.BoxH - 7
+			if rows < 1 {
+				rows = 1
+			}
+			w.dirTop = listWheelTop(w.dirTop, ev.Wheel, rows, len(w.dirEntries))
+			w.sync(l)
+		}
+		return true
+	}
 	switch w.mode {
 	case downloadViewManager:
 		rows := layout.BoxH - 4
 		if rows < 1 {
 			rows = 1
 		}
-		start := listStart(w.selected, rows, len(w.items))
+		start := listClampTop(w.managerTop, rows, len(w.items))
 		index := start + (y - (layout.BoxY + 3))
 		if y >= layout.BoxY+3 && y < layout.BoxY+layout.BoxH-2 && index >= 0 && index < len(w.items) {
 			if ev.Motion {
-				if index != w.selected {
-					w.selected = index
+				next, top := listHoverWindow(w.selected, w.managerTop, rows, len(w.items), index)
+				if next != w.selected || top != w.managerTop {
+					w.selected, w.managerTop = next, top
 					w.sync(l)
 				}
 			} else if ev.Press && ev.Button == MouseButtonLeft {
@@ -416,12 +453,13 @@ func (w *downloadOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		if rows < 1 {
 			rows = 1
 		}
-		start := listStart(w.dirSelected, rows, len(w.dirEntries))
+		start := listClampTop(w.dirTop, rows, len(w.dirEntries))
 		index := start + (y - (layout.BoxY + 5))
 		if y >= layout.BoxY+5 && y < layout.BoxY+layout.BoxH-2 && index >= 0 && index < len(w.dirEntries) {
 			if ev.Motion {
-				if index != w.dirSelected {
-					w.dirSelected = index
+				next, top := listHoverWindow(w.dirSelected, w.dirTop, rows, len(w.dirEntries), index)
+				if next != w.dirSelected || top != w.dirTop {
+					w.dirSelected, w.dirTop = next, top
 					w.sync(l)
 				}
 			} else if ev.Press && ev.Button == MouseButtonLeft {
@@ -444,12 +482,14 @@ type DownloadView struct {
 	SelectAll bool
 	Items     []DownloadStatus
 	Selected  int
+	Top       int
 	Status    string
 
 	Directory   string
 	DirPath     string
 	DirEntries  []string
 	DirSelected int
+	DirTop      int
 	DirStatus   string
 }
 
@@ -565,7 +605,7 @@ func drawDownloadDirectory(c *chromeCanvas, layout MenuLayout, v *DownloadView, 
 	if rows < 1 {
 		rows = 1
 	}
-	start := listStart(v.DirSelected, rows, len(v.DirEntries))
+	start := listClampTop(v.DirTop, rows, len(v.DirEntries))
 	for i := 0; i < rows && start+i < len(v.DirEntries); i++ {
 		mark := "  "
 		if start+i == v.DirSelected {
@@ -595,7 +635,7 @@ func drawDownloadManager(c *chromeCanvas, layout MenuLayout, v *DownloadView, pa
 	if rows < 1 {
 		rows = 1
 	}
-	start := listStart(v.Selected, rows, len(v.Items))
+	start := listClampTop(v.Top, rows, len(v.Items))
 	for i := 0; i < rows && start+i < len(v.Items); i++ {
 		item := v.Items[start+i]
 		mark := "  "

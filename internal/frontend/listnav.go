@@ -168,6 +168,26 @@ func listClick(rects []protocol.Rect, top int, ev MouseEvent) (int, bool) {
 	return listRowAt(rects, top, x, y)
 }
 
+// listHoverWindow updates a selection for a hovered row without scrolling,
+// except when the hovered row is the first or last visible row. At an edge it
+// scrolls one row and selects the newly revealed edge row.
+func listHoverWindow(index, top, rows, count, hovered int) (int, int) {
+	if rows < 1 || count < 1 {
+		return 0, 0
+	}
+	top = listClampTop(top, rows, count)
+	hovered = listIndex(hovered, count)
+	if hovered == top && top > 0 {
+		top--
+		return top, top
+	}
+	if hovered == top+rows-1 && top+rows < count {
+		top++
+		return top + rows - 1, top
+	}
+	return hovered, top
+}
+
 // mouseCell converts a one-based terminal report into zero-based cells.
 func mouseCell(ev MouseEvent) (x, y int) {
 	return ev.X - 1, ev.Y - 1

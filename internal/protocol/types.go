@@ -306,6 +306,7 @@ type State struct {
 	FindCurrent, FindTotal    int
 	Menu                      MenuKind
 	MenuIndex                 int
+	MenuTop                   int
 	ViewFlags                 uint32
 	ZoomPercent               int
 	// GraphicsMode is the active image protocol and GraphicsAvailable is a
