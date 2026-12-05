@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131315" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Which pages render well in MOB³ and which do not: supported HTML, CSS and JavaScript, plus how blocked or heavy sites appear.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://mob3.net/docs/sites.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../assets/site.webmanifest">
+<meta property="og:site_name" content="MOB³">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Site support">
+<meta property="og:description" content="Which pages render well in MOB³ and which do not: supported HTML, CSS and JavaScript, plus how blocked or heavy sites appear.">
+<meta property="og:url" content="https://mob3.net/docs/sites.html">
+<meta property="og:locale" content="en">
+<meta property="og:image" content="https://mob3.net/assets/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MOB³ wordmark beside a screenshot of the browser's start page in a terminal window.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Site support">
+<meta name="twitter:description" content="Which pages render well in MOB³ and which do not: supported HTML, CSS and JavaScript, plus how blocked or heavy sites appear.">
+<meta name="twitter:image" content="https://mob3.net/assets/og-image.png">
+<meta name="twitter:image:alt" content="MOB³ wordmark beside a screenshot of the browser's start page in a terminal window.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://mob3.net/"},{"@type":"ListItem","position":2,"name":"Documentation","item":"https://mob3.net/docs/index.html"},{"@type":"ListItem","position":3,"name":"Site support","item":"https://mob3.net/docs/sites.html"}]},{"@type":"TechArticle","headline":"Site support","description":"Which pages render well in MOB³ and which do not: supported HTML, CSS and JavaScript, plus how blocked or heavy sites appear.","url":"https://mob3.net/docs/sites.html","mainEntityOfPage":"https://mob3.net/docs/sites.html","inLanguage":"en","image":"https://mob3.net/assets/og-image.png","isPartOf":{"@type":"WebSite","@id":"https://mob3.net/#website"},"publisher":{"@type":"Organization","name":"MOB³","url":"https://mob3.net/"},"author":{"@type":"Person","name":"Milos Stojanovic"}}]}</script>
+<title>Site support — MOB3 documentation</title>
+<script>
+try {
+  var saved = localStorage.getItem("mob3-docs-theme");
+  if (saved === "light" || saved === "dark") {
+    document.documentElement.setAttribute("data-theme", saved);
+  }
+} catch (e) {}
+</script>
+<style>
+  :root {
+    --primary: #64748b;
+    --primary-dark: #334155;
+    --primary-light: #eef2f6;
+    --fg: #1d1d1f;
+    --muted: #6b6b70;
+    --line: #e3e3e6;
+    --bg: #f5f5f5;
+    --surface: #fff;
+    --code-bg: #f7f7f8;
+    --max-width: 72rem;
+    --article: 60rem;
+    --sidebar: 17rem;
+    --radius: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--fg);
+    font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--primary-dark); }
+  a:hover { color: var(--primary); }
+  strong { font-weight: 700; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .skip {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    padding: .6rem 1rem;
+    background: var(--primary);
+    color: #fff;
+    z-index: 30;
+  }
+  .skip:focus { left: 0; }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: .6rem 1.25rem;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    min-width: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    color: var(--fg);
+    text-decoration: none;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: .01em;
+  }
+  .brand:hover { color: var(--primary-dark); }
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: .1rem;
+    margin-right: .25rem;
+  }
+  .site-nav a {
+    padding: .35rem .6rem;
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: .92rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .site-nav a:hover {
+    color: var(--fg);
+    background: var(--bg);
+  }
+  .search-wrap {
+    position: relative;
+    width: min(15rem, 30vw);
+    min-width: 8rem;
+  }
+  .search { display: block; }
+  .search input {
+    width: 100%;
+    padding: .35rem .65rem;
+    font: inherit;
+    font-size: 16px;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+  }
+  .search input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--surface);
+  }
+  .header-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+  }
+  .search-results {
+    position: absolute;
+    top: calc(100% + .4rem);
+    right: 0;
+    z-index: 40;
+    width: min(30rem, calc(100vw - 2rem));
+    max-height: 60vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .12);
+  }
+  .search-results.hidden { display: none; }
+  .search-results a {
+    display: block;
+    padding: .5rem .7rem;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .search-results a:hover,
+  .search-results a.active { background: var(--primary-light); }
+  .search-results .page { display: block; font-weight: 600; }
+  .search-results .hint {
+    display: block;
+    color: var(--muted);
+    font-size: .82rem;
+    line-height: 1.4;
+  }
+  .search-results .empty {
+    margin: 0;
+    padding: .9rem 1rem;
+    color: var(--muted);
+  }
+  .theme-toggle, .nav-toggle {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 .8rem;
+    font: inherit;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .theme-toggle { width: 44px; padding: 0; }
+  .theme-toggle:hover, .nav-toggle:hover {
+    color: var(--fg);
+    border-color: var(--primary);
+  }
+  .theme-toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .theme-toggle .icon-sun, .theme-toggle .icon-moon { display: none; }
+  :root:not([data-theme="dark"]) .theme-toggle .icon-moon { display: block; }
+  :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+  .nav-toggle { display: none; font-size: .9rem; }
+
+  .docs-layout {
+    display: flex;
+    align-items: flex-start;
+    max-width: var(--max-width);
+    margin: 0 auto;
+  }
+  #sidebar {
+    position: sticky;
+    top: 3.6rem;
+    flex: 0 0 var(--sidebar);
+    width: var(--sidebar);
+    max-height: calc(100vh - 3.6rem);
+    overflow-y: auto;
+    padding: 1.5rem 1rem 3rem;
+    border-right: 1px solid var(--line);
+  }
+  #sidebar h2 {
+    margin: 0 0 .5rem;
+    padding: 0 .6rem;
+    border: 0;
+    font-size: .78rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #sidebar ul { margin: 0; padding: 0; list-style: none; }
+  #sidebar a {
+    display: block;
+    padding: .35rem .6rem;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: .92rem;
+    text-decoration: none;
+  }
+  #sidebar a:hover { background: var(--bg); color: var(--fg); }
+  #sidebar a.active { color: var(--primary-dark); background: var(--primary-light); }
+
+  .content {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: var(--article);
+    padding: 2rem 2.5rem 4rem;
+  }
+  body:not(.docs-page) .content {
+    margin: 0 auto;
+  }
+
+  h1 { margin: 0 0 1.2rem; font-size: 2rem; line-height: 1.25; }
+  h2 {
+    margin: 2.4rem 0 .8rem;
+    padding-bottom: .3rem;
+    font-size: 1.35rem;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 { margin: 1.8rem 0 .5rem; font-size: 1.1rem; }
+  h4 { margin: 1.4rem 0 .4rem; font-size: 1rem; }
+  p, ul, ol, table, pre, blockquote { margin: 0 0 1rem; }
+  li > ul, li > ol { margin: .2rem 0 .4rem; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2.2rem 0; }
+  blockquote {
+    margin: 1.2rem 0;
+    padding: .2rem 1rem;
+    border-left: 3px solid var(--primary);
+    background: var(--code-bg);
+    color: var(--fg);
+  }
+  blockquote > p:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+
+  .content div[align="center"] { text-align: center; margin-bottom: 1rem; }
+  .content div[align="center"] img {
+    display: inline-block;
+    width: 32%;
+    margin: 0;
+    vertical-align: top;
+  }
+
+  code {
+    padding: .1em .35em;
+    background: var(--code-bg);
+    border-radius: 4px;
+    font: .9em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  pre {
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: .88rem;
+    line-height: 1.55;
+  }
+  pre code { padding: 0; background: none; font-size: inherit; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .94rem;
+    display: block;
+    overflow-x: auto;
+  }
+  th, td {
+    padding: .5rem .75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  th { font-weight: 600; border-bottom-width: 2px; }
+  tbody tr:hover { background: var(--bg); }
+
+  .toc {
+    margin: 3rem 0 0;
+    padding: 1rem 1.2rem;
+    background: var(--code-bg);
+    border-radius: var(--radius);
+    font-size: .92rem;
+  }
+  .toc-title { margin: 0 0 .4rem; font-weight: 600; }
+  .toc ul { margin: 0; padding-left: 1.1rem; }
+  .toc a { color: var(--muted); text-decoration: none; }
+  .toc a:hover { color: var(--primary-dark); text-decoration: underline; }
+
+  .edit-page {
+    margin: 2.5rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: .92rem;
+  }
+  .edit-page a { color: var(--muted); }
+  .edit-page a:hover { color: var(--primary-dark); }
+
+  .site-footer {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .9rem;
+  }
+  .site-footer p { margin: 0; }
+
+  @media (max-width: 860px) {
+    .nav-toggle { display: block; }
+    body:not(.docs-page) .nav-toggle { display: none; }
+    .docs-layout { display: block; }
+    #sidebar {
+      position: static;
+      display: none;
+      width: auto;
+      max-height: none;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      padding: .5rem .75rem 1rem;
+    }
+    body.nav-open #sidebar { display: block; }
+    .content { max-width: none; padding: 1.5rem 1.1rem 3rem; }
+    h1 { font-size: 1.6rem; }
+    .header-inner {
+      gap: .5rem;
+      padding: .45rem .8rem;
+    }
+    .header-left { min-width: 0; }
+    .header-actions {
+      gap: .25rem;
+      min-width: 0;
+    }
+    /* The search box is desktop-only: the phone header must stay on one line. */
+    .search-wrap { display: none; }
+    .site-nav { gap: 0; margin-right: 0; }
+    .site-nav a {
+      padding: .3rem .4rem;
+      font-size: .88rem;
+    }
+    .theme-toggle, .nav-toggle { min-height: 38px; }
+    .theme-toggle { width: 38px; }
+    .nav-toggle {
+      padding: 0 .5rem;
+      font-size: .88rem;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .header-inner { gap: .35rem; padding: .45rem .55rem; }
+    .brand { font-size: 1.02rem; }
+    .site-nav a { padding: .28rem .22rem; font-size: .8rem; }
+    .theme-toggle { width: 34px; min-height: 34px; }
+    .nav-toggle { min-height: 34px; padding: 0 .4rem; font-size: .8rem; }
+  }
+  @media (max-width: 345px) {
+    .header-inner { gap: .25rem; padding: .4rem .4rem; }
+    .brand { font-size: .95rem; }
+    .site-nav a { padding: .25rem .18rem; font-size: .74rem; }
+    .theme-toggle { width: 30px; min-height: 30px; }
+    .nav-toggle { min-height: 30px; padding: 0 .3rem; font-size: .74rem; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --primary: #94a3b8;
+      --primary-dark: #cbd5e1;
+      --primary-light: #1e293b;
+      --fg: #e6e6e8;
+      --muted: #9a9aa0;
+      --line: #2c2c30;
+      --bg: #1a1a1c;
+      --surface: #131315;
+      --code-bg: #1d1d20;
+    }
+  }
+  :root[data-theme="dark"] {
+    --primary: #94a3b8;
+    --primary-dark: #cbd5e1;
+    --primary-light: #1e293b;
+    --fg: #e6e6e8;
+    --muted: #9a9aa0;
+    --line: #2c2c30;
+    --bg: #1a1a1c;
+    --surface: #131315;
+    --code-bg: #1d1d20;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+    :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+  }
+</style>
+</head>
+<body class="docs-page">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <a class="brand" href="../index.html">MOB³</a>
+    </div>
+    <div class="header-actions">
+      <nav class="site-nav" aria-label="Project">
+        <a href="../docs/">Docs</a>
+        <a href="https://github.com/mob3net/mob3">GitHub</a>
+        <a href="https://github.com/mob3net/mob3/releases/latest">Releases</a>
+        <a href="mailto:info@mob3.net">Contact</a>
+      </nav>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
+      <div class="search-wrap">
+        <label class="search">
+          <span class="visually-hidden">Search the documentation</span>
+          <input id="search" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="search-results hidden" id="search-results" role="listbox" aria-label="Search results"></div>
+      </div>
+      <button class="theme-toggle" type="button" aria-label="Switch theme" title="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4.2"></circle>
+          <path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.7 8.7 0 1 0 11.1 11.1z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="docs-layout">
+<aside class="docs-sidebar" id="sidebar" aria-label="Documentation"><h2>Documentation</h2><ul><li><a href="index.html">MOB3 documentation</a></li><li><a href="use-cases.html">Use cases</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="install.html">Install</a></li><li><a href="cli.html">Command line</a></li><li><a href="keys.html">Keyboard and mouse</a></li><li><a href="automation.html">Automation with MCP</a></li><li><a href="security.html">Security and privacy</a></li><li><a class="active" aria-current="page" href="sites.html">Site support</a></li><li><a href="development.html">Development</a></li></ul></aside>
+<main class="content" id="content">
+<h1>Site support</h1>
+<p>MOB3 is a content browser, not a full browser engine. It is happiest with
+text-focused, server-rendered pages and gets rough on modern JavaScript apps.</p>
+<h2 id="works-well">Works well</h2>
+<ul>
+<li>Documentation, blogs, news articles, wikis, forums, changelogs and old or
+server-rendered HTML.</li>
+<li>Headings, paragraphs, lists, links, tables with <code>colspan</code>/<code>rowspan</code>, <code>&lt;pre&gt;</code>
+blocks, images, box-drawing borders for block elements and common
+presentational markup.</li>
+<li>Text/search inputs, textareas, single-select option popups and multi-select
+list boxes, with a visible caret, click-to-place caret, arrow-key editing,
+date/time/month/week, range sliders, color swatches, HTML constraint checks,
+GET and urlencoded POST form submission. The start page has justified text
+and a full-width search/URL box that resolves input the same way as the <code>o</code>
+prompt, including the <code>-search</code> fallback.</li>
+<li>Common CSS: selectors, cascade and inheritance, box model (including
+<code>box-sizing</code> and min/max sizes), margins, borders, background colors and
+<code>background-image</code> photos on block containers, text styling, lists, tables,
+CSS custom properties, viewport-width <code>@media</code> queries, viewport units,
+<code>calc()</code> and <code>min()</code>/<code>max()</code>/<code>clamp()</code>, basic flex rows with alignment and
+ordering, left/right floats with line wrapping and <code>clear</code>, and <code>overflow</code>
+clipping for bounded panels.</li>
+<li>Responsive pages that add cascade layers (<code>@layer</code>), basic grid tracks with
+explicit <code>grid-row</code>/<code>grid-area</code> placement and horizontal
+<code>justify-items</code>/<code>justify-self</code>, <code>position:relative</code>, <code>position:absolute</code> and
+<code>position:fixed</code>, aspect-ratio <code>::before</code>/<code>::after</code> boxes, literal
+pseudo-element text, images sized with <code>object-fit</code>, and component <code>&lt;style&gt;</code>
+rules injected by scripts after load.</li>
+<li>Older pages that declare a single-byte charset (Windows-1250/1251/1253/1257
+and ISO-8859-2/5/7 and similar) are decoded correctly from the
+<code>Content-Type</code> header or <code>&lt;meta charset&gt;</code>.</li>
+<li>Fixed-width desktop layouts keep their declared canvas width even when it is
+wider than the terminal, so columns stay in place and the page clips at the
+right edge, like a browser window narrower than the page, instead of
+collapsing into one reflowed column.</li>
+<li>PNG/JPEG/GIF/WebP/BMP/SVG/data-URI images when enabled with <code>-graphics</code>
+(<code>auto</code>, <code>kitty</code>, <code>iterm</code>, <code>sixel</code>, or <code>blocks</code> for half-block art); press
+<code>i</code> to cycle graphics modes, or <code>I</code> to open the graphics menu and choose a mode. Sixel is selected automatically
+on foot and can be forced elsewhere; it uses a palette, so photographs lose
+some colour precision. Sized missing images keep a light-gray alt placeholder.
+Images are off by default for speed.</li>
+<li>Responsive and lazy images: <code>srcset</code> candidates, <code>&lt;picture&gt;</code> sources and
+common <code>data-src</code>/<code>data-srcset</code> placeholders are selected, and images added
+or changed by scripts are loaded after the page runs.</li>
+<li>Light JavaScript: DOM queries and mutation, <code>classList</code>/<code>style</code>, click
+handlers, timers, alert/confirm/prompt and native <code>&lt;dialog&gt;</code> open/close,
+same-origin <code>fetch</code>/<code>XMLHttpRequest</code> plus CORS cross-origin requests
+(preflighted when needed), <code>window.open</code> into a new tab from a click, and
+storage/cookies (saved with a profile when one is in use). Script errors turn
+the footer <code>JavaScript</code> label into a red <code>JavaScript:Err</code>; <code>J</code> or clicking
+that label toggles scripting for the session and reloads the page, while <code>!</code>
+opens the console.</li>
+<li>Classic bundles that only need platform APIs to exist: <code>IntersectionObserver</code>
+and <code>ResizeObserver</code> (one synthetic entry per target), <code>NodeList</code>,
+<code>EventTarget</code>, <code>CSS.escape</code>, <code>customElements</code>, <code>ReadableStream</code>, <code>Path2D</code>,
+Web Animations stubs and inert <code>Worker</code>s. ES module scripts run with their
+relative imports, dynamic <code>import()</code> returns a real namespace, and
+<code>import.meta.url</code> reports the page URL.</li>
+<li>Session-only memory cache for CSS, scripts, image responses and decoded
+images, budgeted at 3% of <code>-mem-limit</code> (or 32 MiB when unlimited). In
+<code>-process=per-tab</code>, <code>-mem-limit</code> applies per process, so each tab child, an
+MCP engine child and the parent each get their own limit.</li>
+<li>Environment proxy support through <code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code> and <code>NO_PROXY</code>,
+including HTTP, HTTPS and SOCKS5 proxies; there is no proxy settings UI.</li>
+<li>In-memory back/forward cache: Back and Forward restore the page, its DOM and
+its JavaScript state without a network reload and pause its timers while
+cached. The cache is memory-aware — a history budget of 12% of <code>-mem-limit</code>
+(or 128 MB when unlimited) evicts the least recently used pages by estimated
+size, and pages heavier than half the budget are not cached at all — so heavy
+sites cannot pin memory. Nothing is written to disk.</li>
+</ul>
+<h2 id="browsing-and-automation">Browsing and automation</h2>
+<ul>
+<li>Browser-style toolbar with back/forward/reload/home, history/help buttons, a
+Config action and a tab strip that stays visible even with one tab.</li>
+<li>Tabs: <code>t</code>/<code>Ctrl-T</code> opens a tab, <code>W</code>/<code>Ctrl-W</code> closes it, and a middle click on
+a tab closes it too. Closing a tab returns to the tab you used before it,
+while closing the last tab quits without the quit confirmation.
+<code>Ctrl-N</code>/<code>Ctrl-P</code> (or <code>Alt-Right</code>/<code>Alt-Left</code>, <code>l</code>/<code>h</code>) move next/previous
+without wrapping, and <code>1</code>-<code>9</code>/<code>Alt-1</code>-<code>Alt-9</code> select one. New tabs from
+<code>t</code>/<code>Ctrl-T</code>, the <code>+</code> button and help are added at the end with an empty URL
+prompt when no target is given; the Config action opens the Config window
+over the current page instead of a new tab, a link opened in a background tab
+(<code>F</code> or middle click) is inserted directly after the current tab, and a link
+with <code>target=&quot;_blank&quot;</code> opens and selects a new tab directly after the current
+one. Each tab keeps its own history, scroll, focus and overlays. Cookies
+follow normal domain rules across tabs, <code>localStorage</code> is shared by tabs on
+the same origin, and <code>sessionStorage</code> is per tab and origin. Graphics mode and
+zoom are browser-wide; the <code>MEM</code> readout is the active engine process, which
+in per-tab mode is the active tab&#39;s child rather than the browser total.
+Background tabs keep loading and update their title and history but do not
+draw; their timers and image work are paused so an idle tab stays at zero CPU.
+Closing a tab cancels its in-flight script requests first, so a page stuck in
+JavaScript cannot block the close. A crashed tab stays marked <code>Crashed</code>, shows
+the reason in a scrollable content view, and can be closed without stopping
+the others; press <code>r</code> or click reload to restart it at its current URL. A tab
+whose engine stops responding is force-stopped and kept the same way. By
+default each tab&#39;s engine runs in its own child process, which also contains
+fatal runtime errors such as a stack overflow to that tab; <code>-process=single</code>
+keeps all tabs in one process (see
+<a href="architecture.html#the-process-tree">architecture</a>).</li>
+<li>Keyboard and mouse navigation, including the kitty keyboard protocol in kitty,
+WezTerm, Ghostty and foot, a standard Tab order through links and form
+controls (Space/Enter activate, arrows or h/j/k/l change selects, radios and
+ranges), <code>/</code> or <code>Ctrl-F</code> incremental find (including multi-word phrases) with
+highlighted matches (also in the console HTML tab), a draggable page
+scrollbar, a browser-wide history overlay (H or Ctrl-H; selecting an entry
+opens it in the current tab, while back/forward stay per tab and keep each
+page&#39;s last scroll position), scrolling, focus, explicit Alt-H link hover
+targets and CSS/JS hover menus, text selection (<code>y</code> copies selected text, or
+the current URL when nothing is selected), fixed-overlay hiding (<code>x</code>, with <code>X</code>
+opening the view options), and a <code>!</code> JavaScript console.</li>
+<li>Vimium-style link hints (<code>f</code>): highlights letters from each visible link or
+form control, then follows the link or activates the control when you type
+them. <code>F</code> opens the chosen link in a background tab. <code>p</code> previews the
+destination, with Enter to follow and <code>y</code> to copy. Middle-clicking a link
+opens it in the background; right-clicking a link opens the same preview.
+<code>Esc</code> or scrolling dismisses the hints.</li>
+<li>Reader mode (<code>R</code>, the footer <code>Reader:on</code>/<code>Reader:off</code> label, or <code>-reader</code> at
+launch): extracts the main article into a narrow, chrome-free text column,
+stays enabled across navigation and in saved profiles, and restores the
+normal page and scroll position when toggled off.</li>
+<li>Dark mode (<code>D</code>, the footer <code>Dark:on</code>/<code>Dark:off</code> label, or <code>-dark</code> at launch):
+asks sites for their dark styles with <code>prefers-color-scheme: dark</code>. Pages that
+already render a dark background keep their own palette; otherwise
+backgrounds, text, links and borders are remapped to a dark palette. Images
+keep their original colors. Toggling dark mode applies to every open tab and
+to tabs opened later. The browser&#39;s own windows (config, profile, view/zoom,
+select, history, dialogs, download and notices) use a matching dark surface
+and backdrop.</li>
+<li>Page zoom (<code>+</code> / <code>-</code>, <code>0</code> resets, or <code>-zoom N</code> at launch): changes how many
+CSS pixels a cell represents, so fixed-pixel layout, spacing, images and kitty
+scaled large headings grow or shrink while body text keeps its size and line
+height. The CSS viewport follows the ratio, so responsive pages reflow. Zoom
+applies for the session and is saved with a profile; the URL row shows the
+current level, and clicking that badge opens a window for choosing a preset
+with the mouse.</li>
+<li>JavaScript console (<code>!</code>): tabbed view of logs, requests, cookies and storage,
+the raw page HTML, and a Tools tab for read-only page inspection (<code>help</code>,
+<code>form</code>, <code>links</code>, <code>requests</code>, <code>logs</code>, <code>source</code>, <code>snapshot</code>, <code>history</code>,
+<code>clear</code>); evaluate one-line expressions in the page&#39;s runtime, with Up/Down or
+Ctrl-P/Ctrl-N history and results appended to the log. In the Requests tab,
+<code>Enter</code> toggles request details and <code>X</code> clears the in-memory resource cache
+after confirmation. In the Storage
+tab, <code>X</code> clears the current site&#39;s cookies, localStorage and sessionStorage
+after confirmation, which logs the page out. <code>clear</code>/<code>cls</code> empties either the
+JS log or the Tools scrollback, and the <code>×</code> in the console menu closes it.</li>
+<li>Headless MCP automation (<code>-mcp</code>): navigate, snapshot page text, list links and
+forms, click links or elements by text, fill forms, select options, submit,
+wait for async content, type, press keys, scroll, evaluate JavaScript, inspect
+history, resize the viewport, read request logs and per-request details, JS
+errors or page source, clear one site&#39;s
+cookies, storage and cached resources with <code>clear_site_data</code>, seed one cookie
+including HttpOnly cookies with <code>set_cookie</code>, read the cookies applying to a
+URL with <code>cookies</code>, change the User-Agent, image mode, blocked-page handling
+or layout budget with <code>settings</code>, save cookies/localStorage with
+<code>save_profile</code>, and restart a crashed engine. Connect only trusted MCP
+clients. <code>snapshot</code> returns
+page text independently of the interaction viewport — whole pages up to one
+response and <code>offset</code>/<code>rows</code> windows with a <code>Next</code> offset for longer ones — so
+reading does not require scrolling. <code>links</code> and <code>form</code> page through large
+listings the same way. Screen captures are terminal-cell rasters; sessions are
+memory-only unless explicitly given an unprotected <code>-mcp -profile PATH</code>.
+The automation engine runs in a child process by default, so an
+engine crash does not take down the MCP server; call <code>restart</code> to spawn a
+fresh engine and reopen the last page, while <code>-process=single</code> keeps the
+engine in the server process. See the <a href="automation.html">MCP reference</a>.</li>
+</ul>
+<h2 id="pdf-documents">PDF documents</h2>
+<p>A PDF response opens in a built-in, text-only viewer: every page is extracted
+and shown as one continuous document where each page ends with its <code>Page n</code>
+caption above an underscore rule. The reading column is centered and every page
+is padded to the same height, so the document scrolls like a printed book. Text
+keeps its column alignment, so tables and multi-column pages stay readable, and
+two-column pages are read column by column. PDF headings keep their spacing, and
+runs clearly larger than the body text use the same 32px headline path (two
+rows, scaled glyphs in kitty) as HTML headings. The result supports find,
+selection, <code>-dump</code> and <code>-png</code> like any other page.</p>
+<p>The footer shows <code>Page n/N</code> and a clickable <code>(S -&gt; Download name)</code> hint; <code>S</code>
+opens the same curl popup. <code>-png</code> exports one page (<code>-pdf-page=N</code> or <code>all</code> for
+the whole document).</p>
+<p>The viewer never rasterizes a page. Figures, images, charts, annotations and
+links are not shown, scanned PDFs have no text to show, and encrypted
+(password-protected) documents are refused. <code>-no-pdf</code> turns the viewer off and
+restores the download prompt; an unreadable document always offers the same
+curl command.</p>
+<h2 id="often-rough">Often rough</h2>
+<ul>
+<li>Single-page applications, dashboards, search portals, CSS-in-JS and other
+modern JavaScript-heavy pages may show a partial page, a blank page or their
+no-JavaScript fallback. ES module scripts run, including relative imports,
+dynamic <code>import()</code>, <code>import.meta.url</code> and bare specifiers resolved by the
+page&#39;s import map, and custom elements are constructed, but the rest of the
+JavaScript API surface is still a small subset.</li>
+<li>Reader mode is heuristic: it can pick too little or too much content on
+unusual layouts, shows a snapshot rather than live updates, and removes
+images, forms and other interactive controls. Dark mode keeps images in their
+original colors and approximates some author color schemes.</li>
+<li>Anti-bot and firewall checks, CAPTCHAs, unusual TLS or a required certificate,
+and access-denied pages are generally not usable. A &quot;Site blocked&quot; page is
+shown instead.</li>
+<li>Complex grid/flex layouts, sticky positioning beyond a <code>top</code> offset, nested
+z-index stacking contexts, full float behavior, animations, transitions,
+repeating background tiles and non-text generated content (<code>attr()</code>,
+counters, images, icon-font private-use glyphs) are unsupported or
+approximated.</li>
+<li>SVG support is partial: paths, shapes, gradients, transforms and <code>&lt;use&gt;</code> of
+paths/groups work, but <code>clipPath</code>, <code>fill-rule</code>, compact arc flags, text inside
+SVG, <code>&lt;use&gt;</code> resolving to <code>&lt;symbol&gt;</code> sprites, filters, masks, CSS-in-SVG and
+animation are not rendered. Animated WebP is not supported.</li>
+<li>Oversized images are capped at 40% of the viewport width and 16 rows,
+preserving their aspect ratio. Images with a definite CSS box (both width and
+height) use <code>object-fit</code>/<code>object-position</code> and fill or crop into that box
+instead of hitting those caps.</li>
+<li>Multipart/file-upload forms are not implemented; clicking a file input shows
+an unsupported notice.</li>
+<li>No automatic downloads; a download link opens a popup with a copyable <code>curl</code>
+command without fetching it, except a <code>.pdf</code> download, which opens in the text
+viewer (<code>-no-pdf</code> restores the popup for PDFs). Selected page text copies with
+<code>y</code> through OSC 52 (terminal support required), and the URL can be selected
+with the terminal. The console request list is shared across tabs, so a new
+document load in one tab clears it for the others; JavaScript logs, history
+and scroll stay per tab.</li>
+<li>Very large pages, stylesheets and images are capped to keep memory and CPU
+bounded. Style and layout also run under a time budget, so a pathological page
+is shown partially with a truncation notice instead of freezing the browser.
+Pages whose timers update the DOM are redrawn a few times per second rather
+than continuously, and an idle page with no pending timers does not repaint at
+all.</li>
+</ul>
+<h2 id="not-supported">Not supported</h2>
+<ul>
+<li>Canvas and WebAudio output, video/audio playback, WebGL, WebAssembly, workers
+and service workers, WebSockets, iframes, Shadow DOM, custom element
+lifecycle callbacks, real observers and the full History API.</li>
+<li>Import map scopes, IndexedDB, WebRTC, geolocation, clipboard APIs,
+notifications and browser payment APIs.</li>
+<li>Async generator syntax (<code>async function*</code>) and <code>for await</code>: the script
+containing them does not parse, so it is skipped.</li>
+<li>CSP enforcement and certificate UI. Environment proxy variables are
+supported; there is no proxy configuration UI.</li>
+<li>Browser pixel screenshots for automation; the MCP <code>screenshot</code> tool exports
+the terminal-cell raster instead.</li>
+</ul>
+<h2 id="site-specific-notes">Site-specific notes</h2>
+<ul>
+<li>Google search needs an existing Google sign-in. When signed out, the search
+page answers with an anti-bot check instead of results, so open it from a
+profile that is already logged in or search with another engine.</li>
+<li>YouTube is not usable. Its player needs video, WebAudio and a far larger
+JavaScript API than MOB3 provides, and MOB3 never plays audio or video, so
+even a partial render would be silent.</li>
+<li>Reddit login is blocked by the async generator limitation above, not by a
+Reddit-specific form difference.</li>
+</ul>
+<h2 id="tips">Tips</h2>
+<ul>
+<li><code>-no-js</code> shows the no-script fallback, which is sometimes more useful.
+<code>J</code> toggles scripting and reloads the page for the rest of the session; the per-tab state is saved with a profile.</li>
+<li><code>R</code> extracts the main article and removes navigation, sidebars and images.</li>
+<li><code>D</code> asks sites for <code>prefers-color-scheme: dark</code> and keeps an author dark
+palette when the page already renders a dark background.</li>
+<li><code>-layout-budget low</code> can keep a very large or generated page responsive.</li>
+<li><code>-dump -width 120 -no-color</code> is handy for comparing layout without a terminal.</li>
+</ul>
+
+
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li><a href="#works-well">Works well</a></li><li><a href="#browsing-and-automation">Browsing and automation</a></li><li><a href="#pdf-documents">PDF documents</a></li><li><a href="#often-rough">Often rough</a></li><li><a href="#not-supported">Not supported</a></li><li><a href="#site-specific-notes">Site-specific notes</a></li><li><a href="#tips">Tips</a></li></ul></nav>
+<p class="edit-page"><a href="https://github.com/mob3net/mob3/edit/main/docs/sites.md">Edit this page on GitHub</a></p>
+</main>
+</div>
+<footer class="site-footer">
+  <p>Copyright (c) 2026 Milos Stojanovic. Licensed under AGPL-3.0-only.</p>
+</footer>
+<script src="../search-index.js"></script>
+<script src="../search.js"></script>
+<script>
+(function () {
+  var theme = document.querySelector(".theme-toggle");
+  if (theme) {
+    theme.addEventListener("click", function () {
+      var root = document.documentElement;
+      var current = root.getAttribute("data-theme");
+      if (!current) {
+        current = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark" : "light";
+      }
+      var next = current === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("mob3-docs-theme", next); } catch (e) {}
+    });
+  }
+  var nav = document.querySelector(".nav-toggle");
+  if (nav) {
+    nav.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      nav.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+})();
+</script>
+</body>
+</html>
