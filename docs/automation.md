@@ -255,6 +255,7 @@ inside it.
 | `logs` | `{limit?}` | JavaScript console messages and errors |
 | `source` | `{selector?}` | Raw decoded HTML, or one element's serialized HTML |
 | `clear_site_data` | `{}` | Clear the current site's cookies, storage and resource cache |
+| `set_cookie` | `{url, name, value, domain?, path?, secure?, http_only?, same_site?, expires?, max_age?}` | Set one host-side cookie |
 | `save_profile` | `{}` | Save cookies and localStorage to the explicit `-profile` file |
 
 ### `navigate`
@@ -523,6 +524,26 @@ page's schemeful site. Other origins and sites are untouched. The loaded page
 stays as it is, so call `reload` to fetch its resources again without the cache.
 It requires an `http` or `https` page. When an explicit `-profile` is in use,
 the saved profile keeps its previous contents until `save_profile` is called.
+
+### `set_cookie`
+
+Sets one cookie in the host cookie jar for the given `url`, without loading a
+page or running JavaScript. This is the way to seed HttpOnly, Secure, Domain or
+Path cookies before navigating to an authenticated page:
+
+```json
+{"url":"https://example.com/","name":"sid","value":"secret","path":"/","http_only":true,"secure":true,"same_site":"lax"}
+```
+
+Optional fields are `domain`, `path`, `secure`, `http_only`, `same_site`
+(`lax`, `strict` or `none`), `expires` as an RFC 3339 timestamp, and `max_age`
+in seconds, where a negative value deletes the cookie. `same_site: none`
+requires `secure: true`. The URL must be absolute `http` or `https`; the normal
+cookie scope, name-prefix and size rules still apply, so a foreign `domain`, a
+bad `__Host-`/`__Secure-` prefix or an oversized value is rejected.
+
+The cookie is in memory only. Call `save_profile` afterward to persist it to an
+explicit `-profile`, and `clear_site_data` to remove it again.
 
 ## Typical agent loop
 

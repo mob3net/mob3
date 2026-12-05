@@ -343,6 +343,36 @@ func TestFetchAppliesSameSiteAndStoresCookies(t *testing.T) {
 	}
 }
 
+func TestCookieSetCookie(t *testing.T) {
+	j := NewCookieJar()
+	u, _ := url.Parse("https://example.com/login")
+	c := &http.Cookie{
+		Name: "sid", Value: "secret", Path: "/", HttpOnly: true, Secure: true,
+		SameSite: http.SameSiteLaxMode,
+	}
+	if !j.SetCookie(u, c) {
+		t.Fatal("SetCookie = false")
+	}
+	if got := cookieNames(j.DocumentCookies(u)); got != "" {
+		t.Fatalf("HttpOnly cookie is script-visible: %q", got)
+	}
+	if got := cookieNames(j.RequestCookies(u, "GET", RequestCookiePolicy{})); got != "sid" {
+		t.Fatalf("request cookies = %q", got)
+	}
+	views := j.CookieViews(u)
+	if len(views) != 1 {
+		t.Fatalf("views = %+v", views)
+	}
+	if v := views[0]; !v.HttpOnly || !v.Secure || v.SameSite != "lax" || v.Path != "/" {
+		t.Fatalf("view = %+v", v)
+	}
+
+	// A foreign Domain is rejected rather than scoped to the request host.
+	if j.SetCookie(u, &http.Cookie{Name: "bad", Value: "1", Domain: "other.test", Path: "/"}) {
+		t.Fatal("foreign Domain was accepted")
+	}
+}
+
 func TestCookieSnapshotRestore(t *testing.T) {
 	j := NewCookieJar()
 	u, _ := url.Parse("https://example.com/a")

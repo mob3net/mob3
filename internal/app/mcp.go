@@ -440,6 +440,24 @@ func mcpToolDefinitions() []map[string]any {
 			"inputSchema": object(map[string]any{}),
 		},
 		{
+			"name": "set_cookie",
+			"description": "Set one host-side cookie for a URL, including HttpOnly cookies that page scripts cannot write. " +
+				"Supports Domain, Path, Secure, SameSite, Expires and Max-Age. Use it to seed cookies before navigating. " +
+				"It does not save the profile; call save_profile to persist cookies and localStorage.",
+			"inputSchema": object(map[string]any{
+				"url":       str("absolute http or https URL that scopes the cookie"),
+				"name":      str("cookie name"),
+				"value":     str("cookie value; may be empty"),
+				"domain":    str("optional Domain attribute; omit for a host-only cookie"),
+				"path":      str("optional Path attribute; defaults to the cookie path for url"),
+				"secure":    boolean("mark the cookie Secure"),
+				"http_only": boolean("mark the cookie HttpOnly"),
+				"same_site": str("optional SameSite value: lax, strict or none"),
+				"expires":   str("optional RFC 3339 expiry; omit for a session cookie"),
+				"max_age":   integer("optional lifetime in seconds; negative deletes the cookie"),
+			}, "url", "name", "value"),
+		},
+		{
 			"name": "save_profile",
 			"description": "Save cookies and localStorage to the explicit -profile file. Requires -mcp -profile PATH; " +
 				"never uses the default profile and never saves history, tabs or settings.",

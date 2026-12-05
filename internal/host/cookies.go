@@ -253,7 +253,7 @@ func validCookieScope(u *url.URL, c *http.Cookie) bool {
 	return true
 }
 
-func (j *CookieJar) setCookiesLocked(u *url.URL, cookies []*http.Cookie) {
+func (j *CookieJar) setCookiesLocked(u *url.URL, cookies []*http.Cookie) bool {
 	now := time.Now()
 	j.purgeExpiredLocked(now)
 	accepted := make([]*http.Cookie, 0, len(cookies))
@@ -299,7 +299,7 @@ func (j *CookieJar) setCookiesLocked(u *url.URL, cookies []*http.Cookie) {
 		j.bytes = 0
 	}
 	if len(accepted) == 0 {
-		return
+		return false
 	}
 	// The standard and visible jars see only the cookies that fit the bounds,
 	// so neither can grow past the metadata account.
@@ -322,6 +322,20 @@ func (j *CookieJar) setCookiesLocked(u *url.URL, cookies []*http.Cookie) {
 	if len(visible) > 0 {
 		j.visible.SetCookies(u, visible)
 	}
+	return true
+}
+
+// SetCookie stores one cookie for u with the same scope, name-prefix and
+// storage checks as a server response, including HttpOnly. It is the host-side
+// seeding path for MCP; page scripts still cannot replace or delete an
+// HttpOnly cookie through document.cookie.
+func (j *CookieJar) SetCookie(u *url.URL, c *http.Cookie) bool {
+	if j == nil || u == nil || c == nil {
+		return false
+	}
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return j.setCookiesLocked(u, []*http.Cookie{c})
 }
 
 func (j *CookieJar) Cookies(u *url.URL) []*http.Cookie {
@@ -736,6 +750,15 @@ func (j *CookieJar) ClearForURL(u *url.URL) {
 	if j.bytes < 0 {
 		j.bytes = 0
 	}
+}
+
+// SetCookie stores one host-side cookie for u. It is used by MCP to seed
+// cookies, including HttpOnly cookies, before a page loads.
+func (s *Session) SetCookie(u *url.URL, c *http.Cookie) bool {
+	if s == nil || s.cookies == nil {
+		return false
+	}
+	return s.cookies.SetCookie(u, c)
 }
 
 // ClearCookiesForURL drops the cookies that apply to one URL.

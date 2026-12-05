@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -75,7 +76,10 @@ func runMCP(o runOptions, ctrl *profileController, hostSess *host.Session, brows
 		}
 		return ctrl.SaveMCPProfile()
 	}
-	runner := profileRunner{automationRunner: restartable, save: saveProfile}
+	setCookie := func(args json.RawMessage) (string, error) {
+		return setMCPCookie(hostSess, args)
+	}
+	runner := parentRunner{automationRunner: restartable, save: saveProfile, setCookie: setCookie}
 	ctx := context.Background()
 	if err := runner.Navigate(ctx, o.Target); err != nil {
 		fmt.Fprintf(os.Stderr, "mob3 mcp: initial page: %s\n", cleanError(err))

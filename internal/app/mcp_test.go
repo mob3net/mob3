@@ -145,7 +145,7 @@ func TestMCPScreenshotAndErrors(t *testing.T) {
 func TestMCPSaveProfileTool(t *testing.T) {
 	a := &fakeAutomation{}
 	called := false
-	runner := profileRunner{automationRunner: a, save: func() (string, error) {
+	runner := parentRunner{automationRunner: a, save: func() (string, error) {
 		called = true
 		return "Saved profile /tmp/example.bin (1 cookies, 2 localStorage origins)", nil
 	}}
