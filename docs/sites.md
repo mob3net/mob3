@@ -219,8 +219,9 @@ curl command.
   preserving their aspect ratio. Images with a definite CSS box (both width and
   height) use `object-fit`/`object-position` and fill or crop into that box
   instead of hitting those caps.
-- Multipart/file-upload forms are not implemented; clicking a file input shows
-  an unsupported notice.
+- Multipart/file-upload forms are supported: clicking a file input opens an
+  exact-path prompt and the app streams the file into the multipart request.
+  `-no-file-transfer` disables the prompt and upload writes.
 - No automatic downloads; a download link opens a save prompt and writes only
   to the destination the user enters. A PDF reached by normal navigation opens
   in the text viewer (`-no-pdf` restores the download prompt for PDFs). The

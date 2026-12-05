@@ -151,7 +151,7 @@ func (b *Session) activateDefault(n *Node) {
 	}
 	switch {
 	case IsFileInput(n):
-		b.showUploadNotice()
+		b.requestFile(n)
 	case isSubmitControl(n):
 		b.submitNode(n)
 	case isResetControl(n):
@@ -181,7 +181,7 @@ func (b *Session) pressControlAt(x, docY int) bool {
 	}
 	if IsFileInput(n) {
 		b.Selecting = false
-		b.showUploadNotice()
+		b.requestFile(n)
 		return true
 	}
 	if isToggleControl(n) {

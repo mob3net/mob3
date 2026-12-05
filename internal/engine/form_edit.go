@@ -5,6 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
@@ -43,7 +44,7 @@ func TabControlStatus(n *Node) string {
 		case "range":
 			return "Range: arrows adjust · Tab moves"
 		case "file":
-			return "File input (uploads unsupported)"
+			return "File input: Enter chooses a file"
 		}
 	}
 	switch n.Tag {
@@ -463,6 +464,98 @@ func formRequest(form *Node, base *url.URL, submitter *Node) (method, target str
 	}
 	u.RawQuery = q.Encode()
 	return "GET", u.String(), nil, "", true
+}
+
+// formUploadRequest builds a streamed multipart request when the form has at
+// least one selected file. Only POST forms use multipart; GET forms omit file
+// inputs like an ordinary browser.
+func formUploadRequest(form *Node, base *url.URL, submitter *Node) (*protocol.UploadRequest, bool) {
+	if form == nil {
+		return nil, false
+	}
+	method := strings.ToUpper(strings.TrimSpace(form.Attr("method")))
+	if method != "POST" {
+		return nil, false
+	}
+	action := strings.TrimSpace(form.Attr("action"))
+	var u *url.URL
+	var err error
+	if action == "" {
+		u = base
+	} else if base != nil {
+		u, err = base.Parse(action)
+	}
+	if err != nil || u == nil {
+		return nil, false
+	}
+	vals := url.Values{}
+	files := make([]protocol.UploadFile, 0, 1)
+	form.FindAll(func(x *Node) bool {
+		if x.Tag != "input" && x.Tag != "textarea" && x.Tag != "select" {
+			return false
+		}
+		if IsDisabledControl(x) {
+			return false
+		}
+		name := x.Attr("name")
+		if name == "" {
+			return false
+		}
+		if x.Tag == "select" {
+			if x.HasAttr("multiple") {
+				for _, v := range SelectedOptionValues(x) {
+					vals.Add(name, v)
+				}
+			} else {
+				vals.Add(name, InputValue(x))
+			}
+			return false
+		}
+		typ := strings.ToLower(x.Attr("type"))
+		switch typ {
+		case "submit", "button", "reset", "image":
+			return false
+		case "file":
+			if x.FileToken != "" {
+				fileName := x.FileName
+				if strings.TrimSpace(fileName) == "" {
+					fileName = "upload"
+				}
+				files = append(files, protocol.UploadFile{
+					Field:       name,
+					Name:        fileName,
+					ContentType: x.FileType,
+					Token:       x.FileToken,
+					Size:        x.FileSize,
+				})
+			}
+			return false
+		case "checkbox", "radio":
+			if x.HasAttr("checked") {
+				v := x.Attr("value")
+				if v == "" {
+					v = "on"
+				}
+				vals.Add(name, v)
+			}
+		default:
+			vals.Add(name, InputValue(x))
+		}
+		return false
+	})
+	addSubmitter(vals, form, submitter)
+	if len(files) == 0 {
+		return nil, false
+	}
+	fields := make([]protocol.UploadField, 0, len(vals))
+	for name, values := range vals {
+		for _, value := range values {
+			fields = append(fields, protocol.UploadField{Name: name, Value: value})
+		}
+	}
+	return &protocol.UploadRequest{
+		URL: u.String(), Method: method, Fields: fields, Files: files,
+	}, true
 }
 
 // addSubmitter adds the activated submit control's name and value. The HTML

@@ -202,8 +202,8 @@ way. The focused field shows a block caret.
 Checkboxes and radios toggle on click. A `<select>` opens a popup; use
 `Up`/`Down` and `Enter`, the mouse wheel or pointer hover to move the highlight,
 or click an option. `<select multiple>` renders as a
-list box; clicking an option toggles it. A file input opens a notice that
-uploads are unsupported.
+list box; clicking an option toggles it. A file input opens an exact-path prompt;
+the app streams the selected file into the multipart form.
 
 ## Downloads
 
@@ -229,6 +229,13 @@ manager keeps the newest 20 finished downloads, newest first.
 
 With `-no-file-transfer`, local PDF input, uploads and download writes are
 disabled; the curl popup remains available and `y` copies its command.
+
+## Uploads
+
+Clicking a file input opens an exact-path prompt. `Enter` opens the named file
+and attaches it to the form; `Esc` cancels. The file is streamed into a
+multipart POST without passing the path to the page. Uploads are disabled by
+`-no-file-transfer`.
 
 ## Mouse
 

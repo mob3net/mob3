@@ -167,6 +167,11 @@ func (l *Loader) loadRequest(ctx context.Context, method, input string, body []b
 	if err != nil {
 		return nil, err
 	}
+	return l.pageFromFetch(ctx, res, ignoreBlocks)
+}
+
+// pageFromFetch turns one host response into a page, a PDF, or a download.
+func (l *Loader) pageFromFetch(ctx context.Context, res protocol.HostFetch, ignoreBlocks bool) (*Page, error) {
 	data, ctype, finalURL, status := res.Data, res.ContentType, res.FinalURL, res.Status
 	pageLocal := res.PageLocal
 	if res.Download {
@@ -221,6 +226,29 @@ func (l *Loader) loadRequest(ctx context.Context, method, input string, body []b
 		l.LoadImages(ctx, root, page.Base)
 	}
 	return page, nil
+}
+
+// LoadUpload submits one streamed multipart form and parses the response
+// through the same document path as a normal navigation.
+func (l *Loader) LoadUpload(ctx context.Context, method, input string, upload protocol.UploadRequest) (*Page, error) {
+	if l.Host == nil {
+		return nil, errors.New("loader has no host session")
+	}
+	u, err := ResolveInput(input, nil, l.SearchTemplate())
+	if err != nil {
+		return nil, err
+	}
+	host, ok := l.Host.(protocol.UploadHost)
+	if !ok {
+		return nil, errors.New("uploads are unavailable")
+	}
+	upload.URL = u.String()
+	upload.Method = method
+	res, err := host.Upload(protocol.WithRequestMeta(ctx, l.CurrentPageGeneration(), "doc"), upload)
+	if err != nil {
+		return nil, err
+	}
+	return l.pageFromFetch(ctx, res, l.IgnoreBlocks)
 }
 
 // downloadNameFromURL derives a file name from a response URL.

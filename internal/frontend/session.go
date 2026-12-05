@@ -36,6 +36,7 @@ type TabActions struct {
 	CycleGraphics     func()
 	ToggleDark        func()
 	Downloads         DownloadControl
+	Uploads           UploadControl
 	// Reload restarts a dead tab's engine at the tab's current URL. It is nil
 	// when the shell cannot create a replacement backend.
 	Reload func(tab *Tab)
@@ -546,6 +547,8 @@ func (l *Tab) applyEvent(ev protocol.Event) (bool, error) {
 		l.configOverlay.start(l)
 	case protocol.Dialog:
 		l.dialogOverlay.start(l, v)
+	case protocol.FileRequest:
+		l.dialogOverlay.startFile(l, v)
 	case protocol.FindResults:
 		if l.findOverlay.isOpen() {
 			l.findOverlay.setResults(l, v.Current, v.Total)

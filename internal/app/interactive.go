@@ -80,8 +80,10 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 	if ctrl != nil {
 		initialDownloadDir = ctrl.state.Settings.DownloadDir
 	}
-	downloads := newDownloadManager(hostSess, fileaccess.New(fileaccess.Config{Enabled: !o.NoFileTransfer}), initialDownloadDir)
+	access := fileaccess.New(fileaccess.Config{Enabled: !o.NoFileTransfer})
+	downloads := newDownloadManager(hostSess, access, initialDownloadDir)
 	defer downloads.Close()
+	uploads := newUploadControl(access, hostSess)
 
 	top, contentH := frontend.ContentBounds(h)
 	loopTabs, activeTab, err := openInitialTabs(&o, ctrl, tabs, loader, w, h, top, contentH)
@@ -134,6 +136,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		Dark:            o.Dark,
 		Profile:         ctrl,
 		Downloads:       downloads,
+		Uploads:         uploads,
 	}
 	if ctrl != nil {
 		ctrl.capture = func() profileState { return ctrl.captureState(o, loop) }

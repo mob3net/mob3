@@ -99,6 +99,10 @@ when the server reports a length. Up to
 With `-no-file-transfer`, no files are written; the curl popup remains
 available and `y` copies its command.
 
+Clicking a file input opens an exact-path prompt. `Enter` opens the named file
+and attaches it to the form; `Esc` cancels. The app streams the file into a
+multipart POST; `-no-file-transfer` disables uploads.
+
 ## Profiles
 
 MOB3 is memory-only unless a profile exists. With no profile it writes nothing

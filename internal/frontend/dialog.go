@@ -1,14 +1,20 @@
 package frontend
 
 import (
+	"strings"
+
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/textedit"
 	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
-// dialogOverlay is a JavaScript alert, confirm or prompt modal.
+// dialogOverlay is a JavaScript alert, confirm or prompt modal. It also hosts
+// the local-file picker, which is answered with a FileSelection instead of a
+// DialogResult.
 type dialogOverlay struct {
 	dialogActive bool
+	dialogFile   bool
+	fileID       uint32
 	dialog       protocol.Dialog
 	dialogView   DialogView
 	dialogBase   protocol.State
@@ -35,12 +41,35 @@ func (w *dialogOverlay) start(l *Tab, v protocol.Dialog) {
 	l.dismissOverlays()
 	l.hintOverlay.cancel(l)
 	w.dialogActive = true
+	w.dialogFile = false
 	w.dialog = v
 	w.dialogBase = l.State.Page
 	w.dialogView = DialogView{
 		ID: v.ID, Kind: v.Kind, Text: v.Text,
 		Value: v.Default, Cursor: len(v.Default), SelectAll: v.Kind == protocol.DialogPrompt,
 	}
+	w.sync(l)
+}
+
+func (w *dialogOverlay) startFile(l *Tab, v protocol.FileRequest) {
+	if l.Actions.Uploads == nil || !l.Actions.Uploads.Enabled() {
+		_ = l.Session.Send(protocol.Command{Body: protocol.FileSelection{
+			ID: v.ID, Err: "File uploads are disabled",
+		}})
+		return
+	}
+	l.dismissOverlays()
+	l.hintOverlay.cancel(l)
+	w.dialogActive = true
+	w.dialogFile = true
+	w.fileID = v.ID
+	w.dialog = protocol.Dialog{ID: v.ID, Kind: protocol.DialogPrompt, Text: "File path"}
+	w.dialogBase = l.State.Page
+	text := "Choose a file for upload"
+	if accept := strings.TrimSpace(v.Accept); accept != "" {
+		text = "Choose a file (" + accept + ")"
+	}
+	w.dialogView = DialogView{ID: v.ID, Kind: protocol.DialogPrompt, Text: text}
 	w.sync(l)
 }
 
@@ -64,6 +93,7 @@ func (w *dialogOverlay) close(l *Tab) {
 		return
 	}
 	w.dialogActive = false
+	w.dialogFile = false
 	l.State.Page = w.dialogBase
 	if l.Presenter != nil {
 		l.Presenter.SetDialog(nil)
@@ -76,6 +106,34 @@ func (w *dialogOverlay) answer(l *Tab, ok bool, text string) {
 	id := w.dialog.ID
 	w.close(l)
 	_ = l.Session.Send(protocol.Command{Body: protocol.DialogResult{ID: id, OK: ok, Text: text}})
+}
+
+func (w *dialogOverlay) submitFile(l *Tab) {
+	path := strings.TrimSpace(w.dialogView.Value)
+	if path == "" {
+		w.dialogView.Text = "Enter an exact file path"
+		w.sync(l)
+		return
+	}
+	f, err := l.Actions.Uploads.Select(path)
+	if err != nil {
+		w.dialogView.Text = "Cannot use file: " + err.Error()
+		w.sync(l)
+		return
+	}
+	id := w.fileID
+	w.close(l)
+	if err := l.Session.Send(protocol.Command{Body: protocol.FileSelection{
+		ID: id, Token: f.Token, Name: f.Name, ContentType: f.ContentType, Size: f.Size,
+	}}); err != nil {
+		l.Actions.Uploads.Release(f.Token)
+	}
+}
+
+func (w *dialogOverlay) cancelFile(l *Tab) {
+	id := w.fileID
+	w.close(l)
+	_ = l.Session.Send(protocol.Command{Body: protocol.FileSelection{ID: id}})
 }
 
 // applyState reports false: a dialog is answered explicitly and lets page state
@@ -99,13 +157,24 @@ func (w *dialogOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		}
 		return true, false
 	case protocol.DialogPrompt:
-		switch k {
-		case "enter":
-			w.answer(l, true, w.dialogView.Value)
-			return true, false
-		case "esc", "ctrl-c":
-			w.answer(l, false, "")
-			return true, false
+		if w.dialogFile {
+			switch k {
+			case "enter":
+				w.submitFile(l)
+				return true, false
+			case "esc", "ctrl-c":
+				w.cancelFile(l)
+				return true, false
+			}
+		} else {
+			switch k {
+			case "enter":
+				w.answer(l, true, w.dialogView.Value)
+				return true, false
+			case "esc", "ctrl-c":
+				w.answer(l, false, "")
+				return true, false
+			}
 		}
 		value, cur, _ := textedit.EditLineKey(w.dialogView.Value, w.dialogView.Cursor, k, textedit.EditConfig{
 			SelAll:            &w.dialogView.SelectAll,
@@ -139,8 +208,16 @@ func (w *dialogOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	box := protocol.Rect{X: layout.BoxX, Y: layout.BoxY, W: layout.BoxW, H: layout.BoxH}
 	if layout.BoxW > 0 && mouseInRect(box, x, y) {
 		if mouseInRect(layout.Close, x, y) {
-			w.answer(l, w.dialog.Kind == protocol.DialogAlert, "")
+			if w.dialogFile {
+				w.cancelFile(l)
+			} else {
+				w.answer(l, w.dialog.Kind == protocol.DialogAlert, "")
+			}
 		}
+		return true
+	}
+	if w.dialogFile {
+		w.cancelFile(l)
 		return true
 	}
 	w.answer(l, w.dialog.Kind == protocol.DialogAlert, "")

@@ -152,10 +152,9 @@ func (a *Access) Read(path string, max int64) ([]byte, error) {
 // File is one explicitly opened regular file for streaming reads. The caller
 // owns it and must Close it.
 type File struct {
-	access *Access
-	file   *os.File
-	Name   string
-	Size   int64
+	file *os.File
+	Name string
+	Size int64
 }
 
 // Open opens one explicit regular-file path for streaming. Unlike Read it has
@@ -182,7 +181,7 @@ func (a *Access) Open(path string) (*File, error) {
 		f.Close()
 		return nil, ErrNotRegular
 	}
-	return &File{access: a, file: f, Name: filepath.Base(path), Size: info.Size()}, nil
+	return &File{file: f, Name: filepath.Base(path), Size: info.Size()}, nil
 }
 
 // Read streams from the opened file.

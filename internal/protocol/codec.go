@@ -159,6 +159,14 @@ func AppendCommand(dst []byte, c Command, lim Limits) ([]byte, error) {
 		e.u32(v.ID)
 		e.bool(v.OK)
 		e.str(v.Text)
+	case FileSelection:
+		kind = CmdFileSelection
+		e.u32(v.ID)
+		e.str(v.Token)
+		e.str(v.Name)
+		e.str(v.ContentType)
+		e.u64(uint64(v.Size))
+		e.str(v.Err)
 	case SelectResult:
 		kind = CmdSelectResult
 		e.u32(v.ID)
@@ -288,6 +296,10 @@ func AppendEvent(dst []byte, ev Event, lim Limits) ([]byte, error) {
 		e.u8(uint8(v.Kind))
 		e.str(v.Text)
 		e.str(v.Default)
+	case FileRequest:
+		kind = EvFileRequest
+		e.u32(v.ID)
+		e.str(v.Accept)
 	case Select:
 		kind = EvSelect
 		e.u32(v.ID)
@@ -509,6 +521,11 @@ func DecodeCommand(src []byte, lim Limits) (Command, []byte, error) {
 		body = v
 	case CmdDialogResult:
 		body = DialogResult{ID: d.u32(), OK: d.bool(), Text: d.str()}
+	case CmdFileSelection:
+		body = FileSelection{
+			ID: d.u32(), Token: d.str(), Name: d.str(), ContentType: d.str(),
+			Size: int64(d.u64()), Err: d.str(),
+		}
 	case CmdSelectResult:
 		body = SelectResult{ID: d.u32(), Index: d.i32(), Cancel: d.bool()}
 	case CmdModalClose:
@@ -640,6 +657,8 @@ func DecodeEvent(src []byte, lim Limits) (Event, []byte, error) {
 		body = Links{Version: version, Items: items}
 	case EvDialog:
 		body = Dialog{ID: d.u32(), Kind: DialogKind(d.u8()), Text: d.str(), Default: d.str()}
+	case EvFileRequest:
+		body = FileRequest{ID: d.u32(), Accept: d.str()}
 	case EvSelect:
 		id := d.u32()
 		n := d.count(lim.MaxLinks)

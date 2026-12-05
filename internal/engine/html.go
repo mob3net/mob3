@@ -49,6 +49,12 @@ type Node struct {
 	ValueSet     bool
 	InputFocused bool
 	InputCursor  int // byte offset of the caret while focused
+	// Selected file metadata for input type=file. The token names an
+	// app-registered reader in the host; the engine never sees a path or bytes.
+	FileName  string
+	FileType  string
+	FileToken string
+	FileSize  int64
 	// Parsed default state, restored by form.reset(). Scripts changing the
 	// checked/selected attributes after parsing do not move this baseline.
 	DefaultChecked  bool

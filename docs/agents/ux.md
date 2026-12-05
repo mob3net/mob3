@@ -251,8 +251,8 @@ agreement, the non-negotiable constraints and the change protocol.
   background and underline; the page text itself is unchanged. Choosing an
   editable field focuses it for typing; checkboxes and radios toggle or select,
   a single select opens its option popup, multi-select options toggle, buttons
-  activate, range inputs focus for arrow adjustment, and file inputs show the
-  upload notice. The chosen control stays focused, so `Space`/`Enter` and the
+  activate, range inputs focus for arrow adjustment, and file inputs open the
+  exact-path upload picker. The chosen control stays focused, so `Space`/`Enter` and the
   arrow or `h`/`j`/`k`/`l` keys keep working on it. Up to 26 targets
   use the first letter not already used by an earlier link (case-insensitive),
   so `Documentation` starts with `D` and a later `Dog` uses `o` if `d` is

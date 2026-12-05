@@ -24,6 +24,7 @@ type CommandHooks interface {
 	ApplyApp(protocol.App) (bool, error)
 	ApplyFind(protocol.Find)
 	ApplySelect(protocol.SelectResult)
+	ApplyFileSelection(protocol.FileSelection)
 	ApplyModal(protocol.ModalClose)
 	ApplyHint(protocol.HintResult)
 	ApplyConsole(protocol.ConsoleAction)
@@ -80,6 +81,8 @@ func (s *Session) HandleCommand(cmd protocol.Command, h CommandHooks) (bool, err
 		h.ApplyFind(v)
 	case protocol.SelectResult:
 		h.ApplySelect(v)
+	case protocol.FileSelection:
+		h.ApplyFileSelection(v)
 	case protocol.ModalClose:
 		h.ApplyModal(v)
 	case protocol.HintResult:

@@ -43,7 +43,9 @@ agreement, the non-negotiable constraints and the change protocol.
   `io.Pipe` and copies each file part from its registered reader. No path or
   file body crosses into the engine. Text parts stay bounded; file parts have
   no MOB3 size cap and end on completion, cancellation, transport failure or a
-  disk error.
+  disk error. A redirect that requires replaying the request body (307/308)
+  cannot rewind a streaming file part; the server must accept the initial POST
+  or respond without a body-replay redirect.
 
 - **JS memory budget:** each guarded script/callback has a 2-second CPU timeout,
   and one sampler per active page runtime checks an absolute heap ceiling every

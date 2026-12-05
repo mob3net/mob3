@@ -193,6 +193,7 @@ type jsFormSubmission struct {
 	Target      string
 	Body        []byte
 	ContentType string
+	Upload      *protocol.UploadRequest
 }
 
 // FormSubmission is the exported form submission record.

@@ -32,6 +32,9 @@ func (b *Session) Viewport() (int, int) { return b.viewport() }
 func (b *Session) NavigateRequest(method, target string, body []byte, contentType string, push bool) {
 	b.navigateRequest(method, target, body, contentType, push)
 }
+func (b *Session) NavigateUpload(method, target string, upload protocol.UploadRequest, push bool) {
+	b.navigateUpload(method, target, upload, push)
+}
 func (b *Session) ActivateHintControl(n *Node, r Rect) { b.activateHintControl(n, r) }
 func (b *Session) OpenSelectMenu(n *Node)              { b.openSelectMenu(n) }
 func (b *Session) ConsoleOpen() bool                   { return b.consoleOpen }
@@ -116,15 +119,16 @@ func (b *Session) ApplyScroll(v protocol.Scroll) {
 		b.scrollBy(v.Delta)
 	}
 }
-func (b *Session) ApplyApp(v protocol.App) (bool, error) { return b.handleAppAction(v) }
-func (b *Session) ApplyFind(v protocol.Find)             { b.applyFindCommand(v) }
-func (b *Session) ApplySelect(v protocol.SelectResult)   { b.applySelectResult(v) }
-func (b *Session) ApplyModal(v protocol.ModalClose)      { b.applyModalClose(v) }
-func (b *Session) ApplyHint(v protocol.HintResult)       { b.applyHintResult(v) }
-func (b *Session) ApplyConsole(v protocol.ConsoleAction) { b.applyConsoleAction(v) }
-func (b *Session) ApplyConfig(v protocol.Config)         { b.applyConfigCommand(v) }
-func (b *Session) LogClientError(msg string)             { b.logEngineError(msg) }
-func (b *Session) Abort()                                { b.AbortSession() }
+func (b *Session) ApplyApp(v protocol.App) (bool, error)       { return b.handleAppAction(v) }
+func (b *Session) ApplyFind(v protocol.Find)                   { b.applyFindCommand(v) }
+func (b *Session) ApplySelect(v protocol.SelectResult)         { b.applySelectResult(v) }
+func (b *Session) ApplyFileSelection(v protocol.FileSelection) { b.applyFileSelection(v) }
+func (b *Session) ApplyModal(v protocol.ModalClose)            { b.applyModalClose(v) }
+func (b *Session) ApplyHint(v protocol.HintResult)             { b.applyHintResult(v) }
+func (b *Session) ApplyConsole(v protocol.ConsoleAction)       { b.applyConsoleAction(v) }
+func (b *Session) ApplyConfig(v protocol.Config)               { b.applyConfigCommand(v) }
+func (b *Session) LogClientError(msg string)                   { b.logEngineError(msg) }
+func (b *Session) Abort()                                      { b.AbortSession() }
 func (b *Session) ApplyBudgetShare(s protocol.BudgetShare) {
 	b.applyBudgetShare(s)
 }

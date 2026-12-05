@@ -52,6 +52,12 @@ type Session struct {
 
 	loadAbortMu     sync.Mutex
 	loadAbortCancel context.CancelFunc
+
+	fileSeq       uint32
+	pendingFileID uint32
+	pendingFile   *Node
+	uploadTokens  map[string]struct{}
+	pendingUpload *protocol.UploadRequest
 }
 
 // NewSession creates an empty page session.

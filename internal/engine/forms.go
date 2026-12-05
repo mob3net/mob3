@@ -373,6 +373,9 @@ func (s *Session) resetForm(form *Node, fireEvent bool) {
 	for _, n := range formControlNodes(form) {
 		switch n.Tag {
 		case "input":
+			if IsFileInput(n) {
+				s.clearFileInput(n)
+			}
 			n.Value = ""
 			n.ValueSet = false
 			n.InputCursor = 0
@@ -433,6 +436,10 @@ func (s *Session) submitWithSubmitter(form, submitter *Node, h SessionHooks) (st
 		return false, "Invalid form action"
 	}
 	if method == protocol.MethodPost {
+		if upload, ok := s.formUploadRequest(form, submitter); ok {
+			h.NavigateUpload(method, target, *upload, true)
+			return true, ""
+		}
 		h.NavigateRequest(method, target, body, contentType, true)
 		return true, ""
 	}
@@ -454,19 +461,22 @@ func (s *Session) submitWithSubmitter(form, submitter *Node, h SessionHooks) (st
 
 // QueueFormSubmit implements HTMLFormElement.submit().
 func (s *Session) QueueFormSubmit(form *Node, h SessionHooks) {
+	upload, _ := s.formUploadRequest(form, nil)
 	method, target, body, contentType, ok := s.FormRequest(form, h)
 	if !ok {
 		return
 	}
 	if s.JS == nil {
-		if method == protocol.MethodPost {
+		if upload != nil {
+			h.NavigateUpload(method, target, *upload, true)
+		} else if method == protocol.MethodPost {
 			h.NavigateRequest(method, target, body, contentType, true)
 		} else {
 			h.Navigate(target, true)
 		}
 		return
 	}
-	s.JS.SetPendingForm(&FormSubmission{Method: method, Target: target, Body: body, ContentType: contentType})
+	s.JS.SetPendingForm(&FormSubmission{Method: method, Target: target, Body: body, ContentType: contentType, Upload: upload})
 }
 
 // ResolveLabelTarget maps a click on label text to its control.
@@ -750,4 +760,14 @@ func (s *Session) formRequestWithSubmitter(form, submitter *Node, h SessionHooks
 		h.SetStatus("Invalid form action")
 	}
 	return
+}
+
+// formUploadRequest resolves one multipart submission when at least one file
+// input has a selected token.
+func (s *Session) formUploadRequest(form, submitter *Node) (*protocol.UploadRequest, bool) {
+	base := s.URL
+	if s.Page != nil && s.Page.Base != nil {
+		base = s.Page.Base
+	}
+	return formUploadRequest(form, base, submitter)
 }

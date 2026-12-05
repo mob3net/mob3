@@ -81,6 +81,9 @@ type SessionLoop struct {
 	// Downloads is the app-owned process-wide download manager. Nil hides the
 	// download manager and uses the curl-hint fallback.
 	Downloads DownloadControl
+	// Uploads is the app-owned local-file selector. Nil or disabled leaves the
+	// engine's upload-unavailable notice in place.
+	Uploads UploadControl
 	// seedHistory holds URLs restored before the loop starts.
 	seedHistory []string
 }
@@ -445,6 +448,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		CycleGraphics:     l.cycleGraphics,
 		ToggleDark:        l.toggleDark,
 		Downloads:         l.Downloads,
+		Uploads:           l.Uploads,
 		Reload:            l.reloadDead,
 	}
 }

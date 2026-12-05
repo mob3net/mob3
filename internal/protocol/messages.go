@@ -521,6 +521,20 @@ type DialogResult struct {
 
 func (DialogResult) commandKind() Kind { return CmdDialogResult }
 
+// FileSelection answers a FileRequest. Token identifies the app-registered
+// reader in the host; the engine never sees a path or the file bytes. Err
+// carries a user-visible failure, and an empty Token with no Err cancels.
+type FileSelection struct {
+	ID          uint32
+	Token       string
+	Name        string
+	ContentType string
+	Size        int64
+	Err         string
+}
+
+func (FileSelection) commandKind() Kind { return CmdFileSelection }
+
 func (Frame) eventKind() Kind { return EvFrame }
 
 func (State) eventKind() Kind { return EvState }
@@ -535,6 +549,15 @@ type Dialog struct {
 }
 
 func (Dialog) eventKind() Kind { return EvDialog }
+
+// FileRequest asks the front end for one exact local file path. Accept is the
+// input's accept attribute; the engine never sees the path.
+type FileRequest struct {
+	ID     uint32
+	Accept string
+}
+
+func (FileRequest) eventKind() Kind { return EvFileRequest }
 
 // Links is the visible-link metadata for a frame version. The front end keeps
 // the last copy and replaces it only when Frame.Version changes.

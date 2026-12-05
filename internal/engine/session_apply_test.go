@@ -28,6 +28,7 @@ func (h *testSessionHooks) Viewport() (int, int)                                
 func (h *testSessionHooks) HandleKey(string) bool                                            { return false }
 func (h *testSessionHooks) Navigate(string, bool)                                            {}
 func (h *testSessionHooks) NavigateRequest(string, string, []byte, string, bool)             {}
+func (h *testSessionHooks) NavigateUpload(string, string, protocol.UploadRequest, bool)      {}
 func (h *testSessionHooks) ActivateHintControl(*Node, Rect)                                  {}
 func (h *testSessionHooks) OpenSelectMenu(*Node)                                             {}
 func (h *testSessionHooks) ConsoleOpen() bool                                                { return false }

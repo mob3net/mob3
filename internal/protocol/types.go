@@ -64,6 +64,7 @@ const (
 	CmdConfig
 	CmdImageData
 	CmdLoadPDF
+	CmdFileSelection
 )
 
 const (
@@ -89,6 +90,7 @@ const (
 	EvReady
 	EvConfigState
 	EvOpenConfig
+	EvFileRequest
 )
 
 // Color is an RGBA cell color. Set distinguishes an unset color from black.

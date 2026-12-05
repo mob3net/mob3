@@ -968,6 +968,9 @@ func FormLabel(n *Node) string {
 			}
 			return "[ " + val + " ]"
 		case "file":
+			if n.FileName != "" {
+				return "[ " + n.FileName + " ]"
+			}
 			return "[ Choose File ]"
 		case "image":
 			return "[ image button ]"

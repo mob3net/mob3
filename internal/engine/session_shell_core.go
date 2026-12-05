@@ -224,6 +224,21 @@ func (b *Session) navigateRequest(method, input string, body []byte, contentType
 	b.navigateRequestEntry(method, input, body, contentType, entryID, historyPush, false)
 }
 
+func (b *Session) navigateUpload(method, input string, upload protocol.UploadRequest, push bool) {
+	entryID, historyPush := b.EntryID, push
+	if push || entryID == 0 {
+		entryID = b.nextHistoryID()
+		historyPush = true
+	}
+	b.pendingUpload = &upload
+	b.navigateRequestEntry(method, input, nil, "", entryID, historyPush, false)
+}
+
+func (b *Session) navigateUploadEntry(method, input string, upload protocol.UploadRequest, entryID uint64, historyPush bool) {
+	b.pendingUpload = &upload
+	b.navigateRequestEntry(method, input, nil, "", entryID, historyPush, false)
+}
+
 // navigateRequestForce is navigateRequest with an optional one-shot block
 // bypass. It backs the "Try anyway" link (about:retry) on the blocked page.
 func (b *Session) navigateRequestForce(method, input string, body []byte, contentType string, push bool, forceBlocks bool) {
@@ -238,6 +253,8 @@ func (b *Session) navigateRequestForce(method, input string, body []byte, conten
 func (b *Session) navigateRequestEntry(method, input string, body []byte, contentType string, entryID uint64, historyPush, forceBlocks bool) {
 	b.pageStopped = false
 	b.sentPlacements = nil
+	upload := b.pendingUpload
+	b.pendingUpload = nil
 	if strings.EqualFold(strings.TrimSpace(input), "about:retry") {
 		if b.URL == nil {
 			b.status = "Nothing to retry"
@@ -282,6 +299,9 @@ func (b *Session) navigateRequestEntry(method, input string, body []byte, conten
 	if load == nil {
 		loader := b.loader
 		load = func(ctx context.Context, method, target string, body []byte, contentType string) (*Page, error) {
+			if upload != nil {
+				return loader.LoadUpload(ctx, method, target, *upload)
+			}
 			if forceBlocks {
 				return loader.LoadRequestBypass(ctx, method, target, body, contentType, nil)
 			}
@@ -376,7 +396,14 @@ func (b *Session) applyPendingJS(duringLoad bool, entryID uint64, historyPush bo
 	}
 	if pf := b.JS.PendingForm(); pf != nil {
 		b.JS.SetPendingForm(nil)
-		if duringLoad {
+		if pf.Upload != nil {
+			if duringLoad {
+				b.EntryID = entryID
+				b.navigateUploadEntry(pf.Method, pf.Target, *pf.Upload, entryID, historyPush)
+			} else {
+				b.navigateUpload(pf.Method, pf.Target, *pf.Upload, true)
+			}
+		} else if duringLoad {
 			// The form page belongs to the entry being loaded, not the previous
 			// entry. Record that before suspending, so its cache slot is not
 			// overwritten with this intermediate page.

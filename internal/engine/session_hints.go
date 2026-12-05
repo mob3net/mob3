@@ -279,7 +279,7 @@ func (b *Session) activateHintControl(n *Node, r Rect) {
 	switch {
 	case IsFileInput(n):
 		b.focusControlTarget(n, nil)
-		b.showUploadNotice()
+		b.requestFile(n)
 	case n.Tag == "option":
 		sel := nearestSelect(n)
 		if sel == nil {

@@ -1,0 +1,81 @@
+package frontend
+
+import (
+	"errors"
+	"testing"
+
+	"github.com/mob3net/mob3/v7/internal/protocol"
+)
+
+type fakeUploadControl struct {
+	file     UploadFile
+	err      error
+	released string
+}
+
+func (f *fakeUploadControl) Enabled() bool { return true }
+func (f *fakeUploadControl) Select(string) (UploadFile, error) {
+	return f.file, f.err
+}
+func (f *fakeUploadControl) Release(token string) { f.released = token }
+
+func TestFileRequestOpensPickerAndSendsSelection(t *testing.T) {
+	rec := &recordSession{}
+	uploads := &fakeUploadControl{file: UploadFile{
+		Token: "token", Name: "notes.txt", ContentType: "text/plain", Size: 12,
+	}}
+	tab := &Tab{Session: rec, Actions: TabActions{Uploads: uploads}}
+	tab.State.Page = protocol.State{FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2}
+	if _, err := tab.applyEvent(protocol.Event{Body: protocol.FileRequest{ID: 4, Accept: ".txt"}}); err != nil {
+		t.Fatal(err)
+	}
+	if !tab.dialogOverlay.isOpen() || !tab.dialogOverlay.dialogFile {
+		t.Fatal("file picker did not open")
+	}
+	tab.dialogOverlay.dialogView.Value = "notes.txt"
+	tab.handleShellKey("enter")
+	var got *protocol.FileSelection
+	for _, cmd := range rec.cmds {
+		if v, ok := cmd.Body.(protocol.FileSelection); ok {
+			got = &v
+		}
+	}
+	if got == nil || got.ID != 4 || got.Token != "token" || got.Name != "notes.txt" || got.Size != 12 {
+		t.Fatalf("file selection = %+v", got)
+	}
+}
+
+func TestFilePickerKeepsPathError(t *testing.T) {
+	rec := &recordSession{}
+	uploads := &fakeUploadControl{err: errors.New("missing")}
+	tab := &Tab{Session: rec, Actions: TabActions{Uploads: uploads}}
+	tab.State.Page = protocol.State{FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2}
+	tab.applyEvent(protocol.Event{Body: protocol.FileRequest{ID: 5}})
+	tab.dialogOverlay.dialogView.Value = "/missing"
+	tab.handleShellKey("enter")
+	if !tab.dialogOverlay.isOpen() {
+		t.Fatal("picker closed on a read error")
+	}
+	if tab.dialogOverlay.dialogView.Text != "Cannot use file: missing" {
+		t.Fatalf("picker text = %q", tab.dialogOverlay.dialogView.Text)
+	}
+}
+
+func TestFileRequestDisabledSendsError(t *testing.T) {
+	rec := &recordSession{}
+	tab := &Tab{Session: rec}
+	tab.State.Page = protocol.State{FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2}
+	tab.applyEvent(protocol.Event{Body: protocol.FileRequest{ID: 6}})
+	if tab.dialogOverlay.isOpen() {
+		t.Fatal("picker opened without an upload control")
+	}
+	var got *protocol.FileSelection
+	for _, cmd := range rec.cmds {
+		if v, ok := cmd.Body.(protocol.FileSelection); ok {
+			got = &v
+		}
+	}
+	if got == nil || got.ID != 6 || got.Err == "" {
+		t.Fatalf("disabled selection = %+v", got)
+	}
+}

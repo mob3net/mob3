@@ -160,10 +160,10 @@ agreement, the non-negotiable constraints and the change protocol.
   by normal navigation opens in the text viewer unless `-no-pdf`; a `download`
   link saves it like any other type. Forms
   support editable text fields, checkbox/radio
-  toggling, single-select popups, multi-select list boxes and urlencoded
-  GET/POST submission;
-  multipart/file uploads are not implemented (clicking a file input shows an
-  unsupported notice). Mouse support covers
+  toggling, single-select popups, multi-select list boxes, urlencoded
+  GET/POST submission and multipart POST submission. Clicking a file input
+  opens an exact-path prompt; the app streams the file from disk, and
+  `-no-file-transfer` disables uploads. Mouse support covers
   click-to-follow, page drag selection, the URL prompt, right-click link
   preview (`Enter` follows, `y` copies) and wheel scrolling. `y` copies selected
   page text through OSC 52;

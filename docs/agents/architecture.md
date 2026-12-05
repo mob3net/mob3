@@ -346,6 +346,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/dialog.go` | JS alert/confirm/prompt state and input, modal layout, prompt editing and answer routing. |
 | `internal/frontend/select.go` | Page select popup state and input, layout and `SelectResult` answer. |
 | `internal/frontend/download.go` | Download file-name prompt, folder selector, download-manager list, progress/selection/interruption input, and curl-hint fallback state, layout and drawing. |
+| `internal/frontend/upload.go` | App-owned file-selection interface and the selected-file metadata passed to the engine. |
 | `internal/frontend/download_manager.go` | The `DownloadControl` interface and status values the app-owned manager implements. |
 | `internal/frontend/notice.go` | Informational notice state and input, layout and drawing. |
 | `internal/frontend/hints.go` | Hint state and input, prefix matching and overlay painting, including the red generated labels for dismiss mode. |
@@ -392,6 +393,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/app/run_mcp.go`, `mcp_parent.go`, `mcp_cookie.go`, `mcp_restart.go` | Start the automation session in a child engine by default, or in-process with `-process=single`, and serve the MCP transport. The parent runner handles `save_profile` and host-side `set_cookie`/`cookies`, forwards other tools to the engine, and keeps profile filesystem and cookie access out of the engine. The restart runner owns the current engine, replaces it after a crash, and reopens the last page while the host, browser context and profile stay in the parent. |
 | `internal/app/dump.go` | One-shot `runDump`/`dumpPage` transport loop for `-dump`/`-png`: terminal sizing/color, protocol session, frame encoding and diagnostics. |
 | `internal/app/download.go` | Process-wide download manager: current download folder, directory listing/selection, sanitized file names, streaming through `host.Session.StreamDownload`, temporary-file commit/abort, bounded 20-entry history, progress updates, cancellation and shutdown cleanup. |
+| `internal/app/upload.go` | Interactive upload control: opens one exact path through `internal/fileaccess`, registers the reader with the host under an opaque token and derives the file's content type. |
 | `internal/app/pdf_file.go` | Explicit `-pdf-file` reader: validates the flag combination, reads one PDF through `internal/fileaccess` under the engine PDF limit, checks the `%PDF-` signature and passes bytes/display metadata onward. |
 | `internal/engine/page.go` | `Page` and `Script`: the loaded document model, author rules, import map, PDF/download state and post-load inline-style collection. |
 | `internal/engine/loader.go`, `loader_config.go` | Document loader: `Loader` over `protocol.Host`, fetch/response classification, charset decode, about/blocked/PDF dispatch, request accounting and the app-facing config constructor. |
@@ -446,7 +448,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/engine/find.go` | Page and console HTML find streams, whitespace normalisation, overlapping case-insensitive spans and match/highlight rectangles. |
 | `internal/engine/validate.go` | HTML form constraint validation: required, radio groups, typed date/month/week/time/datetime/color formats and pattern checks. |
 | `internal/engine/form_state.go` | Focused text control, select/checkbox/radio/button control, active option, focus transitions and clear helpers. |
-| `internal/engine/form_edit.go` | Form control predicates, Tab-status text, radio/select grouping, label lookup, form request encoding, input-fragment updates, range hit testing and input-line/caret helpers. |
+| `internal/engine/form_edit.go` | Form control predicates, Tab-status text, radio/select grouping, label lookup, form request encoding (urlencoded and multipart), input-fragment updates, range hit testing and input-line/caret helpers. |
 | `internal/textedit/textedit.go` | Shared single-line editor: caret and word motion, deletion, selection replacement, insertion and length caps, used by page form fields and the front-end URL, dialog, find and console inputs. |
 | `internal/textwidth/textwidth.go` | Shared terminal-cell text arithmetic: rune/string widths and the wide-rune table, truncation, padding, tail windows, wrapping and hanging indent, used by engine layout/paint and front-end chrome, dialogs and console. |
 | `internal/movekeys/movekeys.go` | Shared movement: key-token lookup, line/half/page step deltas and the wheel-step direction, used by page scrolling and the front-end console; list overlays reuse the line/top/bottom subset. |
@@ -460,6 +462,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/engine/hit.go` | Page hit testing (`LinkAt`, `NodeAt`), overlay layering, scroll stepping and href resolution. |
 | `internal/engine/history_cache.go` | Back/forward cache glue: cache limit and page cap, cache/suspend the current page, entry removal, drop-all and the one-shot scavenge request. |
 | `internal/engine/session_apply.go` | Load-result application and cached-page restore, driven through the `SessionHooks` trusted-shell effects (JS, console, modals, rebuild, status, download and history commit). |
+| `internal/engine/session_upload.go` | File-picker request/selection state, selected-file token lifecycle and exact-path prompt handoff. |
 | `internal/engine/forms.go` | Form editing and focus: Tab order, control activation/stepping, text/range editing, submission, label targets and form requests, with UI/JS effects supplied by `SessionHooks`. |
 | `internal/engine/js_life.go` | Frame-owned JS runtime lifecycle: start/stop, registration of the running top-level runtime for out-of-band abort, timer deadlines, redraw throttling, hover-rebuild deadlines, pending-navigation drain and dynamic-import completion. The tab loop asks the top-level frame for its next timer. |
 | `internal/engine/commands.go` | Front-end command dispatch: navigation, history, resize, keys, mouse, scroll, app, find, select, modal, hint, console and error commands, with shell effects supplied by `CommandHooks`. |

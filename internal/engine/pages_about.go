@@ -283,7 +283,8 @@ or <b>Enter</b> activates a focused checkbox, radio, select, button or link,
 and arrows change radio groups, selects and ranges (<b>h</b>/<b>l</b> and
 <b>j</b>/<b>k</b> also work there). Checkboxes,
 radios, selects, date/time/month/week, range and color fields work. GET and
-urlencoded POST forms submit; multipart and file uploads are not supported.</p>
+urlencoded POST forms submit; a POST form with a selected file uses multipart
+and streams the file from disk.</p>
 
 <h2>Try it</h2>
 <p>These links run JavaScript in this page; the last opens a new tab:</p>
@@ -298,9 +299,8 @@ urlencoded POST forms submit; multipart and file uploads are not supported.</p>
 opens the save prompt. Enter a destination path and press <b>Enter</b>; the
 download manager shows progress and <b>S</b> reopens it later. With
 <b>-no-file-transfer</b> the curl popup is shown instead.</p>
-<p>File uploads are not supported. Click the file control below to see a notice
-explaining this; it is rendered for layout only and is skipped when a form is
-submitted.</p>
+<p>Click the file control below to choose an exact path. The app opens the file
+and streams it into the multipart form without passing the path to the page.</p>
 <h3>Form controls</h3>
 <form action="about:help" method="get">
 <p><label>Text input: <input name="demo-text" placeholder="try typing here"></label></p>
@@ -321,7 +321,7 @@ submitted.</p>
 <p><label>Read-only: <input name="demo-readonly" value="cannot edit" readonly></label></p>
 <p><label>Disabled: <input name="demo-disabled" value="not submitted" disabled></label></p>
 <p><label>Textarea:<br><textarea name="demo-textarea">Some editable text</textarea></label></p>
-<p><label>File upload: <input type="file" name="demo-file"></label> (not supported)</p>
+<p><label>File upload: <input type="file" name="demo-file"></label></p>
 <p><button name="demo-submit" value="1">Submit demo</button></p>
 </form>
 

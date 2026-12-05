@@ -39,6 +39,7 @@ type SessionHooks interface {
 	HandleKey(string) bool
 	Navigate(input string, push bool)
 	NavigateRequest(method, target string, body []byte, contentType string, push bool)
+	NavigateUpload(method, target string, upload protocol.UploadRequest, push bool)
 	ActivateHintControl(*Node, Rect)
 	OpenSelectMenu(*Node)
 	ConsoleOpen() bool
@@ -59,6 +60,7 @@ func (s *Session) ApplyLoadResult(res LoadResult, h SessionHooks) {
 	// A document change drops per-field undo state; those nodes belong to the
 	// old page even when a back/forward cache keeps the page itself alive.
 	s.Forms.ClearInputHistory()
+	s.releasePageUploads()
 	s.pageStopped = false
 	s.setLoadAbort(nil)
 	note := h.TakePendingStatus()
