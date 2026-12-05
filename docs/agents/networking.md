@@ -41,11 +41,13 @@ agreement, the non-negotiable constraints and the change protocol.
   token. The engine submits form fields and file descriptors to the optional
   `protocol.UploadHost` port; the host writes `multipart/form-data` through an
   `io.Pipe` and copies each file part from its registered reader. No path or
-  file body crosses into the engine. Text parts stay bounded; file parts have
-  no MOB3 size cap and end on completion, cancellation, transport failure or a
-  disk error. A redirect that requires replaying the request body (307/308)
-  cannot rewind a streaming file part; the server must accept the initial POST
-  or respond without a body-replay redirect.
+  file body crosses into the engine. Text parts stay bounded. A native form
+  submission streams file parts with no MOB3 size cap and ends on completion,
+  cancellation, transport failure or a disk error. A script `FormData` body is
+  serialized into the existing JS request-body cap (12 MiB per request), so a
+  chunked uploader must keep each chunk below it. A redirect that requires
+  replaying the request body (307/308) cannot rewind a streaming file part; the
+  server must accept the initial POST or respond without a body-replay redirect.
 
 - **JS memory budget:** each guarded script/callback has a 2-second CPU timeout,
   and one sampler per active page runtime checks an absolute heap ceiling every

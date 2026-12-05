@@ -650,9 +650,9 @@ options.
 - **JavaScript is a subset.** ES modules run, but workers, service workers and
   many modern APIs are unavailable.
 - **Forms.** `fill`, `select`, `toggle` and `submit` handle text fields,
-  textareas, checkboxes, radios and selects. File uploads and multipart forms
-  are not supported, and framework widgets that rerender from their own state
-  may overwrite a value set directly.
+  textareas, checkboxes, radios and selects. MCP file uploads and multipart form
+  submission are not supported, and framework widgets that rerender from their
+  own state may overwrite a value set directly.
 - **Timers advance only during loads and waits.** JavaScript timers run while a
   page loads and during `wait`/`wait_for`; a timer that fires later needs one of
   those tools before its content appears. Unrelated tool calls do not pump

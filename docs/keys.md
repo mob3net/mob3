@@ -202,7 +202,7 @@ way. The focused field shows a block caret.
 Checkboxes and radios toggle on click. A `<select>` opens a popup; use
 `Up`/`Down` and `Enter`, the mouse wheel or pointer hover to move the highlight,
 or click an option. `<select multiple>` renders as a
-list box; clicking an option toggles it. A file input opens an exact-path prompt;
+list box; clicking an option toggles it. A file input opens the upload browser;
 the app streams the selected file into the multipart form.
 
 ## Downloads

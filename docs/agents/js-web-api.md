@@ -55,7 +55,7 @@ Works well:
   `getClientRects`, `Range`/`Selection`/`getSelection`,
   `createTreeWalker`/`createNodeIterator`, `TextEncoder`/`TextDecoder`,
   `crypto.getRandomValues`/`randomUUID`, `structuredClone`, `AbortController`/
-  `AbortSignal`, `btoa`/`atob`, `Blob`/`File`/`FileReader`, `FormData`,
+  `AbortSignal`, `btoa`/`atob`, `Blob`/`File`/`FileList`/`FileReader`, `FormData`,
   `URL.createObjectURL` and `queueMicrotask`.
 - Platform stubs (`js_stubs.go`): `EventTarget`, `NodeList`/`HTMLCollection`,
   `DOMStringMap`, `CSS` (`escape`/`supports`), `ShadowRoot` and
@@ -112,7 +112,7 @@ Form IDL (supported subset and gaps):
   `form.requestSubmit(submitter?)`, and the `input`/`change`/`submit`/`reset`
   events. `element.click()` runs the default activation after its click event
   unless a handler prevents it: follow a link, submit or reset a form, toggle a
-  checkbox/radio, focus a text control, or show the upload notice. The
+  checkbox/radio, focus a text control, or open the file picker. The
   activated submit button's `name`/`value` (or the `requestSubmit` submitter)
   is part of the request.
 - Not exposed: `pattern`, `min`/`max`/`step`, `defaultValue`/
@@ -147,11 +147,12 @@ Intentional limits of the shims:
   in-flight script requests, so a page looping on fetches cannot hold the loop.
 - `FormData` and Blob object URLs are in-memory only. File inputs expose their
   selected `File` metadata through `input.files`, and `File.slice` returns a
-  range-backed Blob. `fetch`/XHR serialize `FormData` with `File`/`Blob` parts
-  into a multipart request; file slices are read from the app-owned reader. The
-  whole request body remains subject to the 12 MiB host request cap, so chunked
-  uploaders must keep each request below it. Blob image loading and general
-  request-body streaming are still not implemented.
+  range-backed Blob. The picker selects one file per input. `fetch`/XHR
+  serialize `FormData` with `File`/`Blob` parts into a multipart request; file
+  slices are read from the app-owned reader. The whole request body remains
+  subject to the 12 MiB host request cap, so chunked uploaders must keep each
+  request below it. Blob image loading and general request-body streaming are
+  still not implemented.
 - `MutationObserver` is a no-op, `MessageChannel` is timer-backed,
   `getSelection`/`Range` are informational, and `TreeWalker` rebuilds the
   preorder list on each step.

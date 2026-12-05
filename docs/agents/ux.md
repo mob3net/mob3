@@ -135,8 +135,8 @@ agreement, the non-negotiable constraints and the change protocol.
   (including off-screen ones) with stable CSS selectors; `fill`, `select` and
   `toggle` set values by selector without focus or scrolling, and `submit` runs
   constraint validation and the submit handler, waits for navigation, and
-  reports validation/prevented failures as tool errors. File uploads and
-  multipart forms remain unsupported. `requests`, `logs` and `source` expose the
+  reports validation/prevented failures as tool errors. MCP file uploads and
+  multipart form automation remain unsupported. `requests`, `logs` and `source` expose the
   current page's request log, JavaScript messages/errors and fetched HTML; the
   logs and request list cover the current page, reset on navigation and are
   memory-only. The screenshot is a terminal-cell raster,
@@ -483,8 +483,8 @@ agreement, the non-negotiable constraints and the change protocol.
   datetime-local, month and week inputs are edited as typed text with format
   validation, range inputs are sliders with clickable `-`/`+` ends and arrow
   adjustment, and color inputs accept
-  `#rrggbb` and paint the field with a live swatch. Clicking a file
-  input opens a modal explaining that uploads are unsupported. Checkboxes
+  `#rrggbb` and paint the field with a live swatch. Clicking a file input opens
+  the upload browser at the last saved upload folder (or home). Checkboxes
   render as `☑`/`☐` and radios as `◉`/`○` (one cell each); clicking one toggles
   it (radios uncheck same-name siblings); clicking a
   select opens a centered popup listing every option, navigated with Up/Down
@@ -790,9 +790,8 @@ agreement, the non-negotiable constraints and the change protocol.
   `document` and `window`. `stopPropagation` ends bubbling to ancestors but
   still runs the element's remaining listeners; only
   `stopImmediatePropagation` skips them, as in the DOM. `element.click()`
-  dispatches a click, and clicking an `<input type=file>` from script shows the
-  unsupported-upload notice (pages open the picker through a hidden input).
-  `NodeFilter`,
+  dispatches a click, and clicking an `<input type=file>` from script opens the
+  upload picker like a pointer click. `NodeFilter`,
   `Node.*` constants and `performance.timing`/`navigation` are present.
   Elements expose `baseURI`, `clientTop`/`clientLeft`, `nodeValue` (null),
   `isSameNode`/`isEqualNode`, `hasAttributes`, attribute-node methods,
