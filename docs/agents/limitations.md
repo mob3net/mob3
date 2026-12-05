@@ -156,8 +156,9 @@ agreement, the non-negotiable constraints and the change protocol.
   challenge pages may run arbitrary script once explicitly retried.
 - No automatic downloads. A link with a `download` attribute or a non-HTML
   response opens a save prompt and writes only to the path the user enters;
-  `-no-file-transfer` restores the copyable `curl` popup instead (PDFs open in
-  the text viewer unless `-no-pdf`). Forms
+  `-no-file-transfer` restores the copyable `curl` popup instead. A PDF reached
+  by normal navigation opens in the text viewer unless `-no-pdf`; a `download`
+  link saves it like any other type. Forms
   support editable text fields, checkbox/radio
   toggling, single-select popups, multi-select list boxes and urlencoded
   GET/POST submission;

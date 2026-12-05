@@ -814,71 +814,25 @@ func TestDownloadLinkOpensPopupWithoutFetching(t *testing.T) {
 	}
 }
 
-func TestDownloadPDFLinkNavigatesToViewer(t *testing.T) {
+func TestDownloadPDFLinkOpensSavePrompt(t *testing.T) {
 	u := mustParse(t, "https://samplepdf.org/")
 	doc := ParseHTML(`<a href="/files/sample.pdf" download="chosen.pdf">Download</a>`)
 	b := newTestSession(60, 15)
 	b.Page = &Page{URL: u, Base: u, Root: doc}
 	b.URL = u
 	b.Layout = BuildLayout(doc, nil, 60)
-	b.LoadFn = func(_ context.Context, _, target string, _ []byte, _ string) (*Page, error) {
-		tu := mustParse(t, target)
-		return &Page{URL: tu, Base: tu, Root: ParseHTML("<html><body>pdf</body></html>")}, nil
-	}
 	b.Focus = 0
 	b.followFocused()
-	// A PDF download is fetched so the viewer can show it.
-	if b.download != nil {
-		t.Fatal("PDF download opened the curl popup without fetching")
+	// "download" means save for every type, including PDF.
+	if b.Loading {
+		t.Fatal("PDF download started a load")
 	}
-	if !b.Loading {
-		t.Fatal("PDF download did not start a load")
+	if b.download == nil {
+		t.Fatal("PDF download did not open the save prompt")
 	}
-	var res LoadResult
-	select {
-	case res = <-b.LoadCh:
-	case <-time.After(2 * time.Second):
-		t.Fatal("PDF download did not finish")
-	}
-	if res.DownloadName != "chosen.pdf" {
-		t.Fatalf("download name carried = %q", res.DownloadName)
-	}
-	b.finishLoad(res)
-	if b.download != nil {
-		t.Fatal("PDF download fell back to the curl popup")
-	}
-	if b.URL.String() != "https://samplepdf.org/files/sample.pdf" {
-		t.Fatalf("PDF download navigated to %s", b.URL)
-	}
-}
-
-func TestDownloadPDFDetection(t *testing.T) {
-	cases := []struct {
-		href string
-		attr string
-		pdf  bool
-	}{
-		{"/files/sample.pdf", "", true},
-		{"/files/SAMPLE.PDF", "", true},
-		{"/files/sample.pdf?dl=1", "", true},
-		{"/download?id=7", "scan.pdf", true},
-		{"/files/sample.zip", "", false},
-		{"/download?id=7", "archive.zip", false},
-		{"/download?id=7", "", false},
-	}
-	for _, c := range cases {
-		doc := ParseHTML(`<a href="` + c.href + `" download="` + c.attr + `">Download</a>`)
-		u := mustParse(t, "https://example.com/page")
-		b := newTestSession(60, 15)
-		b.Page = &Page{URL: u, Base: u, Root: doc}
-		b.URL = u
-		b.Layout = BuildLayout(doc, nil, 60)
-		b.Focus = 0
-		b.followFocused()
-		got := b.download == nil
-		if got != c.pdf {
-			t.Fatalf("href=%q attr=%q: fetched=%v, want %v", c.href, c.attr, got, c.pdf)
-		}
+	if !strings.Contains(b.download.command, "chosen.pdf") ||
+		!strings.Contains(b.download.command, "https://samplepdf.org/files/sample.pdf") {
+		t.Fatalf("command = %q", b.download.command)
 	}
 }
 

@@ -209,8 +209,8 @@ file in that folder and renames it into place when complete. There is no MOB3
 size limit, no overwrite, and the finished file uses normal user/umask
 permissions. The download manager shows progress and can interrupt active jobs.
 With `-no-file-transfer`, no download is written and the curl popup remains
-available for copying. A `.pdf` download opens in the text viewer instead;
-download it from the viewer’s download action.
+available for copying. A PDF reached by normal navigation opens in the text
+viewer instead; download it from the viewer’s download action.
 
 ## TLS trust store
 

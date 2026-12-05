@@ -40,9 +40,6 @@ type loadState struct {
 	// pendingStatus replaces the computed load status once, so a JavaScript
 	// toggle can report its new state instead of clearing the footer.
 	pendingStatus string
-	// pendingDownloadName carries a download attribute from the clicked link
-	// into the next load, so a non-renderable response keeps that filename.
-	PendingDownloadName string
 }
 
 const (
@@ -241,10 +238,6 @@ func (b *Session) navigateRequestForce(method, input string, body []byte, conten
 func (b *Session) navigateRequestEntry(method, input string, body []byte, contentType string, entryID uint64, historyPush, forceBlocks bool) {
 	b.pageStopped = false
 	b.sentPlacements = nil
-	// A download-attribute name belongs to this load only, so consume it even
-	// when the navigation is rejected before a request is made.
-	downloadName := b.PendingDownloadName
-	b.PendingDownloadName = ""
 	if strings.EqualFold(strings.TrimSpace(input), "about:retry") {
 		if b.URL == nil {
 			b.status = "Nothing to retry"
@@ -313,7 +306,7 @@ func (b *Session) navigateRequestEntry(method, input string, body []byte, conten
 			return inner(ctx, method, target, body, contentType)
 		}
 	}
-	b.BeginLoad(load, u, method, target, body, contentType, entryID, historyPush, restoreScroll, hasRestoreScroll, downloadName)
+	b.BeginLoad(load, u, method, target, body, contentType, entryID, historyPush, restoreScroll, hasRestoreScroll)
 }
 
 func (b *Session) cancelLoadNow()       { b.CancelLoadNow() }
@@ -907,17 +900,6 @@ func linkFallbackOK(href string) bool {
 	return true
 }
 
-// isPDFDownloadLink reports whether a download link points at a PDF, either by
-// its path suffix or by the filename in the download attribute. Only these are
-// fetched: the response opens in the PDF viewer instead of the curl popup.
-func isPDFDownloadLink(target, attr string) bool {
-	if u, err := url.Parse(target); err == nil && strings.HasSuffix(strings.ToLower(u.Path), ".pdf") {
-		return true
-	}
-	name := strings.TrimSpace(attr)
-	return strings.HasSuffix(strings.ToLower(name), ".pdf")
-}
-
 func (b *Session) followLink(li *LinkInfo) {
 	href := li.Href
 	low := strings.ToLower(strings.TrimSpace(href))
@@ -936,16 +918,8 @@ func (b *Session) followLink(li *LinkInfo) {
 				target = u.String()
 			}
 		}
-		if isPDFDownloadLink(target, li.Node.Attr("download")) {
-			// A PDF is worth fetching because the viewer can show it; the
-			// attribute also names the file if the response is not a PDF after
-			// all.
-			b.PendingDownloadName = li.Node.Attr("download")
-			b.Navigate(target, true)
-			return
-		}
-		// Everything else keeps browser semantics: "download" means save, so
-		// show the curl popup without spending a request on a large binary.
+		// "download" means save regardless of the response type, so open the
+		// prompt without fetching.
 		b.showDownload(target, li.Node.Attr("download"))
 		return
 	}

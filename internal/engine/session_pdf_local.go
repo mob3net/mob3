@@ -42,5 +42,5 @@ func (b *Session) LoadPDF(v protocol.LoadPDF) {
 		}
 		return page, nil
 	}
-	b.BeginLoad(load, u, protocol.MethodGet, u.String(), nil, "", entryID, historyPush, 0, false, "")
+	b.BeginLoad(load, u, protocol.MethodGet, u.String(), nil, "", entryID, historyPush, 0, false)
 }

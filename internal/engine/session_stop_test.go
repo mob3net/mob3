@@ -30,7 +30,7 @@ func TestAbortSessionCancelsLoad(t *testing.T) {
 		return nil, ctx.Err()
 	}
 	u, _ := url.Parse("https://example.test/")
-	b.BeginLoad(b.LoadFn, u, "GET", u.String(), nil, "", 1, true, 0, false, "")
+	b.BeginLoad(b.LoadFn, u, "GET", u.String(), nil, "", 1, true, 0, false)
 	select {
 	case <-started:
 	case <-time.After(time.Second):

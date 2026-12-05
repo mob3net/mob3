@@ -222,8 +222,8 @@ curl command.
 - Multipart/file-upload forms are not implemented; clicking a file input shows
   an unsupported notice.
 - No automatic downloads; a download link opens a save prompt and writes only
-  to the destination the user enters, except a `.pdf` download, which opens in
-  the text viewer (`-no-pdf` restores the download prompt for PDFs). The
+  to the destination the user enters. A PDF reached by normal navigation opens
+  in the text viewer (`-no-pdf` restores the download prompt for PDFs). The
   manager shows progress and can interrupt jobs. Selected page text copies with
   `y` through OSC 52 (terminal support required), and the URL can be selected
   with the terminal. The console request list is shared across tabs, so a new

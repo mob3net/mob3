@@ -89,11 +89,7 @@ func (s *Session) ApplyLoadResult(res LoadResult, h SessionHooks) {
 	}
 	page := res.Page
 	if page != nil && page.Download && res.Method == protocol.MethodGet && page.URL != nil {
-		name := page.DownloadName
-		if res.DownloadName != "" {
-			name = res.DownloadName
-		}
-		h.ShowDownload(page.URL.String(), name)
+		h.ShowDownload(page.URL.String(), page.DownloadName)
 		h.SetStatus("Download link — y copies the curl command")
 		s.FinishProgress()
 		h.InvalidateFrame()

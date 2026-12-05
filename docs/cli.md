@@ -80,9 +80,11 @@ chosen folder is saved with the profile.
 
 The file is streamed to a temporary file in that folder and renamed into place
 when complete; no MOB3 size limit applies. The save prompt appears once the
-response headers show a download, before the body is read. Finished files use
-normal user/umask permissions. There is no overwrite: an existing name is rejected before the
-download starts and leaves the old file untouched.
+response headers show a download, before the body is read. A PDF reached by
+normal navigation opens in the text viewer; a link with `download` saves it
+like any other type. Finished files use normal user/umask permissions. There
+is no overwrite: an existing name is rejected before the download starts and
+leaves the old file untouched.
 
 `S` opens the download manager, which shows active and recent downloads,
 progress, and the chosen destination. `j`/`k` select, `x` interrupts the

@@ -23,7 +23,6 @@ type LoadResult struct {
 	HistoryPush      bool
 	RestoreScroll    int
 	HasRestoreScroll bool
-	DownloadName     string
 }
 
 const progressLingerTicks = 4
@@ -40,7 +39,7 @@ func (s *Session) NextHistoryID() uint64 {
 
 // BeginLoad starts a background page load. The caller supplies the bound load
 // function; results arrive on LoadCh and are applied by the caller.
-func (s *Session) BeginLoad(load LoadFunc, u *url.URL, method, target string, body []byte, contentType string, entryID uint64, historyPush bool, restoreScroll int, hasRestoreScroll bool, downloadName string) {
+func (s *Session) BeginLoad(load LoadFunc, u *url.URL, method, target string, body []byte, contentType string, entryID uint64, historyPush bool, restoreScroll int, hasRestoreScroll bool) {
 	s.CancelLoadNow()
 	s.LoadSeq++
 	seq := s.LoadSeq
@@ -61,7 +60,6 @@ func (s *Session) BeginLoad(load LoadFunc, u *url.URL, method, target string, bo
 			Method: method, Body: body, ContentType: contentType,
 			EntryID: entryID, HistoryPush: historyPush,
 			RestoreScroll: restoreScroll, HasRestoreScroll: hasRestoreScroll,
-			DownloadName: downloadName,
 		}:
 		case <-ctx.Done():
 		}

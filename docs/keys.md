@@ -236,7 +236,7 @@ disabled; the curl popup remains available and `y` copies its command.
   cheap on large pages. Leaving the page clears the hover state.
 - Drag to select page text; `y` copies it through OSC 52. With no
   selection, `y` copies the current URL.
-- Click a link to follow it; a download link opens the save prompt, except a `.pdf` download, which opens in the viewer. With `-no-file-transfer` the `curl` popup is shown instead.
+- Click a link to follow it; a download link opens the save prompt, including a `.pdf` download. A PDF reached by normal navigation opens in the viewer. With `-no-file-transfer` the `curl` popup is shown instead.
 - Middle-click a link to open it in a background tab after the current one.
 - Middle-click a tab to close it; closing the last tab exits without confirmation.
 - Click the URL bar to open the prompt; click outside to close it.

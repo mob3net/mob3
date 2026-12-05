@@ -389,8 +389,8 @@ agreement, the non-negotiable constraints and the change protocol.
   paragraph and `<br>` breaks stay as newlines. A press
   and release on the same cell is a
   click: it follows a link using the same rectangles as keyboard focus, or
-  clears focus; a download link opens the save prompt, except a PDF download,
-  which is fetched and opens in the viewer. Middle-clicking a link opens it in
+  clears focus; a download link opens the save prompt, including a PDF
+  download. Middle-clicking a link opens it in
   a background tab without moving the current tab. While the URL
   prompt is open, a click on its field keeps it
   open and positions the caret; clicking another chrome control closes the
@@ -736,8 +736,9 @@ agreement, the non-negotiable constraints and the change protocol.
   renames when complete. An existing name is rejected at the prompt, before the
   download starts. There is no size cap and no overwrite; finished files use
   user/umask permissions. A PDF
-  link is still fetched and shown in the viewer instead; its footer hint and
-  `S` open the manager, where `d` starts the PDF download. `S` opens the
+  reached by normal navigation still opens in the viewer; a `download`
+  attribute saves it like any other type. Its footer hint and `S` open the
+  manager, where `d` starts the PDF download. `S` opens the
   download manager, `j`/`k` select, `x` interrupts, `Esc` closes without
   stopping active downloads, and the newest 20 terminal jobs are kept. The
   header shows `↓N` while jobs are active. With `-no-file-transfer`, the curl
