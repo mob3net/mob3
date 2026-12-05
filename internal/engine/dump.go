@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
@@ -26,6 +27,8 @@ type DumpConfig struct {
 	Dark      bool
 	PNG       bool
 	PDFPage   int
+	LocalPDF  []byte
+	PDFName   string
 	JSMem     int64
 	Budget    LayoutBudget
 	Zoom      float64
@@ -64,9 +67,19 @@ func (h *dumpHandler) run(ctx context.Context, out protocol.EventSink) error {
 		o.PDFPage = 0
 	}
 	o.Loader.PDFPage = o.PDFPage
-	page, err := o.Loader.Load(o.Target, nil)
-	if err != nil {
-		return err
+	var page *Page
+	if len(o.LocalPDF) > 0 {
+		u, _ := url.Parse("about:local-pdf")
+		page = o.Loader.LoadPDFPage(ctx, o.LocalPDF, u, 200, false)
+		if page != nil && o.PDFName != "" && (page.Title == "" || page.Title == "PDF document") {
+			page.Title = o.PDFName
+		}
+	} else {
+		var err error
+		page, err = o.Loader.Load(o.Target, nil)
+		if err != nil {
+			return err
+		}
 	}
 	if page.PDF != nil && o.PDFPage > 0 && page.PDF.TotalPages > 0 && len(page.PDF.Pages) == 0 {
 		return fmt.Errorf("-pdf-page %d is out of range (document has %d pages)", o.PDFPage, page.PDF.TotalPages)

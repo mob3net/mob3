@@ -14,12 +14,13 @@ import (
 // fallback when the terminal cannot enter raw mode.
 func runDump(o runOptions, loader *engine.Loader, budget engine.LayoutBudget, zoomFactor float64) int {
 	return dumpPage(loader, o.Target, o.Width, o.Height, o.NoColor, o.Color,
-		o.NoJS, o.Reader, o.Dark, o.PNG, o.PDFPage, engine.JSMemLimit(), budget, zoomFactor)
+		o.NoJS, o.Reader, o.Dark, o.PNG, o.PDFPage, o.PDFData, o.PDFName,
+		engine.JSMemLimit(), budget, zoomFactor)
 }
 
 // dumpPage runs a one-shot render through the in-process transport and writes
 // the frames to stdout. It preserves the byte-for-byte -dump and -png output.
-func dumpPage(loader *engine.Loader, target string, width, viewportH int, noColor, forceColor, noJS, reader, dark, pngOut bool, pdfPage int, jsMem int64, budget engine.LayoutBudget, zoom float64) int {
+func dumpPage(loader *engine.Loader, target string, width, viewportH int, noColor, forceColor, noJS, reader, dark, pngOut bool, pdfPage int, localPDF []byte, pdfName string, jsMem int64, budget engine.LayoutBudget, zoom float64) int {
 	if width <= 0 {
 		if w, _, ok := frontend.TerminalSize(os.Stdout); ok {
 			width = w
@@ -31,9 +32,10 @@ func dumpPage(loader *engine.Loader, target string, width, viewportH int, noColo
 	h := engine.NewDumpHandler(engine.DumpConfig{
 		Loader: loader, Target: target, Width: width, ViewportH: viewportH,
 		NoJS: noJS, Reader: reader, Dark: dark, PNG: pngOut,
-		PDFPage: pdfPage, JSMem: jsMem, Budget: budget, Zoom: zoom,
+		PDFPage: pdfPage, LocalPDF: localPDF, PDFName: pdfName,
+		JSMem: jsMem, Budget: budget, Zoom: zoom,
 	})
-	session, err := (&protocol.InProc{Limits: engine.DumpLimits(width, pngOut), EventQueue: 4}).Open(context.Background(), 1, h)
+	session, err := (&protocol.InProc{Limits: engine.DumpLimits(width, pngOut), EventQueue: 64, NoCoalesce: true}).Open(context.Background(), 1, h)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "mob3: %s\n", cleanError(err))
 		return 1

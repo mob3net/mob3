@@ -172,15 +172,18 @@ published by the Pages build.
   `localStorage` (`sessionStorage` and caches stay memory-only). Without a
   profile, closing MOB3 saves nothing: no configuration, bookmark, certificate,
   cache, history, log or download files, and no local page files (`file:` URLs
-  are rejected and bare paths are never probed). `-no-profile` disables probing
-  for a run. `-dump` and `-png` never probe or save a profile. `-mcp` never
+  are rejected and bare paths are never probed). The one explicit local
+  document input is `-pdf-file PATH`, read by the parent through
+  `internal/fileaccess`; `-no-file-transfer` disables it. `-no-profile`
+  disables probing for a run. `-dump` and `-png` never probe or save a profile.
+  `-mcp` never
   probes either; an explicit `-profile PATH` may load an unprotected automation
   profile, held under its lock for the run. MCP restores only cookies and
   `localStorage`, and the `save_profile` tool writes only those sections on
   demand; nothing is saved on exit.
-  Documents come from the network or `about:`; `data:` is accepted only as an
-  inline subresource, never as a page. The download popup only copies a `curl`
-  command. The memory footer uses Go's runtime statistics, not `/proc`.
+  Documents come from the network, `about:`, or an explicit `-pdf-file PATH`;
+  `data:` is accepted only as an inline subresource, never as a page. The
+  download popup only copies a `curl` command. The memory footer uses Go's runtime statistics, not `/proc`.
   OS-level reads by Go's TLS, DNS and timezone libraries,
   `os.Executable`/self-exec for the per-tab and MCP process transport, and
   anonymous pipes between those processes are not application storage. Do not

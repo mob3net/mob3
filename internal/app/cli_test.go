@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -127,6 +128,35 @@ func TestRunDumpHeightLimit(t *testing.T) {
 	}
 	if bytes.Contains(out, []byte("line20")) {
 		t.Fatal("dump was not cropped by -height")
+	}
+}
+
+func TestRunDumpPDFFile(t *testing.T) {
+	code, out := runCaptured(t, []string{"-dump", "-no-color", "-pdf-file", "../engine/testdata/pdf/report.pdf"})
+	if code != 0 {
+		t.Fatalf("exit code = %d", code)
+	}
+	if !bytes.Contains(out, []byte("Quarterly summary")) {
+		t.Fatalf("dump missing PDF text: %q", out)
+	}
+}
+
+func TestRunPDFFileValidation(t *testing.T) {
+	dir := t.TempDir()
+	invalid := filepath.Join(dir, "invalid.pdf")
+	if err := os.WriteFile(invalid, []byte("not a PDF"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{
+		{"-dump", "-pdf-file", "../engine/testdata/pdf/report.pdf", "-no-file-transfer"},
+		{"-dump", "-pdf-file", "../engine/testdata/pdf/report.pdf", "https://example.com/"},
+		{"-mcp", "-pdf-file", "../engine/testdata/pdf/report.pdf"},
+		{"-dump", "-pdf-file", filepath.Join(dir, "missing.pdf")},
+		{"-dump", "-pdf-file", invalid},
+	} {
+		if code, _ := runCaptured(t, args); code != 2 {
+			t.Fatalf("args %v exit code = %d, want 2", args, code)
+		}
 	}
 }
 

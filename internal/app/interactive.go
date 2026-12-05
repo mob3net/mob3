@@ -83,6 +83,11 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		frontend.RestoreTerm(stdin, state)
 		return 1
 	}
+	if len(o.PDFData) > 0 && activeTab != nil && activeTab.Session != nil {
+		_ = activeTab.Session.Send(protocol.Command{Body: protocol.LoadPDF{
+			Data: o.PDFData, Name: o.PDFName, Push: true,
+		}})
+	}
 
 	var loop *frontend.SessionLoop
 	var saveErr error

@@ -24,6 +24,7 @@ mob3 -mcp -profile /path/to/automation-profile.bin
   offset for long pages; the viewport still controls screenshots, scrolling and
   click coordinates.
 - Images are disabled.
+- MCP has no local file access; `-pdf-file` is not available with `-mcp`.
 - `-no-js`, `-layout-budget`, `-reader`, `-dark`, `-ua` and search settings
   are honored. The user agent is server-wide; there is no per-tool override.
 - History, cookies and storage are in memory by default. MCP never probes or

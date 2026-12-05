@@ -63,6 +63,7 @@ const (
 	CmdPing
 	CmdConfig
 	CmdImageData
+	CmdLoadPDF
 )
 
 const (

@@ -6,8 +6,9 @@ mob3 [flags] [url]
 
 With no URL, MOB3 opens the `-home` target (`about:home` by default). Input that
 looks like a search query instead of a URL uses the `-search` fallback. Local
-file pages are not supported: `file:` URLs are rejected and a bare path is
-treated as a URL or search query, never read from disk.
+page files are not supported: `file:` URLs are rejected and a bare path is
+treated as a URL or search query, never read from disk. The one explicit local
+document input is `-pdf-file PATH`; see [Local PDFs](#local-pdfs).
 
 Interactive mode starts only when stdin and stdout are TTYs. Otherwise MOB3
 falls back to dump mode and prints the rendered page.
@@ -21,6 +22,8 @@ falls back to dump mode and prints the rendered page.
 | `-width int` | terminal width or 100 | Layout width in columns |
 | `-height int` | 0 | Layout viewport height and output limit; 0 uses the full page for dump/PNG and 30 rows for MCP; MCP snapshots are independent of the viewport and page with `offset`/`rows` |
 | `-pdf-page string` | `auto` | PDF page for dump/PNG: `auto`, `all`, or a page number. `-png` defaults to page 1; a dump defaults to all pages |
+| `-pdf-file string` | | Open one local PDF file by explicit path. Cannot be combined with a URL or `-mcp` |
+| `-no-file-transfer` | off | Disable local PDF input, uploads and download writes |
 | `-graphics string` | `none` | Image mode: `none`, `auto`, `kitty`, `iterm`, `sixel`, `blocks` |
 | `-g string` | `none` | Alias for `-graphics` |
 | `-no-js` | off | Disable page script fetching and execution |
@@ -46,6 +49,22 @@ falls back to dump mode and prints the rendered page.
 | `-h`, `-help` | | Print flags and exit |
 
 Run `mob3 -h` for the exact defaults in your build.
+
+## Local PDFs
+
+`-pdf-file PATH` opens one local PDF through the built-in text viewer:
+
+```sh
+mob3 -pdf-file report.pdf
+mob3 -dump -no-color -pdf-file report.pdf
+mob3 -png -pdf-page 2 -pdf-file report.pdf > page2.png
+```
+
+The path is explicit; bare paths and `file:` URLs remain unsupported. PDFs
+must fit the parser's 12 MiB input limit. The viewer extracts text only:
+scanned pages, figures, annotations and links are not rendered, and encrypted
+documents are refused. `-pdf-file` cannot be combined with a URL or `-mcp`;
+`-no-file-transfer` disables local PDF input, uploads and download writes.
 
 ## Profiles
 

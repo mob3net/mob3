@@ -4,26 +4,30 @@ import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // runOptions is the validated command-line surface handed to one run.
 type runOptions struct {
-	Dump, PNG     bool
-	Width, Height int
-	PDFPage       int
-	PDFPageLabel  string
-	NoColor       bool
-	Color         bool
-	UA, Certs     string
-	Search        string
-	Graphics      string
-	NoJS, NoPDF   bool
-	Reader, Dark  bool
-	IgnoreBlocks  bool
-	Home          string
-	TextScale     string
-	MemLimit      int
-	LayoutBudget  string
-	Zoom          string
-	Process       string
-	MCP           bool
-	Target        string
+	Dump, PNG      bool
+	Width, Height  int
+	PDFPage        int
+	PDFPageLabel   string
+	PDFFile        string
+	PDFData        []byte
+	PDFName        string
+	NoFileTransfer bool
+	NoColor        bool
+	Color          bool
+	UA, Certs      string
+	Search         string
+	Graphics       string
+	NoJS, NoPDF    bool
+	Reader, Dark   bool
+	IgnoreBlocks   bool
+	Home           string
+	TextScale      string
+	MemLimit       int
+	LayoutBudget   string
+	Zoom           string
+	Process        string
+	MCP            bool
+	Target         string
 
 	// Profile holds the -profile path (empty means the standard location),
 	// NoProfile disables probing and saving, Explicit records the flags the

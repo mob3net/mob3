@@ -68,6 +68,9 @@ func (d *PDFDocument) Text() string {
 	return b.String()
 }
 
+// PDFInputLimit is the maximum raw PDF input the loader and parser accept.
+func PDFInputLimit() int64 { return int64(maxResourceSize) }
+
 // LooksLikePDF reports whether a response is a PDF the viewer should open.
 // Unknown binary types are sniffed for the %PDF- header so a PDF served as
 // application/octet-stream still opens instead of prompting a download.

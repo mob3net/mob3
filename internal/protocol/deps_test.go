@@ -45,6 +45,9 @@ var importBoundary = map[string]importRule{
 	"internal/profile": {
 		stdlibOnly: true,
 	},
+	"internal/fileaccess": {
+		stdlibOnly: true,
+	},
 	"internal/engine": {
 		allowProject: map[string]bool{"internal/protocol": true, "internal/textedit": true, "internal/textwidth": true, "internal/movekeys": true},
 		forbidStd:    map[string]bool{"net": true, "net/http": true, "syscall": true},
@@ -60,7 +63,7 @@ var importBoundary = map[string]importRule{
 		allowProject: map[string]bool{
 			"internal/engine": true, "internal/host": true,
 			"internal/frontend": true, "internal/protocol": true,
-			"internal/profile": true,
+			"internal/profile": true, "internal/fileaccess": true,
 		},
 	},
 }

@@ -26,6 +26,10 @@ func loaderConfigFor(o runOptions, graphicsMode frontend.GraphicsMode, interacti
 
 // execute runs one MOB3 invocation after flag parsing and validation.
 func execute(o runOptions, ctrl *profileController) int {
+	if err := preparePDFFile(&o); err != nil {
+		fmt.Fprintf(os.Stderr, "mob3: %s\n", cleanError(err))
+		return 2
+	}
 	if o.MemLimit > 0 {
 		debug.SetMemoryLimit(int64(o.MemLimit) << 20)
 	}

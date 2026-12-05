@@ -200,10 +200,12 @@ MOB3 writes no application files unless a profile is used. A profile is one
 file plus its lock, owned by the parent process; it holds history, open tabs,
 settings, cookies and `localStorage`, while `sessionStorage` and caches stay
 memory-only. Documents come
-from the network or `about:` pages; `file:` URLs are rejected, and `data:` is
-only an inline subresource. Apart from the profile, the only filesystem access
-is what the Go TLS, DNS and timezone libraries do, plus the self-exec used for
-worker processes. The engine keeps no filesystem access.
+from the network, `about:` pages or an explicit `-pdf-file PATH`; `file:` URLs
+are rejected, and `data:` is only an inline subresource. The explicit PDF path
+is read by the app through `internal/fileaccess`; the engine receives only
+bytes. Apart from the profile and that explicit PDF input, the only filesystem
+access is what the Go TLS, DNS and timezone libraries do, plus the self-exec
+used for worker processes. The engine keeps no filesystem access.
 
 The host applies a local-network guard for subresources, upgrades or blocks
 mixed content and reports blocked requests in the console. This is not a

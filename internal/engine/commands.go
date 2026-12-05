@@ -11,6 +11,7 @@ type CommandHooks interface {
 	Init(protocol.Init)
 	Resize(protocol.Resize)
 	Navigate(string, bool)
+	LoadPDF(protocol.LoadPDF)
 	SetHistoryView(protocol.History)
 	RestoreEntry(entryID uint64, url string, scroll int)
 	SetActive(bool)
@@ -46,6 +47,8 @@ func (s *Session) HandleCommand(cmd protocol.Command, h CommandHooks) (bool, err
 		h.Init(v)
 	case protocol.Navigate:
 		h.Navigate(v.URL, v.Push)
+	case protocol.LoadPDF:
+		h.LoadPDF(v)
 	case protocol.History:
 		h.SetHistoryView(v)
 	case protocol.Restore:

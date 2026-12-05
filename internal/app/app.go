@@ -29,6 +29,8 @@ func Run(args []string) int {
 	widthFlag := fs.Int("width", 0, "layout width in columns (default: terminal width or 100)")
 	heightFlag := fs.Int("height", 0, "layout viewport height in rows and output limit (0 = full page)")
 	pdfPage := fs.String("pdf-page", "auto", "PDF page for dump/PNG: auto, all, or a page number")
+	pdfFile := fs.String("pdf-file", "", "open one local PDF file (explicit path; no file: URLs)")
+	noFileTransfer := fs.Bool("no-file-transfer", false, "disable local PDF input, uploads and download writes")
 	noColor := fs.Bool("no-color", false, "disable ANSI colors in dump mode")
 	forceColor := fs.Bool("color", false, "force ANSI colors in dump mode")
 	ua := fs.String("ua", "", "custom User-Agent (default MOB3/1.0 (+terminal; +https://mob3.net))")
@@ -77,6 +79,19 @@ func Run(args []string) int {
 		fmt.Fprintln(os.Stderr, "mob3: -mem-limit must be 0 or positive")
 		return 2
 	}
+	if strings.TrimSpace(*pdfFile) != "" {
+		switch {
+		case *noFileTransfer:
+			fmt.Fprintln(os.Stderr, "mob3: -pdf-file and -no-file-transfer are mutually exclusive")
+			return 2
+		case *mcpMode:
+			fmt.Fprintln(os.Stderr, "mob3: -pdf-file is not available with -mcp")
+			return 2
+		case fs.NArg() > 0:
+			fmt.Fprintln(os.Stderr, "mob3: -pdf-file cannot be combined with a URL")
+			return 2
+		}
+	}
 	placement := strings.ToLower(strings.TrimSpace(*processMode))
 	if placement != "single" && placement != "per-tab" {
 		fmt.Fprintln(os.Stderr, "mob3: -process must be single or per-tab")
@@ -106,6 +121,7 @@ func Run(args []string) int {
 	o := runOptions{
 		Dump: *dump, PNG: *pngOut, Width: *widthFlag, Height: *heightFlag,
 		PDFPage: pdfPageSel, PDFPageLabel: strings.TrimSpace(*pdfPage),
+		PDFFile: strings.TrimSpace(*pdfFile), NoFileTransfer: *noFileTransfer,
 		NoColor: *noColor, Color: *forceColor, UA: *ua, Certs: *certs,
 		Search: *search, Graphics: *graphics, NoJS: *noJS, NoPDF: *noPDF,
 		Reader: *reader, Dark: *dark, IgnoreBlocks: *ignoreBlocks,

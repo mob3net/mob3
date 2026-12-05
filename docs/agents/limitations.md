@@ -54,8 +54,10 @@ agreement, the non-negotiable constraints and the change protocol.
   too. `window.opener`, named-window reuse and cross-tab scripting are
   unavailable, and headless automation has no tabs: a new-tab link click is not
   followed and the snapshot's `Status:` line reports it. Plain
-  same-origin `location` redirects and meta refresh work; local files are not
-  supported, so `file:` URLs are rejected. Canvas is a feature-detection stub
+  same-origin `location` redirects and meta refresh work; local page files are
+  not supported, so `file:` URLs are rejected. Only an explicit
+  `-pdf-file PATH` reads a local PDF, through the app-owned file boundary.
+  Canvas is a feature-detection stub
   with no pixels or
   WebGL, `MutationObserver` never reports mutations, and `MessageChannel`
   delivery is timer-based. Inline event-handler content attributes are limited

@@ -78,6 +78,16 @@ type Navigate struct {
 
 func (Navigate) commandKind() Kind { return CmdNavigate }
 
+// LoadPDF opens a local PDF supplied by the app. Name is display metadata;
+// the engine never receives a filesystem path.
+type LoadPDF struct {
+	Data []byte
+	Name string
+	Push bool
+}
+
+func (LoadPDF) commandKind() Kind { return CmdLoadPDF }
+
 // HistoryEntry is one front-end-owned session-history position as displayed on
 // about:history. The engine does not store the list; it receives a bounded
 // snapshot for the next history page.

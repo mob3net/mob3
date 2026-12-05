@@ -70,6 +70,11 @@ func AppendCommand(dst []byte, c Command, lim Limits) ([]byte, error) {
 		kind = CmdNavigate
 		e.str(v.URL)
 		e.bool(v.Push)
+	case LoadPDF:
+		kind = CmdLoadPDF
+		e.blob(v.Data, lim.MaxMessageBytes)
+		e.str(v.Name)
+		e.bool(v.Push)
 	case History:
 		kind = CmdHistory
 		e.count(len(v.Entries))
@@ -435,6 +440,8 @@ func DecodeCommand(src []byte, lim Limits) (Command, []byte, error) {
 		}
 	case CmdNavigate:
 		body = Navigate{URL: d.str(), Push: d.bool()}
+	case CmdLoadPDF:
+		body = LoadPDF{Data: d.blob(lim.MaxMessageBytes), Name: d.str(), Push: d.bool()}
 	case CmdHistory:
 		n := d.count(lim.MaxLinks)
 		entries := make([]HistoryEntry, n)

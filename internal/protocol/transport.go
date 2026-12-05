@@ -69,6 +69,9 @@ type InProc struct {
 	// default; a full queue applies backpressure to the sender.
 	CommandQueue int
 	EventQueue   int
+	// NoCoalesce keeps every frame and state event in order. One-shot dump and
+	// PNG runs use it so multi-frame output is not reduced to the newest frame.
+	NoCoalesce bool
 }
 
 const (
@@ -88,12 +91,13 @@ func (t *InProc) Open(ctx context.Context, id SessionID, h Handler) (Session, er
 		ctx = context.Background()
 	}
 	s := &inProcSession{
-		id:        id,
-		lim:       t.Limits.normalized(),
-		abortCh:   make(chan struct{}, 1),
-		in:        make(chan Command, queueDepth(t.CommandQueue, defaultCommandQueue)),
-		events:    make(chan Event, queueDepth(t.EventQueue, defaultEventQueue)),
-		serveDone: make(chan struct{}),
+		id:         id,
+		lim:        t.Limits.normalized(),
+		abortCh:    make(chan struct{}, 1),
+		in:         make(chan Command, queueDepth(t.CommandQueue, defaultCommandQueue)),
+		events:     make(chan Event, queueDepth(t.EventQueue, defaultEventQueue)),
+		serveDone:  make(chan struct{}),
+		noCoalesce: t.NoCoalesce,
 	}
 	s.ctx, s.cancel = context.WithCancel(ctx)
 	s.aborter, _ = h.(Aborter)
@@ -123,8 +127,9 @@ type inProcSession struct {
 	sendMu sync.Mutex
 	buf    []byte
 
-	closed    atomic.Bool
-	serveDone chan struct{}
+	closed     atomic.Bool
+	serveDone  chan struct{}
+	noCoalesce bool
 }
 
 func (s *inProcSession) Send(c Command) error {
@@ -222,7 +227,7 @@ func runHandler(ctx context.Context, abort <-chan struct{}, in <-chan Command, o
 
 func (s *inProcSession) serve(h Handler) {
 	defer close(s.serveDone)
-	out := newOutbox(s.ctx, s.events, cap(s.events))
+	out := newOutbox(s.ctx, s.events, cap(s.events), !s.noCoalesce)
 	sink := &eventSink{id: s.id, lim: s.lim, out: out}
 	err := runHandler(s.ctx, s.abortCh, s.in, sink, h)
 	if err != nil && s.ctx.Err() == nil {
@@ -305,21 +310,22 @@ func (k *eventSink) Send(ev Event) error {
 // events are preserved in order. A bounded queue applies backpressure when the
 // front end stops reading entirely.
 type outbox struct {
-	mu     sync.Mutex
-	cond   *sync.Cond
-	q      []Event
-	max    int
-	closed bool
-	ctx    context.Context
-	out    chan<- Event
-	done   chan struct{}
+	mu       sync.Mutex
+	cond     *sync.Cond
+	q        []Event
+	max      int
+	coalesce bool
+	closed   bool
+	ctx      context.Context
+	out      chan<- Event
+	done     chan struct{}
 }
 
-func newOutbox(ctx context.Context, out chan<- Event, max int) *outbox {
+func newOutbox(ctx context.Context, out chan<- Event, max int, coalesce bool) *outbox {
 	if max < 1 {
 		max = 1
 	}
-	o := &outbox{max: max, ctx: ctx, out: out, done: make(chan struct{})}
+	o := &outbox{max: max, coalesce: coalesce, ctx: ctx, out: out, done: make(chan struct{})}
 	o.cond = sync.NewCond(&o.mu)
 	go o.run()
 	return o
@@ -341,17 +347,19 @@ func (o *outbox) send(ev Event) error {
 	if o.closed {
 		return ErrSessionClosed
 	}
-	if isCoalescible(ev) {
+	if o.coalesce && isCoalescible(ev) {
 		o.dropKind(ev.Body)
 	}
-	if _, ok := ev.Body.(Quit); ok {
-		o.dropAllCoalescible()
-	}
-	if _, ok := ev.Body.(Crash); ok {
-		o.dropAllCoalescible()
+	if o.coalesce {
+		if _, ok := ev.Body.(Quit); ok {
+			o.dropAllCoalescible()
+		}
+		if _, ok := ev.Body.(Crash); ok {
+			o.dropAllCoalescible()
+		}
 	}
 	for len(o.q) >= o.max {
-		if !o.dropCoalescible() {
+		if !o.coalesce || !o.dropCoalescible() {
 			o.cond.Wait()
 		}
 		if o.closed {

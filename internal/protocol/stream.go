@@ -44,7 +44,7 @@ func servePeer(ctx context.Context, peer *MuxPeer, id SessionID, h Handler, lim 
 	inbox := newCommandInbox(ctx, in, 1024)
 	go inbox.run()
 	events := make(chan Event, queue)
-	out := newOutbox(ctx, events, queue)
+	out := newOutbox(ctx, events, queue, true)
 	sink := &eventSink{id: id, lim: lim, out: out}
 	abortCh := make(chan struct{}, 1)
 	readerDone := make(chan struct{})
