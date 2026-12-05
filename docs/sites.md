@@ -150,7 +150,8 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
 - Headless MCP automation (`-mcp`): navigate, snapshot page text, list links and
   forms, click links or elements by text, fill forms, select options, submit,
   wait for async content, type, press keys, scroll, evaluate JavaScript, inspect
-  history, read request logs, JS errors or page source, clear one site's
+  history, resize the viewport, read request logs and per-request details, JS
+  errors or page source, clear one site's
   cookies, storage and cached resources with `clear_site_data`, seed one cookie
   including HttpOnly cookies with `set_cookie`, read the cookies applying to a
   URL with `cookies`, save cookies/localStorage with `save_profile`, and restart

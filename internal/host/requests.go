@@ -1,15 +1,37 @@
 package host
 
 import (
-	"github.com/mob3net/mob3/v7/internal/protocol"
+	"net/http"
+	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // maxRequestLogURL bounds the URL stored for one request record. The request
 // list is a display aid, so a page cannot retain unbounded URL strings.
 const maxRequestLogURL = 2 << 10
+
+// Response headers are detail data, not a browsing input. Keep one record from
+// retaining an unbounded header set or multi-megabyte values.
+const (
+	maxRequestLogHeaders     = 32
+	maxRequestLogHeaderValue = 2 << 10
+	maxRequestLogHeaderBytes = 8 << 10
+)
+
+// RequestResult is the completion data recorded for one request.
+type RequestResult struct {
+	Status      int
+	Size        int
+	Elapsed     time.Duration
+	Err         error
+	FinalURL    string
+	ContentType string
+	Headers     []protocol.Header
+}
 
 // logURL returns a bounded, rune-safe form of a request URL.
 func logURL(raw string) string {
@@ -74,6 +96,10 @@ func (l *RequestLog) Start(gen int, method, rawURL, kind string) (int, bool) {
 }
 
 func (l *RequestLog) RecordCacheHit(gen int, method, rawURL, kind string, size int) {
+	l.RecordCacheHitResult(gen, method, rawURL, kind, size, "", "")
+}
+
+func (l *RequestLog) RecordCacheHitResult(gen int, method, rawURL, kind string, size int, finalURL, contentType string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if gen != l.gen {
@@ -83,6 +109,7 @@ func (l *RequestLog) RecordCacheHit(gen int, method, rawURL, kind string, size i
 	l.records = append(l.records, Record{
 		ID: l.next, Gen: gen, Method: method, URL: logURL(rawURL), Kind: kind,
 		Status: 200, Size: size, Done: true, Cached: true,
+		FinalURL: finalURL, ContentType: contentType,
 	})
 	if len(l.records) > 512 {
 		l.records = append([]Record(nil), l.records[len(l.records)-512:]...)
@@ -90,6 +117,12 @@ func (l *RequestLog) RecordCacheHit(gen int, method, rawURL, kind string, size i
 }
 
 func (l *RequestLog) Finish(id, gen int, status, size int, elapsed time.Duration, err error) {
+	l.FinishResult(id, gen, RequestResult{
+		Status: status, Size: size, Elapsed: elapsed, Err: err,
+	})
+}
+
+func (l *RequestLog) FinishResult(id, gen int, r RequestResult) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if gen != l.gen {
@@ -97,12 +130,15 @@ func (l *RequestLog) Finish(id, gen int, status, size int, elapsed time.Duration
 	}
 	for i := range l.records {
 		if l.records[i].ID == id {
-			l.records[i].Status = status
-			l.records[i].Size = size
-			l.records[i].Elapsed = elapsed
+			l.records[i].Status = r.Status
+			l.records[i].Size = r.Size
+			l.records[i].Elapsed = r.Elapsed
+			l.records[i].FinalURL = r.FinalURL
+			l.records[i].ContentType = r.ContentType
+			l.records[i].Headers = append([]protocol.Header(nil), r.Headers...)
 			l.records[i].Done = true
-			if err != nil {
-				l.records[i].Err = err.Error()
+			if r.Err != nil {
+				l.records[i].Err = r.Err.Error()
 			}
 			return
 		}
@@ -114,6 +150,37 @@ func (l *RequestLog) Snapshot() []Record {
 	defer l.mu.Unlock()
 	out := make([]Record, len(l.records))
 	copy(out, l.records)
+	for i := range out {
+		out[i].Headers = append([]protocol.Header(nil), out[i].Headers...)
+	}
+	return out
+}
+
+// logResponseHeaders copies the response headers kept for request details.
+// Set-Cookie is omitted so HttpOnly values do not leak into the general
+// request log; the cookies tool is the explicit host-side reader.
+func logResponseHeaders(h http.Header) []protocol.Header {
+	out := make([]protocol.Header, 0, len(h))
+	total := 0
+	for name, values := range h {
+		if strings.EqualFold(name, "Set-Cookie") || strings.EqualFold(name, "Set-Cookie2") {
+			continue
+		}
+		for _, value := range values {
+			if len(out) >= maxRequestLogHeaders {
+				return out
+			}
+			if len(value) > maxRequestLogHeaderValue {
+				value = strings.ToValidUTF8(value[:maxRequestLogHeaderValue], "…")
+			}
+			size := len(name) + len(value)
+			if total+size > maxRequestLogHeaderBytes {
+				return out
+			}
+			out = append(out, protocol.Header{Name: name, Value: value})
+			total += size
+		}
+	}
 	return out
 }
 

@@ -147,6 +147,12 @@ func TestImageBodyCachedAndLogged(t *testing.T) {
 	if recs[1].Kind != "img" || recs[1].Size != len("pixels") || recs[1].Status != http.StatusOK {
 		t.Fatalf("cache-hit record = %+v", recs[1])
 	}
+	if recs[1].ContentType != "image/png" {
+		t.Fatalf("cache-hit content type = %q", recs[1].ContentType)
+	}
+	if recs[0].ContentType != "image/png" || len(recs[0].Headers) == 0 || recs[0].FinalURL == "" {
+		t.Fatalf("first request details = %+v", recs[0])
+	}
 }
 
 func TestCacheSkipsCookieVaryingResponses(t *testing.T) {

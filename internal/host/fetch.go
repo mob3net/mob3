@@ -161,7 +161,7 @@ func (f *Fetcher) FetchRequest(ctx context.Context, method string, u *url.URL, b
 	cacheKey := resourceCacheKey(meta, u)
 	if cacheable {
 		if cached, ct, final, cachedLocal, ok := f.Cache.GetBytes(cacheKey); ok && !(meta.BlockLocal && cachedLocal) {
-			f.Requests.RecordCacheHit(gen, method, u.String(), meta.Kind, len(cached))
+			f.Requests.RecordCacheHitResult(gen, method, u.String(), meta.Kind, len(cached), final, ct)
 			finalURL := u
 			if parsed, err := url.Parse(final); err == nil && parsed.IsAbs() {
 				finalURL = parsed
@@ -170,13 +170,18 @@ func (f *Fetcher) FetchRequest(ctx context.Context, method string, u *url.URL, b
 		}
 	}
 	var reqID int
+	var resultURL, resultType string
+	var resultHeaders []protocol.Header
 	start := time.Now()
 	if meta.Kind != "" {
 		reqID, _ = f.Requests.Start(gen, method, u.String(), meta.Kind)
 	}
 	defer func() {
 		if reqID != 0 {
-			f.Requests.Finish(reqID, gen, status, len(data), time.Since(start), err)
+			f.Requests.FinishResult(reqID, gen, RequestResult{
+				Status: status, Size: len(data), Elapsed: time.Since(start), Err: err,
+				FinalURL: resultURL, ContentType: resultType, Headers: resultHeaders,
+			})
 		}
 	}()
 	switch u.Scheme {
@@ -184,6 +189,7 @@ func (f *Fetcher) FetchRequest(ctx context.Context, method string, u *url.URL, b
 		return nil, "", u, 0, errors.New("local files are not supported")
 	case "data":
 		b, ct, e := ParseDataURI(u.String())
+		resultURL, resultType = u.String(), ct
 		return b, ct, u, 200, e
 	case "http", "https":
 		var reader io.Reader
@@ -233,6 +239,11 @@ func (f *Fetcher) FetchRequest(ctx context.Context, method string, u *url.URL, b
 		}
 		defer resp.Body.Close()
 		f.storeCookies(resp)
+		if resp.Request != nil && resp.Request.URL != nil {
+			resultURL = resp.Request.URL.String()
+		}
+		resultType = resp.Header.Get("Content-Type")
+		resultHeaders = logResponseHeaders(resp.Header)
 		if enc := strings.ToLower(strings.TrimSpace(resp.Header.Get("Content-Encoding"))); enc != "" && enc != "identity" && !resp.Uncompressed {
 			// Go's transport decodes gzip transparently and removes the header.
 			// Anything still marked (brotli, zstd, …) would be parsed as raw
@@ -246,13 +257,12 @@ func (f *Fetcher) FetchRequest(ctx context.Context, method string, u *url.URL, b
 		if len(b) > maxResourceSize {
 			return nil, "", u, resp.StatusCode, ErrResourceTooLarge
 		}
-		ctype := resp.Header.Get("Content-Type")
 		if cacheable && resp.StatusCode == 200 &&
 			CacheControlAllows(resp.Header.Get("Cache-Control")) &&
 			CacheVaryAllows(resp.Header.Get("Vary")) {
-			f.Cache.PutBytes(cacheKey, b, ctype, resp.Request.URL.String(), !meta.BlockLocal)
+			f.Cache.PutBytes(cacheKey, b, resultType, resp.Request.URL.String(), !meta.BlockLocal)
 		}
-		return b, ctype, resp.Request.URL, resp.StatusCode, nil
+		return b, resultType, resp.Request.URL, resp.StatusCode, nil
 	}
 	return nil, "", u, 0, errors.New("unsupported URL scheme: " + u.Scheme)
 }

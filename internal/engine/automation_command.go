@@ -119,6 +119,14 @@ func (a *Automation) RunCommand(ctx context.Context, name string, args json.RawM
 			limit = *p.Limit
 		}
 		return a.Requests(limit), nil
+	case "request":
+		var p struct {
+			ID int `json:"id"`
+		}
+		if err := decodeArgs(args, &p); err != nil {
+			return "", err
+		}
+		return a.Request(p.ID)
 	case "logs":
 		var p struct {
 			Limit *int `json:"limit"`
@@ -278,6 +286,18 @@ func (a *Automation) RunCommand(ctx context.Context, name string, args json.RawM
 		}
 		a.Scroll(p.Lines, p.Pages, p.Top, p.Bottom)
 		return fmt.Sprintf("scrolled (scroll %d%%)", a.b.scrollPercent()), nil
+	case "resize":
+		var p struct {
+			Width  int `json:"width"`
+			Height int `json:"height"`
+		}
+		if err := decodeArgs(args, &p); err != nil {
+			return "", err
+		}
+		if err := a.Resize(p.Width, p.Height); err != nil {
+			return "", err
+		}
+		return a.Snapshot(), nil
 	case "back":
 		if err := a.Back(ctx); err != nil {
 			return "", err

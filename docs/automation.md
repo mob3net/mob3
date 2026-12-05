@@ -5,6 +5,10 @@
 stdin/stdout. It exposes the browser to scripts and AI agents through a small
 set of text-oriented tools.
 
+MOB3 MCP is a compact, text-first browser over stdio for agents: navigate, read
+paged page text, inspect links and forms, drive JavaScript pages, manage
+cookies, and diagnose failures without a GUI.
+
 ```sh
 mob3 -mcp
 mob3 -mcp -width 100 about:home
@@ -20,8 +24,8 @@ mob3 -mcp -profile /path/to/automation-profile.bin
   offset for long pages; the viewport still controls screenshots, scrolling and
   click coordinates.
 - Images are disabled.
-- `-no-js`, `-layout-budget`, `-reader`, `-dark` and search settings
-  are honored.
+- `-no-js`, `-layout-budget`, `-reader`, `-dark`, `-ua` and search settings
+  are honored. The user agent is server-wide; there is no per-tool override.
 - History, cookies and storage are in memory by default. MCP never probes or
   uses the default profile. An explicit `-profile PATH` loads only cookies and
   `localStorage` from an unprotected automation profile, holds the profile lock
@@ -245,6 +249,7 @@ inside it.
 | `type` | `{text}` | `typed` |
 | `press` | `{key}` | `pressed <key>` |
 | `scroll` | `{lines}` or `{pages}` or `{top}` or `{bottom}` | Scroll percentage |
+| `resize` | `{width, height}` | Snapshot after reflowing at the new viewport |
 | `back` | `{}` | Snapshot |
 | `forward` | `{}` | Snapshot |
 | `reload` | `{}` | Snapshot |
@@ -252,6 +257,7 @@ inside it.
 | `evaluate` | `{expression}` | JavaScript result as text |
 | `history` | `{}` | Session history, most recent first |
 | `requests` | `{limit?}` | Current page's request log and cache usage |
+| `request` | `{id?}` | One request's details as JSON |
 | `logs` | `{limit?}` | JavaScript console messages and errors |
 | `source` | `{selector?}` | Raw decoded HTML, or one element's serialized HTML |
 | `clear_site_data` | `{}` | Clear the current site's cookies, storage and resource cache |
@@ -480,6 +486,17 @@ Runs JavaScript in the page realm through sobek:
 Objects stringify as `[object Object]`; use `JSON.stringify` for structured
 results. `-no-js` disables evaluation.
 
+### `resize`
+
+```json
+{"width":120,"height":40}
+```
+
+Changes the headless viewport, reflows the current page and returns a snapshot.
+Width is in columns and height in terminal rows; the minimum is `20x5`. Use it
+to check responsive layouts without restarting the server. The viewport also
+controls screenshot size and coordinate clicks.
+
 ### `requests`, `logs` and `source`
 
 ```json
@@ -490,10 +507,14 @@ results. `-no-js` disables evaluation.
 
 These expose the same diagnostics as the in-browser `!` console:
 
-- `requests` lists the current page's in-memory request log — status, method,
-  size, kind (`doc`, `css`, `js`, `img`, `fetch`, `xhr`) and URL — followed by
-  cache bytes used. `limit` keeps the newest entries (default 100; 0 shows all,
-  up to the 512-entry cap).
+- `requests` lists the current page's in-memory request log — id, status,
+  method, size, kind (`doc`, `css`, `js`, `img`, `fetch`, `xhr`) and URL —
+  followed by cache bytes used. `limit` keeps the newest entries (default 100;
+  0 shows all, up to the 512-entry cap).
+- `request` returns one entry as JSON with id, method, URL, final URL, kind,
+  status, size, elapsed milliseconds, cache state, error, content type and
+  bounded response headers. Omit `id` for the newest request. `Set-Cookie` is
+  omitted from the stored headers; use `cookies` for cookie values.
 - `logs` returns JavaScript console messages and uncaught errors in order, with
   `· error` in the header when the page has a script error. `limit` keeps the
   newest entries (default 200; 0 shows all retained entries). Logs and the

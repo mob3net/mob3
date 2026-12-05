@@ -357,7 +357,7 @@ func (b *Session) requestLinesWidth(width int) []string {
 		if kind == "" {
 			kind = "req"
 		}
-		line := fmt.Sprintf("%3s %-5s %6s %-5s %s", status, r.Method, size, kind, StripTerminalControls(r.URL))
+		line := fmt.Sprintf("[%d] %3s %-5s %6s %-5s %s", r.ID, status, r.Method, size, kind, StripTerminalControls(r.URL))
 		if r.Err != "" {
 			line += "  " + StripTerminalControls(r.Err)
 		}

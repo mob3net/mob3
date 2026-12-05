@@ -18,17 +18,20 @@ type HostFetch struct {
 
 // RequestRecord is one row in the console request log.
 type RequestRecord struct {
-	ID      int
-	Gen     int
-	Method  string
-	URL     string
-	Kind    string
-	Status  int
-	Size    int
-	Elapsed time.Duration
-	Err     string
-	Done    bool
-	Cached  bool
+	ID          int
+	Gen         int
+	Method      string
+	URL         string
+	FinalURL    string
+	Kind        string
+	Status      int
+	Size        int
+	Elapsed     time.Duration
+	ContentType string
+	Headers     []Header
+	Err         string
+	Done        bool
+	Cached      bool
 }
 
 // Host is the host-side port used by the engine loader: raw fetching, policy,

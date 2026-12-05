@@ -260,9 +260,19 @@ func mcpToolDefinitions() []map[string]any {
 		{
 			"name": "requests",
 			"description": "List the current page's in-memory request log (page, CSS, scripts, images, fetch/XHR) " +
-				"with status, method, size, kind and URL, plus cache usage. Newest entries last.",
+				"with id, status, method, size, kind and URL, plus cache usage. Newest entries last. " +
+				"Use request with an id for headers and full details.",
 			"inputSchema": object(map[string]any{
 				"limit": integer("maximum entries, newest kept (default 100, 0 for all)"),
+			}),
+		},
+		{
+			"name": "request",
+			"description": "Return one request as JSON, including status, size, elapsed time, final URL, content type " +
+				"and response headers. Set-Cookie headers are omitted. Omit id for the newest request; ids come " +
+				"from the requests list.",
+			"inputSchema": object(map[string]any{
+				"id": integer("request id from requests; omit or pass 0 for the newest"),
 			}),
 		},
 		{
@@ -398,6 +408,14 @@ func mcpToolDefinitions() []map[string]any {
 				"top":    boolean("jump to top"),
 				"bottom": boolean("jump to bottom"),
 			}),
+		},
+		{
+			"name":        "resize",
+			"description": "Resize the headless viewport, reflow the current page and return a snapshot. Width is in columns and height in terminal rows.",
+			"inputSchema": object(map[string]any{
+				"width":  integer("layout width in columns (minimum 20)"),
+				"height": integer("terminal height in rows (minimum 5)"),
+			}, "width", "height"),
 		},
 		{
 			"name":        "back",

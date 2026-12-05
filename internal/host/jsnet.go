@@ -79,13 +79,17 @@ func (f *Fetcher) JSFetch(ctx context.Context, req protocol.FetchRequest) (proto
 		guard.setTarget(u)
 	}
 	var reqID int
+	var logHeaders []protocol.Header
 	start := time.Now()
 	if req.Kind != "" {
 		reqID, _ = f.Requests.Start(gen, method, u.String(), req.Kind)
 	}
 	defer func() {
 		if reqID != 0 {
-			f.Requests.Finish(reqID, gen, out.Status, len(out.Body), time.Since(start), err)
+			f.Requests.FinishResult(reqID, gen, RequestResult{
+				Status: out.Status, Size: len(out.Body), Elapsed: time.Since(start), Err: err,
+				FinalURL: out.FinalURL, ContentType: out.ContentType, Headers: logHeaders,
+			})
 		}
 	}()
 
@@ -163,6 +167,7 @@ func (f *Fetcher) JSFetch(ctx context.Context, req protocol.FetchRequest) (proto
 	}
 	out.ContentType = resp.Header.Get("Content-Type")
 	out.Headers = responseHeaders(resp.Header, crossOrigin)
+	logHeaders = logResponseHeaders(resp.Header)
 	if crossOrigin && !req.NoCORS {
 		acao := resp.Header.Get("Access-Control-Allow-Origin")
 		if !corsAllowed(acao, origin) {

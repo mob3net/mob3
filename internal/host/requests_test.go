@@ -2,9 +2,12 @@ package host
 
 import (
 	"errors"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func TestRequestLogLifecycleAndGenerations(t *testing.T) {
@@ -49,6 +52,56 @@ func TestRequestLogLifecycleAndGenerations(t *testing.T) {
 	next := l.BeginPage()
 	if next != 2 || l.Count() != 0 {
 		t.Fatalf("new page gen=%d count=%d", next, l.Count())
+	}
+}
+
+func TestRequestLogFinishResult(t *testing.T) {
+	l := NewRequestLog()
+	gen := l.BeginPage()
+	id, _ := l.Start(gen, "GET", "https://example.test/a", "doc")
+	l.FinishResult(id, gen, RequestResult{
+		Status: 200, Size: 12, Elapsed: 3 * time.Millisecond,
+		FinalURL: "https://example.test/b", ContentType: "text/html",
+		Headers: []protocol.Header{{Name: "X-Test", Value: "1"}},
+	})
+	recs := l.Snapshot()
+	if len(recs) != 1 {
+		t.Fatalf("records = %+v", recs)
+	}
+	r := recs[0]
+	if r.FinalURL != "https://example.test/b" || r.ContentType != "text/html" || r.Elapsed != 3*time.Millisecond {
+		t.Fatalf("record = %+v", r)
+	}
+	if len(r.Headers) != 1 || r.Headers[0].Name != "X-Test" {
+		t.Fatalf("headers = %+v", r.Headers)
+	}
+	r.Headers[0].Value = "mutated"
+	if got := l.Snapshot()[0].Headers[0].Value; got != "1" {
+		t.Fatalf("snapshot shared headers: %q", got)
+	}
+}
+
+func TestLogResponseHeadersOmitsCookiesAndBounds(t *testing.T) {
+	h := http.Header{
+		"Content-Type": {"text/html; charset=utf-8"},
+		"Set-Cookie":   {"sid=secret"},
+		"X-Large":      {strings.Repeat("a", maxRequestLogHeaderValue+50)},
+	}
+	got := logResponseHeaders(h)
+	found := false
+	for _, header := range got {
+		if header.Name == "Set-Cookie" {
+			t.Fatal("Set-Cookie leaked into request details")
+		}
+		if header.Name == "X-Large" {
+			found = true
+			if len(header.Value) > maxRequestLogHeaderValue {
+				t.Fatalf("header value = %d bytes", len(header.Value))
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("headers = %+v", got)
 	}
 }
 

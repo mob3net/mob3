@@ -403,10 +403,13 @@ func (e *encoder) requestRecords(records []RequestRecord) {
 		e.i32(r.Gen)
 		e.str(r.Method)
 		e.str(r.URL)
+		e.str(r.FinalURL)
 		e.str(r.Kind)
 		e.i32(r.Status)
 		e.i32(r.Size)
 		e.u64(uint64(r.Elapsed))
+		e.str(r.ContentType)
+		e.headers(r.Headers)
 		e.str(r.Err)
 		e.bool(r.Done)
 		e.bool(r.Cached)
@@ -421,17 +424,20 @@ func (d *decoder) requestRecords() []RequestRecord {
 	out := make([]RequestRecord, n)
 	for i := range out {
 		out[i] = RequestRecord{
-			ID:      d.i32(),
-			Gen:     d.i32(),
-			Method:  d.str(),
-			URL:     d.str(),
-			Kind:    d.str(),
-			Status:  d.i32(),
-			Size:    d.i32(),
-			Elapsed: time.Duration(d.u64()),
-			Err:     d.str(),
-			Done:    d.bool(),
-			Cached:  d.bool(),
+			ID:          d.i32(),
+			Gen:         d.i32(),
+			Method:      d.str(),
+			URL:         d.str(),
+			FinalURL:    d.str(),
+			Kind:        d.str(),
+			Status:      d.i32(),
+			Size:        d.i32(),
+			Elapsed:     time.Duration(d.u64()),
+			ContentType: d.str(),
+			Headers:     d.headers(),
+			Err:         d.str(),
+			Done:        d.bool(),
+			Cached:      d.bool(),
 		}
 	}
 	return out

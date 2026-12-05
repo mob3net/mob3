@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
@@ -1198,11 +1199,16 @@ func TestAutomationDiagnostics(t *testing.T) {
 	}
 
 	testHost(a.b.loader).Requests().SetRecords([]requestRecord{
-		{ID: 1, Method: "GET", URL: "https://example.com/first.css", Kind: "css", Status: 200, Size: 100, Done: true},
+		{
+			ID: 1, Method: "GET", URL: "https://example.com/first.css", Kind: "css",
+			Status: 200, Size: 100, Elapsed: 5 * time.Millisecond, Done: true,
+			FinalURL: "https://example.com/first.css", ContentType: "text/css",
+			Headers: []protocol.Header{{Name: "Cache-Control", Value: "max-age=60"}},
+		},
 		{ID: 2, Method: "GET", URL: "https://example.com/second.js", Kind: "js", Status: 404, Size: 0, Done: true},
 	})
 	reqs := a.Requests(0)
-	for _, want := range []string{"Requests: 2", "first.css", "second.js", "404", "Cache:"} {
+	for _, want := range []string{"Requests: 2", "[1]", "first.css", "second.js", "404", "Cache:"} {
 		if !strings.Contains(reqs, want) {
 			t.Errorf("requests missing %q:\n%s", want, reqs)
 		}
@@ -1210,6 +1216,18 @@ func TestAutomationDiagnostics(t *testing.T) {
 	limited := a.Requests(1)
 	if !strings.Contains(limited, "showing last 1") || strings.Contains(limited, "first.css") {
 		t.Errorf("limited requests = %q", limited)
+	}
+	detail, err := a.Request(1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"id":1`, `"content_type":"text/css"`, `"elapsed_ms":5`, `"Cache-Control"`, `"max-age=60"`} {
+		if !strings.Contains(detail, want) {
+			t.Errorf("request detail missing %q: %s", want, detail)
+		}
+	}
+	if _, err := a.Request(99); err == nil {
+		t.Fatal("unknown request id was accepted")
 	}
 }
 
