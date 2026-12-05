@@ -216,13 +216,16 @@ subfolder, `Space` uses the current folder, `h` goes to the parent, `g` returns
 home and `Esc` goes back to the file name. With the mouse, hover highlights a
 folder; click a subfolder to open it or the “Use this folder” row to choose the
 current folder. The chosen folder is saved with the profile.
-The header shows a `↓N` badge next to the zoom level while downloads are active.
+Once a download has started, the `↓N` badge stays in the header next to the
+zoom level. It is green while a download is running and shows the active count;
+when idle it is just the arrow. Click it or press `S` to open the manager.
+Active rows show a percentage when the server reports a length.
 `S` opens the download manager at any time.
 
 In the manager, `j`/`k` select a row, `x` interrupts the selected active
 download, `r` refreshes, `d` starts a download of the current PDF page, and
 `Esc`/`q` closes the window. Closing it does not stop active downloads. The
-manager keeps the newest 20 finished downloads.
+manager keeps the newest 20 finished downloads, newest first.
 
 With `-no-file-transfer`, local PDF input, uploads and download writes are
 disabled; the curl popup remains available and `y` copies its command.

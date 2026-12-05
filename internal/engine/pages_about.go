@@ -246,7 +246,10 @@ and opens a clicked subfolder or the “Use this folder” row. The chosen folde
 saved with the profile. <b>S</b> opens the manager at any time. In it, <b>j</b>/<b>k</b> select,
 <b>x</b> interrupts one download, <b>d</b> starts a download of the current PDF,
 and <b>Esc</b> closes the window without stopping active downloads. The
-terminal header shows a <b>↓N</b> badge next to zoom while downloads are active. With
+terminal header keeps the <b>↓N</b> badge once a download has started. It is
+green while a download is running and shows the active count; when idle it is
+just the arrow. Click it or press <b>S</b> to open the manager. Active rows show
+a percentage when the server reports a length. With
 <b>-no-file-transfer</b>, saving is disabled and the <b>curl</b> popup remains:
 <b>y</b> copies the command.</p>
 

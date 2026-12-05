@@ -155,3 +155,76 @@ func (neverEnding) Read(p []byte) (int, error) {
 	}
 	return len(p), nil
 }
+
+func TestDownloadManagerReportsTotalBeforeFinish(t *testing.T) {
+	const total = 1024
+	started := make(chan struct{})
+	release := make(chan struct{}, 1)
+	defer func() {
+		select {
+		case release <- struct{}{}:
+		default:
+		}
+	}()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Length", "1024")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(bytes.Repeat([]byte("x"), 128))
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		close(started)
+		<-release
+		_, _ = w.Write(bytes.Repeat([]byte("x"), total-128))
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), dir)
+	defer m.Close()
+	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "progress.bin"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-started
+	deadline := time.After(2 * time.Second)
+	for {
+		for _, status := range m.Snapshot() {
+			if status.ID == id && status.Total == total {
+				release <- struct{}{}
+				if got := waitDownload(t, m, id); got.State != "done" {
+					t.Fatalf("status = %+v", got)
+				}
+				return
+			}
+		}
+		select {
+		case <-deadline:
+			t.Fatal("download total was not reported before completion")
+		case <-m.Updates():
+		}
+	}
+}
+
+func TestDownloadSnapshotNewestFirst(t *testing.T) {
+	m := &downloadManager{}
+	for i := 1; i <= 25; i++ {
+		m.jobs = append(m.jobs, &downloadJob{status: frontend.DownloadStatus{ID: uint64(i), State: "done"}})
+	}
+	m.jobs = append(m.jobs,
+		&downloadJob{status: frontend.DownloadStatus{ID: 26, State: "active"}},
+		&downloadJob{status: frontend.DownloadStatus{ID: 27, State: "active"}},
+	)
+	got := m.Snapshot()
+	if len(got) != downloadHistoryCount+2 {
+		t.Fatalf("snapshot length = %d, want %d", len(got), downloadHistoryCount+2)
+	}
+	if got[0].ID != 27 || got[1].ID != 26 {
+		t.Fatalf("active order = %d, %d; want 27, 26", got[0].ID, got[1].ID)
+	}
+	if got[2].ID != 25 {
+		t.Fatalf("newest terminal = %d, want 25", got[2].ID)
+	}
+	if last := got[len(got)-1].ID; last != 6 {
+		t.Fatalf("oldest kept terminal = %d, want 6", last)
+	}
+}

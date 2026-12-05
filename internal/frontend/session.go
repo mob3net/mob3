@@ -63,6 +63,11 @@ type Tab struct {
 	scrollDrag  bool
 	scrollGrab  int // rows between the thumb top and the grabbed row
 
+	// downloads and downloadVisible mirror the process-wide manager so a page
+	// state update cannot erase the header badge from mouse hit testing.
+	downloads       int
+	downloadVisible bool
+
 	// overlaySent records whether the engine was told a front-end window covers
 	// the page, so native images are drawn as half-block art underneath it.
 	overlaySent bool
@@ -500,6 +505,8 @@ func (l *Tab) applyEvent(ev protocol.Event) (bool, error) {
 		l.CrashMessage = msg
 	case protocol.State:
 		v = l.pageState(v)
+		v.DownloadCount = l.downloads
+		v.DownloadVisible = l.downloadVisible
 		stack, count := l.windowStack()
 		for i := 0; i < count; i++ {
 			if stack[i].applyState(l, v) {

@@ -68,6 +68,7 @@ type Presenter struct {
 	history       *historyView
 	download      *DownloadView
 	downloads     int
+	downloadShown bool
 	notice        *NoticeView
 	crash         *CrashView
 	hint          *HintView
@@ -364,13 +365,16 @@ func (p *Presenter) SetHistory(v *historyView) {
 }
 
 // SetDownload installs or clears the download curl hint.
-// SetDownloadCount updates the header indicator for active downloads.
-func (p *Presenter) SetDownloadCount(n int) {
-	if p == nil || p.downloads == n {
+// SetDownloads updates the header indicator. active is the number of running
+// downloads; visible keeps the badge once the manager has any entry.
+func (p *Presenter) SetDownloads(active int, visible bool) {
+	if p == nil || (p.downloads == active && p.downloadShown == visible) {
 		return
 	}
-	p.downloads = n
-	p.state.DownloadCount = n
+	p.downloads = active
+	p.downloadShown = visible
+	p.state.DownloadCount = active
+	p.state.DownloadVisible = visible
 	_ = p.Refresh()
 }
 
@@ -422,6 +426,7 @@ func (p *Presenter) SetState(st protocol.State) {
 		p.prev = nil
 	}
 	st.DownloadCount = p.downloads
+	st.DownloadVisible = p.downloadShown
 	p.state = st
 }
 

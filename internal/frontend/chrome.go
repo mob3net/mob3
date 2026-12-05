@@ -110,7 +110,7 @@ func insecureMark(raw string) (scheme, mark string) {
 
 func downloadBadge(n int) string {
 	if n <= 0 {
-		return ""
+		return " ↓ "
 	}
 	if n > 99 {
 		return " ↓99+ "
@@ -365,7 +365,10 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 		if configW > 0 {
 			drawConfigButton(configX, 0)
 		}
-		download := downloadBadge(st.DownloadCount)
+		download := ""
+		if st.DownloadVisible {
+			download = downloadBadge(st.DownloadCount)
+		}
 		downloadW := textwidth.StringWidth(download)
 		zoomW := textwidth.StringWidth(zoom)
 		if zoomW >= w {
@@ -382,7 +385,11 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 		}
 		drawField(0, 1, fieldW)
 		if downloadW > 0 {
-			drawButton(fieldW, 1, download, ChromeHitDownloads, colButtonBG, colHeaderFG)
+			fg := colHeaderFG
+			if st.DownloadCount > 0 {
+				fg = colHeaderGreen
+			}
+			drawButton(fieldW, 1, download, ChromeHitDownloads, colButtonBG, fg)
 		}
 		if zoomW > 0 {
 			drawButton(fieldW+downloadW, 1, zoom, ChromeHitZoom, colButtonBG, colHeaderFG)
@@ -431,7 +438,10 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 			configW = 0
 			urlW = w - x
 		}
-		download := downloadBadge(st.DownloadCount)
+		download := ""
+		if st.DownloadVisible {
+			download = downloadBadge(st.DownloadCount)
+		}
 		downloadW := textwidth.StringWidth(download)
 		zoomW := textwidth.StringWidth(zoom)
 		if zoomW >= urlW {
@@ -443,7 +453,11 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 		urlW -= downloadW + zoomW
 		drawField(x, 0, urlW)
 		if downloadW > 0 {
-			drawButton(x+urlW, 0, download, ChromeHitDownloads, colButtonBG, colHeaderFG)
+			fg := colHeaderFG
+			if st.DownloadCount > 0 {
+				fg = colHeaderGreen
+			}
+			drawButton(x+urlW, 0, download, ChromeHitDownloads, colButtonBG, fg)
 		}
 		if zoomW > 0 {
 			drawButton(x+urlW+downloadW, 0, zoom, ChromeHitZoom, colButtonBG, colHeaderFG)

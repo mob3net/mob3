@@ -169,7 +169,15 @@ func (m *downloadManager) Start(req frontend.DownloadRequest) (uint64, error) {
 
 func (m *downloadManager) run(ctx context.Context, job *downloadJob, u *url.URL) {
 	defer m.wg.Done()
-	status, _, _, total, err := m.host.StreamDownload(ctx, u, downloadWriter{m: m, job: job})
+	status, _, _, total, err := m.host.StreamDownload(ctx, u, downloadWriter{m: m, job: job}, func(total int64) {
+		if total < 0 {
+			return
+		}
+		m.mu.Lock()
+		job.status.Total = total
+		m.mu.Unlock()
+		m.signal()
+	})
 	m.mu.Lock()
 	if total >= 0 {
 		job.status.Total = total
@@ -246,7 +254,8 @@ func (m *downloadManager) Cancel(id uint64) {
 	m.mu.Unlock()
 }
 
-// Snapshot returns active downloads first, then the newest 20 finished jobs.
+// Snapshot returns active downloads first, newest first, then the newest 20
+// finished jobs in reverse order.
 func (m *downloadManager) Snapshot() []frontend.DownloadStatus {
 	if m == nil {
 		return nil
@@ -254,27 +263,18 @@ func (m *downloadManager) Snapshot() []frontend.DownloadStatus {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	out := make([]frontend.DownloadStatus, 0, len(m.jobs))
-	for _, job := range m.jobs {
-		if job.status.State == "active" {
-			out = append(out, job.status)
+	for i := len(m.jobs) - 1; i >= 0; i-- {
+		if m.jobs[i].status.State == "active" {
+			out = append(out, m.jobs[i].status)
 		}
 	}
 	terminal := 0
-	for _, job := range m.jobs {
-		if job.status.State != "active" {
-			terminal++
-		}
-	}
-	skip := terminal - downloadHistoryCount
-	for _, job := range m.jobs {
-		if job.status.State == "active" {
+	for i := len(m.jobs) - 1; i >= 0 && terminal < downloadHistoryCount; i-- {
+		if m.jobs[i].status.State == "active" {
 			continue
 		}
-		if skip > 0 {
-			skip--
-			continue
-		}
-		out = append(out, job.status)
+		out = append(out, m.jobs[i].status)
+		terminal++
 	}
 	return out
 }

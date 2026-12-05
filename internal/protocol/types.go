@@ -300,6 +300,7 @@ type State struct {
 	PromptSelectAll           bool
 	ZoomLabel                 string
 	DownloadCount             int
+	DownloadVisible           bool
 	FindActive                bool
 	FindText                  string
 	FindCursor                int

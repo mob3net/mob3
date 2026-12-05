@@ -173,6 +173,96 @@ func TestDownloadDirectoryPicker(t *testing.T) {
 	}
 }
 
+func TestDownloadRowShowsPercentage(t *testing.T) {
+	got := downloadRow(DownloadStatus{
+		Name: "file.bin", State: "active", Received: 50, Total: 100,
+	})
+	if !strings.Contains(got, "50%") {
+		t.Fatalf("row = %q, want a percentage", got)
+	}
+	if got := downloadRow(DownloadStatus{Name: "file.bin", State: "active", Received: 50}); strings.Contains(got, "%") {
+		t.Fatalf("unknown-size row = %q, want bytes only", got)
+	}
+}
+
+func TestDownloadBadgeClickOpensManager(t *testing.T) {
+	manager := &fakeDownloadControl{
+		updates: make(chan struct{}, 1),
+		items:   []DownloadStatus{{ID: 1, Name: "one.bin", State: "active"}},
+	}
+	tab := &Tab{Actions: TabActions{Downloads: manager}}
+	tab.State.Page = protocol.State{
+		FrontendChrome: true, Width: 100, Height: 30, HeaderRows: 2,
+	}
+	loop := &SessionLoop{Tabs: []*Tab{tab}, Active: tab, Downloads: manager}
+	loop.refreshDownloads()
+	if got := tab.State.Page.DownloadCount; got != 1 {
+		t.Fatalf("tab download count = %d, want 1", got)
+	}
+	layout := LayoutChrome(tab.State.Page)
+	var hit ChromeHit
+	found := false
+	for _, h := range layout.Hits {
+		if h.Kind == ChromeHitDownloads {
+			hit, found = h, true
+			break
+		}
+	}
+	if !found {
+		t.Fatal("download header hit missing after refresh")
+	}
+	if !tab.handleChromeMouse(MouseEvent{X: hit.X + 1, Y: hit.Y + 1, Press: true}) {
+		t.Fatal("download badge click was not consumed")
+	}
+	if !tab.downloadOverlay.isOpen() || tab.downloadOverlay.mode != downloadViewManager {
+		t.Fatalf("download manager not open: %+v", tab.downloadOverlay)
+	}
+}
+
+func TestDownloadBadgeStaysVisibleAfterFinish(t *testing.T) {
+	manager := &fakeDownloadControl{
+		updates: make(chan struct{}, 1),
+		items:   []DownloadStatus{{ID: 1, Name: "one.bin", State: "done"}},
+	}
+	tab := &Tab{Actions: TabActions{Downloads: manager}}
+	tab.State.Page = protocol.State{
+		FrontendChrome: true, Width: 100, Height: 30, HeaderRows: 2,
+	}
+	loop := &SessionLoop{Tabs: []*Tab{tab}, Active: tab, Downloads: manager}
+	loop.refreshDownloads()
+	if got := tab.State.Page.DownloadCount; got != 0 {
+		t.Fatalf("active count = %d, want 0", got)
+	}
+	if !tab.State.Page.DownloadVisible {
+		t.Fatal("download badge disappeared after the job finished")
+	}
+	if _, err := tab.applyEvent(protocol.Event{Body: protocol.State{
+		FrontendChrome: true, Width: 100, Height: 30, HeaderRows: 2,
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	if !tab.State.Page.DownloadVisible || tab.State.Page.DownloadCount != 0 {
+		t.Fatalf("page state erased badge: %+v", tab.State.Page)
+	}
+	layout := LayoutChrome(tab.State.Page)
+	found := false
+	for _, hit := range layout.Hits {
+		if hit.Kind == ChromeHitDownloads {
+			found = true
+			if !tab.handleChromeMouse(MouseEvent{X: hit.X + 1, Y: hit.Y + 1, Press: true}) {
+				t.Fatal("download badge click was not consumed")
+			}
+			break
+		}
+	}
+	if !found {
+		t.Fatal("finished-download badge hit missing")
+	}
+	if !tab.downloadOverlay.isOpen() || tab.downloadOverlay.mode != downloadViewManager {
+		t.Fatalf("download manager not open: %+v", tab.downloadOverlay)
+	}
+}
+
 func TestDownloadManagerStartsFromSKey(t *testing.T) {
 	manager := &fakeDownloadControl{updates: make(chan struct{}, 1)}
 	manager.items = []DownloadStatus{{ID: 1, Name: "one.bin", State: "done"}}

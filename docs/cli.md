@@ -89,9 +89,12 @@ leaves the old file untouched.
 `S` opens the download manager, which shows active and recent downloads,
 progress, and the chosen destination. `j`/`k` select, `x` interrupts the
 selected active download, `d` starts a download of the current PDF, and `Esc`
-closes the window without stopping active downloads. The header shows `↓N` next
-to the zoom level while downloads are active. Up to 20 completed or failed
-entries are kept.
+closes the window without stopping active downloads. Once a download has
+started, the `↓N` badge stays in the header next to the zoom level. It is green
+while a download is running and shows the active count; when idle it is just the
+arrow. Click it or press `S` to open the manager. Active rows show a percentage
+when the server reports a length. Up to
+20 completed or failed entries are kept, newest first.
 
 With `-no-file-transfer`, no files are written; the curl popup remains
 available and `y` copies its command.

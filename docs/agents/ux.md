@@ -740,8 +740,13 @@ agreement, the non-negotiable constraints and the change protocol.
   attribute saves it like any other type. Its footer hint and `S` open the
   manager, where `d` starts the PDF download. `S` opens the
   download manager, `j`/`k` select, `x` interrupts, `Esc` closes without
-  stopping active downloads, and the newest 20 terminal jobs are kept. The
-  header shows `↓N` while jobs are active. With `-no-file-transfer`, the curl
+  stopping active downloads, and the newest 20 terminal jobs are kept,
+  newest first. The
+  header keeps the `↓N` badge once a download has started. It is green while a
+  download is running and shows the active count; when idle it is just the
+  arrow. Clicking it or pressing `S` opens
+  the manager. Active rows show a percentage when the server reports a length.
+  With `-no-file-transfer`, the curl
   popup remains available and `y` copies its command.
 - **JavaScript scope:** classic inline and external scripts run in document
   order after load and before layout. `<script type="module">` scripts are

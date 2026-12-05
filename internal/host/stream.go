@@ -13,8 +13,9 @@ import (
 // StreamResponse downloads one URL to w with the same cookie, redirect,
 // mixed-content and local-network policy as FetchRequest. The body is not
 // buffered and has no resource-size cap, so callers must own cancellation and
-// destination cleanup.
-func (f *Fetcher) StreamResponse(ctx context.Context, method string, u *url.URL, w io.Writer) (status int, ctype string, final *url.URL, total int64, err error) {
+// destination cleanup. onStart, when non-nil, receives the server's total
+// length once the final headers arrive, before the body is copied.
+func (f *Fetcher) StreamResponse(ctx context.Context, method string, u *url.URL, w io.Writer, onStart func(total int64)) (status int, ctype string, final *url.URL, total int64, err error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -85,6 +86,9 @@ func (f *Fetcher) StreamResponse(ctx context.Context, method string, u *url.URL,
 	if enc := strings.ToLower(strings.TrimSpace(resp.Header.Get("Content-Encoding"))); enc != "" && enc != "identity" && !resp.Uncompressed {
 		return resp.StatusCode, resp.Header.Get("Content-Type"), final, resp.ContentLength, errors.New("unsupported Content-Encoding: " + enc)
 	}
+	if onStart != nil {
+		onStart(resp.ContentLength)
+	}
 	if _, e := io.Copy(w, resp.Body); e != nil {
 		return resp.StatusCode, resp.Header.Get("Content-Type"), final, resp.ContentLength, e
 	}
@@ -92,9 +96,10 @@ func (f *Fetcher) StreamResponse(ctx context.Context, method string, u *url.URL,
 }
 
 // StreamDownload streams one URL through the session HTTP client and policy.
-func (s *Session) StreamDownload(ctx context.Context, u *url.URL, w io.Writer) (status int, ctype string, final *url.URL, total int64, err error) {
+// onStart receives the reported length before body copying begins.
+func (s *Session) StreamDownload(ctx context.Context, u *url.URL, w io.Writer, onStart func(total int64)) (status int, ctype string, final *url.URL, total int64, err error) {
 	if s == nil {
 		return 0, "", u, 0, errors.New("host session is unavailable")
 	}
-	return s.fetcher().StreamResponse(ctx, http.MethodGet, u, w)
+	return s.fetcher().StreamResponse(ctx, http.MethodGet, u, w, onStart)
 }

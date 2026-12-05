@@ -803,6 +803,7 @@ func TestSelectLayoutAndDraw(t *testing.T) {
 func TestDownloadHeaderBadge(t *testing.T) {
 	st := chromeState()
 	st.DownloadCount = 2
+	st.DownloadVisible = true
 	out := LayoutChrome(st)
 	found := false
 	for _, hit := range out.Hits {
@@ -811,16 +812,38 @@ func TestDownloadHeaderBadge(t *testing.T) {
 			if hit.W != len([]rune(downloadBadge(2))) {
 				t.Fatalf("download hit width = %d", hit.W)
 			}
+			cell := out.Header[hit.Y*st.Width+hit.X+1]
+			if cell.FG != colHeaderGreen {
+				t.Fatalf("active badge colour = %+v, want green", cell.FG)
+			}
 		}
 	}
 	if !found {
 		t.Fatal("download header hit missing")
 	}
-	if got := downloadBadge(0); got != "" {
+	if got := downloadBadge(0); got != " ↓ " {
 		t.Fatalf("zero badge = %q", got)
 	}
 	if got := downloadBadge(120); got != " ↓99+ " {
 		t.Fatalf("capped badge = %q", got)
+	}
+
+	st = chromeState()
+	st.DownloadVisible = true
+	out = LayoutChrome(st)
+	found = false
+	for _, hit := range out.Hits {
+		if hit.Kind != ChromeHitDownloads {
+			continue
+		}
+		found = true
+		cell := out.Header[hit.Y*st.Width+hit.X+1]
+		if cell.FG != colHeaderFG {
+			t.Fatalf("idle badge colour = %+v, want header foreground", cell.FG)
+		}
+	}
+	if !found {
+		t.Fatal("idle download badge is missing after the first download")
 	}
 }
 

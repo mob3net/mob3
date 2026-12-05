@@ -405,8 +405,19 @@ func (l *SessionLoop) refreshDownloads() {
 			active++
 		}
 	}
+	visible := len(items) > 0
 	if l.Presenter != nil {
-		l.Presenter.SetDownloadCount(active)
+		l.Presenter.SetDownloads(active, visible)
+	}
+	// Hit testing reads the tab state, while the presenter draws from its own
+	// copy. Keep both sides in sync so the header badge is clickable.
+	for _, tab := range l.Tabs {
+		if tab != nil {
+			tab.downloads = active
+			tab.downloadVisible = visible
+			tab.State.Page.DownloadCount = active
+			tab.State.Page.DownloadVisible = visible
+		}
 	}
 	if l.Active != nil && l.Active.downloadOverlay.isOpen() &&
 		l.Active.downloadOverlay.mode == downloadViewManager {
@@ -932,6 +943,7 @@ func (l *SessionLoop) activateTab(index int) {
 	if l.Presenter != nil {
 		target.AttachPresenter(l.Presenter)
 	}
+	l.refreshDownloads()
 }
 
 func (l *SessionLoop) needsResize(tab *Tab) bool {
