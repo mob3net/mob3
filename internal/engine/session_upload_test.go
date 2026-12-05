@@ -18,7 +18,7 @@ func (s *fileRequestSink) Send(ev protocol.Event) error {
 }
 
 func TestFileRequestAndSelection(t *testing.T) {
-	doc := ParseHTML(`<form action="/upload" method="post"><input type="file" name="file" accept=".txt"><button>Send</button></form>`)
+	doc := ParseHTML(`<form action="/upload" method="post"><input name="text"><input type="file" name="file" accept=".txt"><button>Send</button></form>`)
 	u := mustParse(t, "https://example.com/page")
 	b := newTestSession(80, 24)
 	b.Page = &Page{URL: u, Base: u, Root: doc}
@@ -26,8 +26,13 @@ func TestFileRequestAndSelection(t *testing.T) {
 	b.Layout = BuildLayout(doc, nil, 80)
 	sink := &fileRequestSink{}
 	b.sessionOut = sink
-	input := doc.FindFirst("input")
+	input := doc.FindAll(func(n *Node) bool { return IsFileInput(n) })[0]
+	b.Forms.InputFocus = doc.FindFirst("input")
+	b.Forms.ControlFocus = input
 	b.requestFile(input)
+	if b.Forms.InputFocus != nil || b.Forms.ControlFocus != nil {
+		t.Fatal("file picker kept page focus")
+	}
 	if sink.request == nil || sink.request.ID != 1 || sink.request.Accept != ".txt" {
 		t.Fatalf("file request = %+v", sink.request)
 	}

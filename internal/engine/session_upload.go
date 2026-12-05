@@ -21,6 +21,11 @@ func (b *Session) requestFile(n *Node) {
 		b.showUploadNotice()
 		return
 	}
+	// The picker is a front-end window: release page focus so the engine does
+	// not keep KeysEngine set and make the picker close on the next state
+	// update.
+	b.clearInputFocus()
+	b.clearControlFocus()
 	b.fileSeq++
 	b.pendingFileID = b.fileSeq
 	b.pendingFile = n

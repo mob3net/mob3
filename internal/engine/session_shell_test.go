@@ -889,6 +889,22 @@ func TestDownloadPopupBuildsCurlCommand(t *testing.T) {
 	}
 }
 
+func TestDownloadPopupClearsFocusedField(t *testing.T) {
+	u := mustParse(t, "https://example.com/page")
+	doc := ParseHTML(`<form><textarea name="note">text</textarea></form>`)
+	b := newTestSession(60, 15)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.Layout = BuildLayout(doc, nil, 60)
+	field := doc.FindFirst("textarea")
+	b.Forms.InputFocus = field
+	b.Forms.ControlFocus = field
+	b.showDownload("https://example.com/files/archive.zip", "archive.zip")
+	if b.Forms.InputFocus != nil || b.Forms.ControlFocus != nil {
+		t.Fatal("download popup kept page field focus")
+	}
+}
+
 func TestNonHTMLNavigationOffersDownload(t *testing.T) {
 	u := mustParse(t, "https://example.com/files/archive.zip")
 	b := newTestSession(60, 15)

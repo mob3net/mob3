@@ -1053,6 +1053,11 @@ func (b *Session) showDownload(target, name string) {
 		b.showNotice("Download blocked", "Local file downloads are not supported.")
 		return
 	}
+	// The save prompt and manager are front-end windows. Release any page field
+	// focus so a textarea does not keep the engine key state or caret alive
+	// underneath them.
+	b.clearInputFocus()
+	b.clearControlFocus()
 	if name == "" {
 		if u, err := url.Parse(target); err == nil {
 			name = u.Path
