@@ -151,6 +151,7 @@ func TestRunPDFFileValidation(t *testing.T) {
 		{"-dump", "-pdf-file", "../engine/testdata/pdf/report.pdf", "-no-file-transfer"},
 		{"-dump", "-pdf-file", "../engine/testdata/pdf/report.pdf", "https://example.com/"},
 		{"-mcp", "-pdf-file", "../engine/testdata/pdf/report.pdf"},
+		{"-dump", "-pdf-file", "../engine/testdata/pdf/report.pdf", "-profile", filepath.Join(dir, "profile.bin")},
 		{"-dump", "-pdf-file", filepath.Join(dir, "missing.pdf")},
 		{"-dump", "-pdf-file", invalid},
 	} {

@@ -174,7 +174,8 @@ published by the Pages build.
   cache, history, log or download files, and no local page files (`file:` URLs
   are rejected and bare paths are never probed). The one explicit local
   document input is `-pdf-file PATH`, read by the parent through
-  `internal/fileaccess`; `-no-file-transfer` disables it. `-no-profile`
+  `internal/fileaccess`; it runs without a profile and rejects `-profile`.
+  `-no-file-transfer` disables it. `-no-profile`
   disables probing for a run. `-dump` and `-png` never probe or save a profile.
   `-mcp` never
   probes either; an explicit `-profile PATH` may load an unprotected automation

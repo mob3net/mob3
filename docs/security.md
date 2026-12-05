@@ -192,10 +192,11 @@ complete most browser checks, and it is not a security boundary.
 Local file pages are not supported. `file:` URLs are rejected and bare paths
 are never probed. With `-pdf-file PATH`, MOB3 reads that one file when it
 starts and opens it in the text viewer; it does not scan directories or read
-other local files. `-no-file-transfer` disables local PDF input, uploads and
-download writes for the process. Other documents come from `http`, `https` or
-`about:`; `data:` is accepted only as an inline subresource (images,
-stylesheets, scripts), never as a document.
+other local files. Local PDFs run without a profile, so the default profile is
+not probed, loaded or saved. `-no-file-transfer` disables local PDF input,
+uploads and download writes for the process. Other documents come from `http`,
+`https` or `about:`; `data:` is accepted only as an inline subresource
+(images, stylesheets, scripts), never as a document.
 
 MOB3 never saves downloads. A download link opens a popup with a
 ready-to-copy `curl` command without fetching the file, except for a `.pdf`

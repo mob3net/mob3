@@ -135,6 +135,15 @@ func Run(args []string) int {
 	if o.Explicit["g"] {
 		o.Explicit["graphics"] = true
 	}
+	if o.PDFFile != "" {
+		if o.Profile != "" {
+			fmt.Fprintln(os.Stderr, "mob3: -pdf-file and -profile are mutually exclusive")
+			return 2
+		}
+		// A local PDF is a one-document view; do not probe, load or save the
+		// user's profile.
+		o.NoProfile = true
+	}
 	if o.Profile != "" && o.NoProfile {
 		fmt.Fprintln(os.Stderr, "mob3: -profile and -no-profile are mutually exclusive")
 		return 2

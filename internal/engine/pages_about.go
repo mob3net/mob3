@@ -21,7 +21,7 @@ explicitly opened with <b>-pdf-file</b>.</p>
 <tr><td><b>-width</b> int</td><td>layout width in columns (default: terminal width or 100)</td></tr>
 <tr><td><b>-height</b> int</td><td>layout viewport height in rows and output limit; 0 uses the full page for dump/PNG and 30 rows for MCP</td></tr>
 <tr><td><b>-pdf-page</b> string</td><td>PDF page for dump/PNG: auto, all, or a page number; -png defaults to page 1 (default "auto")</td></tr>
-<tr><td><b>-pdf-file</b> string</td><td>open one local PDF file (explicit path; no file: URLs)</td></tr>
+<tr><td><b>-pdf-file</b> string</td><td>open one local PDF file (explicit path; no file: URLs; runs without a profile)</td></tr>
 <tr><td><b>-no-file-transfer</b></td><td>disable local PDF input, uploads and download writes</td></tr>
 <tr><td><b>-graphics</b> string</td><td>image mode: none, auto, kitty, iterm, sixel or blocks (default "none")</td></tr>
 <tr><td><b>-g</b> string</td><td>alias for -graphics</td></tr>

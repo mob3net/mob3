@@ -60,10 +60,12 @@ mob3 -dump -no-color -pdf-file report.pdf
 mob3 -png -pdf-page 2 -pdf-file report.pdf > page2.png
 ```
 
-The path is explicit; bare paths and `file:` URLs remain unsupported. PDFs
-must fit the parser's 12 MiB input limit. The viewer extracts text only:
-scanned pages, figures, annotations and links are not rendered, and encrypted
-documents are refused. `-pdf-file` cannot be combined with a URL or `-mcp`;
+The path is explicit; bare paths and `file:` URLs remain unsupported. Local
+PDFs run without a profile: the default profile is not probed, loaded or
+saved, and `-profile` cannot be combined with `-pdf-file`. PDFs must fit the
+parser's 12 MiB input limit. The viewer extracts text only: scanned pages,
+figures, annotations and links are not rendered, and encrypted documents are
+refused. `-pdf-file` cannot be combined with a URL or `-mcp`;
 `-no-file-transfer` disables local PDF input, uploads and download writes.
 
 ## Profiles
