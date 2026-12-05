@@ -70,11 +70,16 @@ refused. `-pdf-file` cannot be combined with a URL or `-mcp`;
 
 ## Downloads
 
-Saving a download always asks for a destination path. The file is streamed to a
-temporary file in that directory and renamed into place when complete; no MOB3
-size limit applies. Finished files use normal user/umask permissions. There is
-no overwrite: an existing destination fails the download and leaves the old file
-untouched.
+Saving a download asks only for a file name. The current download folder defaults
+to the latest folder saved in the profile, or the home directory when there is
+none. `Tab` in the save prompt opens a folder selector starting at the home
+directory; `Enter` opens a subfolder, `Space` uses the current folder, `h` goes
+to the parent and `g` returns home. The chosen folder is saved with the profile.
+
+The file is streamed to a temporary file in that folder and renamed into place
+when complete; no MOB3 size limit applies. Finished files use normal user/umask
+permissions. There is no overwrite: an existing name fails the download and
+leaves the old file untouched.
 
 `S` opens the download manager, which shows active and recent downloads,
 progress, and the chosen destination. `j`/`k` select, `x` interrupts the
@@ -99,7 +104,8 @@ opens the profile window, which creates a profile, saves immediately, clears
 history, cookies or storage, deletes the profile, sets or changes the password,
 and removes it. Every section the profile knows is saved; there are no
 per-section switches. The profile currently stores
-history, open tabs, settings, cookies and `localStorage`; restored tabs keep
+history, open tabs, settings including the download folder, cookies and
+`localStorage`; restored tabs keep
 their reader-mode and scripting preference, and explicit `-reader` or `-no-js`
 flags override the saved per-tab value. `sessionStorage` and caches remain
 memory-only.

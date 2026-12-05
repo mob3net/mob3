@@ -11,6 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 )
@@ -43,6 +44,64 @@ func New(cfg Config) *Access {
 // Enabled reports whether local file operations are allowed.
 func (a *Access) Enabled() bool {
 	return a != nil && a.enabled
+}
+
+// SanitizeName turns a user-entered download name into one safe file name. It
+// never returns an empty name or a path separator.
+func SanitizeName(name string) string {
+	name = strings.TrimSpace(name)
+	name = strings.Map(func(r rune) rune {
+		switch {
+		case r == '/' || r == '\\':
+			return '_'
+		case r < 32 || r == 127:
+			return -1
+		default:
+			return r
+		}
+	}, name)
+	name = strings.Trim(name, " .")
+	if name == "" || name == "." || name == ".." {
+		return "download"
+	}
+	if len(name) > 200 {
+		name = strings.ToValidUTF8(name[:200], "…")
+	}
+	return name
+}
+
+// ListDirs returns the immediate subdirectories of one explicit directory,
+// sorted by path. It never recurses and caps the result.
+func (a *Access) ListDirs(path string) ([]string, error) {
+	if !a.Enabled() {
+		return nil, ErrDisabled
+	}
+	if strings.TrimSpace(path) == "" || strings.ContainsRune(path, 0) {
+		return nil, ErrInvalid
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() {
+		return nil, ErrNotRegular
+	}
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		out = append(out, filepath.Join(path, entry.Name()))
+		if len(out) >= 2000 {
+			break
+		}
+	}
+	sort.Strings(out)
+	return out, nil
 }
 
 // Read opens one explicit regular-file path and returns at most max bytes.

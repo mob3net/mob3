@@ -40,10 +40,10 @@ func TestDownloadManagerSavesFile(t *testing.T) {
 	}))
 	defer srv.Close()
 	dir := t.TempDir()
-	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}))
+	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), dir)
 	defer m.Close()
 	dest := filepath.Join(dir, "saved.bin")
-	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "saved.bin", Destination: dest})
+	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "saved.bin"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,6 +60,31 @@ func TestDownloadManagerSavesFile(t *testing.T) {
 	}
 }
 
+func TestDownloadManagerDirectory(t *testing.T) {
+	root := t.TempDir()
+	child := filepath.Join(root, "Downloads")
+	if err := os.Mkdir(child, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), root)
+	if got := m.Directory(); got != root {
+		t.Fatalf("directory = %q", got)
+	}
+	dirs, err := m.ListDirs(root)
+	if err != nil || len(dirs) != 1 || dirs[0] != child {
+		t.Fatalf("dirs = %+v, %v", dirs, err)
+	}
+	if err := m.SetDirectory(child); err != nil {
+		t.Fatal(err)
+	}
+	if got := m.Directory(); got != child {
+		t.Fatalf("changed directory = %q", got)
+	}
+	if err := m.SetDirectory(filepath.Join(root, "missing")); err == nil {
+		t.Fatal("missing directory was accepted")
+	}
+}
+
 func TestDownloadManagerCancel(t *testing.T) {
 	started := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -70,10 +95,10 @@ func TestDownloadManagerCancel(t *testing.T) {
 	}))
 	defer srv.Close()
 	dir := t.TempDir()
-	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}))
+	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), dir)
 	defer m.Close()
 	dest := filepath.Join(dir, "cancelled.bin")
-	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "cancelled.bin", Destination: dest})
+	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "cancelled.bin"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -188,6 +188,7 @@ func TestCaptureProfileState(t *testing.T) {
 		Tabs: []*frontend.Tab{active}, Active: active,
 		CurrentGraphics: frontend.GraphicsBlocks,
 		Settings:        map[protocol.ConfigField]string{protocol.ConfigNoJS: "on"},
+		Downloads:       &downloadManager{dir: "/home/user/Downloads"},
 	}
 	st := captureProfileState(runOptions{Zoom: "100"}, loop)
 	if !st.Settings.Dark || st.Settings.Fields["no-js"] != "on" {
@@ -195,6 +196,9 @@ func TestCaptureProfileState(t *testing.T) {
 	}
 	if st.Settings.Zoom != 125 || st.Settings.Graphics != "blocks" {
 		t.Fatalf("zoom=%d graphics=%q", st.Settings.Zoom, st.Settings.Graphics)
+	}
+	if st.Settings.DownloadDir != "/home/user/Downloads" {
+		t.Fatalf("download dir = %q", st.Settings.DownloadDir)
 	}
 	if len(st.Tabs.Tabs) != 1 || st.Tabs.Active != 0 {
 		t.Fatalf("tabs = %+v", st.Tabs)

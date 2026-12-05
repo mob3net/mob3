@@ -722,18 +722,22 @@ agreement, the non-negotiable constraints and the change protocol.
   in a text document stay blank. `-no-pdf` (also in the
   config window) turns the viewer off for the session and restores the old
   “Cannot display” page and popup. Nothing is written to disk.
-- **Downloads:** a link with a `download` attribute opens a save-path prompt,
-  prefilled with the attribute value or the URL's last segment. `Enter` starts
-  the stream, which the app writes through `internal/fileaccess` to a temporary
-  file in the chosen directory and renames when complete. There is no size cap
-  and no overwrite; finished files use user/umask permissions. A PDF link is
-  still fetched and shown in the viewer instead; its footer hint and `S` open
-  the manager, where `d` starts the PDF download. `S` opens the download
-  manager, `j`/`k` select, `x` interrupts, `Esc` closes without stopping active
-  downloads, and the newest 20 terminal jobs are kept. The header shows `↓N`
-  while jobs are active. With `-no-file-transfer`, the curl popup remains
-  available and `y` copies its command. `Content-Disposition` is not inspected,
-  so attachment HTML pages still render normally.
+- **Downloads:** a link with a `download` attribute opens a save prompt with a
+  file name, prefilled with the attribute value or the URL's last segment. The
+  prompt shows the current download folder; `Tab` opens a folder selector that
+  starts at the home directory, `Enter` opens a subfolder, `Space` uses the
+  current folder, `h` goes to the parent and `g` returns home. The chosen
+  folder is saved with the profile; without a profile it lasts for the run.
+  `Enter` starts the stream, which the app writes through `internal/fileaccess`
+  to a temporary file in that folder and renames when complete. There is no
+  size cap and no overwrite; finished files use user/umask permissions. A PDF
+  link is still fetched and shown in the viewer instead; its footer hint and
+  `S` open the manager, where `d` starts the PDF download. `S` opens the
+  download manager, `j`/`k` select, `x` interrupts, `Esc` closes without
+  stopping active downloads, and the newest 20 terminal jobs are kept. The
+  header shows `↓N` while jobs are active. With `-no-file-transfer`, the curl
+  popup remains available and `y` copies its command. `Content-Disposition` is
+  not inspected, so attachment HTML pages still render normally.
 - **JavaScript scope:** classic inline and external scripts run in document
   order after load and before layout. `<script type="module">` scripts are
   linked and evaluated in document order through sobek's module records:

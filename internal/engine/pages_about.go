@@ -239,9 +239,10 @@ shown.</p>
 </table>
 
 <h2>Downloads</h2>
-<p>Download links and non-HTML responses open a save prompt. Type a destination
-path and press <b>Enter</b> to start; the download manager shows progress.
-<b>S</b> opens the manager at any time. In it, <b>j</b>/<b>k</b> select,
+<p>Download links and non-HTML responses open a save prompt with a file name and
+the current download folder. Press <b>Enter</b> to start and <b>Tab</b> to choose
+another folder; the selector starts at your home directory and the chosen folder
+is saved with the profile. <b>S</b> opens the manager at any time. In it, <b>j</b>/<b>k</b> select,
 <b>x</b> interrupts one download, <b>d</b> starts a download of the current PDF,
 and <b>Esc</b> closes the window without stopping active downloads. The
 terminal header shows a <b>↓N</b> badge next to zoom while downloads are active. With

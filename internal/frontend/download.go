@@ -2,6 +2,7 @@ package frontend
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
@@ -15,6 +16,7 @@ const (
 	downloadViewCurl downloadViewMode = iota
 	downloadViewPrompt
 	downloadViewManager
+	downloadViewDir
 )
 
 // downloadOverlay is the download prompt, manager and curl-hint modal.
@@ -31,6 +33,11 @@ type downloadOverlay struct {
 	items      []DownloadStatus
 	selected   int
 	statusLine string
+
+	dirPath     string
+	dirEntries  []string
+	dirSelected int
+	dirStatus   string
 }
 
 func (w *downloadOverlay) isOpen() bool       { return w.downloadActive }
@@ -45,7 +52,11 @@ func (w *downloadOverlay) reset(l *Tab) {
 
 func (w *downloadOverlay) install(l *Tab) bool {
 	if l.Presenter != nil && w.downloadActive {
-		w.refreshItems(l)
+		if w.mode == downloadViewDir {
+			w.refreshDir(l)
+		} else {
+			w.refreshItems(l)
+		}
 		l.Presenter.SetDownload(&w.downloadView)
 	}
 	return false
@@ -88,6 +99,39 @@ func (w *downloadOverlay) startManager(l *Tab) {
 	w.sync(l)
 }
 
+func (w *downloadOverlay) startDirectory(l *Tab) {
+	if l.Actions.Downloads == nil || !l.Actions.Downloads.Enabled() {
+		return
+	}
+	w.mode = downloadViewDir
+	w.dirPath = l.Actions.Downloads.HomeDir()
+	w.dirSelected = 0
+	w.dirStatus = ""
+	w.refreshDir(l)
+	w.sync(l)
+}
+
+func (w *downloadOverlay) refreshDir(l *Tab) {
+	if l.Actions.Downloads == nil {
+		return
+	}
+	entries, err := l.Actions.Downloads.ListDirs(w.dirPath)
+	if err != nil {
+		w.dirEntries = nil
+		w.dirStatus = err.Error()
+	} else {
+		w.dirEntries = entries
+		w.dirStatus = ""
+	}
+	if len(w.dirEntries) == 0 {
+		w.dirSelected = 0
+	} else if w.dirSelected >= len(w.dirEntries) {
+		w.dirSelected = len(w.dirEntries) - 1
+	}
+	v := w.view(l)
+	w.downloadView = v
+}
+
 func (w *downloadOverlay) refreshItems(l *Tab) {
 	if l.Actions.Downloads == nil || w.mode != downloadViewManager {
 		return
@@ -98,20 +142,25 @@ func (w *downloadOverlay) refreshItems(l *Tab) {
 	} else if w.selected >= len(w.items) {
 		w.selected = len(w.items) - 1
 	}
-	w.downloadView = w.view()
+	w.downloadView = w.view(l)
 }
 
-func (w *downloadOverlay) view() DownloadView {
+func (w *downloadOverlay) view(l *Tab) DownloadView {
 	v := DownloadView{
 		Mode: w.mode, Name: w.request.Name, Command: w.request.Command,
 		Path: w.path, Cursor: w.cursor, SelectAll: w.selectAll,
 		Items: w.items, Selected: w.selected, Status: w.statusLine,
+		DirPath: w.dirPath, DirEntries: w.dirEntries,
+		DirSelected: w.dirSelected, DirStatus: w.dirStatus,
+	}
+	if l != nil && l.Actions.Downloads != nil {
+		v.Directory = l.Actions.Downloads.Directory()
 	}
 	return v
 }
 
 func (w *downloadOverlay) sync(l *Tab) {
-	w.downloadView = w.view()
+	w.downloadView = w.view(l)
 	st := l.State.Page
 	st.FrontendChrome = true
 	st.KeysEngine = true
@@ -162,6 +211,8 @@ func (w *downloadOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		return w.handlePromptKey(l, k)
 	case downloadViewManager:
 		return w.handleManagerKey(l, k)
+	case downloadViewDir:
+		return w.handleDirKey(l, k)
 	default:
 		return w.handleCurlKey(l, k)
 	}
@@ -191,9 +242,9 @@ func (w *downloadOverlay) handleCurlKey(l *Tab, k string) (handled, quit bool) {
 func (w *downloadOverlay) handlePromptKey(l *Tab, k string) (handled, quit bool) {
 	switch k {
 	case "enter":
-		path := strings.TrimSpace(w.path)
-		if path == "" {
-			w.statusLine = "Enter a destination path"
+		name := strings.TrimSpace(w.path)
+		if name == "" {
+			w.statusLine = "Enter a file name"
 			w.sync(l)
 			return true, false
 		}
@@ -203,8 +254,7 @@ func (w *downloadOverlay) handlePromptKey(l *Tab, k string) (handled, quit bool)
 			return true, false
 		}
 		_, err := l.Actions.Downloads.Start(DownloadRequest{
-			URL: w.request.URL, Name: w.request.Name,
-			Command: w.request.Command, Destination: path,
+			URL: w.request.URL, Name: name, Command: w.request.Command,
 		})
 		if err != nil {
 			w.statusLine = err.Error()
@@ -216,6 +266,9 @@ func (w *downloadOverlay) handlePromptKey(l *Tab, k string) (handled, quit bool)
 		w.statusLine = "Download started"
 		w.refreshItems(l)
 		w.sync(l)
+		return true, false
+	case "tab", "backtab":
+		w.startDirectory(l)
 		return true, false
 	case "esc", "ctrl-c":
 		w.closeWith(l, false, 0)
@@ -231,6 +284,57 @@ func (w *downloadOverlay) handlePromptKey(l *Tab, k string) (handled, quit bool)
 	}
 	w.cursor = cur
 	w.sync(l)
+	return true, false
+}
+
+func (w *downloadOverlay) handleDirKey(l *Tab, k string) (handled, quit bool) {
+	switch k {
+	case "esc", "ctrl-c":
+		w.mode = downloadViewPrompt
+		w.sync(l)
+	case "enter", "right", "l":
+		if w.dirSelected >= 0 && w.dirSelected < len(w.dirEntries) {
+			w.dirPath = w.dirEntries[w.dirSelected]
+			w.dirSelected = 0
+			w.refreshDir(l)
+			w.sync(l)
+		}
+	case " ", "s":
+		if err := l.Actions.Downloads.SetDirectory(w.dirPath); err != nil {
+			w.dirStatus = err.Error()
+			w.sync(l)
+			return true, false
+		}
+		w.mode = downloadViewPrompt
+		w.statusLine = "Folder set to " + w.dirPath
+		w.sync(l)
+	case "j", "down":
+		if w.dirSelected+1 < len(w.dirEntries) {
+			w.dirSelected++
+			w.sync(l)
+		}
+	case "k", "up":
+		if w.dirSelected > 0 {
+			w.dirSelected--
+			w.sync(l)
+		}
+	case "left", "h", "backspace":
+		parent := filepath.Dir(w.dirPath)
+		if parent != w.dirPath {
+			w.dirPath = parent
+			w.dirSelected = 0
+			w.refreshDir(l)
+			w.sync(l)
+		}
+	case "g", "home":
+		w.dirPath = l.Actions.Downloads.HomeDir()
+		w.dirSelected = 0
+		w.refreshDir(l)
+		w.sync(l)
+	case "r":
+		w.refreshDir(l)
+		w.sync(l)
+	}
 	return true, false
 }
 
@@ -308,6 +412,12 @@ type DownloadView struct {
 	Items     []DownloadStatus
 	Selected  int
 	Status    string
+
+	Directory   string
+	DirPath     string
+	DirEntries  []string
+	DirSelected int
+	DirStatus   string
 }
 
 func downloadLayout(st protocol.State, v *DownloadView) MenuLayout {
@@ -326,10 +436,16 @@ func downloadLayout(st protocol.State, v *DownloadView) MenuLayout {
 	switch v.Mode {
 	case downloadViewPrompt:
 		title = "Save " + protocol.StripControls(v.Name)
-		boxH = 9
+		boxH = 10
 	case downloadViewManager:
 		title = "Downloads"
 		boxH = len(v.Items) + 5
+		if boxH < 8 {
+			boxH = 8
+		}
+	case downloadViewDir:
+		title = "Choose download folder"
+		boxH = len(v.DirEntries) + 7
 		if boxH < 8 {
 			boxH = 8
 		}
@@ -359,6 +475,8 @@ func DrawDownload(c *chromeCanvas, st protocol.State, v *DownloadView) MenuLayou
 		drawDownloadPrompt(c, layout, v, pal)
 	case downloadViewManager:
 		drawDownloadManager(c, layout, v, pal)
+	case downloadViewDir:
+		drawDownloadDirectory(c, layout, v, pal)
 	default:
 		drawDownloadCurl(c, layout, v, pal)
 	}
@@ -387,21 +505,58 @@ func drawDownloadCurl(c *chromeCanvas, layout MenuLayout, v *DownloadView, pal m
 func drawDownloadPrompt(c *chromeCanvas, layout MenuLayout, v *DownloadView, pal modalPalette) {
 	inner := layout.BoxW - 4
 	y := layout.BoxY + 3
-	c.text(layout.BoxX+2, y, "Save to:", pal.fg, protocol.AttrBold)
+	c.text(layout.BoxX+2, y, "Folder:", pal.fg, protocol.AttrBold)
+	c.text(layout.BoxX+2, y+1, textwidth.Pad(textwidth.Truncate(protocol.StripControls(v.Directory), inner), inner), pal.fg, 0)
+	c.text(layout.BoxX+2, y+2, "File name:", pal.fg, protocol.AttrBold)
 	line := textwidth.Truncate(protocol.StripControls(v.Path), inner)
-	c.text(layout.BoxX+2, y+1, textwidth.Pad(line, inner), pal.fg, 0)
+	c.text(layout.BoxX+2, y+3, textwidth.Pad(line, inner), pal.fg, 0)
 	if v.Cursor >= 0 {
 		cursor := textwidth.StringWidth(string([]rune(v.Path)[:minInt(v.Cursor, len([]rune(v.Path)))]))
 		if cursor < inner {
-			cell := &c.cells[(y+1)*c.w+layout.BoxX+2+cursor]
+			cell := &c.cells[(y+3)*c.w+layout.BoxX+2+cursor]
 			cell.Attrs |= protocol.AttrReverse
 		}
 	}
 	if v.Status != "" {
-		c.text(layout.BoxX+2, y+2, textwidth.Pad(textwidth.Truncate(protocol.StripControls(v.Status), inner), inner), pal.fg, 0)
+		c.text(layout.BoxX+2, y+4, textwidth.Pad(textwidth.Truncate(protocol.StripControls(v.Status), inner), inner), pal.fg, 0)
 	}
 	c.text(layout.BoxX+2, layout.BoxY+layout.BoxH-2,
-		textwidth.Pad(textwidth.Truncate(" Enter: save · Esc: cancel ", inner), inner), pal.fg, protocol.AttrBold)
+		textwidth.Pad(textwidth.Truncate(" Enter: save · Tab: folder · Esc: cancel ", inner), inner), pal.fg, protocol.AttrBold)
+}
+
+func drawDownloadDirectory(c *chromeCanvas, layout MenuLayout, v *DownloadView, pal modalPalette) {
+	inner := layout.BoxW - 4
+	y := layout.BoxY + 3
+	c.text(layout.BoxX+2, y, textwidth.Pad(textwidth.Truncate("Folder: "+protocol.StripControls(v.DirPath), inner), inner), pal.fg, protocol.AttrBold)
+	rows := layout.BoxH - 7
+	if rows < 1 {
+		rows = 1
+	}
+	start := 0
+	if v.DirSelected >= rows {
+		start = v.DirSelected - rows + 1
+	}
+	if len(v.DirEntries) == 0 {
+		c.text(layout.BoxX+2, y+2, textwidth.Pad("(no subfolders)", inner), pal.fg, 0)
+	}
+	for i := 0; i < rows && start+i < len(v.DirEntries); i++ {
+		mark := "  "
+		if start+i == v.DirSelected {
+			mark = "> "
+		}
+		name := filepath.Base(v.DirEntries[start+i])
+		attrs := uint8(0)
+		if start+i == v.DirSelected {
+			attrs = protocol.AttrReverse | protocol.AttrBold
+		}
+		c.text(layout.BoxX+2, y+2+i, textwidth.Pad(textwidth.Truncate(mark+name+"/", inner), inner), pal.fg, attrs)
+	}
+	hint := " Enter: open · Space: use folder · h: parent · g: home · Esc: back "
+	if v.DirStatus != "" {
+		hint = " " + protocol.StripControls(v.DirStatus) + " · " + strings.TrimSpace(hint)
+	}
+	c.text(layout.BoxX+2, layout.BoxY+layout.BoxH-2,
+		textwidth.Pad(textwidth.Truncate(hint, inner), inner), pal.fg, protocol.AttrBold)
 }
 
 func drawDownloadManager(c *chromeCanvas, layout MenuLayout, v *DownloadView, pal modalPalette) {

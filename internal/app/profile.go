@@ -81,10 +81,11 @@ type storedOrigin struct {
 }
 
 type storedSettings struct {
-	Fields   map[string]string `json:"fields,omitempty"`
-	Dark     bool              `json:"dark,omitempty"`
-	Zoom     int               `json:"zoom,omitempty"`
-	Graphics string            `json:"graphics,omitempty"`
+	Fields      map[string]string `json:"fields,omitempty"`
+	Dark        bool              `json:"dark,omitempty"`
+	Zoom        int               `json:"zoom,omitempty"`
+	Graphics    string            `json:"graphics,omitempty"`
+	DownloadDir string            `json:"download_dir,omitempty"`
 }
 
 type storedTabs struct {
@@ -1047,6 +1048,9 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 		}
 	}
 	st.Settings.Graphics = graphicsLabel(snap.Graphics)
+	if loop.Downloads != nil {
+		st.Settings.DownloadDir = loop.Downloads.Directory()
+	}
 	st.Settings.Fields = make(map[string]string, len(snap.Settings))
 	for field, value := range snap.Settings {
 		if token, ok := configFieldToken[field]; ok {

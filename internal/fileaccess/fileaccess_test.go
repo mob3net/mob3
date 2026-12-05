@@ -55,6 +55,41 @@ func TestReadRejectsDirectoriesAndSymlinkedDirectories(t *testing.T) {
 	}
 }
 
+func TestSanitizeNameAndListDirs(t *testing.T) {
+	cases := map[string]string{
+		"":             "download",
+		"..":           "download",
+		"a/b":          "a_b",
+		"a\\b":         "a_b",
+		"  report.pdf": "report.pdf",
+		"name\x00":     "name",
+	}
+	for in, want := range cases {
+		if got := SanitizeName(in); got != want {
+			t.Errorf("SanitizeName(%q) = %q, want %q", in, got, want)
+		}
+	}
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "beta"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(dir, "alpha"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFile(t, dir, "file.txt", "x")
+	a := New(Config{Enabled: true})
+	dirs, err := a.ListDirs(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(dirs) != 2 || filepath.Base(dirs[0]) != "alpha" || filepath.Base(dirs[1]) != "beta" {
+		t.Fatalf("dirs = %+v", dirs)
+	}
+	if _, err := a.ListDirs(filepath.Join(dir, "file.txt")); !errors.Is(err, ErrNotRegular) {
+		t.Fatalf("file as dir error = %v", err)
+	}
+}
+
 func TestDisabledAccessDoesNotTouchFilesystem(t *testing.T) {
 	a := New(Config{})
 	if _, err := a.Read("definitely-missing", 10); !errors.Is(err, ErrDisabled) {

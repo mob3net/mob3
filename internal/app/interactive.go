@@ -76,7 +76,11 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		}
 	})
 
-	downloads := newDownloadManager(hostSess, fileaccess.New(fileaccess.Config{Enabled: !o.NoFileTransfer}))
+	initialDownloadDir := ""
+	if ctrl != nil {
+		initialDownloadDir = ctrl.state.Settings.DownloadDir
+	}
+	downloads := newDownloadManager(hostSess, fileaccess.New(fileaccess.Config{Enabled: !o.NoFileTransfer}), initialDownloadDir)
 	defer downloads.Close()
 
 	top, contentH := frontend.ContentBounds(h)

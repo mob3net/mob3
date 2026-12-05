@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"os"
 	"path/filepath"
 	"sync"
 	"time"
@@ -34,22 +35,79 @@ type downloadManager struct {
 	mu      sync.Mutex
 	host    *host.Session
 	access  *fileaccess.Access
+	home    string
+	dir     string
 	nextID  uint64
 	jobs    []*downloadJob
 	updates chan struct{}
 	wg      sync.WaitGroup
 }
 
-func newDownloadManager(h *host.Session, access *fileaccess.Access) *downloadManager {
+func newDownloadManager(h *host.Session, access *fileaccess.Access, initialDir string) *downloadManager {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		home = "."
+	}
+	dir := filepath.Clean(initialDir)
+	if initialDir == "" || !isDirectory(dir) {
+		dir = home
+	}
 	return &downloadManager{
-		host: h, access: access,
+		host: h, access: access, home: home, dir: dir,
 		updates: make(chan struct{}, 1),
 	}
+}
+
+func isDirectory(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && info.IsDir()
 }
 
 // Enabled reports whether local download writes are available.
 func (m *downloadManager) Enabled() bool {
 	return m != nil && m.access != nil && m.access.Enabled()
+}
+
+// Directory returns the current download directory.
+func (m *downloadManager) Directory() string {
+	if m == nil {
+		return ""
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.dir
+}
+
+// HomeDir returns the directory the selector starts from.
+func (m *downloadManager) HomeDir() string {
+	if m == nil {
+		return ""
+	}
+	return m.home
+}
+
+// SetDirectory validates and stores the download directory. It is saved with
+// the profile on exit when one is active.
+func (m *downloadManager) SetDirectory(path string) error {
+	if m == nil || m.access == nil || !m.access.Enabled() {
+		return fileaccess.ErrDisabled
+	}
+	path = filepath.Clean(path)
+	if !isDirectory(path) {
+		return errors.New("not a directory: " + path)
+	}
+	m.mu.Lock()
+	m.dir = path
+	m.mu.Unlock()
+	return nil
+}
+
+// ListDirs lists immediate subdirectories for the directory selector.
+func (m *downloadManager) ListDirs(path string) ([]string, error) {
+	if m == nil || m.access == nil {
+		return nil, fileaccess.ErrDisabled
+	}
+	return m.access.ListDirs(path)
 }
 
 // Updates reports a change in the active set or a bounded progress sample.
@@ -73,11 +131,14 @@ func (m *downloadManager) Start(req frontend.DownloadRequest) (uint64, error) {
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
 		return 0, errors.New("download URL must be http or https")
 	}
-	destination := filepath.Clean(req.Destination)
-	if destination == "." || destination == "" {
-		return 0, errors.New("download destination is required")
+	name := fileaccess.SanitizeName(req.Name)
+	m.mu.Lock()
+	dir := m.dir
+	m.mu.Unlock()
+	if dir == "" {
+		return 0, errors.New("download directory is unavailable")
 	}
-	dir, name := filepath.Dir(destination), filepath.Base(destination)
+	destination := filepath.Join(dir, name)
 	tf, err := m.access.CreateTemp(dir, name)
 	if err != nil {
 		return 0, err
@@ -87,7 +148,7 @@ func (m *downloadManager) Start(req frontend.DownloadRequest) (uint64, error) {
 	m.nextID++
 	job := &downloadJob{
 		status: frontend.DownloadStatus{
-			ID: m.nextID, Name: req.Name, URL: req.URL,
+			ID: m.nextID, Name: name, URL: req.URL,
 			Destination: destination, State: "active", Total: -1,
 		},
 		cancel: cancel, tf: tf,

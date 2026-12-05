@@ -207,9 +207,12 @@ uploads are unsupported.
 
 ## Downloads
 
-A download link or non-HTML response opens a save prompt. Enter a destination
-path and press `Enter`; the header shows a `↓N` badge next to the zoom level
-while downloads are active.
+A download link or non-HTML response opens a save prompt with a file name and
+the current download folder. `Enter` starts the download; `Tab` opens the folder
+selector at the home directory. In the selector, `Enter` opens a subfolder,
+`Space` uses the current folder, `h` goes to the parent, `g` returns home and
+`Esc` goes back to the file name. The chosen folder is saved with the profile.
+The header shows a `↓N` badge next to the zoom level while downloads are active.
 `S` opens the download manager at any time.
 
 In the manager, `j`/`k` select a row, `x` interrupts the selected active
