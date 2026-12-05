@@ -299,6 +299,12 @@ Example Domain
 0) to fill one response. Snapshot is text only and does not depend on scroll;
 use `links` and `form` for link and control lists, selectors and values.
 
+Snapshot is also monochrome: it has no ANSI escapes, image colors or image
+pixels. Image regions appear as block glyphs or alt labels. To inspect images
+visually, enable `graphics: blocks`, reload, and use `screenshot` from a client
+that renders `image/png` content. Text-only clients can inspect image URLs,
+alt text and dimensions with `evaluate`.
+
 ### `links`
 
 ```json
@@ -440,9 +446,13 @@ afterwards when you need the page contents.
 
 Returns an MCP `image/png` content block of the current page viewport, plus a
 short text line with the URL. `scale` runs from 1 to 4: 1 uses 8×16 pixel
-cells, and each step multiplies the image. This is a terminal-cell raster, not a browser pixel
-screenshot: Go Mono glyphs are used, CJK/emoji glyphs may be missing, and MCP
-disables image downloads so image regions show alt text.
+cells, and each step multiplies the image. This is a terminal-cell raster, not a
+browser pixel screenshot: Go Mono glyphs are used and CJK/emoji glyphs may be
+missing.
+
+Images start disabled. Call `settings` with `graphics: blocks` and reload to
+include colored half-block image art. A text-only MCP client cannot use the
+image block; use `snapshot` and `evaluate` for text and image metadata instead.
 
 ### `click`
 
@@ -595,7 +605,8 @@ All fields are optional. An empty object returns the current settings.
 
 - `graphics`: `none` or `blocks`. `blocks` loads images and renders half-block
   art in screenshots. It rebuilds the current page and may fetch images that
-  were skipped earlier.
+  were skipped earlier. It does not add colors, ANSI escapes or pixels to
+  `snapshot`.
 - `user_agent`: sets the User-Agent for later requests. An empty string restores
   the default. Call `reload` to refetch the current page with the new value.
 - `ignore_blocks`: loads anti-bot/CAPTCHA pages instead of the blocked notice.

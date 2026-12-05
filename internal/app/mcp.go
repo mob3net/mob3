@@ -240,7 +240,9 @@ func mcpToolDefinitions() []map[string]any {
 		{
 			"name": "snapshot",
 			"description": "Return the page text, or one window of it with offset/rows. The header reports the page height, " +
-				"the returned layout-row range and the next offset. Use links and form for link and control lists.",
+				"the returned layout-row range and the next offset. Text only: no colors, ANSI escapes or image pixels; " +
+				"images appear as block glyphs or alt labels. Use screenshot for visual inspection. Use links and form " +
+				"for link and control lists.",
 			"inputSchema": object(map[string]any{
 				"offset": integer("zero-based layout row to start from (default 0)"),
 				"rows":   integer("maximum layout rows to return (default fits one response)"),
@@ -303,7 +305,7 @@ func mcpToolDefinitions() []map[string]any {
 		},
 		{
 			"name":        "screenshot",
-			"description": "Render the current page viewport as a PNG image. Scale 1 uses 8x16 pixel cells; scale 2 doubles the image.",
+			"description": "Render the current page viewport as a PNG image. Images load only after settings graphics blocks; scale 1 uses 8x16 pixel cells and scale 2 doubles the image. Requires a client that renders MCP image content; text-only clients cannot use it.",
 			"inputSchema": object(map[string]any{
 				"scale": integer("image scale, 1-4 (default 1)"),
 			}),
@@ -488,7 +490,7 @@ func mcpToolDefinitions() []map[string]any {
 		{
 			"name": "settings",
 			"description": "Read or change runtime settings. graphics is none or blocks; blocks loads images and shows " +
-				"half-block art in screenshots. user_agent and ignore_blocks affect later requests, so call reload " +
+				"half-block art in screenshots but does not change snapshot text. user_agent and ignore_blocks affect later requests, so call reload " +
 				"to refetch. layout_budget is low, standard, high or none and rebuilds the current page, which can " +
 				"recover a page truncated by the layout limit. Omit fields to leave them unchanged; an empty object " +
 				"returns the current values.",
