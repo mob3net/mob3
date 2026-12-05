@@ -728,9 +728,11 @@ agreement, the non-negotiable constraints and the change protocol.
   starts at the home directory, `Enter` opens a subfolder, `Space` uses the
   current folder, `h` goes to the parent and `g` returns home. The chosen
   folder is saved with the profile; without a profile it lasts for the run.
-  `Enter` starts the stream, which the app writes through `internal/fileaccess`
-  to a temporary file in that folder and renames when complete. There is no
-  size cap and no overwrite; finished files use user/umask permissions. A PDF
+  `Enter` checks the destination and starts the stream, which the app writes
+  through `internal/fileaccess` to a temporary file in that folder and renames
+  when complete. An existing name is rejected at the prompt, before the
+  download starts. There is no size cap and no overwrite; finished files use
+  user/umask permissions. A PDF
   link is still fetched and shown in the viewer instead; its footer hint and
   `S` open the manager, where `d` starts the PDF download. `S` opens the
   download manager, `j`/`k` select, `x` interrupts, `Esc` closes without

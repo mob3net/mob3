@@ -80,8 +80,8 @@ chosen folder is saved with the profile.
 
 The file is streamed to a temporary file in that folder and renamed into place
 when complete; no MOB3 size limit applies. Finished files use normal user/umask
-permissions. There is no overwrite: an existing name fails the download and
-leaves the old file untouched.
+permissions. There is no overwrite: an existing name is rejected before the
+download starts and leaves the old file untouched.
 
 `S` opens the download manager, which shows active and recent downloads,
 progress, and the chosen destination. `j`/`k` select, `x` interrupts the

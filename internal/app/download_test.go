@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -57,6 +58,30 @@ func TestDownloadManagerSavesFile(t *testing.T) {
 	}
 	if !bytes.Equal(got, payload) {
 		t.Fatalf("saved %d bytes, want %d", len(got), len(payload))
+	}
+}
+
+func TestDownloadManagerRejectsExistingFile(t *testing.T) {
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "saved.bin")
+	if err := os.WriteFile(dest, []byte("keep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), dir)
+	defer m.Close()
+	id, err := m.Start(frontend.DownloadRequest{URL: "https://example.com/saved.bin", Name: "saved.bin"})
+	if !errors.Is(err, fileaccess.ErrOverwrite) {
+		t.Fatalf("Start error = %v, want overwrite refusal", err)
+	}
+	if id != 0 || len(m.Snapshot()) != 0 {
+		t.Fatalf("download started despite existing file: id=%d items=%+v", id, m.Snapshot())
+	}
+	got, err := os.ReadFile(dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "keep" {
+		t.Fatalf("existing file changed to %q", got)
 	}
 }
 

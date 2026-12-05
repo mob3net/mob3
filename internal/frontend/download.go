@@ -30,6 +30,7 @@ type downloadOverlay struct {
 	path       string
 	cursor     int
 	selectAll  bool
+	local      bool
 	items      []DownloadStatus
 	selected   int
 	managerTop int
@@ -47,6 +48,7 @@ func (w *downloadOverlay) layer() windowLayer { return layerDownload }
 func (w *downloadOverlay) persistent() bool   { return false }
 func (w *downloadOverlay) reset(l *Tab) {
 	w.downloadActive = false
+	w.local = false
 	if l.Presenter != nil {
 		l.Presenter.SetDownload(nil)
 	}
@@ -72,6 +74,7 @@ func (w *downloadOverlay) start(l *Tab, v protocol.Download) {
 	w.downloadBase = l.State.Page
 	w.request = v
 	w.statusLine = ""
+	w.local = false
 	l.setFrontendOverlay(true)
 	if l.Actions.Downloads == nil || !l.Actions.Downloads.Enabled() {
 		w.mode = downloadViewCurl
@@ -80,7 +83,7 @@ func (w *downloadOverlay) start(l *Tab, v protocol.Download) {
 		w.mode = downloadViewPrompt
 		w.path = v.Name
 		w.cursor = len([]rune(w.path))
-		w.selectAll = true
+		w.selectAll = false
 	}
 	w.sync(l)
 }
@@ -97,6 +100,7 @@ func (w *downloadOverlay) startManager(l *Tab) {
 	w.statusLine = ""
 	w.selected = 0
 	w.managerTop = 0
+	w.local = true
 	l.setFrontendOverlay(true)
 	w.refreshItems(l)
 	w.sync(l)
@@ -187,6 +191,7 @@ func (w *downloadOverlay) closeWith(l *Tab, copied bool, chars int) {
 		return
 	}
 	w.downloadActive = false
+	w.local = false
 	l.setFrontendOverlay(false)
 	l.State.Page = w.downloadBase
 	if l.Presenter != nil {
@@ -201,6 +206,18 @@ func (w *downloadOverlay) closeWith(l *Tab, copied bool, chars int) {
 
 func (w *downloadOverlay) applyState(l *Tab, st protocol.State) bool {
 	w.downloadBase = st
+	if w.local {
+		// The manager opened from the shell has no engine modal behind it, so a
+		// page state with no engine keys must not close it. A real engine modal
+		// (dialog, prompt, page form) still takes over.
+		if st.KeysEngine {
+			w.closeWith(l, false, 0)
+			return true
+		}
+		nextPageState(l, st)
+		w.sync(l)
+		return true
+	}
 	if !st.KeysEngine {
 		w.closeWith(l, false, 0)
 		return true
@@ -341,7 +358,7 @@ func (w *downloadOverlay) chooseDir(l *Tab) {
 		return
 	}
 	w.mode = downloadViewPrompt
-	w.statusLine = "Folder set to " + w.dirPath
+	w.statusLine = ""
 	w.sync(l)
 }
 
@@ -652,7 +669,7 @@ func drawDownloadManager(c *chromeCanvas, layout MenuLayout, v *DownloadView, pa
 	if len(v.Items) == 0 {
 		c.text(layout.BoxX+2, layout.BoxY+3, textwidth.Pad("(no downloads)", inner), pal.fg, 0)
 	}
-	hint := " j/k: select · x: stop · d: current PDF · Esc: close "
+	hint := " j/k: select · x: stop · Esc: close "
 	if v.Status != "" {
 		hint = " " + protocol.StripControls(v.Status) + " · " + strings.TrimSpace(hint)
 	}

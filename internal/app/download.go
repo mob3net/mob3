@@ -139,6 +139,11 @@ func (m *downloadManager) Start(req frontend.DownloadRequest) (uint64, error) {
 		return 0, errors.New("download directory is unavailable")
 	}
 	destination := filepath.Join(dir, name)
+	if _, err := os.Lstat(destination); err == nil {
+		return 0, fileaccess.ErrOverwrite
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return 0, err
+	}
 	tf, err := m.access.CreateTemp(dir, name)
 	if err != nil {
 		return 0, err
