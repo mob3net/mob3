@@ -34,7 +34,7 @@ key, mouse and form reference for the running build.
 | `p` | Preview the destination (`Enter` follows, `y` copies, `Esc` cancels) |
 | `v` / `V` | Place a keyboard selection caret and start a range; see [Selection](#selection) |
 | `E` | Open the full warning or error message that the footer truncated (the `E` in `Error:` is underlined) |
-| `S` | Open the curl download popup for the current PDF page (PDF viewer only; does nothing elsewhere) |
+| `S` | Open the download manager; `d` inside it starts a download of the current PDF page |
 | `y` | Copy selected text, the current URL when nothing is selected, the download curl command, or the whole active console section |
 | `Y` | Copy the whole rendered page as plain text (no colors or browser chrome) for pasting into a bug report; the first line is a `#` metadata line with URL, sizes, zoom and modes |
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
@@ -205,6 +205,21 @@ or click an option. `<select multiple>` renders as a
 list box; clicking an option toggles it. A file input opens a notice that
 uploads are unsupported.
 
+## Downloads
+
+A download link or non-HTML response opens a save prompt. Enter a destination
+path and press `Enter`; the header shows a `↓N` badge next to the zoom level
+while downloads are active.
+`S` opens the download manager at any time.
+
+In the manager, `j`/`k` select a row, `x` interrupts the selected active
+download, `r` refreshes, `d` starts a download of the current PDF page, and
+`Esc`/`q` closes the window. Closing it does not stop active downloads. The
+manager keeps the newest 20 finished downloads.
+
+With `-no-file-transfer`, local PDF input, uploads and download writes are
+disabled; the curl popup remains available and `y` copies its command.
+
 ## Mouse
 
 - Move the pointer without triggering page hit testing. `Alt-H` resolves the
@@ -214,7 +229,7 @@ uploads are unsupported.
   cheap on large pages. Leaving the page clears the hover state.
 - Drag to select page text; `y` copies it through OSC 52. With no
   selection, `y` copies the current URL.
-- Click a link to follow it; a download link opens the `curl` popup without fetching, except a `.pdf` download, which opens in the viewer.
+- Click a link to follow it; a download link opens the save prompt, except a `.pdf` download, which opens in the viewer. With `-no-file-transfer` the `curl` popup is shown instead.
 - Middle-click a link to open it in a background tab after the current one.
 - Middle-click a tab to close it; closing the last tab exits without confirmation.
 - Click the URL bar to open the prompt; click outside to close it.

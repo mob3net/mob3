@@ -121,8 +121,8 @@ agreement, the non-negotiable constraints and the change protocol.
 - **PDF responses:** `application/pdf` (and the rare `application/x-pdf` /
   `application/acrobat`) opens in the text viewer. When the media type is
   missing or a generic binary type, the first 1 KB is sniffed for the `%PDF-`
-  header, so a PDF served as `application/octet-stream` or a local `.pdf` still
-  opens. Every other binary type keeps the download popup. The parser is
+  header, so a PDF served as `application/octet-stream` still opens. Every
+  other binary type uses the download prompt. The parser is
   bounded by the 12 MB page cap plus its own object, stream, page, text and
   time limits (500 pages, 4 s, 4 MiB of extracted text, 64 MiB of retained
   page content). Cancelling the requesting load cancels the parser.

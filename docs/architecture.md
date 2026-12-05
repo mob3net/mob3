@@ -196,16 +196,16 @@ The parent also owns the storage broker: `localStorage` is shared by origin
 across tabs and `sessionStorage` is per tab and origin. The engine keeps a
 memory-only page cache for back/forward restoration.
 
-MOB3 writes no application files unless a profile is used. A profile is one
-file plus its lock, owned by the parent process; it holds history, open tabs,
-settings, cookies and `localStorage`, while `sessionStorage` and caches stay
-memory-only. Documents come
-from the network, `about:` pages or an explicit `-pdf-file PATH`; `file:` URLs
-are rejected, and `data:` is only an inline subresource. The explicit PDF path
-is read by the app through `internal/fileaccess`; the engine receives only
-bytes. Apart from the profile and that explicit PDF input, the only filesystem
-access is what the Go TLS, DNS and timezone libraries do, plus the self-exec
-used for worker processes. The engine keeps no filesystem access.
+MOB3 writes no application files unless a profile is used or the user saves a
+download. A profile is one file plus its lock, owned by the parent process; it
+holds history, open tabs, settings, cookies and `localStorage`, while
+`sessionStorage` and caches stay memory-only. Documents come from the network,
+`about:` pages or an explicit `-pdf-file PATH`; `file:` URLs are rejected, and
+`data:` is only an inline subresource. The explicit PDF path and saved
+downloads go through `internal/fileaccess`; the engine receives only bytes.
+Apart from the profile, explicit PDF input and user-chosen download paths, the
+only filesystem access is what the Go TLS, DNS and timezone libraries do, plus
+the self-exec used for worker processes. The engine keeps no filesystem access.
 
 The host applies a local-network guard for subresources, upgrades or blocks
 mixed content and reports blocked requests in the console. This is not a

@@ -68,6 +68,24 @@ figures, annotations and links are not rendered, and encrypted documents are
 refused. `-pdf-file` cannot be combined with a URL or `-mcp`;
 `-no-file-transfer` disables local PDF input, uploads and download writes.
 
+## Downloads
+
+Saving a download always asks for a destination path. The file is streamed to a
+temporary file in that directory and renamed into place when complete; no MOB3
+size limit applies. Finished files use normal user/umask permissions. There is
+no overwrite: an existing destination fails the download and leaves the old file
+untouched.
+
+`S` opens the download manager, which shows active and recent downloads,
+progress, and the chosen destination. `j`/`k` select, `x` interrupts the
+selected active download, `d` starts a download of the current PDF, and `Esc`
+closes the window without stopping active downloads. The header shows `↓N` next
+to the zoom level while downloads are active. Up to 20 completed or failed
+entries are kept.
+
+With `-no-file-transfer`, no files are written; the curl popup remains
+available and `y` copies its command.
+
 ## Profiles
 
 MOB3 is memory-only unless a profile exists. With no profile it writes nothing

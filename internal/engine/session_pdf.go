@@ -44,7 +44,7 @@ func (b *Session) downloadCurrentPDF() {
 		name = "document.pdf"
 	}
 	b.showDownload(u.String(), name)
-	b.status = "Download — y copies the curl command"
+	b.status = "Download — choose a destination"
 }
 
 // pdfFooterLine builds the footer status line for a PDF page and returns the
@@ -54,31 +54,13 @@ func (b *Session) pdfFooterLine(avail int) (text, hint string, hintCell int, ok 
 	if b.Page == nil || b.Page.PDF == nil || len(b.Page.PDF.Pages) == 0 || avail <= 0 {
 		return "", "", 0, false
 	}
-	u := b.URL
-	if u == nil {
-		u = b.Page.URL
-	}
-	name := PDFDisplayName(u)
-	if name == "" {
-		name = "PDF"
-	}
 	base := fmt.Sprintf(" Page %d/%d", b.PDFPageNumber(), len(b.Page.PDF.Pages))
-	full := base + " (S -> Download " + name + ")"
-	if textwidth.StringWidth(full) <= avail {
-		return full, "(S -> Download " + name + ")", textwidth.StringWidth(base) + 1, true
-	}
-	// Shorten the file name inside the hint before giving the hint up.
-	const prefix, suffix = "(S -> Download ", ")"
-	room := avail - textwidth.StringWidth(base) - 1 - textwidth.StringWidth(prefix) - textwidth.StringWidth(suffix)
-	if room >= 6 {
-		short := textwidth.Truncate(name, room-1) + "…"
-		hint := prefix + short + suffix
-		if textwidth.StringWidth(base+" "+hint) <= avail {
-			return base + " " + hint, hint, textwidth.StringWidth(base) + 1, true
-		}
-	}
-	if hint := "(S)"; textwidth.StringWidth(base+" "+hint) <= avail {
+	hint = "(S -> Downloads)"
+	if textwidth.StringWidth(base+" "+hint) <= avail {
 		return base + " " + hint, hint, textwidth.StringWidth(base) + 1, true
+	}
+	if compact := "(S)"; textwidth.StringWidth(base+" "+compact) <= avail {
+		return base + " " + compact, compact, textwidth.StringWidth(base) + 1, true
 	}
 	if textwidth.StringWidth(base) <= avail {
 		return base, "", 0, true

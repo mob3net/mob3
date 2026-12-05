@@ -35,6 +35,7 @@ type TabActions struct {
 	SetGraphics       func(mode GraphicsMode)
 	CycleGraphics     func()
 	ToggleDark        func()
+	Downloads         DownloadControl
 	// Reload restarts a dead tab's engine at the tab's current URL. It is nil
 	// when the shell cannot create a replacement backend.
 	Reload func(tab *Tab)
@@ -699,6 +700,10 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 	case "E":
 		return send(protocol.App{Action: protocol.AppStatusDetails})
 	case "S":
+		if l.Actions.Downloads != nil && l.Actions.Downloads.Enabled() {
+			l.downloadOverlay.startManager(l)
+			return true, false
+		}
 		return send(protocol.App{Action: protocol.AppDownload})
 	case "P":
 		l.profileOverlay.start(l)
@@ -1071,7 +1076,14 @@ func (l *Tab) activateChromeHit(hit ChromeHit) {
 		l.menuOverlay.start(l, protocol.MenuGraphics)
 		return
 	case ChromeHitDownload:
+		if l.Actions.Downloads != nil && l.Actions.Downloads.Enabled() {
+			l.downloadOverlay.startManager(l)
+			return
+		}
 		body = protocol.App{Action: protocol.AppDownload}
+	case ChromeHitDownloads:
+		l.downloadOverlay.startManager(l)
+		return
 	case ChromeHitStatus:
 		body = protocol.App{Action: protocol.AppStatusDetails}
 	default:

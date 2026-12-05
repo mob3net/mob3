@@ -889,12 +889,15 @@ func TestDownloadCopyAndNoticeClose(t *testing.T) {
 	if !strings.Contains(clip.String(), "\x1b]52;c;") {
 		t.Fatalf("clipboard = %q", clip.String())
 	}
-	if len(s.cmds) != 1 {
-		t.Fatalf("commands = %#v", s.cmds)
+	var closed bool
+	for _, cmd := range s.cmds {
+		mc, ok := cmd.Body.(protocol.ModalClose)
+		if ok && mc.Kind == protocol.ModalDownload && mc.Copied && mc.Chars != 0 {
+			closed = true
+		}
 	}
-	mc, ok := s.cmds[0].Body.(protocol.ModalClose)
-	if !ok || mc.Kind != protocol.ModalDownload || !mc.Copied || mc.Chars == 0 {
-		t.Fatalf("modal close = %#v", s.cmds[0].Body)
+	if !closed {
+		t.Fatalf("modal close missing: %#v", s.cmds)
 	}
 
 	s.cmds = nil

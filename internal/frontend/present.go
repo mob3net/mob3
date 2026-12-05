@@ -67,6 +67,7 @@ type Presenter struct {
 	showProfile   bool
 	history       *historyView
 	download      *DownloadView
+	downloads     int
 	notice        *NoticeView
 	crash         *CrashView
 	hint          *HintView
@@ -363,6 +364,16 @@ func (p *Presenter) SetHistory(v *historyView) {
 }
 
 // SetDownload installs or clears the download curl hint.
+// SetDownloadCount updates the header indicator for active downloads.
+func (p *Presenter) SetDownloadCount(n int) {
+	if p == nil || p.downloads == n {
+		return
+	}
+	p.downloads = n
+	p.state.DownloadCount = n
+	_ = p.Refresh()
+}
+
 func (p *Presenter) SetDownload(v *DownloadView) {
 	p.download = v
 	p.setViewWindow(layerDownload, v != nil, func(c *chromeCanvas, st protocol.State) {
@@ -410,6 +421,7 @@ func (p *Presenter) SetState(st protocol.State) {
 		p.state.Width != st.Width || p.state.Height != st.Height {
 		p.prev = nil
 	}
+	st.DownloadCount = p.downloads
 	p.state = st
 }
 

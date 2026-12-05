@@ -1,0 +1,262 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/url"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/mob3net/mob3/v7/internal/fileaccess"
+	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/host"
+)
+
+const (
+	downloadHistoryCount = 20
+	progressInterval     = 100 * time.Millisecond
+	progressBytes        = 64 << 10
+)
+
+type downloadJob struct {
+	status    frontend.DownloadStatus
+	cancel    context.CancelFunc
+	tf        *fileaccess.TempFile
+	lastBytes int64
+	lastAt    time.Time
+}
+
+// downloadManager owns the process-wide download jobs. It streams through the
+// host session and writes through the app-owned file boundary.
+type downloadManager struct {
+	mu      sync.Mutex
+	host    *host.Session
+	access  *fileaccess.Access
+	nextID  uint64
+	jobs    []*downloadJob
+	updates chan struct{}
+	wg      sync.WaitGroup
+}
+
+func newDownloadManager(h *host.Session, access *fileaccess.Access) *downloadManager {
+	return &downloadManager{
+		host: h, access: access,
+		updates: make(chan struct{}, 1),
+	}
+}
+
+// Enabled reports whether local download writes are available.
+func (m *downloadManager) Enabled() bool {
+	return m != nil && m.access != nil && m.access.Enabled()
+}
+
+// Updates reports a change in the active set or a bounded progress sample.
+func (m *downloadManager) Updates() <-chan struct{} {
+	if m == nil {
+		return nil
+	}
+	return m.updates
+}
+
+// Start validates the destination, creates its temporary file, and begins the
+// stream. The returned ID identifies the job in Snapshot and Cancel.
+func (m *downloadManager) Start(req frontend.DownloadRequest) (uint64, error) {
+	if m == nil || m.access == nil || !m.access.Enabled() {
+		return 0, fileaccess.ErrDisabled
+	}
+	if m.host == nil {
+		return 0, errors.New("downloads are unavailable")
+	}
+	u, err := url.Parse(req.URL)
+	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") {
+		return 0, errors.New("download URL must be http or https")
+	}
+	destination := filepath.Clean(req.Destination)
+	if destination == "." || destination == "" {
+		return 0, errors.New("download destination is required")
+	}
+	dir, name := filepath.Dir(destination), filepath.Base(destination)
+	tf, err := m.access.CreateTemp(dir, name)
+	if err != nil {
+		return 0, err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	m.mu.Lock()
+	m.nextID++
+	job := &downloadJob{
+		status: frontend.DownloadStatus{
+			ID: m.nextID, Name: req.Name, URL: req.URL,
+			Destination: destination, State: "active", Total: -1,
+		},
+		cancel: cancel, tf: tf,
+	}
+	m.jobs = append(m.jobs, job)
+	id := job.status.ID
+	m.mu.Unlock()
+	m.signal()
+	m.wg.Add(1)
+	go m.run(ctx, job, u)
+	return id, nil
+}
+
+func (m *downloadManager) run(ctx context.Context, job *downloadJob, u *url.URL) {
+	defer m.wg.Done()
+	status, _, _, total, err := m.host.StreamDownload(ctx, u, downloadWriter{m: m, job: job})
+	m.mu.Lock()
+	if total >= 0 {
+		job.status.Total = total
+	}
+	m.mu.Unlock()
+	if err != nil {
+		job.tf.Abort()
+	} else if status < 200 || status >= 400 {
+		job.tf.Abort()
+		err = fmt.Errorf("HTTP %d", status)
+	} else {
+		err = job.tf.Commit(false)
+	}
+	m.mu.Lock()
+	job.cancel = nil
+	switch {
+	case err == nil:
+		job.status.State = "done"
+	case errors.Is(err, context.Canceled):
+		job.status.State = "cancelled"
+	default:
+		job.status.State = "failed"
+		job.status.Error = err.Error()
+	}
+	m.trimHistoryLocked()
+	m.mu.Unlock()
+	m.signal()
+}
+
+type downloadWriter struct {
+	m   *downloadManager
+	job *downloadJob
+}
+
+func (w downloadWriter) Write(p []byte) (int, error) {
+	n, err := w.job.tf.Write(p)
+	if n > 0 {
+		w.m.progress(w.job, int64(n))
+	}
+	return n, err
+}
+
+func (m *downloadManager) progress(job *downloadJob, n int64) {
+	m.mu.Lock()
+	if job.status.State != "active" {
+		m.mu.Unlock()
+		return
+	}
+	job.status.Received += n
+	now := time.Now()
+	if job.status.Received-job.lastBytes >= progressBytes || now.Sub(job.lastAt) >= progressInterval {
+		job.lastBytes = job.status.Received
+		job.lastAt = now
+		m.mu.Unlock()
+		m.signal()
+		return
+	}
+	m.mu.Unlock()
+}
+
+// Cancel stops one active download. The streaming goroutine removes its
+// temporary file and records the cancelled state.
+func (m *downloadManager) Cancel(id uint64) {
+	if m == nil {
+		return
+	}
+	m.mu.Lock()
+	for _, job := range m.jobs {
+		if job.status.ID == id && job.cancel != nil {
+			job.cancel()
+			break
+		}
+	}
+	m.mu.Unlock()
+}
+
+// Snapshot returns active downloads first, then the newest 20 finished jobs.
+func (m *downloadManager) Snapshot() []frontend.DownloadStatus {
+	if m == nil {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]frontend.DownloadStatus, 0, len(m.jobs))
+	for _, job := range m.jobs {
+		if job.status.State == "active" {
+			out = append(out, job.status)
+		}
+	}
+	terminal := 0
+	for _, job := range m.jobs {
+		if job.status.State != "active" {
+			terminal++
+		}
+	}
+	skip := terminal - downloadHistoryCount
+	for _, job := range m.jobs {
+		if job.status.State == "active" {
+			continue
+		}
+		if skip > 0 {
+			skip--
+			continue
+		}
+		out = append(out, job.status)
+	}
+	return out
+}
+
+func (m *downloadManager) trimHistoryLocked() {
+	terminal := 0
+	for _, job := range m.jobs {
+		if job.status.State != "active" {
+			terminal++
+		}
+	}
+	excess := terminal - downloadHistoryCount
+	if excess <= 0 {
+		return
+	}
+	kept := m.jobs[:0]
+	for _, job := range m.jobs {
+		if job.status.State != "active" && excess > 0 {
+			excess--
+			continue
+		}
+		kept = append(kept, job)
+	}
+	m.jobs = kept
+}
+
+// Close cancels active downloads and waits for their temporary files to be
+// removed. It is called once when the interactive session ends.
+func (m *downloadManager) Close() {
+	if m == nil {
+		return
+	}
+	m.mu.Lock()
+	for _, job := range m.jobs {
+		if job.cancel != nil {
+			job.cancel()
+		}
+	}
+	m.mu.Unlock()
+	m.wg.Wait()
+}
+
+func (m *downloadManager) signal() {
+	select {
+	case m.updates <- struct{}{}:
+	default:
+	}
+}
+
+// Ensure the manager satisfies the front-end contract.
+var _ frontend.DownloadControl = (*downloadManager)(nil)

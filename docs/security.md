@@ -108,7 +108,9 @@ download file, and closing MOB3 saves nothing.
   inspection; it does not protect a compromised account, same-user malware, or
   a compromised engine. Use full-disk encryption, and do not keep banking,
   webmail or work SSO sessions in a profile.
-- The download popup only shows a `curl` command; it writes nothing.
+- Downloads write only to the destination path the user enters, through the
+  app-owned file layer. `-no-file-transfer` disables download writes and leaves
+  the copyable curl hint.
 - OS-level reads by Go's TLS, DNS and timezone libraries are not application
   storage. By default TLS roots come from the platform store; `-certs` can
   switch to the CA bundle compiled into the binary. No PEM file is read.
@@ -198,10 +200,13 @@ uploads and download writes for the process. Other documents come from `http`,
 `https` or `about:`; `data:` is accepted only as an inline subresource
 (images, stylesheets, scripts), never as a document.
 
-MOB3 never saves downloads. A download link opens a popup with a
-ready-to-copy `curl` command without fetching the file, except for a `.pdf`
-download, which is fetched and shown in the text viewer. Running the `curl`
-command is your choice and outside MOB3.
+A download is saved only after the user enters a destination path. MOB3 streams
+the response into a temporary file in that directory and renames it into place
+when complete; there is no MOB3 size limit, no overwrite, and the finished file
+uses normal user/umask permissions. The download manager shows progress and can
+interrupt active jobs. With `-no-file-transfer`, no download is written and the
+curl popup remains available for copying. A `.pdf` download opens in the text
+viewer instead; download it from the viewer’s download action.
 
 ## TLS trust store
 

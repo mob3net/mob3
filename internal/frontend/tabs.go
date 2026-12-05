@@ -78,6 +78,9 @@ type SessionLoop struct {
 	// Profile is the app-owned controller shown by the header action. Nil
 	// hides the action for -no-profile.
 	Profile ProfileControl
+	// Downloads is the app-owned process-wide download manager. Nil hides the
+	// download manager and uses the curl-hint fallback.
+	Downloads DownloadControl
 	// seedHistory holds URLs restored before the loop starts.
 	seedHistory []string
 }
@@ -107,6 +110,7 @@ func (l *SessionLoop) Run() error {
 		l.sendDark(tab)
 	}
 	l.syncTabBar()
+	l.refreshDownloads()
 	if l.Active.Presenter == nil && l.Presenter != nil {
 		l.Active.AttachPresenter(l.Presenter)
 	}
@@ -135,6 +139,9 @@ func (l *SessionLoop) Run() error {
 		add(l.Failed, 5, nil)
 		if l.Presenter != nil {
 			add(l.Presenter.ImageWake(), 6, nil)
+		}
+		if l.Downloads != nil {
+			add(l.Downloads.Updates(), 7, nil)
 		}
 		for _, tab := range l.Tabs {
 			if tab == nil || tab.Session == nil {
@@ -221,6 +228,8 @@ func (l *SessionLoop) Run() error {
 			if err := l.Presenter.Refresh(); err != nil {
 				return err
 			}
+		case 7:
+			l.refreshDownloads()
 		case 3:
 			tab := eventTabs[chosen]
 			if !ok {
@@ -385,6 +394,27 @@ func (l *SessionLoop) CloseAll() {
 	}
 }
 
+func (l *SessionLoop) refreshDownloads() {
+	if l == nil || l.Downloads == nil {
+		return
+	}
+	items := l.Downloads.Snapshot()
+	active := 0
+	for _, item := range items {
+		if item.State == "active" {
+			active++
+		}
+	}
+	if l.Presenter != nil {
+		l.Presenter.SetDownloadCount(active)
+	}
+	if l.Active != nil && l.Active.downloadOverlay.isOpen() &&
+		l.Active.downloadOverlay.mode == downloadViewManager {
+		l.Active.downloadOverlay.refreshItems(l.Active)
+		l.Active.downloadOverlay.sync(l.Active)
+	}
+}
+
 func (l *SessionLoop) installTabActions(tab *Tab) {
 	if tab == nil {
 		return
@@ -403,6 +433,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		SetGraphics:       l.setGraphics,
 		CycleGraphics:     l.cycleGraphics,
 		ToggleDark:        l.toggleDark,
+		Downloads:         l.Downloads,
 		Reload:            l.reloadDead,
 	}
 }

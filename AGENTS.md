@@ -170,21 +170,26 @@ published by the Pages build.
   the standard location. A profile is one file plus its lock file and the only
   application storage; it holds history, open tabs, settings, cookies and
   `localStorage` (`sessionStorage` and caches stay memory-only). Without a
-  profile, closing MOB3 saves nothing: no configuration, bookmark, certificate,
-  cache, history, log or download files, and no local page files (`file:` URLs
-  are rejected and bare paths are never probed). The one explicit local
-  document input is `-pdf-file PATH`, read by the parent through
-  `internal/fileaccess`; it runs without a profile and rejects `-profile`.
-  `-no-file-transfer` disables it. `-no-profile`
-  disables probing for a run. `-dump` and `-png` never probe or save a profile.
+  profile, closing MOB3 saves only downloads the user explicitly saved: no
+  configuration, bookmark, certificate, cache, history or log files, and no
+  local page files (`file:` URLs are rejected and bare paths are never probed).
+  The explicit local document input is `-pdf-file PATH`, read by the parent
+  through `internal/fileaccess`; it runs without a profile and rejects
+  `-profile`. Downloads also use `internal/fileaccess`, stream to a temporary
+  file in the user-chosen destination directory and rename on completion.
+  `-no-file-transfer` disables local PDF input, uploads and download writes.
+  `-no-profile` disables probing for a run. `-dump` and `-png` never probe or
+  save a profile.
   `-mcp` never
   probes either; an explicit `-profile PATH` may load an unprotected automation
   profile, held under its lock for the run. MCP restores only cookies and
   `localStorage`, and the `save_profile` tool writes only those sections on
   demand; nothing is saved on exit.
   Documents come from the network, `about:`, or an explicit `-pdf-file PATH`;
-  `data:` is accepted only as an inline subresource, never as a page. The
-  download popup only copies a `curl` command. The memory footer uses Go's runtime statistics, not `/proc`.
+  `data:` is accepted only as an inline subresource, never as a page. Downloads
+  save only to an explicit user-chosen path; `-no-file-transfer` disables them
+  and leaves the copyable curl hint. The memory footer uses Go's runtime
+  statistics, not `/proc`.
   OS-level reads by Go's TLS, DNS and timezone libraries,
   `os.Executable`/self-exec for the per-tab and MCP process transport, and
   anonymous pipes between those processes are not application storage. Do not
@@ -300,9 +305,10 @@ published by the Pages build.
   `internal/host` (network, cookies, cache, certificates, settings, request
   log), `internal/frontend` (terminal, input, chrome, ANSI encoding, native
   images, dialogs) and `internal/app` (wiring). Session back/forward history
-  lives in the front end and the download/curl hint is presentation; the
-  engine keeps only a memory-only page cache. MOB3 keeps no global visited list
-  or download history outside the opt-in profile. The allowed
+  and the download prompt/manager live in the front end; the app owns download
+  jobs and file writes. The engine keeps only a memory-only page cache. MOB3
+  keeps no global visited list or persistent download history outside the
+  opt-in profile; the 20-entry download manager list is memory-only. The allowed
   imports are `app` → `engine`, `host`, `frontend`, `protocol`, `profile`,
   `fileaccess`, and each of `engine`, `frontend` → `protocol`, `textedit`,
   `textwidth`, `movekeys`, plus `host` → `protocol`;

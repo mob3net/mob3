@@ -464,11 +464,11 @@ func TestPDFFooterLineAndPageTracking(t *testing.T) {
 	if !ok {
 		t.Fatal("no footer line for a PDF page")
 	}
-	want := " Page 1/5 (S -> Download file-example_PDF_500_kB.pdf)"
+	want := " Page 1/5 (S -> Downloads)"
 	if text != want {
 		t.Fatalf("footer = %q, want %q", text, want)
 	}
-	if hint != "(S -> Download file-example_PDF_500_kB.pdf)" {
+	if hint != "(S -> Downloads)" {
 		t.Fatalf("hint = %q", hint)
 	}
 	if cell != textwidth.StringWidth(" Page 1/5")+1 {
@@ -485,10 +485,9 @@ func TestPDFFooterLineAndPageTracking(t *testing.T) {
 		t.Fatalf("page at bottom = %d, want 5", got)
 	}
 
-	// Narrow footers shorten the name, then fall back to a compact hint.
 	b.Scroll = 0
 	text, _, _, _ = b.pdfFooterLine(45)
-	if text != " Page 1/5 (S -> Download file-example_PDF_5…)" {
+	if text != " Page 1/5 (S -> Downloads)" {
 		t.Fatalf("narrow footer = %q", text)
 	}
 	text, hint, _, _ = b.pdfFooterLine(20)
@@ -539,7 +538,7 @@ func TestPDFFooterDownloadHit(t *testing.T) {
 	if !strings.Contains(fm.left, " Page 1/1 ") {
 		t.Fatalf("PDF footer left = %q", fm.left)
 	}
-	if fm.pdfHint != "(S -> Download report.pdf)" || fm.pdfHintX < 0 {
+	if fm.pdfHint != "(S -> Downloads)" || fm.pdfHintX < 0 {
 		t.Fatalf("PDF footer hint = %q at %d", fm.pdfHint, fm.pdfHintX)
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"github.com/mob3net/mob3/v7/internal/engine"
+	"github.com/mob3net/mob3/v7/internal/fileaccess"
 	"github.com/mob3net/mob3/v7/internal/frontend"
 	"github.com/mob3net/mob3/v7/internal/host"
 	"github.com/mob3net/mob3/v7/internal/protocol"
@@ -75,6 +76,9 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		}
 	})
 
+	downloads := newDownloadManager(hostSess, fileaccess.New(fileaccess.Config{Enabled: !o.NoFileTransfer}))
+	defer downloads.Close()
+
 	top, contentH := frontend.ContentBounds(h)
 	loopTabs, activeTab, err := openInitialTabs(&o, ctrl, tabs, loader, w, h, top, contentH)
 	if err != nil {
@@ -125,6 +129,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		CurrentGraphics: graphicsMode,
 		Dark:            o.Dark,
 		Profile:         ctrl,
+		Downloads:       downloads,
 	}
 	if ctrl != nil {
 		ctrl.capture = func() profileState { return ctrl.captureState(o, loop) }

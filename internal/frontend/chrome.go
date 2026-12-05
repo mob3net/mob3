@@ -31,6 +31,7 @@ const (
 	ChromeHitDark
 	ChromeHitGraphics
 	ChromeHitDownload
+	ChromeHitDownloads
 	ChromeHitStatus
 	ChromeHitTab
 	ChromeHitTabClose
@@ -105,6 +106,16 @@ func insecureMark(raw string) (scheme, mark string) {
 		return "", ""
 	}
 	return raw[:i+3], "!"
+}
+
+func downloadBadge(n int) string {
+	if n <= 0 {
+		return ""
+	}
+	if n > 99 {
+		return " ↓99+ "
+	}
+	return fmt.Sprintf(" ↓%d ", n)
 }
 
 // LayoutChrome builds the normal-page header and footer from the state
@@ -354,17 +365,27 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 		if configW > 0 {
 			drawConfigButton(configX, 0)
 		}
-		fieldW := w
-		if zoom != "" {
-			if zw := textwidth.StringWidth(zoom); zw < w {
-				fieldW = w - zw
-			} else {
-				zoom = ""
-			}
+		download := downloadBadge(st.DownloadCount)
+		downloadW := textwidth.StringWidth(download)
+		zoomW := textwidth.StringWidth(zoom)
+		if zoomW >= w {
+			zoom, zoomW = "", 0
+		}
+		if downloadW+zoomW >= w {
+			download, downloadW = "", 0
+		}
+		fieldW := w - zoomW - downloadW
+		if fieldW < 1 {
+			fieldW = 1
+			download, downloadW = "", 0
+			zoom, zoomW = "", 0
 		}
 		drawField(0, 1, fieldW)
-		if zoom != "" {
-			drawButton(fieldW, 1, zoom, ChromeHitZoom, colButtonBG, colHeaderFG)
+		if downloadW > 0 {
+			drawButton(fieldW, 1, download, ChromeHitDownloads, colButtonBG, colHeaderFG)
+		}
+		if zoomW > 0 {
+			drawButton(fieldW+downloadW, 1, zoom, ChromeHitZoom, colButtonBG, colHeaderFG)
 		}
 	} else {
 		x := 0
@@ -410,16 +431,22 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 			configW = 0
 			urlW = w - x
 		}
-		if zoom != "" {
-			if zw := textwidth.StringWidth(zoom); zw < urlW {
-				urlW -= zw
-			} else {
-				zoom = ""
-			}
+		download := downloadBadge(st.DownloadCount)
+		downloadW := textwidth.StringWidth(download)
+		zoomW := textwidth.StringWidth(zoom)
+		if zoomW >= urlW {
+			zoom, zoomW = "", 0
 		}
+		if downloadW+zoomW >= urlW {
+			download, downloadW = "", 0
+		}
+		urlW -= downloadW + zoomW
 		drawField(x, 0, urlW)
-		if zoom != "" {
-			drawButton(x+urlW, 0, zoom, ChromeHitZoom, colButtonBG, colHeaderFG)
+		if downloadW > 0 {
+			drawButton(x+urlW, 0, download, ChromeHitDownloads, colButtonBG, colHeaderFG)
+		}
+		if zoomW > 0 {
+			drawButton(x+urlW+downloadW, 0, zoom, ChromeHitZoom, colButtonBG, colHeaderFG)
 		}
 		profileX := w - profileW
 		configX := profileX - configW

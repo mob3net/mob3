@@ -800,6 +800,30 @@ func TestSelectLayoutAndDraw(t *testing.T) {
 	}
 }
 
+func TestDownloadHeaderBadge(t *testing.T) {
+	st := chromeState()
+	st.DownloadCount = 2
+	out := LayoutChrome(st)
+	found := false
+	for _, hit := range out.Hits {
+		if hit.Kind == ChromeHitDownloads {
+			found = true
+			if hit.W != len([]rune(downloadBadge(2))) {
+				t.Fatalf("download hit width = %d", hit.W)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("download header hit missing")
+	}
+	if got := downloadBadge(0); got != "" {
+		t.Fatalf("zero badge = %q", got)
+	}
+	if got := downloadBadge(120); got != " ↓99+ " {
+		t.Fatalf("capped badge = %q", got)
+	}
+}
+
 func TestDownloadAndNoticeLayout(t *testing.T) {
 	st := chromeState()
 	d := &DownloadView{Name: "f.bin", Command: "curl -L -o 'f.bin' -- 'https://example.com/f.bin'"}

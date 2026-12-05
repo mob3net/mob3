@@ -154,9 +154,10 @@ agreement, the non-negotiable constraints and the change protocol.
   or passes `-ignore-blocks`; even then most checks fail, so sites behind such
   protection are generally not usable. MOB3 is not a security boundary and
   challenge pages may run arbitrary script once explicitly retried.
-- No automatic downloads. A link with a `download` attribute or a
-  non-HTML response opens a popup with a copyable `curl` command instead of
-  saving the file (PDFs open in the text viewer unless `-no-pdf`). Forms
+- No automatic downloads. A link with a `download` attribute or a non-HTML
+  response opens a save prompt and writes only to the path the user enters;
+  `-no-file-transfer` restores the copyable `curl` popup instead (PDFs open in
+  the text viewer unless `-no-pdf`). Forms
   support editable text fields, checkbox/radio
   toggling, single-select popups, multi-select list boxes and urlencoded
   GET/POST submission;

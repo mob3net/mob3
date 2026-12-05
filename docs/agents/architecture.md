@@ -20,7 +20,7 @@ in `internal/protocol`; this section records ownership.
 | `internal/profile` | The opt-in profile file: default-path resolution, unprotected and PBKDF2/AES-GCM formats, atomic replacement, exclusive locking, size caps and the versioned section payload. Standard library only; owned by `app`. |
 | `internal/fileaccess` | The app-owned explicit local-file boundary: bounded reads, regular-file checks, streaming temporary downloads, atomic commit and overwrite refusal. Standard library only; never imported by the engine or host. No user-facing file path is wired yet. |
 | `internal/engine` | HTML/CSS parsing and style, document loading through `protocol.Host`, layout, paint into a content-rect frame, sobek and the DOM, PDF text extraction, image and SVG decoding, find, selection, hints, reader, dark palette. |
-| `internal/host` | HTTP/S, TLS and certificates, cookie jar (including profile snapshot/restore), resource cache, runtime settings and the request log. Session back/forward history lives in the front end, the download/curl hint is presentation, and the engine keeps only a memory-only page cache. |
+| `internal/host` | HTTP/S, TLS and certificates, cookie jar (including profile snapshot/restore), resource cache, runtime settings, request log and unbuffered download streaming. Session back/forward history and the download prompt/manager live in the front end; the app owns download jobs and file writes. The engine keeps only a memory-only page cache. |
 | `internal/frontend` | Terminal raw mode and key/mouse decoding, chrome and dialogs, session history, ANSI encoding, kitty/iTerm2/sixel placement, PNG output, clipboard. |
 | `internal/app` | Wiring: constructs one host, engine session and frontend, connects them over a transport, and runs the event loop. |
 
@@ -103,8 +103,9 @@ process is an app-level placement layered on that boundary, not part of the
   only `protocol`.
 - The engine cannot emit chrome. Header/footer, prompts, menus, console, find
   bar, overlays and dialogs are composed by the front end from `State` or
-  overlay messages; back/forward history and the download/curl hint live on the
-  front end. The engine keeps only a page cache keyed by entry ID.
+  overlay messages; back/forward history and the download prompt/manager live
+  on the front end, while the app owns download jobs and file writes. The engine
+  keeps only a page cache keyed by entry ID.
 - A new history entry's URL comes only from the host via `AttestedURL(entryID)`.
   The engine supplies the title, scroll and push flag; a forged
   `HistoryCommit` URL never reaches the address bar. An attested URL that is
@@ -251,9 +252,10 @@ child of the MCP server; `-process=single` keeps them in one process.
   graphics renderer are injected by the app, and host state arrives through
   `protocol.Host`. `app` may import only the four boundary packages.
 - The host owns HTTP transport policy, raw fetch, cache, cookies, settings,
-  certificates, the request log and JS fetch/XHR. There is no
-  global visited list or download history by design (D54): back/forward history
-  is front-end state and the download/curl hint is presentation.
+  certificates, the request log and JS fetch/XHR. There is no persistent global
+  visited list or download history by design (D54): back/forward history and
+  the download prompt/manager are front-end state, the app owns download jobs,
+  and the 20-entry manager list is memory-only.
 - The engine contains the DOM/JS/style/layout/paint/PDF work. Its JS
   `fetch`/XHR and cookie surface now use the host broker and the engine no
   longer imports `net/http`.
@@ -311,6 +313,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/host/certs.go` | `system`/`embedded` trust-store selection, the embedded Mozilla CA pool and the stable `CertTransport` wrapper. |
 | `internal/host/network.go` | Request metadata, local-network and mixed-content policy, dialers, pooled transport and HTTP client construction. |
 | `internal/host/fetch.go` | `Fetcher`: raw HTTP/data requests, size and encoding limits, cache use and request accounting. Page parsing/assembly is engine-owned; the host returns raw bytes. JavaScript `fetch`/XHR policy lives in `jsnet.go`, and CORS preflight plus its short-lived grant cache in `jsnet_cors.go`. |
+| `internal/host/stream.go` | Unbuffered download streaming through the session client and policy, with no page-resource size cap; used only by the app-owned download manager. |
 | `internal/engine/page_loader.go` | `PageFetcher` contract and HTML page assembly: parse, base/title, stylesheets, scripts and import map. The engine loader implements the contract. |
 | `internal/engine/page_assemble.go` | About/blocked/PDF page assembly, the anti-bot response heuristic and `AboutPageName`. |
 | `internal/protocol/transport.go` | `Handler`/`Transport` contract and the in-process session: handler goroutine, out-of-band abort, abandon-without-wait for a discarded tab, validated frame handoff, bounded coalescing outbox. |
@@ -340,7 +343,8 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/profile.go` | Front-end profile window: `ProfileControl` seam, action rows, confirmed clear-history/clear-cookies/clear-storage/delete actions, masked password steps, confirmations, layout and drawing. The app owns the file and the crypto. |
 | `internal/frontend/dialog.go` | JS alert/confirm/prompt state and input, modal layout, prompt editing and answer routing. |
 | `internal/frontend/select.go` | Page select popup state and input, layout and `SelectResult` answer. |
-| `internal/frontend/download.go` | Download curl hint state and input, layout and drawing. |
+| `internal/frontend/download.go` | Download save-path prompt, download-manager list, progress/selection/interruption input, and curl-hint fallback state, layout and drawing. |
+| `internal/frontend/download_manager.go` | The `DownloadControl` interface and status values the app-owned manager implements. |
 | `internal/frontend/notice.go` | Informational notice state and input, layout and drawing. |
 | `internal/frontend/hints.go` | Hint state and input, prefix matching and overlay painting, including the red generated labels for dismiss mode. |
 | `internal/frontend/console.go` | Console view, per-section scroll, input, history, quit and find state, the confirmed site-data and cache clears, and the Requests detail toggle; layout, renderer, status/input row, tabs, HTML highlight plus the shared find bar, window requests and console overlay stacking. |
@@ -384,6 +388,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/app/process_backend.go`, `process_stderr.go` | Process-backed engine handle shared by tabs and MCP: self-exec, stdin/stdout pipes, shared host and storage RPC peers, worker-ready handshake, graceful close and process kill. Child stderr is captured in a bounded sanitized beginning and end and included in the crash message; it never writes to the terminal directly. |
 | `internal/app/run_mcp.go`, `mcp_parent.go`, `mcp_cookie.go`, `mcp_restart.go` | Start the automation session in a child engine by default, or in-process with `-process=single`, and serve the MCP transport. The parent runner handles `save_profile` and host-side `set_cookie`/`cookies`, forwards other tools to the engine, and keeps profile filesystem and cookie access out of the engine. The restart runner owns the current engine, replaces it after a crash, and reopens the last page while the host, browser context and profile stay in the parent. |
 | `internal/app/dump.go` | One-shot `runDump`/`dumpPage` transport loop for `-dump`/`-png`: terminal sizing/color, protocol session, frame encoding and diagnostics. |
+| `internal/app/download.go` | Process-wide download manager: explicit destination validation, streaming through `host.Session.StreamDownload`, temporary-file commit/abort, bounded 20-entry history, progress updates, cancellation and shutdown cleanup. |
 | `internal/app/pdf_file.go` | Explicit `-pdf-file` reader: validates the flag combination, reads one PDF through `internal/fileaccess` under the engine PDF limit, checks the `%PDF-` signature and passes bytes/display metadata onward. |
 | `internal/engine/page.go` | `Page` and `Script`: the loaded document model, author rules, import map, PDF/download state and post-load inline-style collection. |
 | `internal/engine/loader.go`, `loader_config.go` | Document loader: `Loader` over `protocol.Host`, fetch/response classification, charset decode, about/blocked/PDF dispatch, request accounting and the app-facing config constructor. |

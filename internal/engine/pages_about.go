@@ -81,7 +81,7 @@ The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
 <tr><td><b>p</b></td><td>preview the chosen link: <b>Enter</b> follows, <b>y</b> copies, <b>Esc</b> cancels</td></tr>
 <tr><td><b>Enter</b> / <b>n</b></td><td>close the find bar / next find match afterwards</td></tr>
 <tr><td><b>Down</b> / <b>N</b></td><td>next match in the find bar / previous match after closing it</td></tr>
-<tr><td><b>S</b></td><td>open the curl download popup for the current PDF (PDF viewer only; does nothing elsewhere)</td></tr>
+<tr><td><b>S</b></td><td>open the download manager; <b>d</b> inside it starts a download of the current PDF</td></tr>
 <tr><td><b>y</b></td><td>copy selected text, the current URL when nothing is selected, the download curl command, or the active console section</td></tr>
 <tr><td><b>v</b>/<b>V</b></td><td>keyboard selection: place the yellow caret; <b>h</b>/<b>j</b>/<b>k</b>/<b>l</b> or arrows move by cell, <b>w</b>/<b>b</b> by word, <b>0</b>/Home and <b>$</b>/End to the row edges, <b>g</b>/<b>G</b> to the page edges, <b>d</b>/<b>u</b> half a page, <b>Space</b>/PageDown/PageUp page; <b>v</b> starts the range (range mode only selects and yanks), in caret mode <b>f</b>/<b>F</b> follow the link under the caret (<b>F</b> in a background tab and keeps the caret), <b>Enter</b> follows a link or clicks the form control under the caret (focuses a text/range input, toggles a checkbox/radio, opens a select menu, presses a button), <b>y</b> copies, the caret also drives page hover and keeps images as blocks, the first <b>Esc</b> returns to the caret and the second exits</td></tr>
 <tr><td><b>Y</b></td><td>copy the whole rendered page as plain text, without colors or browser chrome, for pasting into a bug report; the first line carries URL, sizes, zoom and modes</td></tr>
@@ -205,7 +205,7 @@ shown.</p>
 <tr><th>Input</th><th>Action</th></tr>
 <tr><td>hover a link, then press <b>Alt-H</b></td><td>show its target in the footer (automatic mouse motion does not hit-test large pages)</td></tr>
 <tr><td>drag over page text</td><td>select it; <b>y</b> copies and clears it</td></tr>
-<tr><td>click a link</td><td>follow it; a download link shows the curl popup, except a .pdf download, which opens in the viewer</td></tr>
+<tr><td>click a link</td><td>follow it; a download link opens the save prompt, except a .pdf download, which opens in the viewer</td></tr>
 <tr><td>middle-click a link</td><td>open it in a background tab after the current one</td></tr>
 <tr><td>click a text field</td><td>focus and edit it</td></tr>
 <tr><td>click the URL bar</td><td>open the URL prompt</td></tr>
@@ -239,9 +239,14 @@ shown.</p>
 </table>
 
 <h2>Downloads</h2>
-<p>MOB3 never saves files. Download links and non-HTML responses open a popup
-with a <b>curl</b> command; <b>y</b> copies it, and <b>Esc</b>/<b>Enter</b>/<b>q</b>
-closes it.</p>
+<p>Download links and non-HTML responses open a save prompt. Type a destination
+path and press <b>Enter</b> to start; the download manager shows progress.
+<b>S</b> opens the manager at any time. In it, <b>j</b>/<b>k</b> select,
+<b>x</b> interrupts one download, <b>d</b> starts a download of the current PDF,
+and <b>Esc</b> closes the window without stopping active downloads. The
+terminal header shows a <b>↓N</b> badge next to zoom while downloads are active. With
+<b>-no-file-transfer</b>, saving is disabled and the <b>curl</b> popup remains:
+<b>y</b> copies the command.</p>
 
 <h2>PDF documents</h2>
 <p>A PDF opens in a built-in, text-only viewer: every page is extracted into
@@ -251,7 +256,8 @@ same height so it scrolls like a book, two-column prose is read column by
 column, vertical gaps become blank lines, and runs larger than the body text
 become 32px headlines (two rows, scaled glyphs in kitty). Columns keep their
 alignment. The footer shows <b>Page n/N</b> with a clickable
-<b>(S -&gt; Download name)</b> hint; <b>S</b> opens the same curl popup. Find,
+<b>(S -&gt; Downloads)</b> hint; <b>S</b> opens the download manager, where
+<b>d</b> starts the PDF download. Find,
 selection, <b>-dump</b> and <b>-png</b> work as on any other page. Figures,
 images and annotations are not rendered, scanned PDFs have no text to show,
 and encrypted PDFs are refused. <b>-no-pdf</b> disables the viewer and shows
@@ -284,8 +290,9 @@ urlencoded POST forms submit; multipart and file uploads are not supported.</p>
 </ul>
 <h3>Download and upload</h3>
 <p><a href="https://mob3.net/index.html" download="index.html">Download a sample file</a>
-opens a popup with a <b>curl</b> command; press <b>y</b> to copy it and close
-the popup, then run it in your terminal. MOB3 itself never saves the file.</p>
+opens the save prompt. Enter a destination path and press <b>Enter</b>; the
+download manager shows progress and <b>S</b> reopens it later. With
+<b>-no-file-transfer</b> the curl popup is shown instead.</p>
 <p>File uploads are not supported. Click the file control below to see a notice
 explaining this; it is rendered for layout only and is skipped when a form is
 submitted.</p>

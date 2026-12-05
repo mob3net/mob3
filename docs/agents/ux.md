@@ -198,10 +198,9 @@ agreement, the non-negotiable constraints and the change protocol.
   destination (Enter follows, `y` copies), `E` open the full warning or error
   text when the footer had to truncate it (the footer status line is also
   clickable, and the `E` in `Error:` is underlined to advertise the key),
-  `S` open the curl download popup for the current PDF page (only in the PDF
-  viewer; elsewhere `S` does nothing),
+  `S` open the download manager (`d` inside it starts the current PDF download),
   `y` copy selected page text, the current URL when nothing is selected,
-  the download popup's curl command, or the whole active console section,
+  the fallback curl command, or the whole active console section,
   and clear the page highlight, `Y` copy the whole rendered page as plain
   text (the `-dump` rows without colors or browser chrome, capped by the
   clipboard limit) for pasting into a bug report. `Ctrl-Y` copies only the
@@ -357,7 +356,7 @@ agreement, the non-negotiable constraints and the change protocol.
   version from `Version`, not as a one-line footer status,
   so every shortcut including `!` is visible and selectable. The flag table
   must list every option accepted by `Run`. The page includes try-it links for
-  alert/confirm/prompt, a `download` example that opens the curl popup, and a
+  alert/confirm/prompt, a `download` example that opens the save prompt, and a
   demo form with text input, checkbox, radio, a three-option select, a
   multi-select, textarea, a file-upload
   control (shown but unsupported) and a submit button; inline handlers work
@@ -390,7 +389,7 @@ agreement, the non-negotiable constraints and the change protocol.
   paragraph and `<br>` breaks stay as newlines. A press
   and release on the same cell is a
   click: it follows a link using the same rectangles as keyboard focus, or
-  clears focus; a download link opens the curl popup, except a PDF download,
+  clears focus; a download link opens the save prompt, except a PDF download,
   which is fetched and opens in the viewer. Middle-clicking a link opens it in
   a background tab without moving the current tab. While the URL
   prompt is open, a click on its field keeps it
@@ -687,7 +686,7 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Non-HTML content:** a “cannot display” page is shown (plain text is shown in
   a `<pre>`); binaries are never rendered as HTML.
 - **PDF pages:** a PDF response opens in the built-in text viewer instead of the
-  download popup. Every page is extracted into one continuous document. The
+  download prompt. Every page is extracted into one continuous document. The
   viewport holds only the page text and a separator after each page: a
   right-aligned, muted `Page n` caption above a thin rule of underscores. The
   page's CSS border is not used, so the separator reads as a drawn line rather
@@ -707,12 +706,10 @@ agreement, the non-negotiable constraints and the change protocol.
   Text keeps its column alignment inside `pre-wrap` blocks so tables and
   multi-column pages stay readable; bold and italic come from the font name and
   flags. The footer's left status becomes
-  `Page n/N (S -> Download name)`, where `n` is the page under the viewport as
-  the user scrolls; the `(S -> Download name)` part is a clickable label and
-  `S` does the same, both opening the curl download popup. Outside the PDF
-  viewer `S` does nothing. On narrow terminals
-  the file name inside the hint is shortened first, then the hint becomes
-  `(S)`, and finally only `Page n/N` remains. `-pdf-page auto|all|N` selects the
+  `Page n/N (S -> Downloads)`, where `n` is the page under the viewport as the
+  user scrolls; the hint is clickable and `S` opens the download manager, where
+  `d` starts the PDF download. On narrow terminals the hint becomes `(S)`, and
+  finally only `Page n/N` remains. `-pdf-page auto|all|N` selects the
   page for `-dump`/`-png`: a dump keeps every page, `-png` renders page 1 by
   default, and `-pdf-page=all` restores the whole-document image. Both caps
   report truncation on stderr (2,000 PNG rows, 20,000 dump rows).
@@ -725,22 +722,18 @@ agreement, the non-negotiable constraints and the change protocol.
   in a text document stay blank. `-no-pdf` (also in the
   config window) turns the viewer off for the session and restores the old
   “Cannot display” page and popup. Nothing is written to disk.
-- **Downloads:** MOB3 never saves files. A link with a `download` attribute
-  opens the modal download popup without making a request, because the
-  attribute means "save" in a browser. The exception is a PDF: when the URL
-  path or the attribute filename ends in `.pdf`, the link is fetched so the
-  text viewer can show it, and the attribute value is kept as the fallback
-  filename if the response turns out not to be a PDF. The popup presents a
-  ready-to-copy `curl -L -o 'name' -- 'url'` command shown as plain text, using
-  the link's `download` attribute value when non-empty and otherwise the URL's
-  last path segment as the filename; a filename starting with `-` is prefixed
-  with `./`. `file:` download targets are rejected, and `--` keeps a
-  `-`-prefixed target from reading as a curl option. `y` copies the command with
-  OSC 52 and
-  closes the popup, while `Esc`/`Enter`/`q` close it without copying. Nothing is
-  written to disk; the user runs the command in their own terminal.
-  `Content-Disposition` is not inspected, so attachment HTML pages still render
-  normally.
+- **Downloads:** a link with a `download` attribute opens a save-path prompt,
+  prefilled with the attribute value or the URL's last segment. `Enter` starts
+  the stream, which the app writes through `internal/fileaccess` to a temporary
+  file in the chosen directory and renames when complete. There is no size cap
+  and no overwrite; finished files use user/umask permissions. A PDF link is
+  still fetched and shown in the viewer instead; its footer hint and `S` open
+  the manager, where `d` starts the PDF download. `S` opens the download
+  manager, `j`/`k` select, `x` interrupts, `Esc` closes without stopping active
+  downloads, and the newest 20 terminal jobs are kept. The header shows `↓N`
+  while jobs are active. With `-no-file-transfer`, the curl popup remains
+  available and `y` copies its command. `Content-Disposition` is not inspected,
+  so attachment HTML pages still render normally.
 - **JavaScript scope:** classic inline and external scripts run in document
   order after load and before layout. `<script type="module">` scripts are
   linked and evaluated in document order through sobek's module records:

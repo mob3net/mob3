@@ -1,0 +1,107 @@
+package app
+
+import (
+	"bytes"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/mob3net/mob3/v7/internal/fileaccess"
+	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/host"
+)
+
+func waitDownload(t *testing.T, m *downloadManager, id uint64) frontend.DownloadStatus {
+	t.Helper()
+	deadline := time.After(5 * time.Second)
+	for {
+		select {
+		case <-deadline:
+			t.Fatal("download did not finish")
+		case <-m.Updates():
+			for _, s := range m.Snapshot() {
+				if s.ID == id && s.State != "active" {
+					return s
+				}
+			}
+		}
+	}
+}
+
+func TestDownloadManagerSavesFile(t *testing.T) {
+	payload := bytes.Repeat([]byte("download-data"), 1024)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = w.Write(payload)
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}))
+	defer m.Close()
+	dest := filepath.Join(dir, "saved.bin")
+	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "saved.bin", Destination: dest})
+	if err != nil {
+		t.Fatal(err)
+	}
+	status := waitDownload(t, m, id)
+	if status.State != "done" || status.Error != "" {
+		t.Fatalf("status = %+v", status)
+	}
+	got, err := os.ReadFile(dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, payload) {
+		t.Fatalf("saved %d bytes, want %d", len(got), len(payload))
+	}
+}
+
+func TestDownloadManagerCancel(t *testing.T) {
+	started := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.WriteHeader(http.StatusOK)
+		close(started)
+		_, _ = io.CopyN(w, neverEnding{}, 1<<20)
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}))
+	defer m.Close()
+	dest := filepath.Join(dir, "cancelled.bin")
+	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "cancelled.bin", Destination: dest})
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-started
+	m.Cancel(id)
+	status := waitDownload(t, m, id)
+	if status.State != "cancelled" {
+		t.Fatalf("status = %+v", status)
+	}
+	if _, err := os.Stat(dest); !os.IsNotExist(err) {
+		t.Fatalf("destination exists after cancel: %v", err)
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, entry := range entries {
+		if entry.Name() != "" && entry.Name()[0] == '.' {
+			t.Fatalf("temporary file remains: %s", entry.Name())
+		}
+	}
+}
+
+type neverEnding struct{}
+
+func (neverEnding) Read(p []byte) (int, error) {
+	for i := range p {
+		p[i] = 'x'
+	}
+	return len(p), nil
+}

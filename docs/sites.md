@@ -181,9 +181,9 @@ runs clearly larger than the body text use the same 32px headline path (two
 rows, scaled glyphs in kitty) as HTML headings. The result supports find,
 selection, `-dump` and `-png` like any other page.
 
-The footer shows `Page n/N` and a clickable `(S -> Download name)` hint; `S`
-opens the same curl popup. `-png` exports one page (`-pdf-page=N` or `all` for
-the whole document).
+The footer shows `Page n/N` and a clickable `(S -> Downloads)` hint; `S` opens
+the download manager, where `d` starts the PDF download. `-png` exports one page
+(`-pdf-page=N` or `all` for the whole document).
 
 The viewer never rasterizes a page. Figures, images, charts, annotations and
 links are not shown, scanned PDFs have no text to show, and encrypted
@@ -221,9 +221,10 @@ curl command.
   instead of hitting those caps.
 - Multipart/file-upload forms are not implemented; clicking a file input shows
   an unsupported notice.
-- No automatic downloads; a download link opens a popup with a copyable `curl`
-  command without fetching it, except a `.pdf` download, which opens in the text
-  viewer (`-no-pdf` restores the popup for PDFs). Selected page text copies with
+- No automatic downloads; a download link opens a save prompt and writes only
+  to the destination the user enters, except a `.pdf` download, which opens in
+  the text viewer (`-no-pdf` restores the download prompt for PDFs). The
+  manager shows progress and can interrupt jobs. Selected page text copies with
   `y` through OSC 52 (terminal support required), and the URL can be selected
   with the terminal. The console request list is shared across tabs, so a new
   document load in one tab clears it for the others; JavaScript logs, history
