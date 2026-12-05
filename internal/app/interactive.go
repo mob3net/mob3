@@ -77,13 +77,15 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 	})
 
 	initialDownloadDir := ""
+	initialUploadDir := ""
 	if ctrl != nil {
 		initialDownloadDir = ctrl.state.Settings.DownloadDir
+		initialUploadDir = ctrl.state.Settings.UploadDir
 	}
 	access := fileaccess.New(fileaccess.Config{Enabled: !o.NoFileTransfer})
 	downloads := newDownloadManager(hostSess, access, initialDownloadDir)
 	defer downloads.Close()
-	uploads := newUploadControl(access, hostSess)
+	uploads := newUploadControl(access, hostSess, initialUploadDir)
 
 	top, contentH := frontend.ContentBounds(h)
 	loopTabs, activeTab, err := openInitialTabs(&o, ctrl, tabs, loader, w, h, top, contentH)

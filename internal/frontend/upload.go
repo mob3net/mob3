@@ -53,7 +53,10 @@ func (w *uploadOverlay) start(l *Tab, v protocol.FileRequest) {
 	w.active = true
 	w.id = v.ID
 	w.accept = v.Accept
-	w.path = l.Actions.Uploads.HomeDir()
+	w.path = l.Actions.Uploads.Directory()
+	if w.path == "" {
+		w.path = l.Actions.Uploads.HomeDir()
+	}
 	w.entries = nil
 	w.selected = 0
 	w.top = 0

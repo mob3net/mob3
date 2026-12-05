@@ -86,6 +86,7 @@ type storedSettings struct {
 	Zoom        int               `json:"zoom,omitempty"`
 	Graphics    string            `json:"graphics,omitempty"`
 	DownloadDir string            `json:"download_dir,omitempty"`
+	UploadDir   string            `json:"upload_dir,omitempty"`
 }
 
 type storedTabs struct {
@@ -1050,6 +1051,9 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 	st.Settings.Graphics = graphicsLabel(snap.Graphics)
 	if loop.Downloads != nil {
 		st.Settings.DownloadDir = loop.Downloads.Directory()
+	}
+	if loop.Uploads != nil {
+		st.Settings.UploadDir = loop.Uploads.Directory()
 	}
 	st.Settings.Fields = make(map[string]string, len(snap.Settings))
 	for field, value := range snap.Settings {

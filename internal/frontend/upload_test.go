@@ -12,10 +12,12 @@ type fakeUploadControl struct {
 	file     UploadFile
 	err      error
 	released string
+	dir      string
 }
 
-func (f *fakeUploadControl) Enabled() bool   { return true }
-func (f *fakeUploadControl) HomeDir() string { return "/home/user" }
+func (f *fakeUploadControl) Enabled() bool     { return true }
+func (f *fakeUploadControl) HomeDir() string   { return "/home/user" }
+func (f *fakeUploadControl) Directory() string { return f.dir }
 func (f *fakeUploadControl) List(string) ([]UploadEntry, error) {
 	return f.entries, nil
 }

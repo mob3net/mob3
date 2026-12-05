@@ -21,14 +21,19 @@ type uploadControl struct {
 	access *fileaccess.Access
 	host   *host.Session
 	home   string
+	dir    string
 }
 
-func newUploadControl(access *fileaccess.Access, hostSession *host.Session) *uploadControl {
+func newUploadControl(access *fileaccess.Access, hostSession *host.Session, initialDir string) *uploadControl {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		home = "."
 	}
-	return &uploadControl{access: access, host: hostSession, home: home}
+	dir := filepath.Clean(initialDir)
+	if initialDir == "" || !isDirectory(dir) {
+		dir = home
+	}
+	return &uploadControl{access: access, host: hostSession, home: home, dir: dir}
 }
 
 func (u *uploadControl) Enabled() bool {
@@ -40,6 +45,13 @@ func (u *uploadControl) HomeDir() string {
 		return ""
 	}
 	return u.home
+}
+
+func (u *uploadControl) Directory() string {
+	if u == nil {
+		return ""
+	}
+	return u.dir
 }
 
 func (u *uploadControl) List(path string) ([]frontend.UploadEntry, error) {
@@ -76,6 +88,7 @@ func (u *uploadControl) Select(path string) (frontend.UploadFile, error) {
 		_ = f.Close()
 		return frontend.UploadFile{}, err
 	}
+	u.dir = filepath.Dir(path)
 	contentType := mime.TypeByExtension(filepath.Ext(f.Name))
 	if strings.TrimSpace(contentType) == "" {
 		contentType = "application/octet-stream"

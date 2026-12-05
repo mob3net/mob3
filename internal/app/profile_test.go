@@ -189,6 +189,7 @@ func TestCaptureProfileState(t *testing.T) {
 		CurrentGraphics: frontend.GraphicsBlocks,
 		Settings:        map[protocol.ConfigField]string{protocol.ConfigNoJS: "on"},
 		Downloads:       &downloadManager{dir: "/home/user/Downloads"},
+		Uploads:         &uploadControl{dir: "/home/user/Documents", home: "/home/user"},
 	}
 	st := captureProfileState(runOptions{Zoom: "100"}, loop)
 	if !st.Settings.Dark || st.Settings.Fields["no-js"] != "on" {
@@ -199,6 +200,9 @@ func TestCaptureProfileState(t *testing.T) {
 	}
 	if st.Settings.DownloadDir != "/home/user/Downloads" {
 		t.Fatalf("download dir = %q", st.Settings.DownloadDir)
+	}
+	if st.Settings.UploadDir != "/home/user/Documents" {
+		t.Fatalf("upload dir = %q", st.Settings.UploadDir)
 	}
 	if len(st.Tabs.Tabs) != 1 || st.Tabs.Active != 0 {
 		t.Fatalf("tabs = %+v", st.Tabs)

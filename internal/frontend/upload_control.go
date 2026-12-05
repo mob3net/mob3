@@ -22,6 +22,7 @@ type UploadEntry struct {
 type UploadControl interface {
 	Enabled() bool
 	HomeDir() string
+	Directory() string
 	List(path string) ([]UploadEntry, error)
 	Select(path string) (UploadFile, error)
 	Release(token string)

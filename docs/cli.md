@@ -99,10 +99,11 @@ when the server reports a length. Up to
 With `-no-file-transfer`, no files are written; the curl popup remains
 available and `y` copies its command.
 
-Clicking a file input opens a file browser at your home directory. `Enter`
-opens a folder or chooses the highlighted file, `h` goes to the parent, `g`
-returns home and `Esc` cancels. The app streams the chosen file into a
-multipart POST; `-no-file-transfer` disables uploads.
+Clicking a file input opens a file browser at the last upload folder saved in
+the profile, or your home directory when none is saved. `Enter` opens a folder
+or chooses the highlighted file, `h` goes to the parent, `g` returns home and
+`Esc` cancels. The app streams the chosen file into a multipart POST;
+`-no-file-transfer` disables uploads.
 
 ## Profiles
 
@@ -117,7 +118,7 @@ opens the profile window, which creates a profile, saves immediately, clears
 history, cookies or storage, deletes the profile, sets or changes the password,
 and removes it. Every section the profile knows is saved; there are no
 per-section switches. The profile currently stores
-history, open tabs, settings including the download folder, cookies and
+history, open tabs, settings including the download and upload folders, cookies and
 `localStorage`; restored tabs keep
 their reader-mode and scripting preference, and explicit `-reader` or `-no-js`
 flags override the saved per-tab value. `sessionStorage` and caches remain

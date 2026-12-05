@@ -232,7 +232,8 @@ disabled; the curl popup remains available and `y` copies its command.
 
 ## Uploads
 
-Clicking a file input opens a file browser at your home directory. `Enter`
+Clicking a file input opens a file browser at the last upload folder saved in
+the profile, or your home directory when none is saved. `Enter`
 opens a folder or chooses the highlighted file, `h`/`Backspace` goes to the
 parent, `g` returns home and `Esc` cancels. The app streams the chosen file into
 the multipart form without passing the path to the page. Uploads are disabled
