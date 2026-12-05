@@ -1,6 +1,9 @@
 package frontend
 
-import "github.com/mob3net/mob3/v7/internal/movekeys"
+import (
+	"github.com/mob3net/mob3/v7/internal/movekeys"
+	"github.com/mob3net/mob3/v7/internal/protocol"
+)
 
 // moveList applies the line and top/bottom subset of the shared movement keys
 // to a list index. Half-page and page keys stay unhandled so overlays can keep
@@ -28,7 +31,15 @@ func moveChoice(index, delta, count int) int {
 	if count < 1 {
 		return 0
 	}
-	index += delta
+	index = listIndex(index, count) + delta
+	return listIndex(index, count)
+}
+
+// listIndex clamps one selection index to a non-empty list.
+func listIndex(index, count int) int {
+	if count < 1 {
+		return 0
+	}
 	if index < 0 {
 		return 0
 	}
@@ -36,4 +47,100 @@ func moveChoice(index, delta, count int) int {
 		return count - 1
 	}
 	return index
+}
+
+// listStart returns the first visible row that keeps index near the middle of
+// a window with rows entries.
+func listStart(index, rows, count int) int {
+	if rows < 1 || count < 1 {
+		return 0
+	}
+	index = listIndex(index, count)
+	if rows >= count {
+		return 0
+	}
+	start := index - (rows-1)/2
+	if start < 0 {
+		return 0
+	}
+	if max := count - rows; start > max {
+		return max
+	}
+	return start
+}
+
+// listClampTop clamps an independently scrolled window.
+func listClampTop(top, rows, count int) int {
+	if rows < 1 || count < 1 {
+		return 0
+	}
+	if rows >= count {
+		return 0
+	}
+	if top < 0 {
+		return 0
+	}
+	if max := count - rows; top > max {
+		return max
+	}
+	return top
+}
+
+// listEnsureVisible adjusts top only enough to keep index inside the window.
+func listEnsureVisible(index, top, rows, count int) int {
+	if rows < 1 || count < 1 {
+		return 0
+	}
+	index = listIndex(index, count)
+	if rows >= count {
+		return 0
+	}
+	maxTop := count - rows
+	if top < 0 {
+		top = 0
+	}
+	if top > maxTop {
+		top = maxTop
+	}
+	if index < top {
+		top = index
+	}
+	if index >= top+rows {
+		top = index - rows + 1
+	}
+	if top < 0 {
+		return 0
+	}
+	if top > maxTop {
+		return maxTop
+	}
+	return top
+}
+
+// listWheelTop scrolls a visible window by one wheel step and clamps it.
+func listWheelTop(top, wheel, rows, count int) int {
+	if rows < 1 || count < 1 {
+		return 0
+	}
+	if rows >= count {
+		return 0
+	}
+	top += movekeys.WheelDelta(wheel)
+	if top < 0 {
+		return 0
+	}
+	if max := count - rows; top > max {
+		return max
+	}
+	return top
+}
+
+// listRowAt maps a pointer cell to an absolute row index in a drawn list.
+func listRowAt(rects []protocol.Rect, top, x, y int) (int, bool) {
+	for i, r := range rects {
+		if x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H {
+			return top + i, true
+		}
+	}
+	return 0, false
 }

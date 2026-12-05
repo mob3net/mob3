@@ -308,16 +308,6 @@ func (w *downloadOverlay) handleDirKey(l *Tab, k string) (handled, quit bool) {
 		w.mode = downloadViewPrompt
 		w.statusLine = "Folder set to " + w.dirPath
 		w.sync(l)
-	case "j", "down":
-		if w.dirSelected+1 < len(w.dirEntries) {
-			w.dirSelected++
-			w.sync(l)
-		}
-	case "k", "up":
-		if w.dirSelected > 0 {
-			w.dirSelected--
-			w.sync(l)
-		}
 	case "left", "h", "backspace":
 		parent := filepath.Dir(w.dirPath)
 		if parent != w.dirPath {
@@ -335,23 +325,22 @@ func (w *downloadOverlay) handleDirKey(l *Tab, k string) (handled, quit bool) {
 		w.refreshDir(l)
 		w.sync(l)
 	}
+	if next, ok := moveList(k, w.dirSelected, len(w.dirEntries)); ok {
+		w.dirSelected = next
+		w.sync(l)
+	}
 	return true, false
 }
 
 func (w *downloadOverlay) handleManagerKey(l *Tab, k string) (handled, quit bool) {
+	if next, ok := moveList(k, w.selected, len(w.items)); ok {
+		w.selected = next
+		w.sync(l)
+		return true, false
+	}
 	switch k {
 	case "esc", "q", "ctrl-c":
 		w.closeWith(l, false, 0)
-	case "j", "down":
-		if w.selected+1 < len(w.items) {
-			w.selected++
-			w.sync(l)
-		}
-	case "k", "up":
-		if w.selected > 0 {
-			w.selected--
-			w.sync(l)
-		}
 	case "x", "delete", "backspace":
 		if w.selected >= 0 && w.selected < len(w.items) && w.items[w.selected].State == "active" {
 			l.Actions.Downloads.Cancel(w.items[w.selected].ID)
@@ -387,10 +376,7 @@ func (w *downloadOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		if rows < 1 {
 			rows = 1
 		}
-		start := 0
-		if w.selected >= rows {
-			start = w.selected - rows + 1
-		}
+		start := listStart(w.selected, rows, len(w.items))
 		i := start + (y - (layout.BoxY + 3))
 		if i >= 0 && i < len(w.items) {
 			w.selected = i
@@ -532,10 +518,7 @@ func drawDownloadDirectory(c *chromeCanvas, layout MenuLayout, v *DownloadView, 
 	if rows < 1 {
 		rows = 1
 	}
-	start := 0
-	if v.DirSelected >= rows {
-		start = v.DirSelected - rows + 1
-	}
+	start := listStart(v.DirSelected, rows, len(v.DirEntries))
 	if len(v.DirEntries) == 0 {
 		c.text(layout.BoxX+2, y+2, textwidth.Pad("(no subfolders)", inner), pal.fg, 0)
 	}
@@ -565,10 +548,7 @@ func drawDownloadManager(c *chromeCanvas, layout MenuLayout, v *DownloadView, pa
 	if rows < 1 {
 		rows = 1
 	}
-	start := 0
-	if v.Selected >= rows {
-		start = v.Selected - rows + 1
-	}
+	start := listStart(v.Selected, rows, len(v.Items))
 	for i := 0; i < rows && start+i < len(v.Items); i++ {
 		item := v.Items[start+i]
 		mark := "  "

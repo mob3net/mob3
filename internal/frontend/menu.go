@@ -361,18 +361,9 @@ func layoutChoice(st protocol.State, view ChoiceView) MenuLayout {
 	if visible > maxRows {
 		visible = maxRows
 	}
-	top := view.Active
+	top := listStart(view.Active, visible, len(view.Rows))
 	if view.TopSet {
-		top = view.Top
-	}
-	if top < 0 {
-		top = 0
-	}
-	if top+visible > len(view.Rows) {
-		top = len(view.Rows) - visible
-	}
-	if top < 0 {
-		top = 0
+		top = listClampTop(view.Top, visible, len(view.Rows))
 	}
 	boxH := visible + 4
 	if boxH > h {
@@ -424,13 +415,7 @@ func DrawMenu(c *chromeCanvas, st protocol.State) MenuLayout {
 
 // choiceRowAt maps a pointer report to the visible choice row under it.
 func choiceRowAt(layout MenuLayout, ev MouseEvent) (int, bool) {
-	x, y := ev.X-1, ev.Y-1
-	for i, r := range layout.Rects {
-		if x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H {
-			return layout.Top + i, true
-		}
-	}
-	return 0, false
+	return listRowAt(layout.Rects, layout.Top, ev.X-1, ev.Y-1)
 }
 
 // DrawSelect paints the page select popup on a full-screen canvas.

@@ -760,13 +760,7 @@ func LayoutProfile(st protocol.State, v *ProfileView) ProfileLayout {
 			labelW = 1
 		}
 	}
-	active := v.Index
-	if active < 0 {
-		active = 0
-	}
-	if active >= len(v.Rows) {
-		active = len(v.Rows) - 1
-	}
+	active := listIndex(v.Index, len(v.Rows))
 	maxRows := st.Height - 7
 	if maxRows < 1 {
 		maxRows = 1
@@ -775,13 +769,7 @@ func LayoutProfile(st protocol.State, v *ProfileView) ProfileLayout {
 	if visible > maxRows {
 		visible = maxRows
 	}
-	top := active
-	if top+visible > len(v.Rows) {
-		top = len(v.Rows) - visible
-	}
-	if top < 0 {
-		top = 0
-	}
+	top := listStart(active, visible, len(v.Rows))
 	boxH := visible + 5
 	if boxH > st.Height {
 		boxH = st.Height
@@ -802,12 +790,7 @@ func LayoutProfile(st protocol.State, v *ProfileView) ProfileLayout {
 }
 
 func profileRowAt(layout ProfileLayout, x, y int) (int, bool) {
-	for i, r := range layout.Rects {
-		if x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H {
-			return layout.Top + i, true
-		}
-	}
-	return 0, false
+	return listRowAt(layout.Rects, layout.Top, x, y)
 }
 
 // DrawProfile paints the profile window on a full-screen canvas.

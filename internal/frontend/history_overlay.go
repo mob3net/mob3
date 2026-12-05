@@ -80,11 +80,9 @@ func (w *historyOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		w.close(l)
 		return true
 	}
-	for i, r := range layout.Rects {
-		if x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H {
-			w.choose(l, layout.Top+i)
-			return true
-		}
+	if index, ok := listRowAt(layout.Rects, layout.Top, x, y); ok {
+		w.choose(l, index)
+		return true
 	}
 	w.close(l)
 	return true

@@ -514,13 +514,7 @@ func LayoutConfig(st protocol.State, v *ConfigView) ConfigLayout {
 			labelW = 1
 		}
 	}
-	active := v.Index
-	if active < 0 {
-		active = 0
-	}
-	if active >= len(v.Rows) {
-		active = len(v.Rows) - 1
-	}
+	active := listIndex(v.Index, len(v.Rows))
 	maxRows := st.Height - 4
 	if maxRows < 1 {
 		maxRows = 1
@@ -529,13 +523,7 @@ func LayoutConfig(st protocol.State, v *ConfigView) ConfigLayout {
 	if visible > maxRows {
 		visible = maxRows
 	}
-	top := active
-	if top+visible > len(v.Rows) {
-		top = len(v.Rows) - visible
-	}
-	if top < 0 {
-		top = 0
-	}
+	top := listStart(active, visible, len(v.Rows))
 	boxH := visible + 4
 	if boxH > st.Height {
 		boxH = st.Height
@@ -556,12 +544,7 @@ func LayoutConfig(st protocol.State, v *ConfigView) ConfigLayout {
 }
 
 func configRowAt(layout ConfigLayout, x, y int) (int, bool) {
-	for i, r := range layout.Rects {
-		if x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H {
-			return layout.Top + i, true
-		}
-	}
-	return 0, false
+	return listRowAt(layout.Rects, layout.Top, x, y)
 }
 
 // DrawConfig paints the settings window on a full-screen canvas.

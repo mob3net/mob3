@@ -1,6 +1,10 @@
 package frontend
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/mob3net/mob3/v7/internal/protocol"
+)
 
 func TestMoveListKeys(t *testing.T) {
 	cases := []struct {
@@ -40,6 +44,37 @@ func TestMoveListKeys(t *testing.T) {
 			t.Errorf("moveList(%q, %d, %d) = %d, %v; want %d, %v",
 				c.key, c.index, c.count, got, handled, c.want, c.handled)
 		}
+	}
+}
+
+func TestListWindowHelpers(t *testing.T) {
+	if got := listStart(0, 3, 10); got != 0 {
+		t.Fatalf("listStart top = %d", got)
+	}
+	if got := listStart(5, 3, 10); got != 4 {
+		t.Fatalf("listStart middle = %d", got)
+	}
+	if got := listStart(9, 3, 10); got != 7 {
+		t.Fatalf("listStart bottom = %d", got)
+	}
+	if got := listEnsureVisible(0, 5, 3, 10); got != 0 {
+		t.Fatalf("ensure top = %d", got)
+	}
+	if got := listEnsureVisible(5, 0, 3, 10); got != 3 {
+		t.Fatalf("ensure down = %d", got)
+	}
+	if got := listWheelTop(5, 1, 3, 10); got != 7 {
+		t.Fatalf("wheel down = %d", got)
+	}
+	if got := listWheelTop(0, -1, 3, 10); got != 0 {
+		t.Fatalf("wheel top = %d", got)
+	}
+	rects := []protocol.Rect{{X: 2, Y: 4, W: 3, H: 1}, {X: 2, Y: 5, W: 3, H: 1}}
+	if got, ok := listRowAt(rects, 7, 3, 5); !ok || got != 8 {
+		t.Fatalf("row = %d, %v", got, ok)
+	}
+	if _, ok := listRowAt(rects, 7, 9, 5); ok {
+		t.Fatal("outside row was accepted")
 	}
 }
 

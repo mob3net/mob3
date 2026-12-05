@@ -1,9 +1,6 @@
 package frontend
 
-import (
-	"github.com/mob3net/mob3/v7/internal/movekeys"
-	"github.com/mob3net/mob3/v7/internal/protocol"
-)
+import "github.com/mob3net/mob3/v7/internal/protocol"
 
 // selectOverlay is the page select popup.
 type selectOverlay struct {
@@ -116,24 +113,7 @@ func (w *selectOverlay) scrollToActive(l *Tab) {
 	if visible < 1 {
 		return
 	}
-	top := layout.Top
-	if w.selectView.Index < top {
-		top = w.selectView.Index
-	}
-	if w.selectView.Index >= top+visible {
-		top = w.selectView.Index - visible + 1
-	}
-	maxTop := len(w.selectView.Options) - visible
-	if maxTop < 0 {
-		maxTop = 0
-	}
-	if top < 0 {
-		top = 0
-	}
-	if top > maxTop {
-		top = maxTop
-	}
-	w.selectView.Top = top
+	w.selectView.Top = listEnsureVisible(w.selectView.Index, layout.Top, visible, len(w.selectView.Options))
 }
 
 func (w *selectOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
@@ -143,18 +123,7 @@ func (w *selectOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		if visible < 1 {
 			return true
 		}
-		maxTop := len(w.selectView.Options) - visible
-		if maxTop < 0 {
-			maxTop = 0
-		}
-		top := layout.Top + movekeys.WheelDelta(ev.Wheel)
-		if top < 0 {
-			top = 0
-		}
-		if top > maxTop {
-			top = maxTop
-		}
-		w.selectView.Top = top
+		w.selectView.Top = listWheelTop(layout.Top, ev.Wheel, visible, len(w.selectView.Options))
 		w.sync(l)
 		return true
 	}
