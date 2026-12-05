@@ -149,6 +149,60 @@ func (a *Access) Read(path string, max int64) ([]byte, error) {
 	return data, nil
 }
 
+// File is one explicitly opened regular file for streaming reads. The caller
+// owns it and must Close it.
+type File struct {
+	access *Access
+	file   *os.File
+	Name   string
+	Size   int64
+}
+
+// Open opens one explicit regular-file path for streaming. Unlike Read it has
+// no size cap; the caller decides how much to consume. Directories, devices,
+// FIFOs and other non-regular files are rejected after opening so the check
+// matches the opened object.
+func (a *Access) Open(path string) (*File, error) {
+	if !a.Enabled() {
+		return nil, ErrDisabled
+	}
+	if strings.TrimSpace(path) == "" || strings.ContainsRune(path, 0) {
+		return nil, ErrInvalid
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	info, err := f.Stat()
+	if err != nil {
+		f.Close()
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		f.Close()
+		return nil, ErrNotRegular
+	}
+	return &File{access: a, file: f, Name: filepath.Base(path), Size: info.Size()}, nil
+}
+
+// Read streams from the opened file.
+func (f *File) Read(p []byte) (int, error) {
+	if f == nil || f.file == nil {
+		return 0, errors.New("file is closed")
+	}
+	return f.file.Read(p)
+}
+
+// Close releases the opened file.
+func (f *File) Close() error {
+	if f == nil || f.file == nil {
+		return nil
+	}
+	err := f.file.Close()
+	f.file = nil
+	return err
+}
+
 // CreateTemp creates a temporary file in dir for a download that will be
 // committed as name. The temporary file is created with 0666 before umask, so
 // the final file keeps normal user/umask permissions.

@@ -162,6 +162,26 @@ func (h *RemoteHost) FetchCtx(ctx context.Context, u *url.URL) (HostFetch, error
 	return h.Fetch(ctx, MethodGet, u, nil, "")
 }
 
+// Upload streams a multipart form through the host broker. File parts are
+// identified by app-registered tokens, never by paths or bytes.
+func (h *RemoteHost) Upload(ctx context.Context, req UploadRequest) (HostFetch, error) {
+	result, err := h.call(ctx, HostCall{
+		Op:     HostOpUpload,
+		Meta:   RequestMetaFrom(ctx),
+		Upload: req,
+	})
+	return result.Fetch, err
+}
+
+// ReleaseUpload drops one app-registered upload source.
+func (h *RemoteHost) ReleaseUpload(token string) error {
+	result, err := h.call(context.Background(), HostCall{Op: HostOpReleaseUpload, Text: token})
+	if err != nil {
+		return err
+	}
+	return result.Error()
+}
+
 func (h *RemoteHost) JSFetch(ctx context.Context, req FetchRequest) (FetchResponse, error) {
 	result, err := h.call(ctx, HostCall{Op: HostOpJSFetch, JS: req})
 	return result.JS, err

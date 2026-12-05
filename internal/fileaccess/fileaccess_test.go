@@ -1,7 +1,9 @@
 package fileaccess
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -16,6 +18,37 @@ func writeTestFile(t *testing.T, dir, name, data string) string {
 		t.Fatal(err)
 	}
 	return path
+}
+
+func TestOpenStreamsRegularFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "upload.bin")
+	payload := bytes.Repeat([]byte("upload"), 4096)
+	if err := os.WriteFile(path, payload, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	a := New(Config{Enabled: true})
+	f, err := a.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if f.Name != "upload.bin" || f.Size != int64(len(payload)) {
+		t.Fatalf("file metadata = %q %d", f.Name, f.Size)
+	}
+	got, err := io.ReadAll(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, payload) {
+		t.Fatalf("streamed %d bytes, want %d", len(got), len(payload))
+	}
+	if _, err := a.Open(dir); !errors.Is(err, ErrNotRegular) {
+		t.Fatalf("directory error = %v", err)
+	}
+	if _, err := New(Config{}).Open(path); !errors.Is(err, ErrDisabled) {
+		t.Fatalf("disabled error = %v", err)
+	}
 }
 
 func TestReadRegularFileAndLimit(t *testing.T) {

@@ -19,6 +19,11 @@ func testHostCall() HostCall {
 		},
 		URL: u.String(), Method: MethodGet, Body: []byte("body"),
 		ContentType: "text/plain",
+		Upload: UploadRequest{
+			URL: "https://example.test/upload", Method: MethodPost,
+			Fields: []UploadField{{Name: "title", Value: "demo"}},
+			Files:  []UploadFile{{Field: "file", Name: "a.bin", ContentType: "application/octet-stream", Token: "token", Size: 12}},
+		},
 		JS: FetchRequest{
 			URL: "https://example.test/api", Method: MethodPost,
 			Headers: []Header{{Name: "Accept", Value: "text/plain"}},

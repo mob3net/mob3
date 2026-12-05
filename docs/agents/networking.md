@@ -36,6 +36,14 @@ agreement, the non-negotiable constraints and the change protocol.
   ```text
   GET -> inspect headers -> close or read body -> show prompt -> GET again -> save
   ```
+- **Streaming uploads:** the app opens a selected file through
+  `internal/fileaccess` and registers its reader with the host under an opaque
+  token. The engine submits form fields and file descriptors to the optional
+  `protocol.UploadHost` port; the host writes `multipart/form-data` through an
+  `io.Pipe` and copies each file part from its registered reader. No path or
+  file body crosses into the engine. Text parts stay bounded; file parts have
+  no MOB3 size cap and end on completion, cancellation, transport failure or a
+  disk error.
 
 - **JS memory budget:** each guarded script/callback has a 2-second CPU timeout,
   and one sampler per active page runtime checks an absolute heap ceiling every

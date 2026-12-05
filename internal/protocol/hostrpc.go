@@ -42,6 +42,8 @@ const (
 	HostOpClearCookiesForURL
 	HostOpSetCertSource
 	HostOpCertSource
+	HostOpUpload
+	HostOpReleaseUpload
 	// HostOpCancel cancels the call with the same ID. It has no result.
 	HostOpCancel
 )
@@ -74,6 +76,7 @@ type HostCall struct {
 	Method      string
 	Body        []byte
 	ContentType string
+	Upload      UploadRequest
 	JS          FetchRequest
 	Gen         int
 	Kind        string
@@ -90,6 +93,7 @@ type HostCall struct {
 	Height      int
 	CookieRaw   string
 	Source      string
+	Text        string
 }
 
 // HostResult is the answer to one HostCall. Fields not used by the call stay
@@ -127,6 +131,7 @@ func AppendHostCall(dst []byte, c HostCall, lim Limits) ([]byte, error) {
 	e.str(c.Method)
 	e.blob(c.Body, lim.MaxMessageBytes)
 	e.str(c.ContentType)
+	e.uploadRequest(c.Upload)
 	e.fetchRequest(c.JS)
 	e.i32(c.Gen)
 	e.str(c.Kind)
@@ -143,6 +148,7 @@ func AppendHostCall(dst []byte, c HostCall, lim Limits) ([]byte, error) {
 	e.i32(c.Height)
 	e.str(c.CookieRaw)
 	e.str(c.Source)
+	e.str(c.Text)
 	return e.b, e.err
 }
 
@@ -160,6 +166,7 @@ func DecodeHostCall(src []byte, lim Limits) (HostCall, error) {
 	c.Method = d.str()
 	c.Body = d.blob(lim.MaxMessageBytes)
 	c.ContentType = d.str()
+	c.Upload = d.uploadRequest()
 	c.JS = d.fetchRequest()
 	c.Gen = d.i32()
 	c.Kind = d.str()
@@ -179,6 +186,7 @@ func DecodeHostCall(src []byte, lim Limits) (HostCall, error) {
 	c.Height = d.i32()
 	c.CookieRaw = d.str()
 	c.Source = d.str()
+	c.Text = d.str()
 	if d.err != nil {
 		return HostCall{}, d.err
 	}
@@ -330,6 +338,46 @@ func (d *decoder) headers() []Header {
 		out[i] = Header{Name: d.str(), Value: d.str()}
 	}
 	return out
+}
+
+func (e *encoder) uploadRequest(r UploadRequest) {
+	e.str(r.URL)
+	e.str(r.Method)
+	e.count(len(r.Fields))
+	for _, field := range r.Fields {
+		e.str(field.Name)
+		e.str(field.Value)
+	}
+	e.count(len(r.Files))
+	for _, file := range r.Files {
+		e.str(file.Field)
+		e.str(file.Name)
+		e.str(file.ContentType)
+		e.str(file.Token)
+		e.u64(uint64(file.Size))
+	}
+}
+
+func (d *decoder) uploadRequest() UploadRequest {
+	var r UploadRequest
+	r.URL = d.str()
+	r.Method = d.str()
+	if n := d.count(maxHostList); n > 0 {
+		r.Fields = make([]UploadField, n)
+		for i := range r.Fields {
+			r.Fields[i] = UploadField{Name: d.str(), Value: d.str()}
+		}
+	}
+	if n := d.count(maxHostList); n > 0 {
+		r.Files = make([]UploadFile, n)
+		for i := range r.Files {
+			r.Files[i] = UploadFile{
+				Field: d.str(), Name: d.str(), ContentType: d.str(),
+				Token: d.str(), Size: int64(d.u64()),
+			}
+		}
+	}
+	return r
 }
 
 func (e *encoder) fetchRequest(r FetchRequest) {

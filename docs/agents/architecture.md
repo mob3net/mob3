@@ -18,7 +18,7 @@ in `internal/protocol`; this section records ownership.
 | `internal/textwidth` | Shared terminal-cell text arithmetic: rune/string widths and the wide-rune table, truncation, padding, tail windows and wrapping. Standard library only. |
 | `internal/movekeys` | Shared movement table and line/half/page step deltas for page and console scrolling, the wheel direction, and the line/top/bottom subset used by list selection. Standard library only. |
 | `internal/profile` | The opt-in profile file: default-path resolution, unprotected and PBKDF2/AES-GCM formats, atomic replacement, exclusive locking, size caps and the versioned section payload. Standard library only; owned by `app`. |
-| `internal/fileaccess` | The app-owned explicit local-file boundary: bounded reads, regular-file checks, streaming temporary downloads, atomic commit and overwrite refusal. Standard library only; never imported by the engine or host. No user-facing file path is wired yet. |
+| `internal/fileaccess` | The app-owned explicit local-file boundary: bounded reads, streaming regular-file opens, regular-file checks, streaming temporary downloads, atomic commit and overwrite refusal. Standard library only; never imported by the engine or host. No user-facing file path is wired yet. |
 | `internal/engine` | HTML/CSS parsing and style, document loading through `protocol.Host`, layout, paint into a content-rect frame, sobek and the DOM, PDF text extraction, image and SVG decoding, find, selection, hints, reader, dark palette. |
 | `internal/host` | HTTP/S, TLS and certificates, cookie jar (including profile snapshot/restore), resource cache, runtime settings, request log and unbuffered download streaming. Session back/forward history and the download prompt/manager live in the front end; the app owns download jobs and file writes. The engine keeps only a memory-only page cache. |
 | `internal/frontend` | Terminal raw mode and key/mouse decoding, chrome and dialogs, session history, ANSI encoding, kitty/iTerm2/sixel placement, PNG output, clipboard. |
@@ -313,6 +313,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/host/certs.go` | `system`/`embedded` trust-store selection, the embedded Mozilla CA pool and the stable `CertTransport` wrapper. |
 | `internal/host/network.go` | Request metadata, local-network and mixed-content policy, dialers, pooled transport and HTTP client construction. |
 | `internal/host/fetch.go` | `Fetcher`: raw HTTP/data requests, size and encoding limits, cache use, request accounting and header-time document/download classification. Page parsing/assembly is engine-owned; the host returns raw bytes only for documents. JavaScript `fetch`/XHR policy lives in `jsnet.go`, and CORS preflight plus its short-lived grant cache in `jsnet_cors.go`. |
+| `internal/host/upload.go` | App-registered multipart upload sources and the streaming multipart request path. File readers are keyed by opaque tokens; the host never opens a path and text parts stay bounded. |
 | `internal/host/fetch_document.go` | Document/download header classification, `Content-Disposition` filename extraction, and the small PDF/HTML prefix sniff used only when a response type is ambiguous. |
 | `internal/host/stream.go` | Unbuffered download streaming through the session client and policy, with no page-resource size cap; used only by the app-owned download manager. |
 | `internal/engine/page_loader.go` | `PageFetcher` contract and HTML page assembly: parse, base/title, stylesheets, scripts and import map. The engine loader implements the contract. |
@@ -363,6 +364,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/protocol/cookies.go` | Display-safe cookie rows for the storage inspector. |
 | `internal/protocol/clipboard.go` | `SanitizeClipboard`: drops C0/C1 and display-format controls from copied text while keeping newlines and tabs. |
 | `internal/protocol/host.go` | `Host` port, host fetch result, `AttestedURL` and request record. |
+| `internal/protocol/upload.go` | Multipart upload field/file descriptors and the optional streaming `UploadHost` port. File parts carry app-registered tokens, never paths or bytes. |
 | `internal/protocol/netctx.go` | Shared request metadata, page-space and local-network/mixed-content error values used by loader and host. |
 | `internal/host/client.go` | Session HTTP client and swappable TLS transport wrapper; the browser reaches it through `protocol.Host`. |
 | `internal/host/session.go` | `protocol.Host` implementation: fetch, policy, settings, cache, cookies, certificates, request log and the final-URL attestation lookup. |

@@ -175,6 +175,18 @@ func (s *HostServer) dispatch(ctx context.Context, call HostCall) HostResult {
 		err = s.host.SetCertSource(call.Source)
 	case HostOpCertSource:
 		result.Text = s.host.CertSource()
+	case HostOpUpload:
+		if uh, ok := s.host.(UploadHost); ok {
+			result.Fetch, err = uh.Upload(hostContext(ctx, call.Meta), call.Upload)
+		} else {
+			err = fmt.Errorf("%w: uploads are unavailable", ErrInvalid)
+		}
+	case HostOpReleaseUpload:
+		if uh, ok := s.host.(UploadHost); ok {
+			err = uh.ReleaseUpload(call.Text)
+		} else {
+			err = fmt.Errorf("%w: uploads are unavailable", ErrInvalid)
+		}
 	default:
 		err = fmt.Errorf("%w: host op %d", ErrInvalid, call.Op)
 	}
