@@ -417,6 +417,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/engine/automation_input.go` | Typing, key presses and page scrolling. |
 | `internal/engine/automation_history.go` | Automation back/forward/reload and its own session history list and output. |
 | `internal/engine/automation_resize.go` | Headless viewport resize with the session minimum, reflow and rebuild. |
+| `internal/engine/automation_settings.go` | MCP runtime settings: graphics mode, User-Agent, blocked-page override and layout budget, with reload or rebuild reporting. |
 | `internal/engine/automation_eval.go` | `Evaluate` in the page realm. |
 | `internal/engine/automation_forms.go` | Paged form/control listing, fill/select/toggle/submit and form-state helpers. |
 | `internal/engine/automation_wait.go` | `Wait`/`WaitFor`, timer pumping, dirty flush and pending-navigation waits. |

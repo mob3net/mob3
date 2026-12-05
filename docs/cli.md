@@ -149,7 +149,8 @@ is used only when the current terminal is known to support it; otherwise
 auto-detection picks a usable mode. Auto-detection uses environment
 variables. Under tmux, screen or zellij it falls back to half-block art because
 the multiplexer usually consumes graphics escapes unless passthrough is
-configured. `-g` is an alias for `-graphics`.
+configured. `-g` is an alias for `-graphics`. In `-mcp` mode images start
+disabled; the `settings` tool can switch between `none` and `blocks` at runtime.
 
 Dump mode always uses half-block art for images that were loaded. An image
 with page text painted over it, such as a caption or a tab strip on a hero

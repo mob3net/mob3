@@ -121,10 +121,12 @@ agreement, the non-negotiable constraints and the change protocol.
 - **MCP automation:** `-mcp` starts a headless `Automation` session and serves
   MCP over stdin/stdout instead of entering the terminal UI. It accepts an
   optional start URL, `-width` and `-height` (default 30); `-no-js`,
-  `-layout-budget` and `-zoom` are honored, and images are disabled. Tools cover
+  `-layout-budget` and `-zoom` are honored, and images start disabled; the
+  `settings` tool can switch to `graphics: blocks`, change the User-Agent or
+  blocked-page handling, or raise the layout budget at runtime. Tools cover
   navigate, snapshot, click, link listing, form/control listing, fill, select,
-  toggle, submit, wait/wait_for, type, press, scroll, history navigation,
-  JS evaluation, session history, diagnostics (`requests`, `logs`, `source`),
+  toggle, submit, wait/wait_for, type, press, scroll, resize, history navigation,
+  JS evaluation, session history, diagnostics (`requests`, `request`, `logs`, `source`),
   `save_profile` and a PNG `screenshot` of the current viewport. The snapshot is text plus visible
   `[n]` links and form-control coordinates. `links` lists every rendered anchor
   (including off-screen ones) with its `[n]` index, href and selector; `click`

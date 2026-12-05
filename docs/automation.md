@@ -263,6 +263,7 @@ inside it.
 | `clear_site_data` | `{}` | Clear the current site's cookies, storage and resource cache |
 | `set_cookie` | `{url, name, value, domain?, path?, secure?, http_only?, same_site?, expires?, max_age?}` | Set one host-side cookie |
 | `cookies` | `{url, name?}` | JSON array of cookies applying to the URL |
+| `settings` | `{graphics?, user_agent?, ignore_blocks?, layout_budget?}` | Read or change runtime settings |
 | `save_profile` | `{}` | Save cookies and localStorage to the explicit `-profile` file |
 
 ### `navigate`
@@ -581,6 +582,32 @@ Pass `name` to return only that cookie. The list is sorted by name, domain and
 path; `same_site` and `expires` are omitted when unset. Cookie values can be
 session credentials, so connect only MCP clients you trust. The tool reads the
 host cookie jar without changing it, and works without `-profile`.
+
+### `settings`
+
+Reads or changes the runtime settings that affect later requests and layout:
+
+```json
+{"graphics":"blocks","user_agent":"ExampleAgent/1.0","ignore_blocks":true,"layout_budget":"high"}
+```
+
+All fields are optional. An empty object returns the current settings.
+
+- `graphics`: `none` or `blocks`. `blocks` loads images and renders half-block
+  art in screenshots. It rebuilds the current page and may fetch images that
+  were skipped earlier.
+- `user_agent`: sets the User-Agent for later requests. An empty string restores
+  the default. Call `reload` to refetch the current page with the new value.
+- `ignore_blocks`: loads anti-bot/CAPTCHA pages instead of the blocked notice.
+  Call `reload` to apply it to the current page.
+- `layout_budget`: `low`, `standard`, `high` or `none`. It rebuilds the current
+  page immediately, which can recover a page truncated by the layout limit.
+  It does not fix network, TLS, blocked-page or script failures.
+
+The result is JSON with the current values, `truncated`, and `reload_required`
+when a change only affects later requests. Only these settings are exposed;
+JavaScript, PDF, memory, certificates and profile policy remain startup
+options.
 
 ## Typical agent loop
 

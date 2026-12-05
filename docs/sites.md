@@ -155,8 +155,10 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   errors or page source, clear one site's
   cookies, storage and cached resources with `clear_site_data`, seed one cookie
   including HttpOnly cookies with `set_cookie`, read the cookies applying to a
-  URL with `cookies`, save cookies/localStorage with `save_profile`, and restart
-  a crashed engine. Connect only trusted MCP clients. `snapshot` returns
+  URL with `cookies`, change the User-Agent, image mode, blocked-page handling
+  or layout budget with `settings`, save cookies/localStorage with
+  `save_profile`, and restart a crashed engine. Connect only trusted MCP
+  clients. `snapshot` returns
   page text independently of the interaction viewport — whole pages up to one
   response and `offset`/`rows` windows with a `Next` offset for longer ones — so
   reading does not require scrolling. `links` and `form` page through large

@@ -127,6 +127,8 @@ func (a *Automation) RunCommand(ctx context.Context, name string, args json.RawM
 			return "", err
 		}
 		return a.Request(p.ID)
+	case "settings":
+		return a.Settings(args)
 	case "logs":
 		var p struct {
 			Limit *int `json:"limit"`

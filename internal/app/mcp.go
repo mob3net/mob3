@@ -486,6 +486,20 @@ func mcpToolDefinitions() []map[string]any {
 			}, "url"),
 		},
 		{
+			"name": "settings",
+			"description": "Read or change runtime settings. graphics is none or blocks; blocks loads images and shows " +
+				"half-block art in screenshots. user_agent and ignore_blocks affect later requests, so call reload " +
+				"to refetch. layout_budget is low, standard, high or none and rebuilds the current page, which can " +
+				"recover a page truncated by the layout limit. Omit fields to leave them unchanged; an empty object " +
+				"returns the current values.",
+			"inputSchema": object(map[string]any{
+				"graphics":      str("image mode: none or blocks"),
+				"user_agent":    str("User-Agent for later requests; empty restores the default"),
+				"ignore_blocks": boolean("load anti-bot/CAPTCHA pages instead of the blocked page"),
+				"layout_budget": str("layout limits: low, standard, high or none"),
+			}),
+		},
+		{
 			"name": "save_profile",
 			"description": "Save cookies and localStorage to the explicit -profile file. Requires -mcp -profile PATH; " +
 				"never uses the default profile and never saves history, tabs or settings.",
