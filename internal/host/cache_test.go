@@ -3,6 +3,7 @@ package host
 import (
 	"image"
 	"image/color"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -118,6 +119,36 @@ func TestCacheControlAllows(t *testing.T) {
 		if got := CacheControlAllows(tc.header); got != tc.want {
 			t.Errorf("CacheControlAllows(%q) = %v, want %v", tc.header, got, tc.want)
 		}
+	}
+}
+
+func TestResourceCacheClearSite(t *testing.T) {
+	c := NewResourceCache(1 << 20)
+	// Raw subresource keys are partitioned by top-level site, so the first
+	// entry belongs to example.test even though the asset URL is on a CDN.
+	c.PutBytes("https://example.test\x00https://cdn.test/a.css", []byte("body{}"), "text/css", "", false)
+	c.PutBytes("https://other.test\x00https://example.test/b.css", []byte("p{}"), "text/css", "", false)
+	c.PutImage("https://example.test/a.png", image.NewRGBA(image.Rect(0, 0, 4, 4)), 16, false)
+	c.PutImage("https://cdn.test/b.png", image.NewRGBA(image.Rect(0, 0, 4, 4)), 16, false)
+	if _, _, entries := c.Stats(); entries != 4 {
+		t.Fatalf("before clear: entries %d", entries)
+	}
+	u, err := url.Parse("https://example.test/page")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.ClearSite(u)
+	if _, _, _, _, ok := c.GetBytes("https://example.test\x00https://cdn.test/a.css"); ok {
+		t.Fatal("current site's raw entry survived")
+	}
+	if _, _, _, ok := c.GetImage("https://example.test/a.png"); ok {
+		t.Fatal("current site's image survived")
+	}
+	if _, _, _, _, ok := c.GetBytes("https://other.test\x00https://example.test/b.css"); !ok {
+		t.Fatal("other site's raw entry was removed")
+	}
+	if _, _, _, ok := c.GetImage("https://cdn.test/b.png"); !ok {
+		t.Fatal("other site's image was removed")
 	}
 }
 

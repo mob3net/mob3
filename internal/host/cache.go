@@ -3,6 +3,7 @@ package host
 import (
 	"container/list"
 	"image"
+	"net/url"
 	"strings"
 	"sync"
 )
@@ -94,6 +95,36 @@ func (c *ResourceCache) Clear() {
 	c.entries = make(map[string]*list.Element)
 	c.lru.Init()
 	c.size = 0
+}
+
+// ClearSite drops cached subresources loaded by u's top-level site and decoded
+// images whose URL belongs to that site. Entries for other sites stay. Raw
+// subresource keys carry the top-level site before a NUL; decoded image keys
+// are just the image URL.
+func (c *ResourceCache) ClearSite(u *url.URL) {
+	site := siteOf(u)
+	if c == nil || site == "" {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for key, el := range c.entries {
+		if cacheKeySite(key) != site {
+			continue
+		}
+		c.removeLocked(el)
+	}
+}
+
+func cacheKeySite(key string) string {
+	if i := strings.IndexByte(key, 0); i >= 0 {
+		return key[:i]
+	}
+	u, err := url.Parse(key)
+	if err != nil {
+		return ""
+	}
+	return siteOf(u)
 }
 
 func (c *ResourceCache) GetBytes(key string) (data []byte, contentType, finalURL string, local, ok bool) {

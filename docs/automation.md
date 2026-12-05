@@ -54,7 +54,9 @@ be persisted:
 
 It writes only the `cookies` and `storage` sections to the same `-profile`
 file, creating a valid unprotected profile on the first save if the file did
-not exist. Other sections already in the file are preserved. The MCP server
+not exist. Other sections already in the file are preserved. To remove the
+current site's saved cookies and storage, call `clear_site_data` and then
+`save_profile`. The MCP server
 never uses the default profile, rejects password-protected profiles, and
 reports an error instead of prompting. The file is unencrypted, so use a
 dedicated automation profile and full-disk encryption. Do not expose the MCP
@@ -252,6 +254,7 @@ inside it.
 | `requests` | `{limit?}` | Current page's request log and cache usage |
 | `logs` | `{limit?}` | JavaScript console messages and errors |
 | `source` | `{selector?}` | Raw decoded HTML, or one element's serialized HTML |
+| `clear_site_data` | `{}` | Clear the current site's cookies, storage and resource cache |
 | `save_profile` | `{}` | Save cookies and localStorage to the explicit `-profile` file |
 
 ### `navigate`
@@ -511,6 +514,15 @@ JavaScript state are wanted. Cookies, `localStorage` and an explicit `-profile`
 survive because the host and profile stay in the server process. Session
 history, scroll position and page state do not. In `-process=single` mode a
 fatal runtime error terminates the server, so `restart` cannot recover it.
+
+### `clear_site_data`
+
+Clears the current page's site state: its cookies, that origin's `localStorage`
+and `sessionStorage`, and cached subresources and decoded images loaded by the
+page's schemeful site. Other origins and sites are untouched. The loaded page
+stays as it is, so call `reload` to fetch its resources again without the cache.
+It requires an `http` or `https` page. When an explicit `-profile` is in use,
+the saved profile keeps its previous contents until `save_profile` is called.
 
 ## Typical agent loop
 

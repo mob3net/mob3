@@ -433,6 +433,13 @@ func mcpToolDefinitions() []map[string]any {
 			"inputSchema": object(map[string]any{}),
 		},
 		{
+			"name": "clear_site_data",
+			"description": "Clear the current site's cookies, localStorage, sessionStorage and in-memory resource " +
+				"cache. Other origins and sites are untouched. The loaded page stays; call reload to fetch again " +
+				"without cached resources. Call save_profile to persist the cleared cookies and storage.",
+			"inputSchema": object(map[string]any{}),
+		},
+		{
 			"name": "save_profile",
 			"description": "Save cookies and localStorage to the explicit -profile file. Requires -mcp -profile PATH; " +
 				"never uses the default profile and never saves history, tabs or settings.",

@@ -161,6 +161,8 @@ func (s *HostServer) dispatch(ctx context.Context, call HostCall) HostResult {
 		s.host.SetCacheLimitBytes(call.Limit)
 	case HostOpClearCache:
 		s.host.ClearCache()
+	case HostOpClearCacheForURL:
+		s.host.ClearCacheForURL(parseURLString(call.URL))
 	case HostOpDocumentCookieValues:
 		result.Cookies = s.host.DocumentCookieValues(parseURLString(call.URL))
 	case HostOpSetDocumentCookieRaw:

@@ -293,6 +293,18 @@ func (a *Automation) RunCommand(ctx context.Context, name string, args json.RawM
 			return "", err
 		}
 		return a.Snapshot(), nil
+	case "clear_site_data":
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		u := a.b.URL
+		if u == nil || (u.Scheme != "http" && u.Scheme != "https") {
+			return "", errors.New("clear_site_data requires an http or https page")
+		}
+		a.b.clearSiteData()
+		if a.b.loader != nil && a.b.loader.Host != nil {
+			a.b.loader.Host.ClearCacheForURL(u)
+		}
+		return fmt.Sprintf("cleared cookies, storage and cache for %s://%s", u.Scheme, u.Host), nil
 	case "evaluate":
 		var p struct {
 			Expression string `json:"expression"`

@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"image"
 	"image/png"
 	"net/url"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 // newTestAutomation wires a headless session to a fixed set of paths.
@@ -279,6 +282,81 @@ func TestAutomationRunCommand(t *testing.T) {
 	}
 	if _, err := a.RunCommand(ctx, "nope", nil); err == nil {
 		t.Fatal("unknown command was accepted")
+	}
+}
+
+func TestAutomationClearSiteData(t *testing.T) {
+	a := newTestAutomation(t, map[string]string{
+		"/": `<html><body><p>site page</p></body></html>`,
+	})
+	ctx := context.Background()
+	if _, err := a.RunCommand(ctx, "navigate", json.RawMessage(`{"url":"https://example.com/"}`)); err != nil {
+		t.Fatal(err)
+	}
+	u := a.b.URL
+	origin := protocol.OriginOf(u)
+	local := a.b.storageFor(StorageLocal, origin)
+	session := a.b.storageFor(StorageSession, origin)
+	local.Set("a", "1")
+	session.Set("b", "2")
+	otherOrigin := protocol.OriginOf(mustParse(t, "https://other.example/"))
+	other := a.b.storageFor(StorageLocal, otherOrigin)
+	other.Set("c", "3")
+
+	host := a.b.loader.Host
+	if !host.SetDocumentCookieRaw(u, "sid=1; Path=/") {
+		t.Fatal("set cookie")
+	}
+	if !host.SetDocumentCookieRaw(mustParse(t, "https://other.example/"), "sid=2; Path=/") {
+		t.Fatal("set other cookie")
+	}
+	cache, ok := host.(protocol.ImageCache)
+	if !ok {
+		t.Fatalf("host %T has no image cache", host)
+	}
+	cache.PutCachedImage("https://example.com/a.png", image.NewRGBA(image.Rect(0, 0, 2, 2)), 8, false)
+	cache.PutCachedImage("https://other.example/b.png", image.NewRGBA(image.Rect(0, 0, 2, 2)), 8, false)
+
+	got, err := a.RunCommand(ctx, "clear_site_data", nil)
+	if err != nil || !strings.Contains(got, "example.com") {
+		t.Fatalf("clear_site_data = %q, %v", got, err)
+	}
+	if data := local.Snapshot(); len(data) != 0 {
+		t.Fatalf("localStorage = %+v", data)
+	}
+	if data := session.Snapshot(); len(data) != 0 {
+		t.Fatalf("sessionStorage = %+v", data)
+	}
+	if data := other.Snapshot(); data["c"] != "3" {
+		t.Fatalf("other localStorage = %+v", data)
+	}
+	if cookies := host.CookieViews(u); len(cookies) != 0 {
+		t.Fatalf("cookies = %+v", cookies)
+	}
+	if cookies := host.CookieViews(mustParse(t, "https://other.example/")); len(cookies) != 1 {
+		t.Fatalf("other cookies = %+v", cookies)
+	}
+	if _, _, _, ok := cache.GetCachedImage("https://example.com/a.png"); ok {
+		t.Fatal("current site image survived")
+	}
+	if _, _, _, ok := cache.GetCachedImage("https://other.example/b.png"); !ok {
+		t.Fatal("other site image was removed")
+	}
+	if _, err := a.RunCommand(ctx, "clear_site_data", nil); err != nil {
+		t.Fatalf("second clear: %v", err)
+	}
+}
+
+func TestAutomationClearSiteDataNeedsWebPage(t *testing.T) {
+	a := newTestAutomation(t, nil)
+	if _, err := a.RunCommand(context.Background(), "clear_site_data", nil); err == nil {
+		t.Fatal("clear_site_data accepted a page with no URL")
+	}
+	if err := a.Navigate(context.Background(), "about:home"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.RunCommand(context.Background(), "clear_site_data", nil); err == nil {
+		t.Fatal("clear_site_data accepted about:home")
 	}
 }
 

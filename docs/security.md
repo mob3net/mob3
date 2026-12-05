@@ -235,7 +235,9 @@ process connected to that stdin/stdout can navigate, click, type and evaluate
 JavaScript in the page. Do not expose the MCP server as a network service and
 do not connect untrusted clients. Sessions are memory-only unless the server is
 started with an explicit `-mcp -profile PATH`; an unencrypted automation
-profile can then be read and updated with `save_profile`.
+profile can then be read and updated with `save_profile`. The `clear_site_data`
+tool clears the current site's cookies, storage and cached resources but does
+not delete the profile file or its other saved data.
 
 ## Media decoding
 

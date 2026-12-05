@@ -3,6 +3,7 @@ package host_test
 import (
 	"context"
 	"errors"
+	"image"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -289,13 +290,22 @@ func TestRemoteHostCookies(t *testing.T) {
 }
 
 func TestRemoteHostCacheAndCert(t *testing.T) {
-	remote, _ := hostRPCPair(t)
+	remote, session := hostRPCPair(t)
 	remote.SetCacheLimitBytes(1 << 20)
 	if got := remote.CacheLimitBytes(); got != 1<<20 {
 		t.Fatalf("CacheLimitBytes = %d", got)
 	}
 	if used, limit, entries := remote.CacheStats(); used != 0 || limit != 1<<20 || entries != 0 {
 		t.Fatalf("CacheStats = %d/%d/%d", used, limit, entries)
+	}
+	session.PutCachedImage("https://example.test/a.png", image.NewRGBA(image.Rect(0, 0, 2, 2)), 8, false)
+	if _, _, entries := session.Cache().Stats(); entries != 1 {
+		t.Fatalf("entries before clear = %d", entries)
+	}
+	u, _ := url.Parse("https://example.test/page")
+	remote.ClearCacheForURL(u)
+	if _, _, entries := session.Cache().Stats(); entries != 0 {
+		t.Fatalf("entries after clear = %d", entries)
 	}
 	if err := remote.SetCertSource("system"); err != nil {
 		t.Fatal(err)

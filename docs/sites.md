@@ -150,7 +150,9 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
 - Headless MCP automation (`-mcp`): navigate, snapshot page text, list links and
   forms, click links or elements by text, fill forms, select options, submit,
   wait for async content, type, press keys, scroll, evaluate JavaScript, inspect
-  history, read request logs, JS errors or page source, save cookies/localStorage with `save_profile`, and restart a crashed engine. `snapshot` returns
+  history, read request logs, JS errors or page source, clear one site's
+  cookies, storage and cached resources with `clear_site_data`, save
+  cookies/localStorage with `save_profile`, and restart a crashed engine. `snapshot` returns
   page text independently of the interaction viewport — whole pages up to one
   response and `offset`/`rows` windows with a `Next` offset for longer ones — so
   reading does not require scrolling. `links` and `form` page through large

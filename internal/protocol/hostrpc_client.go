@@ -312,6 +312,10 @@ func (h *RemoteHost) ClearCache() {
 	_, _ = h.call(context.Background(), HostCall{Op: HostOpClearCache})
 }
 
+func (h *RemoteHost) ClearCacheForURL(u *url.URL) {
+	_, _ = h.call(context.Background(), HostCall{Op: HostOpClearCacheForURL, URL: urlString(u)})
+}
+
 func (h *RemoteHost) DocumentCookieValues(u *url.URL) []CookieView {
 	result, err := h.call(context.Background(), HostCall{Op: HostOpDocumentCookieValues, URL: urlString(u)})
 	if err != nil {
