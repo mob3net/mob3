@@ -117,16 +117,17 @@ func (w *downloadOverlay) refreshDir(l *Tab) {
 	}
 	entries, err := l.Actions.Downloads.ListDirs(w.dirPath)
 	if err != nil {
-		w.dirEntries = nil
+		w.dirEntries = []string{""}
 		w.dirStatus = err.Error()
 	} else {
-		w.dirEntries = entries
+		w.dirEntries = append([]string{""}, entries...)
 		w.dirStatus = ""
 	}
-	if len(w.dirEntries) == 0 {
-		w.dirSelected = 0
-	} else if w.dirSelected >= len(w.dirEntries) {
+	if w.dirSelected >= len(w.dirEntries) {
 		w.dirSelected = len(w.dirEntries) - 1
+	}
+	if w.dirSelected < 0 {
+		w.dirSelected = 0
 	}
 	v := w.view(l)
 	w.downloadView = v
@@ -293,21 +294,9 @@ func (w *downloadOverlay) handleDirKey(l *Tab, k string) (handled, quit bool) {
 		w.mode = downloadViewPrompt
 		w.sync(l)
 	case "enter", "right", "l":
-		if w.dirSelected >= 0 && w.dirSelected < len(w.dirEntries) {
-			w.dirPath = w.dirEntries[w.dirSelected]
-			w.dirSelected = 0
-			w.refreshDir(l)
-			w.sync(l)
-		}
+		w.activateDir(l, w.dirSelected)
 	case " ", "s":
-		if err := l.Actions.Downloads.SetDirectory(w.dirPath); err != nil {
-			w.dirStatus = err.Error()
-			w.sync(l)
-			return true, false
-		}
-		w.mode = downloadViewPrompt
-		w.statusLine = "Folder set to " + w.dirPath
-		w.sync(l)
+		w.chooseDir(l)
 	case "left", "h", "backspace":
 		parent := filepath.Dir(w.dirPath)
 		if parent != w.dirPath {
@@ -330,6 +319,31 @@ func (w *downloadOverlay) handleDirKey(l *Tab, k string) (handled, quit bool) {
 		w.sync(l)
 	}
 	return true, false
+}
+
+func (w *downloadOverlay) chooseDir(l *Tab) {
+	if err := l.Actions.Downloads.SetDirectory(w.dirPath); err != nil {
+		w.dirStatus = err.Error()
+		w.sync(l)
+		return
+	}
+	w.mode = downloadViewPrompt
+	w.statusLine = "Folder set to " + w.dirPath
+	w.sync(l)
+}
+
+func (w *downloadOverlay) activateDir(l *Tab, index int) {
+	if index < 0 || index >= len(w.dirEntries) {
+		return
+	}
+	if w.dirEntries[index] == "" {
+		w.chooseDir(l)
+		return
+	}
+	w.dirPath = w.dirEntries[index]
+	w.dirSelected = 0
+	w.refreshDir(l)
+	w.sync(l)
 }
 
 func (w *downloadOverlay) handleManagerKey(l *Tab, k string) (handled, quit bool) {
@@ -359,28 +373,61 @@ func (w *downloadOverlay) handleManagerKey(l *Tab, k string) (handled, quit bool
 }
 
 func (w *downloadOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
-	if ev.Wheel != 0 || ev.Motion || !ev.Press || ev.Button != MouseButtonLeft {
+	if ev.Wheel != 0 {
 		return true
 	}
 	layout := downloadLayout(l.State.Page, &w.downloadView)
 	if layout.BoxW <= 0 {
 		return true
 	}
-	x, y := ev.X-1, ev.Y-1
+	x, y := mouseCell(ev)
 	if x < layout.BoxX || x >= layout.BoxX+layout.BoxW || y < layout.BoxY || y >= layout.BoxY+layout.BoxH {
+		if ev.Press && !ev.Motion && ev.Button == MouseButtonLeft {
+			w.closeWith(l, false, 0)
+		}
+		return true
+	}
+	if mouseCloseHit(layout, ev) {
 		w.closeWith(l, false, 0)
 		return true
 	}
-	if w.mode == downloadViewManager && y >= layout.BoxY+3 && y < layout.BoxY+layout.BoxH-2 {
+	switch w.mode {
+	case downloadViewManager:
 		rows := layout.BoxH - 4
 		if rows < 1 {
 			rows = 1
 		}
 		start := listStart(w.selected, rows, len(w.items))
-		i := start + (y - (layout.BoxY + 3))
-		if i >= 0 && i < len(w.items) {
-			w.selected = i
-			w.sync(l)
+		index := start + (y - (layout.BoxY + 3))
+		if y >= layout.BoxY+3 && y < layout.BoxY+layout.BoxH-2 && index >= 0 && index < len(w.items) {
+			if ev.Motion {
+				if index != w.selected {
+					w.selected = index
+					w.sync(l)
+				}
+			} else if ev.Press && ev.Button == MouseButtonLeft {
+				w.selected = index
+				w.sync(l)
+			}
+			return true
+		}
+	case downloadViewDir:
+		rows := layout.BoxH - 7
+		if rows < 1 {
+			rows = 1
+		}
+		start := listStart(w.dirSelected, rows, len(w.dirEntries))
+		index := start + (y - (layout.BoxY + 5))
+		if y >= layout.BoxY+5 && y < layout.BoxY+layout.BoxH-2 && index >= 0 && index < len(w.dirEntries) {
+			if ev.Motion {
+				if index != w.dirSelected {
+					w.dirSelected = index
+					w.sync(l)
+				}
+			} else if ev.Press && ev.Button == MouseButtonLeft {
+				w.activateDir(l, index)
+			}
+			return true
 		}
 	}
 	return true
@@ -519,22 +566,22 @@ func drawDownloadDirectory(c *chromeCanvas, layout MenuLayout, v *DownloadView, 
 		rows = 1
 	}
 	start := listStart(v.DirSelected, rows, len(v.DirEntries))
-	if len(v.DirEntries) == 0 {
-		c.text(layout.BoxX+2, y+2, textwidth.Pad("(no subfolders)", inner), pal.fg, 0)
-	}
 	for i := 0; i < rows && start+i < len(v.DirEntries); i++ {
 		mark := "  "
 		if start+i == v.DirSelected {
 			mark = "> "
 		}
-		name := filepath.Base(v.DirEntries[start+i])
+		label := "Use this folder"
+		if entry := v.DirEntries[start+i]; entry != "" {
+			label = filepath.Base(entry) + "/"
+		}
 		attrs := uint8(0)
 		if start+i == v.DirSelected {
 			attrs = protocol.AttrReverse | protocol.AttrBold
 		}
-		c.text(layout.BoxX+2, y+2+i, textwidth.Pad(textwidth.Truncate(mark+name+"/", inner), inner), pal.fg, attrs)
+		c.text(layout.BoxX+2, y+2+i, textwidth.Pad(textwidth.Truncate(mark+label, inner), inner), pal.fg, attrs)
 	}
-	hint := " Enter: open · Space: use folder · h: parent · g: home · Esc: back "
+	hint := " Enter: open/use · Space: use folder · h: parent · g: home · Esc: back "
 	if v.DirStatus != "" {
 		hint = " " + protocol.StripControls(v.DirStatus) + " · " + strings.TrimSpace(hint)
 	}

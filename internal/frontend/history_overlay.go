@@ -70,21 +70,31 @@ func (w *historyOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 }
 
 func (w *historyOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
-	if ev.Wheel != 0 || ev.Motion || !ev.Press || ev.Button != MouseButtonLeft {
+	if ev.Wheel != 0 {
 		return true
 	}
-	x, y := ev.X-1, ev.Y-1
 	layout := LayoutHistory(l.State.Page, &w.historyView)
-	if x >= layout.Close.X && x < layout.Close.X+layout.Close.W &&
-		y >= layout.Close.Y && y < layout.Close.Y+layout.Close.H {
+	if layout.BoxW <= 0 {
+		return true
+	}
+	if index, changed := listHover(layout.Rects, layout.Top, ev, w.historyView.index); changed {
+		w.historyView.index = index
+		w.sync(l)
+		return true
+	}
+	if ev.Motion {
+		return true
+	}
+	if !ev.Press || ev.Button != MouseButtonLeft {
+		return true
+	}
+	if mouseCloseHit(layout, ev) || mouseOutside(layout, ev) {
 		w.close(l)
 		return true
 	}
-	if index, ok := listRowAt(layout.Rects, layout.Top, x, y); ok {
+	if index, ok := listClick(layout.Rects, layout.Top, ev); ok {
 		w.choose(l, index)
-		return true
 	}
-	w.close(l)
 	return true
 }
 

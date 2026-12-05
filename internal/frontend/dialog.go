@@ -127,24 +127,19 @@ func (w *dialogOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		return true
 	}
 	layout := LayoutDialog(l.State.Page, &w.dialogView)
-	x, y := ev.X-1, ev.Y-1
-	if w.dialog.Kind == protocol.DialogPrompt &&
-		layout.PromptW > 0 &&
-		x >= layout.PromptX && x < layout.PromptX+layout.PromptW &&
-		y == layout.PromptY {
+	x, y := mouseCell(ev)
+	if w.dialog.Kind == protocol.DialogPrompt && layout.PromptW > 0 &&
+		mouseInRect(protocol.Rect{X: layout.PromptX, Y: layout.PromptY, W: layout.PromptW, H: 1}, x, y) {
 		rel := x - layout.PromptX
 		w.dialogView.Cursor = textOffsetAt(w.dialogView.Value, w.dialogView.Cursor, w.dialogView.SelectAll, rel, layout.PromptW)
 		w.dialogView.SelectAll = false
 		w.sync(l)
 		return true
 	}
-	if layout.BoxW > 0 &&
-		x >= layout.BoxX && x < layout.BoxX+layout.BoxW &&
-		y >= layout.BoxY && y < layout.BoxY+layout.BoxH {
-		if x >= layout.Close.X && x < layout.Close.X+layout.Close.W &&
-			y >= layout.Close.Y && y < layout.Close.Y+layout.Close.H {
+	box := protocol.Rect{X: layout.BoxX, Y: layout.BoxY, W: layout.BoxW, H: layout.BoxH}
+	if layout.BoxW > 0 && mouseInRect(box, x, y) {
+		if mouseInRect(layout.Close, x, y) {
 			w.answer(l, w.dialog.Kind == protocol.DialogAlert, "")
-			return true
 		}
 		return true
 	}

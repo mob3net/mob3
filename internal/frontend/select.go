@@ -128,27 +128,24 @@ func (w *selectOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		return true
 	}
 	layout := LayoutSelect(l.State.Page, &w.selectView)
+	if index, changed := listHover(layout.Rects, layout.Top, ev, w.selectView.Index); changed {
+		w.selectView.Index = index
+		w.sync(l)
+		return true
+	}
 	if ev.Motion {
-		if index, ok := choiceRowAt(layout, ev); ok && index != w.selectView.Index {
-			w.selectView.Index = index
-			w.sync(l)
-		}
 		return true
 	}
 	if !ev.Press || ev.Button != MouseButtonLeft {
 		return true
 	}
-	x, y := ev.X-1, ev.Y-1
-	if x >= layout.Close.X && x < layout.Close.X+layout.Close.W &&
-		y >= layout.Close.Y && y < layout.Close.Y+layout.Close.H {
+	if mouseCloseHit(layout, ev) || mouseOutside(layout, ev) {
 		w.answer(l, 0, true)
 		return true
 	}
-	if index, ok := choiceRowAt(layout, ev); ok {
+	if index, ok := listClick(layout.Rects, layout.Top, ev); ok {
 		w.answer(l, index, false)
-		return true
 	}
-	w.answer(l, 0, true)
 	return true
 }
 

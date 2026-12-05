@@ -120,9 +120,18 @@ func TestDownloadDirectoryPicker(t *testing.T) {
 	if w.mode != downloadViewDir || w.dirPath != "/home/user" {
 		t.Fatalf("dir mode = %v path = %q", w.mode, w.dirPath)
 	}
-	w.handleKey(tab, "enter")
+	layout := downloadLayout(tab.State.Page, &w.downloadView)
+	w.handleMouse(tab, MouseEvent{
+		Motion: true, X: layout.BoxX + 4, Y: layout.BoxY + 6 + 1,
+	})
+	if w.dirSelected != 1 {
+		t.Fatalf("hover selected = %d", w.dirSelected)
+	}
+	w.handleMouse(tab, MouseEvent{
+		Press: true, Button: MouseButtonLeft, X: layout.BoxX + 4, Y: layout.BoxY + 6 + 1,
+	})
 	if w.dirPath != "/home/user/Downloads" {
-		t.Fatalf("entered %q", w.dirPath)
+		t.Fatalf("click entered %q", w.dirPath)
 	}
 	w.handleKey(tab, " ")
 	if got := manager.Directory(); got != "/home/user/Downloads" {

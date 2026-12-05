@@ -138,9 +138,61 @@ func listWheelTop(top, wheel, rows, count int) int {
 // listRowAt maps a pointer cell to an absolute row index in a drawn list.
 func listRowAt(rects []protocol.Rect, top, x, y int) (int, bool) {
 	for i, r := range rects {
-		if x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H {
+		if mouseInRect(r, x, y) {
 			return top + i, true
 		}
 	}
 	return 0, false
+}
+
+// listHover returns a new selection index when a pointer motion lands on a
+// different row. It never handles clicks.
+func listHover(rects []protocol.Rect, top int, ev MouseEvent, current int) (int, bool) {
+	if !ev.Motion {
+		return current, false
+	}
+	x, y := mouseCell(ev)
+	index, ok := listRowAt(rects, top, x, y)
+	if !ok || index == current {
+		return current, false
+	}
+	return index, true
+}
+
+// listClick returns the row under a left-button press.
+func listClick(rects []protocol.Rect, top int, ev MouseEvent) (int, bool) {
+	if ev.Motion || !ev.Press || ev.Button != MouseButtonLeft {
+		return 0, false
+	}
+	x, y := mouseCell(ev)
+	return listRowAt(rects, top, x, y)
+}
+
+// mouseCell converts a one-based terminal report into zero-based cells.
+func mouseCell(ev MouseEvent) (x, y int) {
+	return ev.X - 1, ev.Y - 1
+}
+
+// mouseInRect reports whether a zero-based cell is inside r.
+func mouseInRect(r protocol.Rect, x, y int) bool {
+	return x >= r.X && x < r.X+r.W && y >= r.Y && y < r.Y+r.H
+}
+
+// mouseCloseHit reports a left-button press on the close control.
+func mouseCloseHit(layout MenuLayout, ev MouseEvent) bool {
+	if ev.Motion || !ev.Press || ev.Button != MouseButtonLeft {
+		return false
+	}
+	x, y := mouseCell(ev)
+	return mouseInRect(layout.Close, x, y)
+}
+
+// mouseOutside reports a left-button press outside the modal box.
+func mouseOutside(layout MenuLayout, ev MouseEvent) bool {
+	if ev.Motion || !ev.Press || ev.Button != MouseButtonLeft {
+		return false
+	}
+	x, y := mouseCell(ev)
+	return x < layout.BoxX || x >= layout.BoxX+layout.BoxW ||
+		y < layout.BoxY || y >= layout.BoxY+layout.BoxH
 }

@@ -427,26 +427,23 @@ func (w *configOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if layout.BoxW <= 0 {
 		return true
 	}
-	x, y := ev.X-1, ev.Y-1
+	if index, changed := listHover(layout.Rects, layout.Top, ev, w.configIndex); changed && !w.configEditing {
+		w.configIndex = index
+		w.sync(l)
+		return true
+	}
 	if ev.Motion {
-		if w.configEditing {
-			return true
-		}
-		if index, ok := configRowAt(layout, x, y); ok && index != w.configIndex {
-			w.configIndex = index
-			w.sync(l)
-		}
 		return true
 	}
 	if !ev.Press || ev.Button != MouseButtonLeft {
 		return true
 	}
-	if x >= layout.Close.X && x < layout.Close.X+layout.Close.W &&
-		y >= layout.Close.Y && y < layout.Close.Y+layout.Close.H {
+	if mouseCloseHit(MenuLayout{Close: layout.Close}, ev) {
 		w.close(l)
 		return true
 	}
-	if index, ok := configRowAt(layout, x, y); ok {
+	x, y := mouseCell(ev)
+	if index, ok := listRowAt(layout.Rects, layout.Top, x, y); ok {
 		if w.configEditing && index == w.configIndex && x >= layout.ValueX {
 			w.configEditCur = textOffsetAt(w.configEditValue, w.configEditCur, w.configEditAll, x-layout.ValueX, layout.ValueW)
 			w.configEditAll = false
@@ -541,10 +538,6 @@ func LayoutConfig(st protocol.State, v *ConfigView) ConfigLayout {
 		Rects: rects,
 		Close: protocol.Rect{X: x + boxW - 3, Y: y, W: 3, H: 1},
 	}
-}
-
-func configRowAt(layout ConfigLayout, x, y int) (int, bool) {
-	return listRowAt(layout.Rects, layout.Top, x, y)
 }
 
 // DrawConfig paints the settings window on a full-screen canvas.

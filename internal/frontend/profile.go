@@ -680,27 +680,26 @@ func (w *profileOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if layout.BoxW <= 0 {
 		return true
 	}
-	x, y := ev.X-1, ev.Y-1
-	if ev.Motion {
-		if w.mode != profileModeMenu {
-			return true
-		}
-		if index, ok := profileRowAt(layout, x, y); ok && index != w.index {
+	if w.mode == profileModeMenu {
+		if index, changed := listHover(layout.Rects, layout.Top, ev, w.index); changed {
 			w.index = index
 			w.sync(l)
+			return true
 		}
+	}
+	if ev.Motion {
 		return true
 	}
 	if !ev.Press || ev.Button != MouseButtonLeft {
 		return true
 	}
-	if x >= layout.Close.X && x < layout.Close.X+layout.Close.W &&
-		y >= layout.Close.Y && y < layout.Close.Y+layout.Close.H {
+	if mouseCloseHit(MenuLayout{Close: layout.Close}, ev) {
 		w.close(l)
 		return true
 	}
+	x, y := mouseCell(ev)
 	if w.mode == profileModeMenu {
-		if index, ok := profileRowAt(layout, x, y); ok {
+		if index, ok := listRowAt(layout.Rects, layout.Top, x, y); ok {
 			w.index = index
 			w.activate(l)
 			return true
@@ -787,10 +786,6 @@ func LayoutProfile(st protocol.State, v *ProfileView) ProfileLayout {
 		Rects: rects,
 		Close: protocol.Rect{X: x + boxW - 3, Y: y, W: 3, H: 1},
 	}
-}
-
-func profileRowAt(layout ProfileLayout, x, y int) (int, bool) {
-	return listRowAt(layout.Rects, layout.Top, x, y)
 }
 
 // DrawProfile paints the profile window on a full-screen canvas.

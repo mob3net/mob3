@@ -76,6 +76,19 @@ func TestListWindowHelpers(t *testing.T) {
 	if _, ok := listRowAt(rects, 7, 9, 5); ok {
 		t.Fatal("outside row was accepted")
 	}
+	if got, changed := listHover(rects, 7, MouseEvent{Motion: true, X: 3, Y: 6}, 7); !changed || got != 8 {
+		t.Fatalf("hover = %d, %v", got, changed)
+	}
+	if got, ok := listClick(rects, 7, MouseEvent{Press: true, Button: MouseButtonLeft, X: 3, Y: 5}); !ok || got != 7 {
+		t.Fatalf("click = %d, %v", got, ok)
+	}
+	layout := MenuLayout{BoxX: 2, BoxY: 2, BoxW: 10, BoxH: 5, Close: protocol.Rect{X: 9, Y: 2, W: 2, H: 1}}
+	if !mouseCloseHit(layout, MouseEvent{Press: true, Button: MouseButtonLeft, X: 10, Y: 3}) {
+		t.Fatal("close hit was missed")
+	}
+	if !mouseOutside(layout, MouseEvent{Press: true, Button: MouseButtonLeft, X: 1, Y: 3}) {
+		t.Fatal("outside click was missed")
+	}
 }
 
 func TestMoveChoiceClamps(t *testing.T) {

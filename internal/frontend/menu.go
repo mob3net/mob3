@@ -158,28 +158,22 @@ func (w *menuOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		return true
 	}
 	layout := LayoutMenu(l.State.Page)
+	if index, changed := listHover(layout.Rects, layout.Top, ev, w.menuIndex); changed {
+		w.menuIndex = index
+		w.sync(l)
+		return true
+	}
 	if ev.Motion {
-		if index, ok := choiceRowAt(layout, ev); ok && index != w.menuIndex {
-			w.menuIndex = index
-			w.sync(l)
-		}
 		return true
 	}
-	if !ev.Press || ev.Button != MouseButtonLeft {
-		return true
-	}
-	x, y := ev.X-1, ev.Y-1
-	if x >= layout.Close.X && x < layout.Close.X+layout.Close.W &&
-		y >= layout.Close.Y && y < layout.Close.Y+layout.Close.H {
+	if mouseCloseHit(layout, ev) || mouseOutside(layout, ev) {
 		w.close(l)
 		return true
 	}
-	if index, ok := choiceRowAt(layout, ev); ok {
+	if index, ok := listClick(layout.Rects, layout.Top, ev); ok {
 		w.menuIndex = index
 		w.activate(l)
-		return true
 	}
-	w.close(l)
 	return true
 }
 
@@ -411,11 +405,6 @@ func DrawMenu(c *chromeCanvas, st protocol.State) MenuLayout {
 	}
 	drawChoiceLayout(c, layout, modalPaletteFor(st))
 	return layout
-}
-
-// choiceRowAt maps a pointer report to the visible choice row under it.
-func choiceRowAt(layout MenuLayout, ev MouseEvent) (int, bool) {
-	return listRowAt(layout.Rects, layout.Top, ev.X-1, ev.Y-1)
 }
 
 // DrawSelect paints the page select popup on a full-screen canvas.

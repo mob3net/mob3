@@ -211,7 +211,9 @@ A download link or non-HTML response opens a save prompt with a file name and
 the current download folder. `Enter` starts the download; `Tab` opens the folder
 selector at the home directory. In the selector, `Enter` opens a subfolder,
 `Space` uses the current folder, `h` goes to the parent, `g` returns home and
-`Esc` goes back to the file name. The chosen folder is saved with the profile.
+`Esc` goes back to the file name. With the mouse, hover highlights a folder;
+click a subfolder to open it or the “Use this folder” row to choose the current
+folder. The chosen folder is saved with the profile.
 The header shows a `↓N` badge next to the zoom level while downloads are active.
 `S` opens the download manager at any time.
 

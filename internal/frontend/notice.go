@@ -122,8 +122,7 @@ func (w *noticeOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if layout.BoxW <= 0 {
 		return true
 	}
-	x, y := ev.X-1, ev.Y-1
-	if x < layout.BoxX || x >= layout.BoxX+layout.BoxW || y < layout.BoxY || y >= layout.BoxY+layout.BoxH {
+	if mouseCloseHit(layout, ev) || mouseOutside(layout, ev) {
 		w.close(l)
 	}
 	return true

@@ -74,7 +74,9 @@ Saving a download asks only for a file name. The current download folder default
 to the latest folder saved in the profile, or the home directory when there is
 none. `Tab` in the save prompt opens a folder selector starting at the home
 directory; `Enter` opens a subfolder, `Space` uses the current folder, `h` goes
-to the parent and `g` returns home. The chosen folder is saved with the profile.
+to the parent and `g` returns home. The mouse hover highlights a folder; click a
+subfolder to open it or “Use this folder” to choose the current folder. The
+chosen folder is saved with the profile.
 
 The file is streamed to a temporary file in that folder and renamed into place
 when complete; no MOB3 size limit applies. Finished files use normal user/umask
