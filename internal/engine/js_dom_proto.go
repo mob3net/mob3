@@ -222,6 +222,12 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		j.setAttr(n, "target", v.String())
 		j.markDirty()
 	})
+	j.protoAccessor(p, "files", func(n *Node) sobek.Value {
+		if n.Tag == "input" && strings.EqualFold(strings.TrimSpace(n.Attr("type")), "file") {
+			return j.fileListObject(n)
+		}
+		return sobek.Null()
+	}, nil)
 	j.protoAccessor(p, "value", func(n *Node) sobek.Value {
 		if n.Tag == "option" {
 			return j.vm.ToValue(OptionValue(n))
@@ -234,6 +240,16 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		case "select":
 			setSelectValue(n, v.String())
 		default:
+			if n.Tag == "input" && strings.EqualFold(strings.TrimSpace(n.Attr("type")), "file") {
+				if v.String() == "" {
+					n.FileName = ""
+					n.FileType = ""
+					n.FileToken = ""
+					n.FileSize = 0
+				}
+				j.markDirty()
+				return
+			}
 			s, ok := j.domText(v.String())
 			if !ok {
 				return

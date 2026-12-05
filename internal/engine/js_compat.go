@@ -13,8 +13,11 @@ import (
 
 // blobData is the byte payload registered for a Blob/File wrapper.
 type blobData struct {
-	data []byte
-	typ  string
+	data   []byte
+	typ    string
+	token  string
+	offset int64
+	length int64
 }
 
 // installCompat registers the cheap browser-compatibility tier: text codecs,
@@ -542,7 +545,86 @@ func (j *jsRuntime) newBlobFromData(data []byte, typ, name string, lastModified 
 	return o
 }
 
+func (j *jsRuntime) newFileFromSelection(n *Node) *sobek.Object {
+	if n == nil || n.FileToken == "" {
+		return nil
+	}
+	return j.newBlobFromRange(n.FileName, n.FileType, n.FileSize, n.FileToken, 0)
+}
+
+// fileListObject exposes the selected files on one input as a static FileList.
+func (j *jsRuntime) fileListObject(n *Node) sobek.Value {
+	files := []sobek.Value{}
+	if file := j.newFileFromSelection(n); file != nil {
+		files = append(files, file)
+	}
+	o := j.vm.NewObject()
+	_ = o.Set("length", len(files))
+	for i, file := range files {
+		_ = o.Set(strconv.Itoa(i), file)
+	}
+	j.method(o, "item", func(call sobek.FunctionCall) sobek.Value {
+		index := int(call.Argument(0).ToInteger())
+		if index < 0 || index >= len(files) {
+			return sobek.Null()
+		}
+		return files[index]
+	})
+	_ = o.SetSymbol(sobek.SymIterator, j.vm.ToValue(func(sobek.FunctionCall) sobek.Value {
+		return j.iteratorObject(files)
+	}))
+	return o
+}
+
+func (j *jsRuntime) newBlobFromRange(name, typ string, size int64, token string, offset int64) *sobek.Object {
+	o := j.vm.NewObject()
+	_ = o.Set("size", size)
+	_ = o.Set("type", typ)
+	if name != "" {
+		_ = o.Set("name", name)
+		_ = o.Set("lastModified", int64(0))
+	}
+	j.blobs[o] = &blobData{typ: typ, token: token, offset: offset, length: size}
+	j.method(o, "slice", func(call sobek.FunctionCall) sobek.Value {
+		start := int64(call.Argument(0).ToInteger())
+		end := size
+		if len(call.Arguments) > 1 && !sobek.IsUndefined(call.Argument(1)) {
+			end = call.Argument(1).ToInteger()
+		}
+		if start < 0 {
+			start = size + start
+		}
+		if end < 0 {
+			end = size + end
+		}
+		start = clampInt64(start, 0, size)
+		end = clampInt64(end, start, size)
+		sliceType := typ
+		if t := call.Argument(2); t != nil && !sobek.IsUndefined(t) && !sobek.IsNull(t) {
+			sliceType = t.String()
+		}
+		return j.newBlobFromRange("", sliceType, end-start, token, offset+start)
+	})
+	j.method(o, "text", func(sobek.FunctionCall) sobek.Value {
+		return j.resolvedPromise("")
+	})
+	j.method(o, "arrayBuffer", func(sobek.FunctionCall) sobek.Value {
+		return j.resolvedPromise(j.vm.NewArrayBuffer(nil))
+	})
+	return o
+}
+
 func clampInt(v, lo, hi int) int {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+func clampInt64(v, lo, hi int64) int64 {
 	if v < lo {
 		return lo
 	}

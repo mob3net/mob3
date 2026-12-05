@@ -67,6 +67,10 @@ func (b *Session) applyFileSelection(v protocol.FileSelection) {
 	}
 	b.uploadTokens[v.Token] = struct{}{}
 	b.status = "Selected " + v.Name
+	if b.JS != nil {
+		b.JS.FireNodeEvent(n, "input")
+		b.JS.FireNodeEvent(n, "change")
+	}
 	b.rebuild()
 }
 

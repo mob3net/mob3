@@ -145,8 +145,11 @@ Intentional limits of the shims:
   are synchronous under the hood and its signal cannot cancel one mid-flight.
   The browser's own Esc/Ctrl-C abort and tab close do cancel the tab's
   in-flight script requests, so a page looping on fetches cannot hold the loop.
-- `FormData` and Blob object URLs are in-memory only. Multipart uploads, Blob
-  image loading and request-body streaming are not implemented.
+- `FormData` and Blob object URLs are in-memory only. File inputs expose their
+  selected `File` metadata through `input.files`, and `File.slice` returns a
+  range-backed Blob, but `FormData` request bodies and multipart uploads through
+  `fetch`/XHR are not implemented yet. Blob image loading and general
+  request-body streaming are also not implemented.
 - `MutationObserver` is a no-op, `MessageChannel` is timer-backed,
   `getSelection`/`Range` are informational, and `TreeWalker` rebuilds the
   preorder list on each step.
