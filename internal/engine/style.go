@@ -334,7 +334,7 @@ const (
 // that uses them, not just before the declarations in the same block: an
 // inline `--pane-width` override has to be visible to a class rule's
 // `width:var(--pane-width)` even though that rule was applied first.
-func applyDeclsPass(st *Style, decls []Declaration, parent *Style, important bool, fontBase float64, pass declPass) {
+func applyDeclsPass(st *Style, decls []Declaration, parent *Style, important bool, fontBase float64, pass declPass, abort func() bool) {
 	for _, d := range decls {
 		if d.Important != important {
 			continue
@@ -342,18 +342,22 @@ func applyDeclsPass(st *Style, decls []Declaration, parent *Style, important boo
 		if strings.HasPrefix(d.Prop, "--") != (pass == declCustom) {
 			continue
 		}
-		applyDecl(st, d.Prop, d.Value, parent)
+		applyDeclWithAbort(st, d.Prop, d.Value, parent, abort)
 	}
 }
 
 func applyDecls(st *Style, decls []Declaration, parent *Style, important bool, fontBase float64) {
 	// Custom properties must be available before declarations that use them,
 	// even when the var() reference appears earlier in the same block.
-	applyDeclsPass(st, decls, parent, important, fontBase, declCustom)
-	applyDeclsPass(st, decls, parent, important, fontBase, declNormal)
+	applyDeclsPass(st, decls, parent, important, fontBase, declCustom, nil)
+	applyDeclsPass(st, decls, parent, important, fontBase, declNormal, nil)
 }
 
 func applyDecl(st *Style, prop, val string, parent *Style) {
+	applyDeclWithAbort(st, prop, val, parent, nil)
+}
+
+func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func() bool) {
 	prop = strings.TrimSpace(prop)
 	if LengthProperty(prop) && NonFiniteLength(val) {
 		// An invalid scripted length (NaN/Infinity) is dropped like a browser
@@ -380,7 +384,7 @@ func applyDecl(st *Style, prop, val string, parent *Style) {
 		return
 	}
 	if strings.Contains(strings.ToLower(val), "var(") {
-		expanded, ok := expandVars(val, st.Vars, 0)
+		expanded, ok := expandVars(val, st.Vars, 0, abort)
 		if !ok {
 			return
 		}
@@ -1201,19 +1205,63 @@ func ApplyPresentationAttrs(n *Node, st *Style) {
 	}
 }
 
+// Custom-property expansion is bounded because a short var() chain can expand
+// exponentially. A declaration that exceeds either cap is dropped, just like an
+// unresolved reference.
+const (
+	maxVarExpandBytes          = 1 << 20
+	maxVarSubstitutions        = 1 << 12
+	varAbortCheckSubstitutions = 64
+)
+
+// varBudget is shared by one recursive var() expansion.
+type varBudget struct {
+	subs  int
+	abort func() bool
+}
+
+// spend accounts for one substitution and reports whether the expansion may
+// continue. The abort callback is polled periodically rather than on every
+// token so a long but bounded chain still respects the style deadline.
+func (b *varBudget) spend(out int) bool {
+	if out > maxVarExpandBytes {
+		return false
+	}
+	if b.abort != nil && b.subs%varAbortCheckSubstitutions == 0 && b.abort() {
+		return false
+	}
+	b.subs++
+	return b.subs <= maxVarSubstitutions
+}
+
 // expandVars substitutes var(--name[, fallback]) references using the
 // inherited custom property map. It returns false for an unresolved reference
 // without a fallback, which drops the declaration like an invalid CSS value.
-func expandVars(value string, vars map[string]string, depth int) (string, bool) {
-	if depth > 16 {
+func expandVars(value string, vars map[string]string, depth int, abort func() bool) (string, bool) {
+	return expandVarsBudget(value, vars, depth, &varBudget{abort: abort})
+}
+
+func expandVarsBudget(value string, vars map[string]string, depth int, budget *varBudget) (string, bool) {
+	if depth > 16 || len(value) > maxVarExpandBytes {
 		return "", false
 	}
-	for {
-		lower := strings.ToLower(value)
-		idx := strings.Index(lower, "var(")
-		if idx < 0 {
-			return value, true
+	var out strings.Builder
+	out.Grow(len(value))
+	pos := 0
+	for pos < len(value) {
+		rel := indexFoldASCII(value[pos:], "var(")
+		if rel < 0 {
+			if out.Len()+len(value)-pos > maxVarExpandBytes {
+				return "", false
+			}
+			out.WriteString(value[pos:])
+			break
 		}
+		idx := pos + rel
+		if out.Len()+idx-pos > maxVarExpandBytes {
+			return "", false
+		}
+		out.WriteString(value[pos:idx])
 		end := matchingParen(value, idx+3)
 		if end < 0 {
 			return "", false
@@ -1228,12 +1276,14 @@ func expandVars(value string, vars map[string]string, depth int) (string, bool) 
 			}
 			repl = strings.TrimSpace(strings.Join(parts[1:], ","))
 		}
-		expanded, ok := expandVars(repl, vars, depth+1)
-		if !ok {
+		expanded, ok := expandVarsBudget(repl, vars, depth+1, budget)
+		if !ok || !budget.spend(out.Len()+len(expanded)) {
 			return "", false
 		}
-		value = value[:idx] + expanded + value[end+1:]
+		out.WriteString(expanded)
+		pos = end + 1
 	}
+	return out.String(), true
 }
 
 // matchingParen returns the index of the ')' matching the '(' at open.

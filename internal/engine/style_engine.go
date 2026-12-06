@@ -281,10 +281,10 @@ func (e *styleEngine) matchingPseudo(idx *ruleIndex, n *Node, pseudo string) []R
 }
 
 func (e *styleEngine) applyMatched(matched []Rule, st, parent *Style) {
-	applyMatchedSorted(matched, st, parent, false, declCustom)
-	applyMatchedSorted(matched, st, parent, true, declCustom)
-	applyMatchedSorted(matched, st, parent, false, declNormal)
-	applyMatchedSorted(matched, st, parent, true, declNormal)
+	applyMatchedSorted(matched, st, parent, false, declCustom, e.outOfTime)
+	applyMatchedSorted(matched, st, parent, true, declCustom, e.outOfTime)
+	applyMatchedSorted(matched, st, parent, false, declNormal, e.outOfTime)
+	applyMatchedSorted(matched, st, parent, true, declNormal, e.outOfTime)
 }
 
 // applyMatchedSorted applies one declaration class from a matched rule list.
@@ -292,15 +292,15 @@ func (e *styleEngine) applyMatched(matched []Rule, st, parent *Style) {
 // declaration, so an inline custom property can feed a class rule's var()
 // even though the class rule matched first. Sorting the same slice for each
 // pass avoids a per-element copy of the matched rules.
-func applyMatchedSorted(matched []Rule, st, parent *Style, important bool, pass declPass) {
+func applyMatchedSorted(matched []Rule, st, parent *Style, important bool, pass declPass, abort func() bool) {
 	sortMatchedRules(matched, important)
-	applyMatchedPass(matched, st, parent, important, pass)
+	applyMatchedPass(matched, st, parent, important, pass, abort)
 }
 
-func applyMatchedPass(matched []Rule, st, parent *Style, important bool, pass declPass) {
+func applyMatchedPass(matched []Rule, st, parent *Style, important bool, pass declPass, abort func() bool) {
 	base := parentSize(parent)
 	for _, r := range matched {
-		applyDeclsPass(st, r.Decls, parent, important, base, pass)
+		applyDeclsPass(st, r.Decls, parent, important, base, pass, abort)
 	}
 }
 
@@ -354,14 +354,14 @@ func (e *styleEngine) nodeStyle(n *Node, parent *Style) *Style {
 		// Every custom property, including inline overrides, is in place before
 		// any normal declaration expands var(). An inline `--pane-width` must be
 		// visible to a class rule's `width:var(--pane-width)`.
-		applyMatchedSorted(author, st, parent, false, declCustom)
-		applyDeclsPass(st, inline, parent, false, base, declCustom)
-		applyMatchedSorted(author, st, parent, true, declCustom)
-		applyDeclsPass(st, inline, parent, true, base, declCustom)
-		applyMatchedSorted(author, st, parent, false, declNormal)
-		applyDeclsPass(st, inline, parent, false, base, declNormal)
-		applyMatchedSorted(author, st, parent, true, declNormal)
-		applyDeclsPass(st, inline, parent, true, base, declNormal)
+		applyMatchedSorted(author, st, parent, false, declCustom, e.outOfTime)
+		applyDeclsPass(st, inline, parent, false, base, declCustom, e.outOfTime)
+		applyMatchedSorted(author, st, parent, true, declCustom, e.outOfTime)
+		applyDeclsPass(st, inline, parent, true, base, declCustom, e.outOfTime)
+		applyMatchedSorted(author, st, parent, false, declNormal, e.outOfTime)
+		applyDeclsPass(st, inline, parent, false, base, declNormal, e.outOfTime)
+		applyMatchedSorted(author, st, parent, true, declNormal, e.outOfTime)
+		applyDeclsPass(st, inline, parent, true, base, declNormal, e.outOfTime)
 	}
 	e.resolveStyleUnits(st)
 	if st.BorderColor.Set && st.BorderColor.A == 0 {

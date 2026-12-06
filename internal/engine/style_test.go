@@ -2,6 +2,7 @@ package engine
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -127,6 +128,53 @@ func TestCSSVariables(t *testing.T) {
 	}
 	if d.Style.Margin[3].Set {
 		t.Fatalf("unresolved var should drop the declaration: %+v", d.Style.Margin[3])
+	}
+}
+
+func TestExpandVarsBoundsOutputAndSubstitutions(t *testing.T) {
+	if _, ok := expandVars(strings.Repeat("x", maxVarExpandBytes+1), nil, 0, nil); ok {
+		t.Fatal("oversized input value was accepted")
+	}
+
+	vars := map[string]string{"--tile": strings.Repeat("x", 1024)}
+	value := strings.Repeat("var(--tile) ", 2048)
+	if _, ok := expandVars(value, vars, 0, nil); ok {
+		t.Fatal("expansion past the byte cap was accepted")
+	}
+
+	many := strings.Repeat("var(--x)", maxVarSubstitutions+1)
+	if _, ok := expandVars(many, map[string]string{"--x": "x"}, 0, nil); ok {
+		t.Fatal("expansion past the substitution cap was accepted")
+	}
+}
+
+func TestExpandVarsHonoursAbort(t *testing.T) {
+	calls := 0
+	abort := func() bool {
+		calls++
+		return true
+	}
+	if _, ok := expandVars(strings.Repeat("var(--x) ", varAbortCheckSubstitutions+1), map[string]string{"--x": "x"}, 0, abort); ok {
+		t.Fatal("expansion ignored the abort callback")
+	}
+	if calls == 0 {
+		t.Fatal("abort callback was not checked")
+	}
+}
+
+func TestCSSVariablesDropsBombDeclaration(t *testing.T) {
+	vars := map[string]string{"--leaf": "red"}
+	for i := 0; i < 7; i++ {
+		vars["--a"+string(rune('0'+i))] = strings.Repeat("var(--a"+string(rune('0'+i+1))+") ", 8)
+	}
+	vars["--a7"] = "var(--leaf)"
+	st := defaultStyle()
+	want := st.Color
+	st.Vars = vars
+	st.varsOwned = true
+	applyDecl(st, "color", "var(--a0)", nil)
+	if st.Color != want {
+		t.Fatalf("bomb var() chain should drop the declaration, got %+v", st.Color)
 	}
 }
 

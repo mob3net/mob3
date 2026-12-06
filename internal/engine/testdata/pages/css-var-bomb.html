@@ -1,0 +1,27 @@
+<!doctype html>
+<html>
+<head>
+<style>
+body { margin: 0; font-size: 16px; }
+:root {
+  --c0: var(--c1); --c1: var(--c2); --c2: var(--c3);
+  --c3: var(--c4); --c4: var(--c5); --c5: 16px;
+  --b0: var(--b1) var(--b1) var(--b1) var(--b1) var(--b1) var(--b1) var(--b1) var(--b1);
+  --b1: var(--b2) var(--b2) var(--b2) var(--b2) var(--b2) var(--b2) var(--b2) var(--b2);
+  --b2: var(--b3) var(--b3) var(--b3) var(--b3) var(--b3) var(--b3) var(--b3) var(--b3);
+  --b3: var(--b4) var(--b4) var(--b4) var(--b4) var(--b4) var(--b4) var(--b4) var(--b4);
+  --b4: var(--b5) var(--b5) var(--b5) var(--b5) var(--b5) var(--b5) var(--b5) var(--b5);
+  --b5: var(--b6) var(--b6) var(--b6) var(--b6) var(--b6) var(--b6) var(--b6) var(--b6);
+  --b6: var(--b7) var(--b7) var(--b7) var(--b7) var(--b7) var(--b7) var(--b7) var(--b7);
+  --b7: red;
+}
+.chain { margin-left: var(--c0); }
+.bomb { margin-left: var(--b0); }
+</style>
+</head>
+<body>
+<p>No offset</p>
+<p class="chain">Resolved chain</p>
+<p class="bomb">Bomb chain</p>
+</body>
+</html>
