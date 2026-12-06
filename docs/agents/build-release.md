@@ -60,7 +60,11 @@ agreement, the non-negotiable constraints and the change protocol.
   nightly and on manual dispatch.
   `.github/workflows/pr.yml` runs only for pull requests and requires the exact
   statement `I have read and agree to the MOB3 Contributor License Agreement.`
-  in the PR description.
+  in the PR description. Dependabot pull requests skip that check because they
+  are not external contributions. `.github/dependabot.yml` opens one grouped
+  Go-module update pull request per daily run and updates the committed
+  `vendor/` tree with `go.mod` and `go.sum`; repository security settings
+  provide separate security-update pull requests.
 - The GitHub Pages site lives on the generated `gh-pages` branch.
   `.github/pages/build.sh` converts `README.md` to `index.html` and every
   `docs/*.md` to `docs/*.html` with pinned `marked` (via `npx`), wraps each page

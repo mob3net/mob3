@@ -14,6 +14,8 @@ concurrency:
 jobs:
   cla:
     name: CLA
+    # Automated dependency pull requests are not external contributions.
+    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
       - name: Check contribution statement
