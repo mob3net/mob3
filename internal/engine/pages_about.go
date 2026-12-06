@@ -183,7 +183,9 @@ the terminal.</p>
 <p><b>H</b> or <b>Ctrl-H</b> opens a browser-wide history overlay,
 newest first. Use <b>j</b>/<b>k</b> or <b>Up</b>/<b>Down</b> to move,
 <b>Enter</b> or <b>Space</b> to open the selected page in the current tab, and
-<b>Esc</b>/<b>q</b> to close; clicking a row works too. Each tab keeps its own
+<b>Esc</b>/<b>q</b> to close; clicking a row works too. <b>x</b> removes the
+selected entry from the browser-wide visited list without changing the tab's
+back/forward stack. Each tab keeps its own
 <b>Back</b>/<b>Forward</b> stack and scroll position. <b>#</b> anchors and scroll
 positions are kept. Up to ten visited pages stay in an in-memory back/forward
 cache, so <b>Back</b> and <b>Forward</b> restore a page, its JavaScript state and

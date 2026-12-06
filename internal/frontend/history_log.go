@@ -83,6 +83,21 @@ func (h *historyLog) Upsert(entry historyEntry) {
 	}
 }
 
+// Delete removes one visited entry by its opaque ID. The per-tab back/forward
+// stack is untouched; this only shortens the browser-wide history list.
+func (h *historyLog) Delete(id uint64) bool {
+	if h == nil {
+		return false
+	}
+	for i := range h.entries {
+		if h.entries[i].id == id {
+			h.entries = append(h.entries[:i], h.entries[i+1:]...)
+			return true
+		}
+	}
+	return false
+}
+
 // Entries returns a copy in visit order.
 func (h *historyLog) Entries() []historyEntry {
 	if h == nil {

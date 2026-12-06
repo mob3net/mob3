@@ -38,7 +38,7 @@ key, mouse and form reference for the running build.
 | `Y` | Copy the whole rendered page as plain text (no colors or browser chrome) for pasting into a bug report; the first line is a `#` metadata line with URL, sizes, zoom and modes |
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
 | `Alt-H` | Resolve page hover at the mouse pointer, or at the caret in caret mode |
-| `H` / `Ctrl-H` | Session history |
+| `H` / `Ctrl-H` | Session history; `x` deletes the selected entry |
 | `B` | Open the bookmark manager |
 | `P` | Profile window: create a profile, save now, clear history, cookies or storage, delete the profile, and set/change/remove a password |
 | `C` | Open the config window |

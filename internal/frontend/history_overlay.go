@@ -61,6 +61,9 @@ func (w *historyOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 			w.choose(l, w.historyView.index)
 		}
 		return true, false
+	case "x", "delete":
+		w.deleteSelected(l)
+		return true, false
 	}
 	if next, ok := moveList(k, w.historyView.index, n); ok {
 		w.historyView.index = next
@@ -141,7 +144,7 @@ func LayoutHistory(st protocol.State, view *historyView) MenuLayout {
 	}
 	return layoutChoice(st, ChoiceView{
 		Title:  "History",
-		Hint:   " ↑↓ choose · Enter open · Esc close ",
+		Hint:   " ↑↓ choose · Enter open · x delete · Esc close ",
 		Rows:   rows,
 		Active: active,
 		Top:    view.top,
@@ -222,4 +225,31 @@ func (w *historyOverlay) choose(l *Tab, index int) {
 	target := w.historyView.entries[index].url
 	w.close(l)
 	l.navigate(target)
+}
+
+func (w *historyOverlay) deleteSelected(l *Tab) {
+	index := w.historyView.index
+	if index < 0 || index >= len(w.historyView.entries) {
+		return
+	}
+	entry := w.historyView.entries[index]
+	if l.historyLog != nil {
+		l.historyLog.Delete(entry.id)
+	}
+	w.historyView.entries = append(w.historyView.entries[:index], w.historyView.entries[index+1:]...)
+	n := len(w.historyView.entries)
+	if n == 0 {
+		w.close(l)
+		return
+	}
+	if index >= n {
+		index = n - 1
+	}
+	w.historyView.index = index
+	rows := l.State.Page.Height - 4
+	if rows < 1 {
+		rows = 1
+	}
+	w.historyView.top = listEnsureVisible(index, w.historyView.top, rows, n)
+	w.sync(l)
 }

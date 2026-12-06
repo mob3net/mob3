@@ -57,6 +57,32 @@ func TestHistoryListIsGlobalAcrossTabs(t *testing.T) {
 	}
 }
 
+func TestHistoryOverlayDeletesSelectedEntry(t *testing.T) {
+	log := newHistoryLog()
+	log.Upsert(historyEntry{id: 1, url: "https://example.test/a"})
+	log.Upsert(historyEntry{id: 2, url: "https://example.test/b"})
+	log.Upsert(historyEntry{id: 3, url: "https://example.test/c"})
+	tab := &Tab{Session: &recordSession{}, historyLog: log, Presenter: NewPresenter(io.Discard, true)}
+	tab.State.Page = protocol.State{Width: 80, Height: 24, HeaderRows: 2, FrontendChrome: true}
+	tab.historyOverlay.start(tab)
+	if len(tab.historyView.entries) != 3 || tab.historyView.index != 0 {
+		t.Fatalf("history rows = %d index = %d", len(tab.historyView.entries), tab.historyView.index)
+	}
+	if handled, quit := tab.handleShellKey("x"); !handled || quit {
+		t.Fatalf("x: handled=%v quit=%v", handled, quit)
+	}
+	entries := log.Entries()
+	if len(entries) != 2 || entries[len(entries)-1].url != "https://example.test/b" {
+		t.Fatalf("log after delete = %+v", entries)
+	}
+	if len(tab.historyView.entries) != 2 || tab.historyView.entries[0].url != "https://example.test/b" {
+		t.Fatalf("view after delete = %+v", tab.historyView.entries)
+	}
+	if !tab.historyActive {
+		t.Fatal("history overlay closed after deleting one of two entries")
+	}
+}
+
 func TestHistoryOverlayOpensAndChoosesEntry(t *testing.T) {
 	s := &recordSession{}
 	tab := &Tab{
