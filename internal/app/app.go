@@ -12,6 +12,7 @@ import (
 
 	"github.com/mob3net/mob3/v7/internal/engine"
 	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 // Version is the MOB3 release version reported by -version. It is set at
@@ -130,6 +131,7 @@ func Run(args []string) int {
 		LayoutBudget: *layoutBudget, Zoom: *zoomFlag, MCP: *mcpMode,
 		Process: placement, Target: start, Profile: *profilePath,
 		NoProfile: *noProfile, TargetSet: fs.NArg() > 0, NoUnicode: *noUnicode,
+		Theme: theme.DefaultTheme(),
 	}
 	o.Explicit = make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) { o.Explicit[f.Name] = true })
@@ -185,5 +187,7 @@ func Run(args []string) int {
 	}
 	engine.SetNoUnicode(o.NoUnicode)
 	frontend.SetNoUnicode(o.NoUnicode)
+	engine.SetPalette(o.Theme.Palette)
+	frontend.SetPalette(o.Theme.Palette)
 	return execute(o, ctrl)
 }

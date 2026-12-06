@@ -77,6 +77,10 @@ func enginePaletteFrom(p theme.EnginePalette) enginePalette {
 // default; later theme support swaps it before rebuilding layout.
 var activePalette = enginePaletteFrom(theme.Default().Engine)
 
+// SetPalette installs a theme palette and refreshes the generated stylesheets
+// and package-level colours. The caller must redraw afterwards.
+func SetPalette(p theme.Palette) { setEnginePalette(p.Engine) }
+
 // setEnginePalette installs a palette and refreshes the generated stylesheets
 // and package-level colours. The caller must redraw afterwards.
 func setEnginePalette(p theme.EnginePalette) {

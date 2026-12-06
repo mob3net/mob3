@@ -227,19 +227,20 @@ func spawnProcessEngine(hostSess *host.Session, storage protocol.StorageProvider
 // newProcessBackendFactory returns a backend factory that starts a dedicated
 // engine process per tab. The child receives the same CLI flags as the parent and
 // a small JSON geometry/config blob.
-func newProcessBackendFactory(hostSess *host.Session, storage protocol.StorageProvider, args []string, caps protocol.Capabilities, zoom float64, graphics int) tabBackendFactory {
-	return startProcessBackend(hostSess, storage, executablePath(), args, nil, caps, zoom, graphics)
+func newProcessBackendFactory(hostSess *host.Session, storage protocol.StorageProvider, args []string, caps protocol.Capabilities, zoom float64, graphics int, themeJSON string) tabBackendFactory {
+	return startProcessBackend(hostSess, storage, executablePath(), args, nil, caps, zoom, graphics, themeJSON)
 }
 
 // startProcessBackend is the spawn seam used by tests. execPath and extraEnv
 // let a test run the worker process from the test binary itself.
-func startProcessBackend(hostSess *host.Session, storage protocol.StorageProvider, execPath string, args, extraEnv []string, caps protocol.Capabilities, zoom float64, graphics int) tabBackendFactory {
+func startProcessBackend(hostSess *host.Session, storage protocol.StorageProvider, execPath string, args, extraEnv []string, caps protocol.Capabilities, zoom float64, graphics int, themeJSON string) tabBackendFactory {
 	return func(_ *engine.Loader, id protocol.SessionID, init protocol.Init, target string) (tabBackend, error) {
 		cfg := processWorkerConfig{
 			Kind:  workerKindTab,
 			Width: init.Width, Height: init.Height,
 			CellW: init.CellW, CellH: init.CellH, Zoom: zoom,
 			Graphics: graphics, TabID: uint64(id), SessionID: uint32(id),
+			Theme: themeJSON,
 		}
 		eng, err := spawnProcessEngine(hostSess, storage, execPath, args, extraEnv, cfg)
 		if err != nil {

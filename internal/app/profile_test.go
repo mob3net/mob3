@@ -14,6 +14,7 @@ import (
 	"github.com/mob3net/mob3/v7/internal/host"
 	"github.com/mob3net/mob3/v7/internal/profile"
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 func TestApplyProfileState(t *testing.T) {
@@ -166,7 +167,10 @@ func TestCaptureProfileConfigFields(t *testing.T) {
 			protocol.ConfigZoom:      "150",
 		},
 	}
-	st := captureProfileState(runOptions{Zoom: "100"}, loop)
+	st := captureProfileState(runOptions{Zoom: "100", ThemeJSON: `{"version":1}`}, loop)
+	if st.Theme.JSON != `{"version":1}` {
+		t.Fatalf("theme JSON = %q", st.Theme.JSON)
+	}
 	if st.Settings.Fields["no-pdf"] != "on" || st.Settings.Fields["no-unicode"] != "on" || st.Settings.Fields["no-js"] != "off" {
 		t.Fatalf("fields = %+v", st.Settings.Fields)
 	}
@@ -498,6 +502,102 @@ func TestPrepareProfileAppliesSettings(t *testing.T) {
 	}
 	if got := again.Settings.Fields["home"]; got != "https://example.com/" {
 		t.Fatalf("home field = %q", got)
+	}
+}
+
+func TestPrepareProfileAppliesTheme(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	pageBG := protocol.Color{R: 1, G: 2, B: 3, A: 255, Set: true}
+	palette := theme.Default()
+	palette.Engine.PageBG = pageBG
+	raw, err := (theme.Theme{Version: theme.Version, Name: "Custom", Palette: palette}).Marshal()
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	payload := profile.NewPayload()
+	if err := payload.Set("theme", 1, storedTheme{JSON: string(raw)}); err != nil {
+		t.Fatalf("set: %v", err)
+	}
+	if _, err := profile.Create(path, payload, nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	o := runOptions{
+		Profile: path, Zoom: "100", Graphics: "none",
+		Explicit: map[string]bool{}, Theme: theme.DefaultTheme(),
+	}
+	c := prepareProfile(&o)
+	if c == nil {
+		t.Fatal("no controller")
+	}
+	defer c.Close()
+	if o.Theme.Name != "Custom" || o.Theme.Palette.Engine.PageBG != pageBG {
+		t.Fatalf("theme = %+v", o.Theme)
+	}
+	if o.ThemeJSON == "" {
+		t.Fatal("theme JSON was not retained for saving")
+	}
+
+	// Saving the same theme keeps it in the profile.
+	c.capture = func() profileState {
+		return profileState{Theme: storedTheme{JSON: o.ThemeJSON}}
+	}
+	if err := c.SaveNow(); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	reloaded, err := profile.Load(path)
+	if err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	again, err := readProfileState(reloaded.Payload())
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if again.Theme.JSON != string(raw) {
+		t.Fatal("saved theme JSON changed")
+	}
+}
+
+func TestPrepareProfileKeepsInvalidTheme(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "profile.bin")
+	bad := `{"version":1,"colors":{"page.bg":"not-a-color"}}`
+	payload := profile.NewPayload()
+	if err := payload.Set("theme", 1, storedTheme{JSON: bad}); err != nil {
+		t.Fatalf("set: %v", err)
+	}
+	if _, err := profile.Create(path, payload, nil); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	o := runOptions{
+		Profile: path, Zoom: "100", Graphics: "none",
+		Explicit: map[string]bool{}, Theme: theme.DefaultTheme(),
+	}
+	c := prepareProfile(&o)
+	if c == nil {
+		t.Fatal("no controller")
+	}
+	defer c.Close()
+	if o.Theme.Palette != theme.Default() {
+		t.Fatal("invalid theme did not fall back to the default")
+	}
+	if o.ThemeJSON != "" {
+		t.Fatal("invalid theme was marked for saving")
+	}
+	c.capture = func() profileState {
+		return profileState{Theme: storedTheme{JSON: o.ThemeJSON}}
+	}
+	if err := c.SaveNow(); err != nil {
+		t.Fatalf("save: %v", err)
+	}
+	reloaded, err := profile.Load(path)
+	if err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	again, err := readProfileState(reloaded.Payload())
+	if err != nil {
+		t.Fatalf("read: %v", err)
+	}
+	if again.Theme.JSON != bad {
+		t.Fatal("invalid stored theme was overwritten")
 	}
 }
 

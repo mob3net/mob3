@@ -15,6 +15,7 @@ import (
 	"github.com/mob3net/mob3/v7/internal/host"
 	"github.com/mob3net/mob3/v7/internal/profile"
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 // maxRestoredTabs matches the front-end snapshot cap. The two sides are
@@ -53,6 +54,11 @@ type profileState struct {
 	History  storedHistory
 	Cookies  storedCookies
 	Storage  storedStorage
+	Theme    storedTheme
+}
+
+type storedTheme struct {
+	JSON string `json:"json,omitempty"`
 }
 
 type storedCookies struct {
@@ -211,6 +217,15 @@ func prepareProfile(o *runOptions) *profileController {
 		c.status = frontend.ProfileUnlocked
 	} else {
 		c.status = frontend.ProfileUnprotected
+	}
+	if st.Theme.JSON != "" {
+		parsed, parseErr := theme.Parse([]byte(st.Theme.JSON))
+		if parseErr != nil {
+			profileNotice("profile %q has an invalid theme: %s; using the default.", path, cleanError(parseErr))
+		} else {
+			o.Theme = parsed
+			o.ThemeJSON = st.Theme.JSON
+		}
 	}
 	applyProfileState(o, st)
 	c.refreshInfo()
@@ -495,6 +510,13 @@ func (c *profileController) applySections(p *profile.Payload, st profileState) e
 	if err := p.Set("storage", 1, st.Storage); err != nil {
 		return err
 	}
+	// An empty JSON value leaves an existing theme section untouched, so an
+	// unreadable stored theme is not silently replaced by the default.
+	if st.Theme.JSON != "" {
+		if err := p.Set("theme", 1, st.Theme); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -698,6 +720,14 @@ func readProfileState(p *profile.Payload) (profileState, error) {
 	if !ignored["storage"] {
 		if _, err := p.Decode("storage", &st.Storage); err != nil {
 			return st, err
+		}
+	}
+	if !ignored["theme"] {
+		if _, err := p.Decode("theme", &st.Theme); err != nil {
+			return st, err
+		}
+		if len(st.Theme.JSON) > theme.MaxBytes {
+			st.Theme.JSON = ""
 		}
 	}
 	st.Settings = normalizeSettings(st.Settings)
@@ -1052,6 +1082,7 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 		return st
 	}
 	snap := loop.Snapshot()
+	st.Theme.JSON = o.ThemeJSON
 	st.Settings.Dark = snap.Dark
 	st.Settings.Zoom = snap.ZoomPercent
 	if st.Settings.Zoom == 0 {

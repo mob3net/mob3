@@ -4,6 +4,7 @@ import (
 	"strconv"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 // runOptions is the validated command-line surface handed to one run.
@@ -41,6 +42,11 @@ type runOptions struct {
 	NoProfile bool
 	Explicit  map[string]bool
 	TargetSet bool
+
+	// Theme is the active palette. ThemeJSON is the raw document to write back
+	// to the profile; empty leaves an existing section untouched.
+	Theme     theme.Theme
+	ThemeJSON string
 }
 
 func onOff(v bool) string {

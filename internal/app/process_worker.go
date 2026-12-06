@@ -10,6 +10,7 @@ import (
 	"github.com/mob3net/mob3/v7/internal/engine"
 	"github.com/mob3net/mob3/v7/internal/frontend"
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 const (
@@ -32,6 +33,7 @@ type processWorkerConfig struct {
 	Graphics      int
 	TabID         uint64
 	SessionID     uint32
+	Theme         string
 }
 
 // runProcessWorker is the engine worker mode. It runs only the engine side over
@@ -104,6 +106,11 @@ func runProcessWorker(o runOptions) int {
 	browserContext.SetStorageProvider(storageClient)
 	engine.SetZoom(zoomFactor)
 	engine.SetNoUnicode(o.NoUnicode)
+	if cfg.Theme != "" {
+		if parsed, err := theme.Parse([]byte(cfg.Theme)); err == nil {
+			engine.SetPalette(parsed.Palette)
+		}
+	}
 	var handler protocol.Handler
 	switch cfg.Kind {
 	case workerKindAutomation:

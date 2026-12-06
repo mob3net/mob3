@@ -67,6 +67,7 @@ var importBoundary = map[string]importRule{
 			"internal/engine": true, "internal/host": true,
 			"internal/frontend": true, "internal/protocol": true,
 			"internal/profile": true, "internal/fileaccess": true,
+			"internal/theme": true,
 		},
 	},
 }

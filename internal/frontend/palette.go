@@ -37,6 +37,10 @@ var (
 	modalDark      = modalPaletteFrom(activePalette.OverlayDark)
 )
 
+// SetPalette installs a palette for the front end. Rendering must happen on
+// the session loop, so this is not called concurrently with a draw.
+func SetPalette(p theme.Palette) { applyPalette(p) }
+
 // applyPalette installs a new palette in the front end. Rendering must happen
 // on the session loop, so this is not called concurrently with a draw.
 func applyPalette(p theme.Palette) {

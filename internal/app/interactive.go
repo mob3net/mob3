@@ -46,7 +46,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		tabs.newBackend = newProcessBackendFactory(
 			hostSess, browserContext, workerArgs(o, os.Args[1:]),
 			capabilitiesFor(nativeGraphicsMode(graphicsMode), cellW, cellH),
-			zoomFactor, int(graphicsMode),
+			zoomFactor, int(graphicsMode), o.ThemeJSON,
 		)
 	}
 
