@@ -507,9 +507,6 @@ func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 
 func (w *configOverlay) openThemeEditor(l *Tab) {
 	w.themeEditing = true
-	if l.Presenter != nil {
-		l.Presenter.SetBracketedPaste(true)
-	}
 	w.themeRunes = []rune(currentThemeJSON)
 	w.themeCursor = len(w.themeRunes)
 	w.themeTop = 0
@@ -525,9 +522,6 @@ func (w *configOverlay) stopThemeEditing(l *Tab) {
 		return
 	}
 	w.themeEditing = false
-	if l.Presenter != nil {
-		l.Presenter.SetBracketedPaste(false)
-	}
 }
 
 // themePasteText keeps JSON line breaks and turns tabs into spaces; other

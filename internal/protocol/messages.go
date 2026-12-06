@@ -160,6 +160,13 @@ type Key struct {
 
 func (Key) commandKind() Kind { return CmdKey }
 
+// Paste inserts one terminal paste into the focused page text control.
+type Paste struct {
+	Text string
+}
+
+func (Paste) commandKind() Kind { return CmdPaste }
+
 // Mouse is a pointer event in content-rectangle cells, zero-based. The front end
 // translates terminal coordinates and strips the chrome rows before sending.
 type Mouse struct {

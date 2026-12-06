@@ -25,9 +25,6 @@ func (w *promptOverlay) layer() windowLayer { return layerPrompt }
 func (w *promptOverlay) persistent() bool   { return false }
 
 func (w *promptOverlay) reset(l *Tab) {
-	if w.promptActive && l.Presenter != nil {
-		l.Presenter.SetBracketedPaste(false)
-	}
 	w.promptActive = false
 	w.promptVim = false
 	w.promptText = ""
@@ -59,9 +56,6 @@ func (w *promptOverlay) startValue(l *Tab, text string, vim, selectAll bool) {
 	w.promptCursor = len(w.promptText)
 	w.promptSelectAll = selectAll
 	w.promptHist.reset()
-	if l.Presenter != nil {
-		l.Presenter.SetBracketedPaste(true)
-	}
 	w.sync(l)
 }
 
@@ -88,9 +82,6 @@ func (w *promptOverlay) close(l *Tab) {
 	w.promptText = ""
 	w.promptCursor = 0
 	w.promptSelectAll = false
-	if l.Presenter != nil {
-		l.Presenter.SetBracketedPaste(false)
-	}
 	l.State.Page = w.promptBase
 	if l.Presenter != nil {
 		l.Presenter.SetState(w.promptBase)
@@ -166,41 +157,14 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 
 const maxPromptPasteRunes = 8192
 
-// promptPasteText keeps a pasted URL on one line and drops terminal controls.
-func promptPasteText(text string) string {
-	var b strings.Builder
-	count := 0
-	for _, r := range text {
-		switch r {
-		case '\n', '\r', '\t':
-			r = ' '
-		}
-		if r < 32 || r == 127 {
-			continue
-		}
-		if count >= maxPromptPasteRunes {
-			break
-		}
-		b.WriteRune(r)
-		count++
-	}
-	return b.String()
-}
-
 func (w *promptOverlay) paste(l *Tab, text string) {
-	text = promptPasteText(text)
+	text = pasteLineText(text, maxPromptPasteRunes)
 	if text == "" {
 		return
 	}
-	if w.promptSelectAll {
-		w.promptText = text
-		w.promptCursor = len(text)
-		w.promptSelectAll = false
-		w.sync(l)
-		return
-	}
-	w.promptText = w.promptText[:w.promptCursor] + text + w.promptText[w.promptCursor:]
-	w.promptCursor += len(text)
+	w.promptText, w.promptCursor = insertPasteText(
+		w.promptText, w.promptCursor, &w.promptSelectAll, text, maxPromptPasteRunes,
+	)
 	w.sync(l)
 }
 

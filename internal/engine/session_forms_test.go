@@ -1176,3 +1176,30 @@ func TestTextareaTypingPatchesLayout(t *testing.T) {
 // TestLongSelectMenuScrolls pins the shared choice-menu painter's scroll
 // window: a long option list follows the active row, and a click maps to the
 // option actually drawn under the pointer rather than the first one.
+
+func TestPasteIntoInputAndTextarea(t *testing.T) {
+	doc := ParseHTML(`<html><body><form action="/go">
+<input name="q" value="old">
+<textarea name="body"></textarea>
+</form></body></html>`)
+	u := mustParse(t, "https://example.com/")
+	b := newTestSession(60, 12)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.rebuild()
+
+	q := inputByName(doc, "q")
+	b.setInputFocus(q)
+	b.Forms.InputSelectAll = true
+	b.PasteInput("a\nb\tc", b)
+	if got := InputValue(q); got != "a b c" {
+		t.Fatalf("input paste = %q", got)
+	}
+
+	area := doc.FindFirst("textarea")
+	b.setInputFocus(area)
+	b.PasteInput("a\nb\tc", b)
+	if got := InputValue(area); got != "a\nb    c" {
+		t.Fatalf("textarea paste = %q", got)
+	}
+}

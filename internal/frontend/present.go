@@ -166,19 +166,6 @@ func (p *Presenter) paintWindows(f *protocol.Frame, st protocol.State) {
 	}
 }
 
-// SetBracketedPaste enables or disables terminal bracketed paste. The theme
-// editor uses it to receive a pasted JSON document as one event.
-func (p *Presenter) SetBracketedPaste(on bool) {
-	if p == nil || p.out == nil {
-		return
-	}
-	if on {
-		_, _ = io.WriteString(p.out, "\x1b[?2004h")
-	} else {
-		_, _ = io.WriteString(p.out, "\x1b[?2004l")
-	}
-}
-
 // SetGraphics installs the terminal image renderer for this presenter. Modes
 // without native graphics leave it nil.
 func (p *Presenter) SetGraphics(mode GraphicsMode, cellW, cellH int) {

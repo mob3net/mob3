@@ -65,6 +65,7 @@ const (
 	CmdImageData
 	CmdLoadPDF
 	CmdFileSelection
+	CmdPaste
 )
 
 const (

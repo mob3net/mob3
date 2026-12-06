@@ -630,6 +630,82 @@ func (s *Session) HandleInputKey(k string, h SessionHooks) bool {
 	return false
 }
 
+// PasteInput inserts one pasted block into the focused text control.
+func (s *Session) PasteInput(text string, h SessionHooks) bool {
+	n := s.Forms.InputFocus
+	if n == nil || IsRangeInput(n) {
+		return false
+	}
+	value := InputValue(n)
+	cur := n.InputCursor
+	if cur < 0 || cur > len(value) {
+		cur = len(value)
+	}
+	text = pasteEngineText(text, n.Tag == "textarea")
+	if text == "" {
+		return false
+	}
+	maxRunes := 2048
+	if limit := MaxLength(n); limit > 0 && limit < maxRunes {
+		maxRunes = limit
+	}
+	all := s.Forms.InputSelectAll
+	if all {
+		value = ""
+		cur = 0
+	}
+	room := maxRunes - utf8.RuneCountInString(value)
+	if room < 0 {
+		room = 0
+	}
+	runes := []rune(text)
+	if len(runes) > room {
+		runes = runes[:room]
+	}
+	text = string(runes)
+	if text == "" {
+		return false
+	}
+	before := inputEditState{value: InputValue(n), caret: n.InputCursor}
+	class := "paste"
+	if all {
+		class = "replace"
+	}
+	s.Forms.RecordInputEdit(n, before, class)
+	s.Forms.InputSelectAll = false
+	n.InputCursor = cur + len(text)
+	s.SetInputValue(n, value[:cur]+text+value[cur:], h)
+	return false
+}
+
+func pasteEngineText(text string, multiline bool) string {
+	var b strings.Builder
+	for _, r := range text {
+		switch r {
+		case '\r':
+			continue
+		case '\n':
+			if multiline {
+				b.WriteRune(r)
+			} else {
+				b.WriteByte(' ')
+			}
+		case '\t':
+			if multiline {
+				b.WriteString("    ")
+			} else {
+				b.WriteByte(' ')
+			}
+		default:
+			if r < 32 || r == 127 {
+				continue
+			}
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 // undoInput restores the text-state before the last user edit in n.
 func (s *Session) undoInput(n *Node, h SessionHooks) {
 	state, ok := s.Forms.UndoInput(n, inputState(n))

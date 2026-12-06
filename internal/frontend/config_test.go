@@ -398,7 +398,9 @@ func TestConfigThemeEditorPasteAppliesOnEsc(t *testing.T) {
 	loop.ThemeChanged = func(t theme.Theme, raw string) { applied = t }
 	raw := "{\n  \"version\": 1,\n  \"name\": \"Paste\",\n  \"colors\": {\"page.bg\": \"#010203\"}\n}"
 	loop.handleShellKey("ctrl-a")
-	loop.handleShellKey("paste:" + raw)
+	if _, err := loop.handleInput("paste:" + raw); err != nil {
+		t.Fatal(err)
+	}
 	if got := string(loop.configOverlay.themeRunes); got != raw {
 		t.Fatalf("pasted text = %q", got)
 	}

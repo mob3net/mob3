@@ -30,6 +30,7 @@ func testCommands() []Command {
 		{Session: 3, Seq: 3, Body: Resize{Width: 80, Height: 24, ContentTop: 2, ContentHeight: 21, CellW: 9, CellH: 18}},
 		{Session: 4, Seq: 4, Body: Scroll{Delta: -3, To: 42, HasTo: true, Top: false, Bottom: true}},
 		{Session: 5, Seq: 5, Body: Key{Token: "ctrl-c"}},
+		{Session: 21, Seq: 21, Body: Paste{Text: "line one\nline two"}},
 		{Session: 6, Seq: 6, Body: Mouse{X: 3, Y: 4, Button: 0, Wheel: -1, Press: true, Motion: true, Shift: true}},
 		{Session: 7, Seq: 7, Body: App{Action: AppToggleDark, Arg: 2}},
 		{Session: 11, Seq: 11, Body: SelectResult{ID: 9, Index: 2, Cancel: true}},

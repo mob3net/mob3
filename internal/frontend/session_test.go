@@ -1659,9 +1659,23 @@ func TestPromptPastesAsOneLine(t *testing.T) {
 	loop := &Tab{Session: s}
 	loop.State.Page = protocol.State{URL: "https://old.example/", FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2}
 	loop.promptOverlay.start(loop, false)
-	loop.handleShellKey("paste:https://example.com/a\nb\tc")
+	if _, err := loop.handleInput("paste:https://example.com/a\nb\tc"); err != nil {
+		t.Fatal(err)
+	}
 	want := "https://example.com/a b c"
 	if loop.promptText != want || loop.promptCursor != len(want) || loop.promptSelectAll {
 		t.Fatalf("paste = %q cursor=%d select=%v", loop.promptText, loop.promptCursor, loop.promptSelectAll)
+	}
+}
+
+func TestPasteRoutesToPageControl(t *testing.T) {
+	s := &recordSession{}
+	tab := &Tab{Session: s}
+	tab.State.Page = protocol.State{FrontendChrome: true, KeysEngine: true}
+	if _, err := tab.handleInput("paste:hello\nworld"); err != nil {
+		t.Fatal(err)
+	}
+	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.Paste{Text: "hello\nworld"}) {
+		t.Fatalf("paste command = %#v", s.cmds)
 	}
 }

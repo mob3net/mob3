@@ -19,12 +19,13 @@ const (
 	termKittyKeysOn       = "\x1b[>19u"
 	termKittyKeysOff      = "\x1b[<u"
 	termDisableMouse      = "\x1b[?1003l\x1b[?1000l\x1b[?1006l"
+	termBracketedPasteOn  = "\x1b[?2004h"
 	termBracketedPasteOff = "\x1b[?2004l"
 	termResetAndLeave     = "\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l"
 )
 
 func enterTerminal(kittyKeys bool) string {
-	seq := termEnterAltScreen + termHideCursor + termDisableWrap + termClearScreen + termEnableMouse
+	seq := termEnterAltScreen + termHideCursor + termDisableWrap + termClearScreen + termEnableMouse + termBracketedPasteOn
 	if kittyKeys {
 		seq += termKittyKeysOn
 	}

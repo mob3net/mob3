@@ -119,6 +119,7 @@ func (b *Session) ApplyScroll(v protocol.Scroll) {
 		b.scrollBy(v.Delta)
 	}
 }
+func (b *Session) ApplyPaste(v protocol.Paste)                 { b.PasteInput(v.Text, b) }
 func (b *Session) ApplyApp(v protocol.App) (bool, error)       { return b.handleAppAction(v) }
 func (b *Session) ApplyFind(v protocol.Find)                   { b.applyFindCommand(v) }
 func (b *Session) ApplySelect(v protocol.SelectResult)         { b.applySelectResult(v) }

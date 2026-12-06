@@ -314,6 +314,9 @@ func (l *Tab) handleDeadInput(k string) (quit bool, err error) {
 	if k == "eof" {
 		return true, nil
 	}
+	if strings.HasPrefix(k, "paste:") {
+		return false, l.handlePaste(strings.TrimPrefix(k, "paste:"))
+	}
 	if ev, ok := ParseMouseToken(k); ok {
 		if l.dismissQuitOnClick(ev) {
 			return false, nil
@@ -445,6 +448,9 @@ func (l *Tab) handleInput(k string) (quit bool, err error) {
 	}
 	if k == "eof" {
 		return true, nil
+	}
+	if strings.HasPrefix(k, "paste:") {
+		return false, l.handlePaste(strings.TrimPrefix(k, "paste:"))
 	}
 	if ev, ok := ParseMouseToken(k); ok {
 		// All-motion reporting sends drag reports for a held side button too;

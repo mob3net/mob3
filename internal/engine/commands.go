@@ -19,6 +19,7 @@ type CommandHooks interface {
 	InvalidateImages(protocol.ImageData)
 	FollowLink(int)
 	HandleKey(string) bool
+	ApplyPaste(protocol.Paste)
 	ProtocolMouse(protocol.Mouse) bool
 	ApplyScroll(protocol.Scroll)
 	ApplyApp(protocol.App) (bool, error)
@@ -69,6 +70,8 @@ func (s *Session) HandleCommand(cmd protocol.Command, h CommandHooks) (bool, err
 			h.Abort()
 		}
 		return h.HandleKey(v.Token), nil
+	case protocol.Paste:
+		h.ApplyPaste(v)
 	case protocol.Mouse:
 		return h.ProtocolMouse(v), nil
 	case protocol.Scroll:

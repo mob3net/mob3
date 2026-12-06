@@ -114,6 +114,9 @@ func AppendCommand(dst []byte, c Command, lim Limits) ([]byte, error) {
 	case Key:
 		kind = CmdKey
 		e.str(v.Token)
+	case Paste:
+		kind = CmdPaste
+		e.str(v.Text)
 	case Mouse:
 		kind = CmdMouse
 		e.i32(v.X)
@@ -489,6 +492,8 @@ func DecodeCommand(src []byte, lim Limits) (Command, []byte, error) {
 		}
 	case CmdKey:
 		body = Key{Token: d.str()}
+	case CmdPaste:
+		body = Paste{Text: d.str()}
 	case CmdMouse:
 		body = Mouse{
 			X:      d.i32(),
