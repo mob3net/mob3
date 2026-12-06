@@ -780,6 +780,12 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 		}
 	}
 	tableW = cursor - x
+	if tableW < 0 {
+		tableW = 0
+	}
+	if tableW > maxLayoutSpan {
+		tableW = maxLayoutSpan
+	}
 	glyphs := make([]rune, tableW)
 	colors := make([]Color, tableW)
 	drawRule := func(k int, above, below []Color, ruleY int) {

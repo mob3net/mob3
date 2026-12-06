@@ -139,6 +139,21 @@ type LayoutBudget struct {
 
 var DefaultLayoutBudget = LayoutBudget{Name: "standard", Time: 2 * time.Second, Frags: 250000, Rows: 200000}
 
+// maxLayoutSpan bounds one resolved box dimension in terminal cells. It is far
+// larger than any real terminal but keeps a crafted CSS length from reaching a
+// huge border, table or justify allocation before the fragment budget applies.
+const maxLayoutSpan = 1 << 16
+
+func clampLayoutSpan(v int) int {
+	if v > maxLayoutSpan {
+		return maxLayoutSpan
+	}
+	if v < -maxLayoutSpan {
+		return -maxLayoutSpan
+	}
+	return v
+}
+
 var layoutBudgetPresets = map[string]LayoutBudget{
 	"low":      {Name: "low", Time: time.Second, Frags: 100000, Rows: 80000},
 	"standard": DefaultLayoutBudget,
@@ -457,6 +472,8 @@ func (l *Layouter) addFill(x, y, w, h int, c Color) {
 	if w <= 0 || h <= 0 || !c.Set || c.A == 0 {
 		return
 	}
+	w = min(w, maxLayoutSpan)
+	h = min(h, maxLayoutSpan)
 	if l.overFragLimit() || l.overRowLimit(y) {
 		l.truncated = true
 		return
@@ -474,6 +491,8 @@ func (l *Layouter) addRule(x, y, w, h int, text string, c Color) {
 	if w <= 0 || h <= 0 || !c.Set || c.A == 0 {
 		return
 	}
+	w = min(w, maxLayoutSpan)
+	h = min(h, maxLayoutSpan)
 	if l.overFragLimit() || l.overRowLimit(y) {
 		l.truncated = true
 		return
@@ -489,6 +508,12 @@ func (l *Layouter) addRule(x, y, w, h int, text string, c Color) {
 func (l *Layouter) addBlockBorder(x, y, w, h, bl, br, bt, bb int, c Color) {
 	if w <= 0 || h <= 0 || !c.Set || c.A == 0 {
 		return
+	}
+	if w > maxLayoutSpan {
+		w = maxLayoutSpan
+	}
+	if h > maxLayoutSpan {
+		h = maxLayoutSpan
 	}
 	// A side thicker than one cell keeps its filled band as an underlay; the
 	// outer glyph ring is still drawn so the border stays visible without
@@ -665,7 +690,7 @@ func (l *Layouter) widthValue(st *Style, v Length, basis int) int {
 			w = 0
 		}
 	}
-	return w
+	return clampLayoutSpan(w)
 }
 
 // absoluteLength reports whether l resolves without the containing block or a
@@ -722,27 +747,33 @@ func (l *Layouter) heightValue(st *Style, v Length, basis int) int {
 			h = 0
 		}
 	}
-	return h
+	return clampLayoutSpan(h)
 }
 
 func (l *Layouter) BoxMetrics(st *Style, availW int) (ml, mr, mt, mb, bl, br, bt, bb, pl, pr, pt, pb int) {
+	if availW > maxLayoutSpan {
+		availW = maxLayoutSpan
+	}
+	if availW < -maxLayoutSpan {
+		availW = -maxLayoutSpan
+	}
 	f := st.FontSize
 	// CSS resolves percentage margins and padding vertically against the
 	// containing block's width. Convert that width to a row basis so
 	// `padding-bottom: 56.25%` keeps the usual 16:9 box.
-	vBasis := int(math.Round(float64(availW) * cellW / cellH))
-	ml = st.Margin[3].ResolveH(availW, f)
-	mr = st.Margin[1].ResolveH(availW, f)
-	mt = st.Margin[0].ResolveV(vBasis, f)
-	mb = st.Margin[2].ResolveV(vBasis, f)
-	bl = usedBorderH(st, 3, availW)
-	br = usedBorderH(st, 1, availW)
-	bt = usedBorderV(st, 0, availW)
-	bb = usedBorderV(st, 2, availW)
-	pl = nonNeg(st.Padding[3].ResolveH(availW, f))
-	pr = nonNeg(st.Padding[1].ResolveH(availW, f))
-	pt = nonNeg(st.Padding[0].ResolveV(vBasis, f))
-	pb = nonNeg(st.Padding[2].ResolveV(vBasis, f))
+	vBasis := clampLayoutSpan(int(math.Round(float64(availW) * cellW / cellH)))
+	ml = clampLayoutSpan(st.Margin[3].ResolveH(availW, f))
+	mr = clampLayoutSpan(st.Margin[1].ResolveH(availW, f))
+	mt = clampLayoutSpan(st.Margin[0].ResolveV(vBasis, f))
+	mb = clampLayoutSpan(st.Margin[2].ResolveV(vBasis, f))
+	bl = clampLayoutSpan(usedBorderH(st, 3, availW))
+	br = clampLayoutSpan(usedBorderH(st, 1, availW))
+	bt = clampLayoutSpan(usedBorderV(st, 0, availW))
+	bb = clampLayoutSpan(usedBorderV(st, 2, availW))
+	pl = clampLayoutSpan(nonNeg(st.Padding[3].ResolveH(availW, f)))
+	pr = clampLayoutSpan(nonNeg(st.Padding[1].ResolveH(availW, f)))
+	pt = clampLayoutSpan(nonNeg(st.Padding[0].ResolveV(vBasis, f)))
+	pb = clampLayoutSpan(nonNeg(st.Padding[2].ResolveV(vBasis, f)))
 	return
 }
 
@@ -883,6 +914,8 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	if pctW < 1 {
 		pctW = 1
 	}
+	availW = clampLayoutSpan(availW)
+	pctW = clampLayoutSpan(pctW)
 	parentCB := l.cb
 	fragStart := len(l.frags)
 	absStart := len(l.abs)
@@ -931,6 +964,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	if contentW < 0 {
 		contentW = 0
 	}
+	contentW = clampLayoutSpan(contentW)
 	// Distribute space left over by width/max-width constraints into auto
 	// margins, so `margin:0 auto` centers the box like a normal browser.
 	if leftover := availW - ml - mr - bl - br - pl - pr - contentW; leftover > 0 {
@@ -950,7 +984,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	top := y + mt
 	contentX := boxX + bl + pl
 	contentY := top + bt + pt
-	boxW := bl + pl + contentW + pr + br
+	boxW := clampLayoutSpan(bl + pl + contentW + pr + br)
 
 	// A positioned box is a containing block for its absolutely positioned
 	// descendants. Its height is filled in once the content has been laid out.
@@ -1128,7 +1162,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 			l.addText(mx, contentY, marker, &ms, n)
 		}
 	}
-	totalH := bt + pt + contentH + pb + bb
+	totalH := clampLayoutSpan(bt + pt + contentH + pb + bb)
 	if bgIndex >= 0 {
 		l.frags[bgIndex].H = totalH
 	}

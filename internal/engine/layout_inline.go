@@ -647,6 +647,9 @@ func (c *inlineCtx) flush(last bool) {
 					remainder--
 				}
 				cellW := it.w + add
+				if cellW > maxLayoutSpan {
+					cellW = maxLayoutSpan
+				}
 				runH := c.l.lineH(it.style)
 				yy := inlineY(it.style, c.y, lineH, runH)
 				spaces := strings.Repeat(" ", cellW)

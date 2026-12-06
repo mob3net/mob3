@@ -21,6 +21,34 @@ func TestLayoutAbortMarksStopped(t *testing.T) {
 	}
 }
 
+func TestHugeCSSWidthIsClamped(t *testing.T) {
+	ly := build(`<style>
+		div { width: 100000000px; padding: 100000000px; border: 1px solid; }
+	</style><div>wide</div>`, 80)
+	if len(ly.Frags) == 0 {
+		t.Fatal("huge box produced no fragments")
+	}
+	for _, f := range ly.Frags {
+		if f.W > maxLayoutSpan || f.H > maxLayoutSpan || f.W < 0 || f.H < 0 {
+			t.Fatalf("fragment span out of bounds: W=%d H=%d", f.W, f.H)
+		}
+	}
+}
+
+func TestHugeTableWidthIsClamped(t *testing.T) {
+	ly := build(`<table style="width:100000000px">
+		<tr><td style="width:100000000px">cell</td></tr>
+	</table>`, 80)
+	if len(ly.Frags) == 0 {
+		t.Fatal("huge table produced no fragments")
+	}
+	for _, f := range ly.Frags {
+		if f.W > maxLayoutSpan || f.H > maxLayoutSpan || f.W < 0 || f.H < 0 {
+			t.Fatalf("table fragment span out of bounds: W=%d H=%d", f.W, f.H)
+		}
+	}
+}
+
 func TestLayoutBudgetPresets(t *testing.T) {
 	if _, ok := ParseLayoutBudget("nonsense"); ok {
 		t.Fatal("invalid budget name accepted")
