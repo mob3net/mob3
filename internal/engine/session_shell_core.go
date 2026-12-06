@@ -491,7 +491,14 @@ func (b *Session) rebuild() {
 // Terminal-side graphics composite above the cell grid, so scaled text is
 // disabled while one is open and the layout is rebuilt without it.
 func (b *Session) overlayOpen() bool {
-	return b.frontendOverlay || b.dialog != nil || (b.download != nil && !b.downloadFrontend) ||
+	return b.frontendOverlay || b.engineOverlayOpen()
+}
+
+// engineOverlayOpen excludes front-end windows: those still compose their own
+// chrome over the content rectangle, so returning a full-screen fallback would
+// make the page jump while the overlay closes.
+func (b *Session) engineOverlayOpen() bool {
+	return b.dialog != nil || (b.download != nil && !b.downloadFrontend) ||
 		(b.notice != nil && !b.noticeFrontend) ||
 		(b.selectMenu != nil && !b.selectFrontend)
 }

@@ -99,7 +99,7 @@ func (b *Session) viewportHeight() int {
 // use: no overlay, console or find bar, and enough rows for a header/footer.
 func (b *Session) frontendChromePath() bool {
 	return b.emitFrames && b.frontendChrome && b.Height >= 3 &&
-		!b.overlayOpen() && !b.consoleOpen && !b.FindActive
+		!b.engineOverlayOpen() && !b.consoleOpen && !b.FindActive
 }
 
 // keysEngine reports whether the engine currently owns key interpretation.

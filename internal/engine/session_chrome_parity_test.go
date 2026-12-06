@@ -20,6 +20,22 @@ func TestStateKeysEngineFlag(t *testing.T) {
 	}
 }
 
+func TestFrontendOverlayKeepsFrontendChrome(t *testing.T) {
+	b := newTestSession(80, 24)
+	b.emitFrames = true
+	b.frontendChrome = true
+	b.frontendOverlay = true
+	st := b.stateMessage()
+	// The front end composes chrome under its own overlay, so the engine must
+	// keep emitting the content rectangle.
+	if !st.FrontendChrome {
+		t.Fatal("front-end overlay handed chrome back to the engine")
+	}
+	if st.Height != 24 || st.HeaderRows == 0 {
+		t.Fatalf("state geometry = %dx%d header=%d", st.Width, st.Height, st.HeaderRows)
+	}
+}
+
 func TestFormFocusKeepsFrontendChrome(t *testing.T) {
 	b := newTestSession(80, 24)
 	b.emitFrames = true
