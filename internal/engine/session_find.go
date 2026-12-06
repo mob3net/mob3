@@ -164,9 +164,9 @@ func (b *Session) focusFindMatch(idx int) {
 
 func (b *Session) findMatchBG(current bool) Color {
 	if current {
-		return RGB(0xff, 0x9d, 0x2a)
+		return activePalette.FindCurrentBG
 	}
-	return RGB(0xff, 0xe0, 0x66)
+	return activePalette.FindMatchBG
 }
 
 func (b *Session) fillFindCells(g *Grid, x, y, w int, current bool) {
@@ -184,7 +184,7 @@ func (b *Session) fillFindCells(g *Grid, x, y, w int, current bool) {
 		w = g.W - x
 	}
 	bg := b.findMatchBG(current)
-	fg := RGB(0x1f, 0x23, 0x28)
+	fg := activePalette.FindMatchFG
 	for xx := x; xx < x+w; xx++ {
 		c := &g.Cells[y*g.W+xx]
 		c.BG = bg

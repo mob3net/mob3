@@ -196,34 +196,34 @@ func (c *inlineCtx) addForm(n *Node, st *Style) {
 	c.addAtomicBox(inlineItem{
 		kind: itemAtomic, w: w, h: h, style: st, node: n,
 		paint: func(x, y int) {
-			bg := RGB(0xea, 0xee, 0xf2)
-			fg := RGB(0x1f, 0x23, 0x28)
+			bg := activePalette.ControlBG
+			fg := activePalette.ControlFG
 			paintStyle := st
 			cl := *st
 			cl.Bold = true
 			switch {
 			case disabled:
-				bg = RGB(0xdc, 0xe0, 0xe4)
-				fg = RGB(0x8a, 0x93, 0x9d)
+				bg = activePalette.ControlDisabledBG
+				fg = activePalette.ControlDisabledFG
 			case readOnly:
-				bg = RGB(0xf1, 0xf3, 0xf5)
-				fg = RGB(0x57, 0x60, 0x6a)
+				bg = activePalette.ControlReadOnlyBG
+				fg = activePalette.ControlReadOnlyFG
 			case n.InputFocused && IsRangeInput(n):
-				bg = RGB(0x2f, 0x6f, 0xbf)
-				fg = RGB(0xff, 0xff, 0xff)
+				bg = activePalette.ControlCheckedBG
+				fg = activePalette.ControlCheckedFG
 			case editable:
 				if n.InputFocused {
-					bg = RGB(0x2f, 0x6f, 0xbf)
-					fg = RGB(0xff, 0xff, 0xff)
+					bg = activePalette.ControlCheckedBG
+					fg = activePalette.ControlCheckedFG
 				} else {
-					bg = RGB(0xd8, 0xe7, 0xf8)
-					fg = RGB(0x1f, 0x23, 0x28)
+					bg = activePalette.ControlSelectedBG
+					fg = activePalette.ControlSelectedFG
 				}
 			}
 			if !disabled && !readOnly && strings.EqualFold(n.Attr("type"), "color") {
 				if swatch, ok := ParseColor(InputValue(n), Color{}); ok && swatch.Set && swatch.A > 0 {
 					bg = swatch
-					fg = ReadableFG(RGB(0x1f, 0x23, 0x28), bg)
+					fg = ReadableFG(activePalette.PageFG, bg)
 					if n.InputFocused {
 						cl.Bold = true
 					}
@@ -306,11 +306,11 @@ func (c *inlineCtx) addMultiSelect(n *Node, st *Style) {
 		kind: itemAtomic, w: boxW, h: len(opts), style: st, node: n,
 		paint: func(x, y int) {
 			for i, opt := range opts {
-				bg := RGB(0xea, 0xee, 0xf2)
-				fg := RGB(0x1f, 0x23, 0x28)
+				bg := activePalette.ControlBG
+				fg := activePalette.ControlFG
 				rowStyle := st
 				if opt.HasAttr("selected") {
-					bg = RGB(0xd8, 0xe7, 0xf8)
+					bg = activePalette.ControlSelectedBG
 					cl := *st
 					cl.Color = fg
 					rowStyle = &cl
@@ -342,17 +342,17 @@ func (c *inlineCtx) addTextarea(n *Node, st *Style) {
 	c.addAtomicBox(inlineItem{
 		kind: itemAtomic, w: boxW, h: len(rows), style: st, node: n,
 		paint: func(x, y int) {
-			bg := RGB(0xea, 0xee, 0xf2)
+			bg := activePalette.ControlBG
 			paintStyle := st
 			if editable {
 				cl := *st
 				cl.Bold = true
 				if n.InputFocused {
-					bg = RGB(0x2f, 0x6f, 0xbf)
-					cl.Color = RGB(0xff, 0xff, 0xff)
+					bg = activePalette.ControlCheckedBG
+					cl.Color = activePalette.ControlCheckedFG
 				} else {
-					bg = RGB(0xd8, 0xe7, 0xf8)
-					cl.Color = RGB(0x1f, 0x23, 0x28)
+					bg = activePalette.ControlSelectedBG
+					cl.Color = activePalette.ControlSelectedFG
 				}
 				cl.Background = bg
 				paintStyle = &cl

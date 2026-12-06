@@ -1,24 +1,35 @@
 package engine
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
+
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
-// AppPageCSS is the shared stylesheet for MOB3's own pages: help, history,
-// the blocked page and the error pages. It gives them one centered reading
-// column, heading scale, table, secondary-text and warning style.
-// Page-specific rules are appended by AppPageHTML.
-const AppPageCSS = `body { max-width: 900px; margin: 8px auto; }
+// appPageCSSFor builds the shared stylesheet for MOB3's own pages: help,
+// history, the blocked page and the error pages. It gives them one centered
+// reading column, heading scale, table, secondary-text and warning style.
+func appPageCSSFor(p enginePalette) string {
+	return fmt.Sprintf(`body { max-width: 900px; margin: 8px auto; }
 h1 { font-size: 32px; margin-bottom: 4px; }
 h2 { margin: 16px 0 4px; }
 table { border-collapse: collapse; margin: 12px 0; }
-th, td { padding: 5px 10px; text-align: left; border-bottom: 1px solid #d0d7de; vertical-align: top; }
-th { color: #57606a; }
-.muted { color: #57606a; }
-.warn { background: #fff3cd; border: 1px solid #d4a72c; padding: 8px; color: #442c00; }
-pre { color: #57606a; white-space: pre-wrap; }
-`
+th, td { padding: 5px 10px; text-align: left; border-bottom: 1px solid %s; vertical-align: top; }
+th { color: %s; }
+.muted { color: %s; }
+.warn { background: %s; border: 1px solid %s; padding: 8px; color: %s; }
+pre { color: %s; white-space: pre-wrap; }
+`,
+		hexColor(p.Border), hexColor(p.MutedFG), hexColor(p.MutedFG),
+		hexColor(p.WarnBG), hexColor(p.WarnBorder), hexColor(p.WarnFG),
+		hexColor(p.MutedFG))
+}
+
+// AppPageCSS is the shared stylesheet for MOB3's own pages. Page-specific
+// rules are appended by AppPageHTML.
+var AppPageCSS = appPageCSSFor(enginePaletteFrom(theme.Default().Engine))
 
 // AppPageHTML wraps body markup in the shell shared by the built-in pages.
 // extraCSS is appended to AppPageCSS for page-specific rules. title and body

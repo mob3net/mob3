@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 )
@@ -421,8 +422,8 @@ retry if you trust the site.</p>
 <p>The requested page was not loaded. Try a different source, use the site's
 direct or alternative URL, or open it in a full browser.</p>
 <p>URL: <b>` + EscapeHTML(rawURL) + `</b></p>`
-	const css = `h1 { color: #b42318; }
-.try { margin: 16px 0; padding: 8px; border: 1px solid #2f6feb; background: #eef4ff; }
-`
+	css := fmt.Sprintf(`h1 { color: %s; }
+.try { margin: 16px 0; padding: 8px; border: 1px solid %s; background: %s; }
+`, hexColor(activePalette.BlockedTitleFG), hexColor(activePalette.BlockedTryBorder), hexColor(activePalette.BlockedTryBG))
 	return AppPageHTML("Site blocked", css, body)
 }

@@ -344,10 +344,10 @@ func (s Selection) paintRect(g *Grid, layout *Layout, scroll, top, bottom int) {
 
 // paintCells tints the part of one text fragment between x0 and x1.
 var (
-	selectionBG = RGB(0x2f, 0x6f, 0xbf)
-	selectionFG = RGB(0xf8, 0xfa, 0xfc)
-	caretBG     = RGB(0xf2, 0xc9, 0x4c)
-	caretFG     = RGB(0x1f, 0x23, 0x28)
+	selectionBG = activePalette.SelectionBG
+	selectionFG = activePalette.SelectionFG
+	caretBG     = activePalette.CaretBG
+	caretFG     = activePalette.CaretFG
 )
 
 func (s Selection) paintCells(g *Grid, f *Frag, scroll, top, bottom, x0, x1 int) {

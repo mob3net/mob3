@@ -235,7 +235,7 @@ func (s *Style) LineHeightCells() int {
 func defaultStyle() *Style {
 	return &Style{
 		Display:        "inline",
-		Color:          RGB(0x1f, 0x23, 0x28),
+		Color:          activePalette.PageFG,
 		FontSize:       16,
 		TextAlign:      "left",
 		LineHeight:     1,
@@ -243,7 +243,7 @@ func defaultStyle() *Style {
 		BoxSizing:      "content-box",
 		ListStyle:      "disc",
 		FlexShrink:     1,
-		BorderColor:    RGB(0xd0, 0xd7, 0xde),
+		BorderColor:    activePalette.Border,
 		ObjectPosX:     0.5,
 		ObjectPosY:     0.5,
 		BackgroundPosX: 0.5,

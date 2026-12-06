@@ -16,6 +16,7 @@ type Palette struct {
 	Scrollbar   ScrollbarPalette
 	Status      StatusPalette
 	Canvas      CanvasPalette
+	Engine      EnginePalette
 }
 
 // ChromePalette holds header, footer, tab, URL, prompt and find-bar colours.
@@ -82,6 +83,41 @@ type StatusPalette struct {
 // arrives, split by dark mode.
 type CanvasPalette struct {
 	Light, Dark protocol.Color
+}
+
+// EnginePalette holds the colours used by MOB3-owned engine surfaces: the
+// default page canvas, generated pages, forms, selection, find and hints.
+type EnginePalette struct {
+	PageBG, PageFG                   protocol.Color
+	LinkFG, MutedFG                  protocol.Color
+	Border, CodeBG, TableHeaderBG    protocol.Color
+	FormBorder, FormBG, FormFG       protocol.Color
+	WarnBG, WarnBorder, WarnFG       protocol.Color
+	BlockedTitleFG                   protocol.Color
+	BlockedTryBG, BlockedTryBorder   protocol.Color
+	PDFNoteFG, PDFPageNoFG           protocol.Color
+	PDFRuleFG                        protocol.Color
+	SelectionBG, SelectionFG         protocol.Color
+	PageSelectionBG, PageSelectionFG protocol.Color
+	CaretBG, CaretFG                 protocol.Color
+	FocusBG, FocusFG                 protocol.Color
+	HintBG, HintFG                   protocol.Color
+	HintMatchBG, HintMatchFG         protocol.Color
+	FindMatchBG, FindCurrentBG       protocol.Color
+	FindMatchFG                      protocol.Color
+	ImagePlaceholderBG               protocol.Color
+	BackgroundPlaceholderBG          protocol.Color
+	ControlBG, ControlFG             protocol.Color
+	ControlDisabledBG                protocol.Color
+	ControlDisabledFG                protocol.Color
+	ControlReadOnlyBG                protocol.Color
+	ControlReadOnlyFG                protocol.Color
+	ControlCheckedBG                 protocol.Color
+	ControlCheckedFG                 protocol.Color
+	ControlSelectedBG                protocol.Color
+	ControlSelectedFG                protocol.Color
+	IFrameFG, IFrameBG               protocol.Color
+	White                            protocol.Color
 }
 
 // Default returns the built-in palette.
@@ -178,6 +214,57 @@ func Default() Palette {
 		Canvas: CanvasPalette{
 			Light: rgb(0xff, 0xff, 0xff),
 			Dark:  rgb(0x1b, 0x20, 0x27),
+		},
+		Engine: EnginePalette{
+			PageBG:                  rgb(0xff, 0xff, 0xff),
+			PageFG:                  rgb(0x1f, 0x23, 0x28),
+			LinkFG:                  rgb(0x06, 0x45, 0xad),
+			MutedFG:                 rgb(0x57, 0x60, 0x6a),
+			Border:                  rgb(0xd0, 0xd7, 0xde),
+			CodeBG:                  rgb(0xf6, 0xf8, 0xfa),
+			TableHeaderBG:           rgb(0xf3, 0xf4, 0xf6),
+			FormBorder:              rgb(0x8c, 0x95, 0x9f),
+			FormBG:                  rgb(0xf6, 0xf8, 0xfa),
+			FormFG:                  rgb(0x1f, 0x23, 0x28),
+			WarnBG:                  rgb(0xff, 0xf3, 0xcd),
+			WarnBorder:              rgb(0xd4, 0xa7, 0x2c),
+			WarnFG:                  rgb(0x44, 0x2c, 0x00),
+			BlockedTitleFG:          rgb(0xb4, 0x23, 0x18),
+			BlockedTryBG:            rgb(0xee, 0xf4, 0xff),
+			BlockedTryBorder:        rgb(0x2f, 0x6f, 0xeb),
+			PDFNoteFG:               rgb(0x8a, 0x4b, 0x00),
+			PDFPageNoFG:             rgb(0x9a, 0x9a, 0x9a),
+			PDFRuleFG:               rgb(0xb3, 0xb3, 0xb3),
+			SelectionBG:             rgb(0x2f, 0x6f, 0xbf),
+			SelectionFG:             rgb(0xf8, 0xfa, 0xfc),
+			PageSelectionBG:         rgb(0x1f, 0x4f, 0x9f),
+			PageSelectionFG:         rgb(0xf8, 0xfa, 0xfc),
+			CaretBG:                 rgb(0xf2, 0xc9, 0x4c),
+			CaretFG:                 rgb(0x1f, 0x23, 0x28),
+			FocusBG:                 rgb(0xff, 0xe0, 0x66),
+			FocusFG:                 rgb(0x1f, 0x23, 0x28),
+			HintBG:                  rgb(0xff, 0xd7, 0x00),
+			HintFG:                  rgb(0x1f, 0x23, 0x28),
+			HintMatchBG:             rgb(0xc6, 0x28, 0x28),
+			HintMatchFG:             rgb(0xff, 0xff, 0xff),
+			FindMatchBG:             rgb(0xff, 0xe0, 0x66),
+			FindCurrentBG:           rgb(0xff, 0x9d, 0x2a),
+			FindMatchFG:             rgb(0x1f, 0x23, 0x28),
+			ImagePlaceholderBG:      rgb(0xe9, 0xed, 0xf1),
+			BackgroundPlaceholderBG: rgb(0x76, 0x76, 0x76),
+			ControlBG:               rgb(0xea, 0xee, 0xf2),
+			ControlFG:               rgb(0x1f, 0x23, 0x28),
+			ControlDisabledBG:       rgb(0xdc, 0xe0, 0xe4),
+			ControlDisabledFG:       rgb(0x8a, 0x93, 0x9d),
+			ControlReadOnlyBG:       rgb(0xf1, 0xf3, 0xf5),
+			ControlReadOnlyFG:       rgb(0x57, 0x60, 0x6a),
+			ControlCheckedBG:        rgb(0x2f, 0x6f, 0xbf),
+			ControlCheckedFG:        rgb(0xff, 0xff, 0xff),
+			ControlSelectedBG:       rgb(0xd8, 0xe7, 0xf8),
+			ControlSelectedFG:       rgb(0x1f, 0x23, 0x28),
+			IFrameFG:                rgb(0x9a, 0xa0, 0xa6),
+			IFrameBG:                rgb(0x00, 0x00, 0x00),
+			White:                   rgb(0xff, 0xff, 0xff),
 		},
 	}
 }

@@ -185,13 +185,13 @@ func (h *dumpHandler) run(ctx context.Context, out protocol.EventSink) error {
 	if height > rowCap {
 		height = rowCap
 	}
-	pageFG := RGB(0x1f, 0x23, 0x28)
+	pageFG := activePalette.PageFG
 	if layout.Body != nil && layout.Body.Style != nil && layout.Body.Style.Color.Set {
 		pageFG = layout.Body.Style.Color
 	}
 	pageBG := layout.PageBG
 	if !pageBG.Set {
-		pageBG = RGB(255, 255, 255)
+		pageBG = activePalette.PageBG
 	}
 	g := NewGrid(o.Width, height, pageFG, pageBG)
 	PaintLayout(g, layout, 0, 0, height, nil, pageFG)

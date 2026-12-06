@@ -17,7 +17,7 @@ in `internal/protocol`; this section records ownership.
 | `internal/textedit` | Shared single-line text editing for form fields, the URL prompt, JS dialogs, find and console inputs. Standard library only. |
 | `internal/textwidth` | Shared terminal-cell text arithmetic: rune/string widths and the wide-rune table, truncation, padding, tail windows and wrapping. Standard library only. |
 | `internal/movekeys` | Shared movement table and line/half/page step deltas for page and console scrolling, the wheel direction, and the line/top/bottom subset used by list selection. Standard library only. |
-| `internal/theme` | The browser UI colour palette: grouped defaults for chrome, overlays, console, hints, scrollbar, status and blank-canvas colours. Stage one ships only the built-in default; theme parsing and profile storage come later. Imports only `internal/protocol`. |
+| `internal/theme` | The browser UI colour palette: grouped defaults for chrome, overlays, console, hints, scrollbar, status, blank-canvas and engine surfaces (generated pages, forms, selection, find, hints). Stage one ships only the built-in default; theme parsing and profile storage come later. Imports only `internal/protocol`. |
 | `internal/profile` | The opt-in profile file: default-path resolution, unprotected and PBKDF2/AES-GCM formats, atomic replacement, exclusive locking, size caps and the versioned section payload. Standard library only; owned by `app`. |
 | `internal/fileaccess` | The app-owned explicit local-file boundary: bounded reads, streaming regular-file opens, regular-file checks, streaming temporary downloads, atomic commit and overwrite refusal. Standard library only; never imported by the engine or host. No user-facing file path is wired yet. |
 | `internal/engine` | HTML/CSS parsing and style, document loading through `protocol.Host`, layout, paint into a content-rect frame, sobek and the DOM, PDF text extraction, image and SVG decoding, find, selection, hints, reader, dark palette. |
@@ -30,7 +30,7 @@ Allowed imports:
 ```
 app         -> engine, host, frontend, protocol, profile, fileaccess
 frontend    -> protocol, textedit, textwidth, movekeys, theme
-engine      -> protocol, textedit, textwidth, movekeys
+engine      -> protocol, textedit, textwidth, movekeys, theme
 host        -> protocol
 theme       -> protocol
 protocol    -> standard library only
@@ -247,8 +247,8 @@ child of the MCP server; `-process=single` keeps them in one process.
   path, `State.KeysEngine` stays true for key routing, but `State.FrontendChrome`
   stays true and the front end composes the header, footer and scrollbar.
 - The engine imports only `internal/protocol`, `internal/textedit`,
-  `internal/textwidth` and `internal/movekeys` (plus approved vendored
-  modules), and the dependency test enforces that. It does
+  `internal/textwidth`, `internal/movekeys` and `internal/theme` (plus
+  approved vendored modules), and the dependency test enforces that. It does
   not import
   `internal/frontend`, `internal/host`, `net/http` or `os`: encoders and the
   graphics renderer are injected by the app, and host state arrives through
@@ -456,7 +456,8 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/textedit/textedit.go` | Shared single-line editor: caret and word motion, deletion, selection replacement, insertion and length caps, used by page form fields and the front-end URL, dialog, find and console inputs. |
 | `internal/textwidth/textwidth.go` | Shared terminal-cell text arithmetic: rune/string widths and the wide-rune table, truncation, padding, tail windows, wrapping and hanging indent, used by engine layout/paint and front-end chrome, dialogs and console. |
 | `internal/movekeys/movekeys.go` | Shared movement: key-token lookup, line/half/page step deltas and the wheel-step direction, used by page scrolling and the front-end console; list overlays reuse the line/top/bottom subset. |
-| `internal/theme/theme.go` | The built-in UI palette: grouped chrome, overlay (light/dark), console, hint, scrollbar, status and blank-canvas colours. Values reproduce the previous hard-coded front-end colours; no parsing or profile I/O yet. |
+| `internal/theme/theme.go` | The built-in UI palette: grouped chrome, overlay (light/dark), console, hint, scrollbar, status, blank-canvas and engine colours. Values reproduce the previous hard-coded colours; no parsing or profile I/O yet. |
+| `internal/engine/palette.go` | Converts the shared palette into the engine's `Color` type, holds the active engine palette, rebuilds the UA/reader/generated-page stylesheets and refreshes package-level selection and placeholder colours. |
 | `internal/engine/tab_order.go` | Standard Tab-order target discovery: links, controls and one stop per radio group. |
 | `internal/engine/form_step.go` | Radio-group, single-select and multi-select stepping, including disabled/hidden skips and selected-option updates. |
 | `internal/engine/dark.go` | Dark-mode post-layout palette remap: light backgrounds become dark, dark text becomes light, hues are preserved for links and accents. |

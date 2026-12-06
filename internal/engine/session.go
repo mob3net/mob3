@@ -102,7 +102,7 @@ func (s *Session) PageFG() Color {
 	if s.Layout != nil && s.Layout.Body != nil && s.Layout.Body.Style != nil && s.Layout.Body.Style.Color.Set {
 		return s.Layout.Body.Style.Color
 	}
-	return RGB(0x1f, 0x23, 0x28)
+	return activePalette.PageFG
 }
 
 // PageBG returns the page's background color.
@@ -110,7 +110,7 @@ func (s *Session) PageBG() Color {
 	if s.Layout != nil && s.Layout.PageBG.Set {
 		return s.Layout.PageBG
 	}
-	return RGB(255, 255, 255)
+	return activePalette.PageBG
 }
 
 // FocusedLink returns the currently focused link.

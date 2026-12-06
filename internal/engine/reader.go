@@ -1,28 +1,36 @@
 package engine
 
 import (
+	"fmt"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
-// ReaderRules is the author stylesheet used for the article view. It keeps the
-// text column narrow on wide terminals and gives paragraphs room to breathe.
-var ReaderRules = ParseStylesheet(`
-html { background:#ffffff; }
-body { background:#ffffff; color:#1f2328; }
+// readerRulesFor returns the article stylesheet for one engine palette.
+func readerRulesFor(p enginePalette) string {
+	return fmt.Sprintf(`
+html { background:%s; }
+body { background:%s; color:%s; }
 article { display:block; max-width:600px; margin:16px auto; padding:0 8px; text-align:justify; }
 form { display:flex; gap:8px; margin:16px 0; }
 input[type=search] { flex:1; }
 h1 { margin:24px 0 24px; }
 h2 { margin:20px 0 8px; }
 h3, h4, h5, h6 { margin:16px 0 6px; }
-h1, h2, h3, h4, h5, h6 { text-align:left; color:#1f2328; text-decoration:none; }
+h1, h2, h3, h4, h5, h6 { text-align:left; color:%s; text-decoration:none; }
 p { margin:10px 0; }
 ul, ol { margin:10px 0; }
 blockquote { margin:12px 16px; }
 pre { margin:12px 0; }
-`)
+`, hexColor(p.PageBG), hexColor(p.PageBG), hexColor(p.PageFG), hexColor(p.PageFG))
+}
+
+// ReaderRules is the author stylesheet used for the article view. It keeps the
+// text column narrow on wide terminals and gives paragraphs room to breathe.
+var ReaderRules = ParseStylesheet(readerRulesFor(enginePaletteFrom(theme.Default().Engine)))
 
 // readerStats is the text profile used to rank candidate article containers.
 type readerStats struct {

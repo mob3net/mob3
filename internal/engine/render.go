@@ -486,8 +486,8 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 	if ly == nil {
 		return
 	}
-	focusBG := RGB(0xff, 0xe0, 0x66)
-	focusFG := RGB(0x1f, 0x23, 0x28)
+	focusBG := activePalette.FocusBG
+	focusFG := activePalette.FocusFG
 	// Fixed and sticky chrome is painted after the page. Native terminal images
 	// are composited above the text grid and cannot be erased by those fills or
 	// glyphs, so any image that scrolls under chrome falls back to half-block
@@ -834,7 +834,7 @@ func PaintImage(g *Grid, img image.Image, crop image.Rectangle, x, y, w, h, rowS
 			cell := &g.Cells[gy*g.W+gx]
 			under := cell.BG
 			if !under.Set {
-				under = RGB(255, 255, 255)
+				under = activePalette.White
 			}
 			t := sampleColumn(img, b, col, w, top)
 			bo := sampleColumn(img, b, col, w, bot)
@@ -985,11 +985,11 @@ func StripTerminalControls(s string) string {
 // are switched off. #767676 is the tone where both black and white text keep
 // roughly 4.6:1 contrast, so the page's own text colour stays legible without
 // forcing the contrast fallback to flip it.
-var backgroundPlaceholderBG = RGB(0x76, 0x76, 0x76)
+var backgroundPlaceholderBG = activePalette.BackgroundPlaceholderBG
 
 // imagePlaceholderBG is the light neutral behind a missing image's alt label.
 // PaintLayout's readable-foreground pass keeps the label legible on it.
-var imagePlaceholderBG = RGB(0xe9, 0xed, 0xf1)
+var imagePlaceholderBG = activePalette.ImagePlaceholderBG
 
 // BackgroundPlaceholderBG is the neutral fill used when backgrounds are hidden.
 var BackgroundPlaceholderBG = backgroundPlaceholderBG

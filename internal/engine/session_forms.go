@@ -70,8 +70,8 @@ func (b *Session) paintControlFocus(g *Grid, top, bottom int) {
 	if b.Forms.ControlOption != nil {
 		target = b.Forms.ControlOption
 	}
-	bg := RGB(0xff, 0xd7, 0x00)
-	fg := RGB(0x1f, 0x23, 0x28)
+	bg := activePalette.HintBG
+	fg := activePalette.HintFG
 	for i := range b.Layout.Frags {
 		f := &b.Layout.Frags[i]
 		if f.Node != target || f.Kind != FragText && f.Kind != FragImage {

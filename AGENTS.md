@@ -268,8 +268,8 @@ published by the Pages build.
   loader, headless automation and
   the one-shot dump handler. It reaches the network only through
   `protocol.Host` and has no terminal or chrome output of its own. Production
-  imports only `internal/protocol`, `internal/textedit`, `internal/textwidth`
-  and `internal/movekeys` (plus approved vendored modules). The engine
+  imports only `internal/protocol`, `internal/textedit`, `internal/textwidth`,
+  `internal/movekeys` and `internal/theme` (plus approved vendored modules). The engine
   has no fallback chrome, console, dialog, find-bar or hint-overlay rendering
   and no fallback shell/prompt input; the front end owns those. Nothing under
   `internal` is imported from outside this module.
@@ -316,8 +316,8 @@ published by the Pages build.
   opt-in profile; the 20-entry download manager list is memory-only. The allowed
   imports are `app` → `engine`, `host`, `frontend`, `protocol`, `profile`,
   `fileaccess`, each of `engine`, `frontend` → `protocol`, `textedit`,
-  `textwidth`, `movekeys`, plus `frontend` → `theme`, `theme` → `protocol`
-  and `host` → `protocol`;
+  `textwidth`, `movekeys`, `theme`, plus `theme` → `protocol` and
+  `host` → `protocol`;
   `internal/profile` and `internal/fileaccess` import only the standard
   library. The
   front end and the host never

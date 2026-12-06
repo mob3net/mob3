@@ -401,7 +401,7 @@ func buildLayout(root *Node, author []Rule, width, viewportH int, bigText, dark,
 	if body == nil && html != nil {
 		body = html.FindFirst("body")
 	}
-	pageBG := RGB(255, 255, 255)
+	pageBG := activePalette.PageBG
 	explicitBG := false
 	if body != nil && body.Style != nil && Opaque(body.Style.Background) {
 		pageBG = body.Style.Background
@@ -1144,7 +1144,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 		st.Display != "table" && !(n.Tag == "table" && st.Display == "block") {
 		bc := st.BorderColor
 		if !bc.Set {
-			bc = RGB(0xd0, 0xd7, 0xde)
+			bc = activePalette.Border
 		}
 		l.addBlockBorder(boxX, top, boxW, totalH, bl, br, bt, bb, bc)
 	}

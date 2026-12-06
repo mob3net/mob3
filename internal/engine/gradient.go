@@ -374,7 +374,7 @@ func blendColorOver(base, over Color) Color {
 		return over
 	}
 	if !base.Set {
-		base = RGB(255, 255, 255)
+		base = activePalette.PageBG
 	}
 	a := float64(over.A) / 255
 	lerp := func(x, y uint8) uint8 {

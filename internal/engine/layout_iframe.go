@@ -142,14 +142,14 @@ func (l *Layouter) paintIFrame(n *Node, x, y, w, h int) {
 	}
 	l.frags = append(l.frags, Frag{
 		Kind: FragFrame, X: x, Y: y, W: w, H: h,
-		Color: RGB(0, 0, 0), Node: n,
+		Color: activePalette.IFrameBG, Node: n,
 	})
 	label := "i"
 	if w >= iframeLabelCells {
 		label = "iframe"
 	}
 	st := defaultStyle()
-	st.Color = RGB(0x9a, 0xa0, 0xa6)
-	st.Background = RGB(0, 0, 0)
+	st.Color = activePalette.IFrameFG
+	st.Background = activePalette.IFrameBG
 	l.addText(x, y, label, st, n)
 }

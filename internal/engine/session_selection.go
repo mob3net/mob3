@@ -163,13 +163,13 @@ func (b *Session) copyRenderedPage(visibleOnly bool) {
 		b.status = "Nothing to copy"
 		return
 	}
-	pageFG := RGB(0x1f, 0x23, 0x28)
+	pageFG := activePalette.PageFG
 	if ly.Body != nil && ly.Body.Style != nil && ly.Body.Style.Color.Set {
 		pageFG = ly.Body.Style.Color
 	}
 	pageBG := ly.PageBG
 	if !pageBG.Set {
-		pageBG = RGB(255, 255, 255)
+		pageBG = activePalette.PageBG
 	}
 	const chunkRows = 256
 	var out strings.Builder

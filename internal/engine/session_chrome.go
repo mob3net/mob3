@@ -41,8 +41,8 @@ func (b *Session) paintInputSelection(g *Grid, top, bottom int) {
 	if !b.Forms.InputSelectAll || n == nil || b.Layout == nil {
 		return
 	}
-	selBG := RGB(0x1f, 0x4f, 0x9f)
-	selFG := RGB(0xf8, 0xfa, 0xfc)
+	selBG := activePalette.PageSelectionBG
+	selFG := activePalette.PageSelectionFG
 	for i := range b.Layout.Frags {
 		f := &b.Layout.Frags[i]
 		if f.Kind != FragText || f.Node != n || f.W < 4 {
@@ -82,7 +82,7 @@ func (b *Session) paintInputCursor(g *Grid, top, bottom int) {
 	if ch == 0 || textwidth.RuneWidth(ch) != 1 {
 		ch = ' '
 	}
-	g.Put(x, y, ch, &Style{Bold: true}, RGB(0x2f, 0x6f, 0xbf), RGB(0xff, 0xff, 0xff))
+	g.Put(x, y, ch, &Style{Bold: true}, activePalette.SelectionBG, activePalette.White)
 }
 
 func (b *Session) draw() {

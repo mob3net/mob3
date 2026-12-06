@@ -212,19 +212,21 @@ func PDFDisplayName(u *url.URL) string {
 	return base
 }
 
-// pdfStyle is the generated page's stylesheet. The viewport holds the page
+// pdfStyleFor is the generated page's stylesheet. The viewport holds the page
 // text and a separator after each page; the page count and file name live in
-// the browser footer instead. The %d is the page width in terminal cells,
-// derived from the widest line; ch units map to one cell, so the centered
-// reading column keeps its width when the layout zoom changes.
-const pdfStyle = `
+// the browser footer instead. The width is in terminal cells, derived from the
+// widest line; ch units map to one cell, so the centered reading column keeps
+// its width when the layout zoom changes.
+func pdfStyleFor(p enginePalette, width int) string {
+	return fmt.Sprintf(`
 body { margin: 12px 16px; }
-.pdf-note { color: #8a4b00; font-size: 14px; margin: 4px 0 10px; }
+.pdf-note { color: %s; font-size: 14px; margin: 4px 0 10px; }
 .pdf-page { width: 100%%; max-width: %dch; margin: 0 auto 12px; padding: 0; }
 pre.pdf-text { white-space: pre-wrap; font-size: 14px; line-height: 1.3; margin: 0; padding: 0; background: transparent; }
-.pdf-page-no { color: #9a9a9a; font-size: 12px; text-align: right; margin: 4px 0 0; }
-pre.pdf-rule { color: #b3b3b3; font-size: 14px; line-height: 1.3; margin: 0; padding: 0; background: transparent; white-space: nowrap; overflow: hidden; }
-`
+.pdf-page-no { color: %s; font-size: 12px; text-align: right; margin: 4px 0 0; }
+pre.pdf-rule { color: %s; font-size: 14px; line-height: 1.3; margin: 0; padding: 0; background: transparent; white-space: nowrap; overflow: hidden; }
+`, hexColor(p.PDFNoteFG), width, hexColor(p.PDFPageNoFG), hexColor(p.PDFRuleFG))
+}
 
 // PDFPageHTML renders the extracted document as a normal HTML page.
 func PDFPageHTML(doc *PDFDocument, finalURL *url.URL) string {
@@ -239,7 +241,7 @@ func PDFPageHTML(doc *PDFDocument, finalURL *url.URL) string {
 	b.WriteString("<!DOCTYPE html><html><head><title>")
 	b.WriteString(EscapeHTML(title))
 	b.WriteString("</title><style>")
-	b.WriteString(fmt.Sprintf(pdfStyle, PDFPageWidth(doc.PageCells)))
+	b.WriteString(pdfStyleFor(activePalette, PDFPageWidth(doc.PageCells)))
 	b.WriteString("</style></head><body>")
 
 	// With pages present the body holds only page text: the per-page

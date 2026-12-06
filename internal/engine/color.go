@@ -262,7 +262,7 @@ func ReadableFG(fg, bg Color) Color {
 		return fg
 	}
 	if lb >= 128 {
-		return RGB(0x1f, 0x23, 0x28)
+		return activePalette.PageFG
 	}
-	return RGB(0xff, 0xff, 0xff)
+	return activePalette.White
 }

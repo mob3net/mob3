@@ -380,11 +380,11 @@ func PaintHintLabels(g *Grid, layout *Layout, targets []HintTarget, hints []Link
 		if !strings.HasPrefix(h.Label, prefix) {
 			continue
 		}
-		bg := RGB(0xff, 0xd7, 0x00)
-		fg := RGB(0x1f, 0x23, 0x28)
+		bg := activePalette.HintBG
+		fg := activePalette.HintFG
 		if h.Target >= 0 && h.Target < len(targets) && targets[h.Target].Dismiss {
-			bg = RGB(0xc6, 0x28, 0x28)
-			fg = RGB(0xff, 0xff, 0xff)
+			bg = activePalette.HintMatchBG
+			fg = activePalette.HintMatchFG
 		}
 		if len(h.Chars) == 0 {
 			paintHintFallback(g, layout, targets, h, prefix, scroll, top, bottom, color, st, fg, bg)
