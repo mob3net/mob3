@@ -196,7 +196,7 @@ page_description() {
     cli) text="Every MOB³ command-line flag with its default and limits, including -graphics, -mcp, -dump, -png, -no-js and -layout-budget." ;;
     keys) text="MOB³ keyboard and mouse reference: vim-style scrolling, link focus, the URL prompt, find, reader mode, dark mode and text selection." ;;
     themes) text="Customise MOB³ with a JSON theme: the full colour token reference, start-page art, limits, editor workflow and compatibility rules." ;;
-    gallery) text="Ready-to-paste MOB³ themes: Catppuccin, Dracula, Gruvbox, Nord, Solarized Dark and Tokyo Night, with previews and copyable JSON." ;;
+    gallery) text="Ready-to-paste MOB³ themes: Catppuccin Latte, Dracula, Gruvbox, Nord, Solarized Dark and Tokyo Night, with previews and copyable JSON." ;;
     automation) text="Drive MOB³ headlessly with its MCP server: navigation, snapshots, clicking, form filling, screenshots and setup for AI clients." ;;
     security) text="How MOB³ handles cookies, TLS, storage and untrusted pages in memory, and why it is not a secure browser or a sandbox." ;;
     sites) text="Which pages render well in MOB³ and which do not: supported HTML, CSS and JavaScript, plus how blocked or heavy sites appear." ;;

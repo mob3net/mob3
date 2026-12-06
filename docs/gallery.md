@@ -1,12 +1,10 @@
 # Theme gallery
 
-Six ready-to-paste themes for MOB3. The previews are plain HTML mockups of the
-browser chrome, not terminal screenshots. Open the Config window with `C`,
-select `Theme*`, press `Ctrl-A`, and paste the JSON from any card.
+Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the JSON from any card.
 
 <div class="theme-callout">
   <strong>Built a theme?</strong> Add it to <code>docs/gallery.md</code> and
-  <a href="https://github.com/mob3net/mob3/compare">open a pull request</a>.
+  <a href="https://github.com/mob3net/mob3/pulls">open a pull request</a>.
   See <a href="https://github.com/mob3net/mob3/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>
   for the contribution agreement.
 </div>
@@ -151,10 +149,10 @@ select `Theme*`, press `Ctrl-A`, and paste the JSON from any card.
 <div class="theme-gallery">
 <article class="theme-card">
   <div class="theme-card-head">
-    <h2>Catppuccin Mocha</h2>
-    <button class="theme-copy" type="button" data-copy="theme-catppuccin-mocha">Copy JSON</button>
+    <h2>Catppuccin Latte</h2>
+    <button class="theme-copy" type="button" data-copy="theme-catppuccin-latte">Copy JSON</button>
   </div>
-  <div class="theme-shot" aria-label="HTML preview of the Catppuccin Mocha theme">
+  <div class="theme-shot" aria-label="HTML preview of the Catppuccin Latte theme">
     <div class="shot-head">
       <span class="shot-brand">MOB³</span>
       <span class="shot-tab shot-tab-active">1:example</span>
@@ -171,74 +169,74 @@ select `Theme*`, press `Ctrl-A`, and paste the JSON from any card.
   </div>
   <details class="theme-json-wrap">
     <summary>JSON</summary>
-    <pre class="theme-json" id="theme-catppuccin-mocha">{
+    <pre class="theme-json" id="theme-catppuccin-latte">{
   &quot;version&quot;: 1,
-  &quot;name&quot;: &quot;Catppuccin Mocha&quot;,
+  &quot;name&quot;: &quot;Catppuccin Latte&quot;,
   &quot;colors&quot;: {
-    &quot;page.bg&quot;: &quot;#1e1e2e&quot;,
-    &quot;page.fg&quot;: &quot;#cdd6f4&quot;,
-    &quot;page.link.fg&quot;: &quot;#89b4fa&quot;,
-    &quot;page.muted.fg&quot;: &quot;#a6adc8&quot;,
-    &quot;page.border&quot;: &quot;#313244&quot;,
-    &quot;page.code.bg&quot;: &quot;#181825&quot;,
-    &quot;chrome.header.bg&quot;: &quot;#181825&quot;,
-    &quot;chrome.header.fg&quot;: &quot;#cdd6f4&quot;,
-    &quot;chrome.footer.bg&quot;: &quot;#181825&quot;,
-    &quot;chrome.footer.fg&quot;: &quot;#a6adc8&quot;,
-    &quot;chrome.button.bg&quot;: &quot;#313244&quot;,
-    &quot;chrome.tab.from&quot;: &quot;#313244&quot;,
-    &quot;chrome.tab.to&quot;: &quot;#1e1e2e&quot;,
-    &quot;chrome.tab.dim.fg&quot;: &quot;#6c7086&quot;,
-    &quot;chrome.url.bg&quot;: &quot;#1e1e2e&quot;,
-    &quot;chrome.prompt.bg&quot;: &quot;#313244&quot;,
-    &quot;chrome.selected.bg&quot;: &quot;#89b4fa&quot;,
-    &quot;chrome.gradient.bg&quot;: &quot;#313244&quot;,
-    &quot;chrome.link.fg&quot;: &quot;#89b4fa&quot;,
-    &quot;chrome.title.fg&quot;: &quot;#f9e2af&quot;,
-    &quot;overlay.bg&quot;: &quot;#1e1e2e&quot;,
-    &quot;overlay.fg&quot;: &quot;#cdd6f4&quot;,
-    &quot;overlay.border&quot;: &quot;#89b4fa&quot;,
-    &quot;overlay.title.fg&quot;: &quot;#1e1e2e&quot;,
-    &quot;overlay.dim.bg&quot;: &quot;#181825&quot;,
-    &quot;overlay.dim.fg&quot;: &quot;#6c7086&quot;,
-    &quot;overlay.active.bg&quot;: &quot;#313244&quot;,
-    &quot;overlay.active.fg&quot;: &quot;#cdd6f4&quot;,
-    &quot;overlay.input.bg&quot;: &quot;#181825&quot;,
-    &quot;overlay.caret.fg&quot;: &quot;#89b4fa&quot;,
-    &quot;overlay.info.fg&quot;: &quot;#a6adc8&quot;,
-    &quot;overlay.warn.fg&quot;: &quot;#f9e2af&quot;,
-    &quot;overlay.error.fg&quot;: &quot;#f38ba8&quot;,
-    &quot;overlay.ok.fg&quot;: &quot;#a6e3a1&quot;,
-    &quot;overlay.dark.bg&quot;: &quot;#1e1e2e&quot;,
-    &quot;overlay.dark.fg&quot;: &quot;#cdd6f4&quot;,
-    &quot;overlay.dark.border&quot;: &quot;#89b4fa&quot;,
-    &quot;overlay.dark.active.bg&quot;: &quot;#313244&quot;,
-    &quot;overlay.dark.active.fg&quot;: &quot;#cdd6f4&quot;,
-    &quot;overlay.dark.dim.bg&quot;: &quot;#181825&quot;,
-    &quot;overlay.dark.dim.fg&quot;: &quot;#6c7086&quot;,
-    &quot;overlay.dark.input.bg&quot;: &quot;#181825&quot;,
-    &quot;overlay.dark.caret.fg&quot;: &quot;#89b4fa&quot;,
-    &quot;overlay.dark.info.fg&quot;: &quot;#a6adc8&quot;,
-    &quot;overlay.dark.warn.fg&quot;: &quot;#f9e2af&quot;,
-    &quot;overlay.dark.error.fg&quot;: &quot;#f38ba8&quot;,
-    &quot;overlay.dark.ok.fg&quot;: &quot;#a6e3a1&quot;,
-    &quot;selection.bg&quot;: &quot;#89b4fa&quot;,
-    &quot;selection.fg&quot;: &quot;#1e1e2e&quot;,
-    &quot;focus.bg&quot;: &quot;#f9e2af&quot;,
-    &quot;focus.fg&quot;: &quot;#1e1e2e&quot;,
-    &quot;hint.bg&quot;: &quot;#f9e2af&quot;,
-    &quot;hint.fg&quot;: &quot;#1e1e2e&quot;,
-    &quot;status.warn&quot;: &quot;#f9e2af&quot;,
-    &quot;status.error&quot;: &quot;#f38ba8&quot;,
-    &quot;status.success&quot;: &quot;#a6e3a1&quot;,
-    &quot;canvas.light&quot;: &quot;#1e1e2e&quot;,
-    &quot;canvas.dark&quot;: &quot;#1e1e2e&quot;,
-    &quot;control.bg&quot;: &quot;#313244&quot;,
-    &quot;control.fg&quot;: &quot;#cdd6f4&quot;,
-    &quot;control.checked.bg&quot;: &quot;#89b4fa&quot;,
-    &quot;control.checked.fg&quot;: &quot;#1e1e2e&quot;,
-    &quot;control.selected.bg&quot;: &quot;#181825&quot;,
-    &quot;control.selected.fg&quot;: &quot;#cdd6f4&quot;
+    &quot;page.bg&quot;: &quot;#eff1f5&quot;,
+    &quot;page.fg&quot;: &quot;#4c4f69&quot;,
+    &quot;page.link.fg&quot;: &quot;#1e66f5&quot;,
+    &quot;page.muted.fg&quot;: &quot;#6c6f85&quot;,
+    &quot;page.border&quot;: &quot;#bcc0cc&quot;,
+    &quot;page.code.bg&quot;: &quot;#e6e9ef&quot;,
+    &quot;chrome.header.bg&quot;: &quot;#e6e9ef&quot;,
+    &quot;chrome.header.fg&quot;: &quot;#4c4f69&quot;,
+    &quot;chrome.footer.bg&quot;: &quot;#e6e9ef&quot;,
+    &quot;chrome.footer.fg&quot;: &quot;#6c6f85&quot;,
+    &quot;chrome.button.bg&quot;: &quot;#ccd0da&quot;,
+    &quot;chrome.tab.from&quot;: &quot;#ccd0da&quot;,
+    &quot;chrome.tab.to&quot;: &quot;#eff1f5&quot;,
+    &quot;chrome.tab.dim.fg&quot;: &quot;#9ca0b0&quot;,
+    &quot;chrome.url.bg&quot;: &quot;#e6e9ef&quot;,
+    &quot;chrome.prompt.bg&quot;: &quot;#ccd0da&quot;,
+    &quot;chrome.selected.bg&quot;: &quot;#1e66f5&quot;,
+    &quot;chrome.gradient.bg&quot;: &quot;#ccd0da&quot;,
+    &quot;chrome.link.fg&quot;: &quot;#1e66f5&quot;,
+    &quot;chrome.title.fg&quot;: &quot;#df8e1d&quot;,
+    &quot;overlay.bg&quot;: &quot;#eff1f5&quot;,
+    &quot;overlay.fg&quot;: &quot;#4c4f69&quot;,
+    &quot;overlay.border&quot;: &quot;#1e66f5&quot;,
+    &quot;overlay.title.fg&quot;: &quot;#eff1f5&quot;,
+    &quot;overlay.dim.bg&quot;: &quot;#ccd0da&quot;,
+    &quot;overlay.dim.fg&quot;: &quot;#9ca0b0&quot;,
+    &quot;overlay.active.bg&quot;: &quot;#ccd0da&quot;,
+    &quot;overlay.active.fg&quot;: &quot;#4c4f69&quot;,
+    &quot;overlay.input.bg&quot;: &quot;#e6e9ef&quot;,
+    &quot;overlay.caret.fg&quot;: &quot;#1e66f5&quot;,
+    &quot;overlay.info.fg&quot;: &quot;#6c6f85&quot;,
+    &quot;overlay.warn.fg&quot;: &quot;#df8e1d&quot;,
+    &quot;overlay.error.fg&quot;: &quot;#d20f39&quot;,
+    &quot;overlay.ok.fg&quot;: &quot;#40a02b&quot;,
+    &quot;overlay.dark.bg&quot;: &quot;#eff1f5&quot;,
+    &quot;overlay.dark.fg&quot;: &quot;#4c4f69&quot;,
+    &quot;overlay.dark.border&quot;: &quot;#1e66f5&quot;,
+    &quot;overlay.dark.active.bg&quot;: &quot;#ccd0da&quot;,
+    &quot;overlay.dark.active.fg&quot;: &quot;#4c4f69&quot;,
+    &quot;overlay.dark.dim.bg&quot;: &quot;#ccd0da&quot;,
+    &quot;overlay.dark.dim.fg&quot;: &quot;#9ca0b0&quot;,
+    &quot;overlay.dark.input.bg&quot;: &quot;#e6e9ef&quot;,
+    &quot;overlay.dark.caret.fg&quot;: &quot;#1e66f5&quot;,
+    &quot;overlay.dark.info.fg&quot;: &quot;#6c6f85&quot;,
+    &quot;overlay.dark.warn.fg&quot;: &quot;#df8e1d&quot;,
+    &quot;overlay.dark.error.fg&quot;: &quot;#d20f39&quot;,
+    &quot;overlay.dark.ok.fg&quot;: &quot;#40a02b&quot;,
+    &quot;selection.bg&quot;: &quot;#1e66f5&quot;,
+    &quot;selection.fg&quot;: &quot;#eff1f5&quot;,
+    &quot;focus.bg&quot;: &quot;#df8e1d&quot;,
+    &quot;focus.fg&quot;: &quot;#4c4f69&quot;,
+    &quot;hint.bg&quot;: &quot;#df8e1d&quot;,
+    &quot;hint.fg&quot;: &quot;#4c4f69&quot;,
+    &quot;status.warn&quot;: &quot;#df8e1d&quot;,
+    &quot;status.error&quot;: &quot;#d20f39&quot;,
+    &quot;status.success&quot;: &quot;#40a02b&quot;,
+    &quot;canvas.light&quot;: &quot;#eff1f5&quot;,
+    &quot;canvas.dark&quot;: &quot;#eff1f5&quot;,
+    &quot;control.bg&quot;: &quot;#ccd0da&quot;,
+    &quot;control.fg&quot;: &quot;#4c4f69&quot;,
+    &quot;control.checked.bg&quot;: &quot;#1e66f5&quot;,
+    &quot;control.checked.fg&quot;: &quot;#eff1f5&quot;,
+    &quot;control.selected.bg&quot;: &quot;#e6e9ef&quot;,
+    &quot;control.selected.fg&quot;: &quot;#4c4f69&quot;
   }
 }</pre>
   </details>
