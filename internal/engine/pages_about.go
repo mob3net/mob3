@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+
+	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
 const helpPageBody = `<h1>MOB3 Help</h1>
@@ -445,15 +447,28 @@ func startPageHTML() string {
 	if activeTheme.Start.BG.Set {
 		artBG = hexColor(engineColor(activeTheme.Start.BG))
 	}
+	artWidth := 0
+	for _, line := range activeTheme.Start.Art {
+		if w := textwidth.StringWidth(line); w > artWidth {
+			artWidth = w
+		}
+	}
+	paddingLeft := "0"
+	switch horizontal {
+	case "center":
+		paddingLeft = fmt.Sprintf("calc(50vw - %sch)", strconv.FormatFloat(float64(artWidth)/2, 'f', -1, 64))
+	case "right":
+		paddingLeft = fmt.Sprintf("calc(100vw - %dch)", artWidth)
+	}
 	art := EscapeHTML(strings.Join(activeTheme.Start.Art, "\n"))
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html><head><title>MOB3</title>
 <style>
 html, body { margin: 0; padding: 0; background: %s; }
-.start-art { color: %s; background: %s; width: 100%%; margin: 0; margin-top: %s; text-align: %s; line-height: 1; white-space: pre; overflow: hidden; }
+.start-art { color: %s; background: %s; padding-left: %s; margin: %s 0 0; text-align: left; line-height: 1; white-space: pre; overflow: hidden; }
 </style>
 </head><body><pre class="start-art">%s</pre></body></html>`,
-		hexColor(activePalette.PageBG), artFG, artBG, marginTop, horizontal, art)
+		hexColor(activePalette.PageBG), artFG, artBG, paddingLeft, marginTop, art)
 }
 
 func BlockedPageHTML(rawURL, reason string, status int) string {

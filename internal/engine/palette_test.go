@@ -28,7 +28,8 @@ func TestStartPageArtUsesTheme(t *testing.T) {
 		`█ &lt;&amp;&gt;`,
 		`color: #010203`,
 		`background: #040506`,
-		`text-align: right`,
+		`padding-left: calc(100vw - 6ch)`,
+		`text-align: left`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("start page missing %q:\n%s", want, got)
@@ -133,6 +134,39 @@ func TestArtOnlyStartPageUsesThemeBackground(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("art text was not laid out")
+	}
+}
+
+func TestStartPageArtPreservesIndent(t *testing.T) {
+	defer SetTheme(theme.DefaultTheme())
+	doc := theme.DefaultTheme()
+	doc.Start = theme.StartPage{
+		Align: "center",
+		FG:    protocol.Color{R: 1, G: 2, B: 3, A: 255, Set: true},
+		Art:   []string{"  A", "    B"},
+	}
+	SetTheme(doc)
+	root := ParseHTML(startPageHTML())
+	author := CollectStylesheets(context.Background(), nil, root, nil)
+	author = append(author, defaultReaderRules...)
+	ly := BuildLayoutViewportDeadline(root, author, 40, 20, false, time.Time{})
+	g := NewGrid(40, 20, ly.Body.Style.Color, ly.PageBG)
+	PaintLayout(g, ly, 0, 0, 20, nil, ly.Body.Style.Color)
+
+	ax, bx := -1, -1
+	for i, cell := range g.Cells {
+		if cell.R == 'A' && ax < 0 {
+			ax = i % 40
+		}
+		if cell.R == 'B' && bx < 0 {
+			bx = i % 40
+		}
+	}
+	if ax < 0 || bx < 0 {
+		t.Fatalf("art not painted: A=%d B=%d", ax, bx)
+	}
+	if bx-ax != 2 {
+		t.Fatalf("art indentation shifted: A=%d B=%d", ax, bx)
 	}
 }
 
