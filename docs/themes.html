@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131315" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Customise MOB³ with a JSON theme: the full colour token reference, start-page art, limits, editor workflow and compatibility rules.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://mob3.net/docs/themes.html">
+<link rel="icon" href="../assets/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="manifest" href="../assets/site.webmanifest">
+<meta property="og:site_name" content="MOB³">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Themes">
+<meta property="og:description" content="Customise MOB³ with a JSON theme: the full colour token reference, start-page art, limits, editor workflow and compatibility rules.">
+<meta property="og:url" content="https://mob3.net/docs/themes.html">
+<meta property="og:locale" content="en">
+<meta property="og:image" content="https://mob3.net/assets/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MOB³ wordmark beside a screenshot of the browser's start page in a terminal window.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Themes">
+<meta name="twitter:description" content="Customise MOB³ with a JSON theme: the full colour token reference, start-page art, limits, editor workflow and compatibility rules.">
+<meta name="twitter:image" content="https://mob3.net/assets/og-image.png">
+<meta name="twitter:image:alt" content="MOB³ wordmark beside a screenshot of the browser's start page in a terminal window.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://mob3.net/"},{"@type":"ListItem","position":2,"name":"Documentation","item":"https://mob3.net/docs/index.html"},{"@type":"ListItem","position":3,"name":"Themes","item":"https://mob3.net/docs/themes.html"}]},{"@type":"TechArticle","headline":"Themes","description":"Customise MOB³ with a JSON theme: the full colour token reference, start-page art, limits, editor workflow and compatibility rules.","url":"https://mob3.net/docs/themes.html","mainEntityOfPage":"https://mob3.net/docs/themes.html","inLanguage":"en","image":"https://mob3.net/assets/og-image.png","isPartOf":{"@type":"WebSite","@id":"https://mob3.net/#website"},"publisher":{"@type":"Organization","name":"MOB³","url":"https://mob3.net/"},"author":{"@type":"Person","name":"Milos Stojanovic"}}]}</script>
+<title>Themes — MOB3 documentation</title>
+<script>
+try {
+  var saved = localStorage.getItem("mob3-docs-theme");
+  if (saved === "light" || saved === "dark") {
+    document.documentElement.setAttribute("data-theme", saved);
+  }
+} catch (e) {}
+</script>
+<style>
+  :root {
+    --primary: #64748b;
+    --primary-dark: #334155;
+    --primary-light: #eef2f6;
+    --fg: #1d1d1f;
+    --muted: #6b6b70;
+    --line: #e3e3e6;
+    --bg: #f5f5f5;
+    --surface: #fff;
+    --code-bg: #f7f7f8;
+    --max-width: 72rem;
+    --article: 60rem;
+    --sidebar: 17rem;
+    --radius: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--fg);
+    font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--primary-dark); }
+  a:hover { color: var(--primary); }
+  strong { font-weight: 700; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .skip {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    padding: .6rem 1rem;
+    background: var(--primary);
+    color: #fff;
+    z-index: 30;
+  }
+  .skip:focus { left: 0; }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: .6rem 1.25rem;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    min-width: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    color: var(--fg);
+    text-decoration: none;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: .01em;
+  }
+  .brand:hover { color: var(--primary-dark); }
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: .1rem;
+    margin-right: .25rem;
+  }
+  .site-nav a {
+    padding: .35rem .6rem;
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: .92rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .site-nav a:hover {
+    color: var(--fg);
+    background: var(--bg);
+  }
+  .search-wrap {
+    position: relative;
+    width: min(15rem, 30vw);
+    min-width: 8rem;
+  }
+  .search { display: block; }
+  .search input {
+    width: 100%;
+    padding: .35rem .65rem;
+    font: inherit;
+    font-size: 16px;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+  }
+  .search input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--surface);
+  }
+  .header-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+  }
+  .search-results {
+    position: absolute;
+    top: calc(100% + .4rem);
+    right: 0;
+    z-index: 40;
+    width: min(30rem, calc(100vw - 2rem));
+    max-height: 60vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .12);
+  }
+  .search-results.hidden { display: none; }
+  .search-results a {
+    display: block;
+    padding: .5rem .7rem;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .search-results a:hover,
+  .search-results a.active { background: var(--primary-light); }
+  .search-results .page { display: block; font-weight: 600; }
+  .search-results .hint {
+    display: block;
+    color: var(--muted);
+    font-size: .82rem;
+    line-height: 1.4;
+  }
+  .search-results .empty {
+    margin: 0;
+    padding: .9rem 1rem;
+    color: var(--muted);
+  }
+  .theme-toggle, .nav-toggle {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 .8rem;
+    font: inherit;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .theme-toggle { width: 44px; padding: 0; }
+  .theme-toggle:hover, .nav-toggle:hover {
+    color: var(--fg);
+    border-color: var(--primary);
+  }
+  .theme-toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .theme-toggle .icon-sun, .theme-toggle .icon-moon { display: none; }
+  :root:not([data-theme="dark"]) .theme-toggle .icon-moon { display: block; }
+  :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+  .nav-toggle { display: none; font-size: .9rem; }
+
+  .docs-layout {
+    display: flex;
+    align-items: flex-start;
+    max-width: var(--max-width);
+    margin: 0 auto;
+  }
+  #sidebar {
+    position: sticky;
+    top: 3.6rem;
+    flex: 0 0 var(--sidebar);
+    width: var(--sidebar);
+    max-height: calc(100vh - 3.6rem);
+    overflow-y: auto;
+    padding: 1.5rem 1rem 3rem;
+    border-right: 1px solid var(--line);
+  }
+  #sidebar h2 {
+    margin: 0 0 .5rem;
+    padding: 0 .6rem;
+    border: 0;
+    font-size: .78rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #sidebar ul { margin: 0; padding: 0; list-style: none; }
+  #sidebar a {
+    display: block;
+    padding: .35rem .6rem;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: .92rem;
+    text-decoration: none;
+  }
+  #sidebar a:hover { background: var(--bg); color: var(--fg); }
+  #sidebar a.active { color: var(--primary-dark); background: var(--primary-light); }
+
+  .content {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: var(--article);
+    padding: 2rem 2.5rem 4rem;
+  }
+  body:not(.docs-page) .content {
+    margin: 0 auto;
+  }
+
+  h1 { margin: 0 0 1.2rem; font-size: 2rem; line-height: 1.25; }
+  h2 {
+    margin: 2.4rem 0 .8rem;
+    padding-bottom: .3rem;
+    font-size: 1.35rem;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 { margin: 1.8rem 0 .5rem; font-size: 1.1rem; }
+  h4 { margin: 1.4rem 0 .4rem; font-size: 1rem; }
+  p, ul, ol, table, pre, blockquote { margin: 0 0 1rem; }
+  li > ul, li > ol { margin: .2rem 0 .4rem; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2.2rem 0; }
+  blockquote {
+    margin: 1.2rem 0;
+    padding: .2rem 1rem;
+    border-left: 3px solid var(--primary);
+    background: var(--code-bg);
+    color: var(--fg);
+  }
+  blockquote > p:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+
+  .content div[align="center"] { text-align: center; margin-bottom: 1rem; }
+  .content div[align="center"] img {
+    display: inline-block;
+    width: 32%;
+    margin: 0;
+    vertical-align: top;
+  }
+
+  code {
+    padding: .1em .35em;
+    background: var(--code-bg);
+    border-radius: 4px;
+    font: .9em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  pre {
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: .88rem;
+    line-height: 1.55;
+  }
+  pre code { padding: 0; background: none; font-size: inherit; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .94rem;
+    display: block;
+    overflow-x: auto;
+  }
+  th, td {
+    padding: .5rem .75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  th { font-weight: 600; border-bottom-width: 2px; }
+  tbody tr:hover { background: var(--bg); }
+
+  .toc {
+    margin: 3rem 0 0;
+    padding: 1rem 1.2rem;
+    background: var(--code-bg);
+    border-radius: var(--radius);
+    font-size: .92rem;
+  }
+  .toc-title { margin: 0 0 .4rem; font-weight: 600; }
+  .toc ul { margin: 0; padding-left: 1.1rem; }
+  .toc a { color: var(--muted); text-decoration: none; }
+  .toc a:hover { color: var(--primary-dark); text-decoration: underline; }
+
+  .edit-page {
+    margin: 2.5rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: .92rem;
+  }
+  .edit-page a { color: var(--muted); }
+  .edit-page a:hover { color: var(--primary-dark); }
+
+  .site-footer {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .9rem;
+  }
+  .site-footer p { margin: 0; }
+
+  @media (max-width: 860px) {
+    .nav-toggle { display: block; }
+    body:not(.docs-page) .nav-toggle { display: none; }
+    .docs-layout { display: block; }
+    #sidebar {
+      position: static;
+      display: none;
+      width: auto;
+      max-height: none;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      padding: .5rem .75rem 1rem;
+    }
+    body.nav-open #sidebar { display: block; }
+    .content { max-width: none; padding: 1.5rem 1.1rem 3rem; }
+    h1 { font-size: 1.6rem; }
+    .header-inner {
+      gap: .5rem;
+      padding: .45rem .8rem;
+    }
+    .header-left { min-width: 0; }
+    .header-actions {
+      gap: .25rem;
+      min-width: 0;
+    }
+    /* The search box is desktop-only: the phone header must stay on one line. */
+    .search-wrap { display: none; }
+    .site-nav { gap: 0; margin-right: 0; }
+    .site-nav a {
+      padding: .3rem .4rem;
+      font-size: .88rem;
+    }
+    .theme-toggle, .nav-toggle { min-height: 38px; }
+    .theme-toggle { width: 38px; }
+    .nav-toggle {
+      padding: 0 .5rem;
+      font-size: .88rem;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .header-inner { gap: .35rem; padding: .45rem .55rem; }
+    .brand { font-size: 1.02rem; }
+    .site-nav a { padding: .28rem .22rem; font-size: .8rem; }
+    .site-nav a[href^="mailto:"] { display: none; }
+    .theme-toggle { width: 34px; min-height: 34px; }
+    .nav-toggle { min-height: 34px; padding: 0 .4rem; font-size: .8rem; }
+  }
+  @media (max-width: 345px) {
+    .header-inner { gap: .25rem; padding: .4rem .4rem; }
+    .brand { font-size: .95rem; }
+    .site-nav a { padding: .25rem .18rem; font-size: .74rem; }
+    .theme-toggle { width: 30px; min-height: 30px; }
+    .nav-toggle { min-height: 30px; padding: 0 .3rem; font-size: .74rem; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --primary: #94a3b8;
+      --primary-dark: #cbd5e1;
+      --primary-light: #1e293b;
+      --fg: #e6e6e8;
+      --muted: #9a9aa0;
+      --line: #2c2c30;
+      --bg: #1a1a1c;
+      --surface: #131315;
+      --code-bg: #1d1d20;
+    }
+  }
+  :root[data-theme="dark"] {
+    --primary: #94a3b8;
+    --primary-dark: #cbd5e1;
+    --primary-light: #1e293b;
+    --fg: #e6e6e8;
+    --muted: #9a9aa0;
+    --line: #2c2c30;
+    --bg: #1a1a1c;
+    --surface: #131315;
+    --code-bg: #1d1d20;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+    :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+  }
+</style>
+</head>
+<body class="docs-page">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <a class="brand" href="../index.html">MOB³</a>
+    </div>
+    <div class="header-actions">
+      <nav class="site-nav" aria-label="Project">
+        <a href="../docs/">Docs</a>
+        <a href="https://github.com/mob3net/mob3">GitHub</a>
+        <a href="https://github.com/mob3net/mob3/releases/latest">Releases</a>
+        <a href="../docs/gallery.html">Themes</a>
+        <a href="mailto:info@mob3.net">Contact</a>
+      </nav>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
+      <div class="search-wrap">
+        <label class="search">
+          <span class="visually-hidden">Search the documentation</span>
+          <input id="search" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="search-results hidden" id="search-results" role="listbox" aria-label="Search results"></div>
+      </div>
+      <button class="theme-toggle" type="button" aria-label="Switch theme" title="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4.2"></circle>
+          <path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.7 8.7 0 1 0 11.1 11.1z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="docs-layout">
+<aside class="docs-sidebar" id="sidebar" aria-label="Documentation"><h2>Documentation</h2><ul><li><a href="index.html">MOB3 documentation</a></li><li><a href="use-cases.html">Use cases</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="install.html">Install</a></li><li><a href="cli.html">Command line</a></li><li><a href="keys.html">Keyboard and mouse</a></li><li><a class="active" aria-current="page" href="themes.html">Themes</a></li><li><a href="gallery.html">Theme gallery</a></li><li><a href="automation.html">Automation with MCP</a></li><li><a href="security.html">Security and privacy</a></li><li><a href="sites.html">Site support</a></li><li><a href="development.html">Development</a></li></ul></aside>
+<main class="content" id="content">
+<h1>Themes</h1>
+<p>MOB3 keeps its built-in interface colours in a theme document. You can replace
+the palette, add art to the built-in start page, and save the result in your
+opt-in profile.</p>
+<p>Open the Config window with <code>C</code>, choose <code>Theme*</code>, and press <code>Enter</code> or click the
+row. The theme editor is a multiline JSON editor. Press <code>Esc</code> to validate and
+apply it. Invalid JSON keeps the editor open and shows the error.</p>
+<p>Editor keys:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Ctrl-A</code></td>
+<td>Select the whole document, so the next paste replaces it</td>
+</tr>
+<tr>
+<td><code>Ctrl-R</code></td>
+<td>Restore the built-in default theme</td>
+</tr>
+<tr>
+<td><code>Ctrl-Y</code></td>
+<td>Copy the current JSON through OSC 52</td>
+</tr>
+<tr>
+<td><code>Esc</code></td>
+<td>Validate, apply and return to the Config rows</td>
+</tr>
+<tr>
+<td><code>Ctrl-C</code></td>
+<td>Cancel without applying</td>
+</tr>
+<tr>
+<td>Mouse click</td>
+<td>Place the caret in the text</td>
+</tr>
+<tr>
+<td><code>↑</code>/<code>↓</code>/<code>←</code>/<code>→</code>, <code>Home</code>/<code>End</code>, <code>PgUp</code>/<code>PgDn</code></td>
+<td>Move and scroll the editor</td>
+</tr>
+</tbody></table>
+<p>The theme is saved in the profile like the other starred Config rows. <code>-dump</code>
+and <code>-png</code> never load a profile, so they keep the built-in theme. See the
+<a href="gallery.html">theme gallery</a> for ready-to-paste examples.</p>
+<h2 id="document-shape">Document shape</h2>
+<pre><code class="language-json">{
+  &quot;version&quot;: 1,
+  &quot;name&quot;: &quot;Example&quot;,
+  &quot;colors&quot;: {
+    &quot;chrome.header.bg&quot;: &quot;#101820&quot;,
+    &quot;chrome.header.fg&quot;: &quot;#e6edf3&quot;,
+    &quot;page.bg&quot;: &quot;#0f141a&quot;,
+    &quot;page.fg&quot;: &quot;#e6edf3&quot;,
+    &quot;page.link.fg&quot;: &quot;#4da3ff&quot;
+  },
+  &quot;start&quot;: {
+    &quot;align&quot;: &quot;center&quot;,
+    &quot;fg&quot;: &quot;#7cc4ff&quot;,
+    &quot;bg&quot;: &quot;#101820&quot;,
+    &quot;art&quot;: [&quot;  /\\  &quot;, &quot; &lt;  &gt; &quot;, &quot;  \\/  &quot;]
+  }
+}
+</code></pre>
+<ul>
+<li><code>version</code> must be <code>1</code>. A missing version means <code>1</code>.</li>
+<li><code>name</code> is optional, shown in the editor title and limited to 80 runes.</li>
+<li><code>colors</code> maps stable token names to <code>#rgb</code> or <code>#rrggbb</code> colours.</li>
+<li><code>start</code> is optional. It is described below.</li>
+<li>Missing colour tokens use the built-in default.</li>
+<li>Unknown tokens and unknown top-level fields are ignored, so newer themes can
+carry fields this build does not know.</li>
+<li>An invalid known token rejects the whole document. The previous valid theme
+stays active.</li>
+<li>A document is limited to 64 KiB.</li>
+</ul>
+<p>A partial theme is valid. For example, this only changes the page canvas:</p>
+<pre><code class="language-json">{&quot;version&quot;:1,&quot;colors&quot;:{&quot;page.bg&quot;:&quot;#101820&quot;,&quot;page.fg&quot;:&quot;#e6edf3&quot;}}
+</code></pre>
+<h2 id="start-page-art">Start-page art</h2>
+<p>When <code>start.art</code> is present, the built-in start-page heading, getting-started
+list and search form are removed. The art is the whole page. To show art with
+your own HTML, set the Home page to a page you control.</p>
+<pre><code class="language-json">&quot;start&quot;: {
+  &quot;align&quot;: &quot;center&quot;,
+  &quot;fg&quot;: &quot;#ffd166&quot;,
+  &quot;bg&quot;: &quot;#1a1320&quot;,
+  &quot;art&quot;: [&quot;  /\\_/\\  &quot;, &quot; ( o.o ) &quot;, &quot;  &gt; ^ &lt;  &quot;]
+}
+</code></pre>
+<p><code>fg</code> colors the art and defaults to the built-in blue. <code>bg</code> sets the art
+background and defaults to transparent, so <code>page.bg</code> shows through. The
+<code>page.bg</code> token still fills the whole page viewport.</p>
+<p><code>align</code> accepts nine positions:</p>
+<ul>
+<li><code>top-left</code>, <code>top</code>, <code>top-right</code></li>
+<li><code>left</code>, <code>center</code>, <code>right</code></li>
+<li><code>bottom-left</code>, <code>bottom</code>, <code>bottom-right</code></li>
+</ul>
+<p><code>top</code>, <code>bottom</code>, <code>left</code> and <code>right</code> are aliases for the matching centered
+position. Vertical placement uses the terminal viewport, so resizing the
+terminal repositions the art.</p>
+<p>Limits and rules:</p>
+<ul>
+<li>at most 32 lines</li>
+<li>at most 200 runes per line</li>
+<li>at most 8 KiB across the art block</li>
+<li>each <code>art</code> entry is one line; embedded newlines are rejected</li>
+<li>terminal controls, bidi characters and zero-width formatting are stripped</li>
+<li>art is plain text, never ANSI</li>
+<li>art keeps its Unicode with <code>-no-unicode</code></li>
+<li>art wider than the terminal is clipped, not wrapped</li>
+<li><code>start.fg</code> sets the art foreground</li>
+<li><code>start.bg</code> sets the art background; omit it to let <code>page.bg</code> show through</li>
+</ul>
+<h2 id="ready-to-paste-example">Ready-to-paste example</h2>
+<p>Open the theme editor, press <code>Ctrl-A</code> and paste the complete theme below.
+Press <code>Esc</code> twice to return to the page.</p>
+<h3>Dark hello example</h3>
+<pre><code class="language-json">{
+  &quot;version&quot;: 1,
+  &quot;name&quot;: &quot;Night greeting&quot;,
+  &quot;colors&quot;: {
+    &quot;page.bg&quot;: &quot;#0f141a&quot;,
+    &quot;canvas.light&quot;: &quot;#0f141a&quot;,
+    &quot;canvas.dark&quot;: &quot;#0f141a&quot;,
+    &quot;chrome.footer.bg&quot;: &quot;#0f141a&quot;,
+    &quot;chrome.footer.fg&quot;: &quot;#9aa4b2&quot;
+  },
+  &quot;start&quot;: {
+    &quot;align&quot;: &quot;center&quot;,
+    &quot;fg&quot;: &quot;#00ff00&quot;,
+    &quot;art&quot;: [
+      &quot;╭────────────╮&quot;,
+      &quot;│  hello :)  │&quot;,
+      &quot;╰────────────╯&quot;
+    ]
+  }
+}
+</code></pre>
+<h2 id="chrome-tokens">Chrome tokens</h2>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>chrome.header.bg</code></td>
+<td>Header background</td>
+</tr>
+<tr>
+<td><code>chrome.header.fg</code></td>
+<td>Header text, buttons and URL text</td>
+</tr>
+<tr>
+<td><code>chrome.footer.bg</code></td>
+<td>Footer background</td>
+</tr>
+<tr>
+<td><code>chrome.footer.fg</code></td>
+<td>Footer text</td>
+</tr>
+<tr>
+<td><code>chrome.button.bg</code></td>
+<td>Header button background</td>
+</tr>
+<tr>
+<td><code>chrome.tab.from</code></td>
+<td>Inactive tab gradient start</td>
+</tr>
+<tr>
+<td><code>chrome.tab.to</code></td>
+<td>Inactive tab gradient end</td>
+</tr>
+<tr>
+<td><code>chrome.tab.dim.fg</code></td>
+<td>Inactive tab text</td>
+</tr>
+<tr>
+<td><code>chrome.url.bg</code></td>
+<td>URL field background</td>
+</tr>
+<tr>
+<td><code>chrome.prompt.bg</code></td>
+<td>Open prompt background</td>
+</tr>
+<tr>
+<td><code>chrome.selected.bg</code></td>
+<td>Selected prompt text and active tab background</td>
+</tr>
+<tr>
+<td><code>chrome.gradient.bg</code></td>
+<td>Header top-row gradient end</td>
+</tr>
+<tr>
+<td><code>chrome.link.fg</code></td>
+<td>Footer links and clickable labels</td>
+</tr>
+<tr>
+<td><code>chrome.title.fg</code></td>
+<td>Page title in the tab bar</td>
+</tr>
+<tr>
+<td><code>chrome.progress.bg</code></td>
+<td>URL field loading progress</td>
+</tr>
+<tr>
+<td><code>chrome.white</code></td>
+<td>White text on selected surfaces</td>
+</tr>
+<tr>
+<td><code>chrome.find.bg</code></td>
+<td>Find bar background</td>
+</tr>
+<tr>
+<td><code>chrome.find.fg</code></td>
+<td>Find bar text</td>
+</tr>
+<tr>
+<td><code>chrome.find.caret.fg</code></td>
+<td>Find bar caret foreground</td>
+</tr>
+<tr>
+<td><code>chrome.find.caret.bg</code></td>
+<td>Find bar caret background</td>
+</tr>
+</tbody></table>
+<h2 id="overlay-and-dialog-tokens">Overlay and dialog tokens</h2>
+<p><code>overlay.*</code> applies to Config, Profile, Downloads, History, select, notice,
+prompt, dialog and other modal windows. <code>overlay.dark.*</code> overrides them while
+dark mode is on.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>overlay.bg</code></td>
+<td>Window background</td>
+</tr>
+<tr>
+<td><code>overlay.fg</code></td>
+<td>Window text</td>
+</tr>
+<tr>
+<td><code>overlay.border</code></td>
+<td>Window title, border and close button</td>
+</tr>
+<tr>
+<td><code>overlay.title.fg</code></td>
+<td>Window title text</td>
+</tr>
+<tr>
+<td><code>overlay.dim.bg</code></td>
+<td>Dimmed backdrop</td>
+</tr>
+<tr>
+<td><code>overlay.dim.fg</code></td>
+<td>Dimmed window text</td>
+</tr>
+<tr>
+<td><code>overlay.active.bg</code></td>
+<td>Selected row background</td>
+</tr>
+<tr>
+<td><code>overlay.active.fg</code></td>
+<td>Selected row text</td>
+</tr>
+<tr>
+<td><code>overlay.input.bg</code></td>
+<td>Inline input background</td>
+</tr>
+<tr>
+<td><code>overlay.caret.fg</code></td>
+<td>Inline input caret foreground</td>
+</tr>
+<tr>
+<td><code>overlay.info.fg</code></td>
+<td>Informational text</td>
+</tr>
+<tr>
+<td><code>overlay.warn.fg</code></td>
+<td>Warning text</td>
+</tr>
+<tr>
+<td><code>overlay.error.fg</code></td>
+<td>Error text</td>
+</tr>
+<tr>
+<td><code>overlay.ok.fg</code></td>
+<td>Success text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.bg</code></td>
+<td>Dark-mode window background</td>
+</tr>
+<tr>
+<td><code>overlay.dark.fg</code></td>
+<td>Dark-mode window text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.border</code></td>
+<td>Dark-mode border and title</td>
+</tr>
+<tr>
+<td><code>overlay.dark.title.fg</code></td>
+<td>Dark-mode title text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.dim.bg</code></td>
+<td>Dark-mode backdrop</td>
+</tr>
+<tr>
+<td><code>overlay.dark.dim.fg</code></td>
+<td>Dark-mode dimmed text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.active.bg</code></td>
+<td>Dark-mode selected row</td>
+</tr>
+<tr>
+<td><code>overlay.dark.active.fg</code></td>
+<td>Dark-mode selected row text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.input.bg</code></td>
+<td>Dark-mode inline input</td>
+</tr>
+<tr>
+<td><code>overlay.dark.caret.fg</code></td>
+<td>Dark-mode input caret foreground</td>
+</tr>
+<tr>
+<td><code>overlay.dark.info.fg</code></td>
+<td>Dark-mode informational text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.warn.fg</code></td>
+<td>Dark-mode warning text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.error.fg</code></td>
+<td>Dark-mode error text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.ok.fg</code></td>
+<td>Dark-mode success text</td>
+</tr>
+</tbody></table>
+<h2 id="console-hints-status-and-scrollbar">Console, hints, status and scrollbar</h2>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>console.bg</code></td>
+<td>Console body background</td>
+</tr>
+<tr>
+<td><code>console.fg</code></td>
+<td>Console text</td>
+</tr>
+<tr>
+<td><code>console.header.bg</code></td>
+<td>Console tab strip background</td>
+</tr>
+<tr>
+<td><code>console.footer.bg</code></td>
+<td>Console input and footer background</td>
+</tr>
+<tr>
+<td><code>console.active.bg</code></td>
+<td>Active console tab</td>
+</tr>
+<tr>
+<td><code>console.dim.fg</code></td>
+<td>Console hints and secondary text</td>
+</tr>
+<tr>
+<td><code>console.match.bg</code></td>
+<td>Console find match</td>
+</tr>
+<tr>
+<td><code>console.current-match.bg</code></td>
+<td>Current console find match</td>
+</tr>
+<tr>
+<td><code>console.match.fg</code></td>
+<td>Console match text</td>
+</tr>
+<tr>
+<td><code>console.caret.fg</code></td>
+<td>Console caret foreground</td>
+</tr>
+<tr>
+<td><code>console.caret.bg</code></td>
+<td>Console caret background</td>
+</tr>
+<tr>
+<td><code>hint.bg</code></td>
+<td>Link-hint label background</td>
+</tr>
+<tr>
+<td><code>hint.fg</code></td>
+<td>Link-hint label text</td>
+</tr>
+<tr>
+<td><code>hint.match.bg</code></td>
+<td>Highlighted hint target</td>
+</tr>
+<tr>
+<td><code>hint.match.fg</code></td>
+<td>Highlighted hint text</td>
+</tr>
+<tr>
+<td><code>scrollbar.track</code></td>
+<td>Page scrollbar track</td>
+</tr>
+<tr>
+<td><code>scrollbar.thumb</code></td>
+<td>Page scrollbar thumb</td>
+</tr>
+<tr>
+<td><code>status.warn</code></td>
+<td>Warning status</td>
+</tr>
+<tr>
+<td><code>status.error</code></td>
+<td>Error status</td>
+</tr>
+<tr>
+<td><code>status.success</code></td>
+<td>Success status</td>
+</tr>
+<tr>
+<td><code>status.header.green</code></td>
+<td>Green header action</td>
+</tr>
+<tr>
+<td><code>status.header.blue</code></td>
+<td>Blue header action</td>
+</tr>
+<tr>
+<td><code>status.header.red</code></td>
+<td>Red header action</td>
+</tr>
+<tr>
+<td><code>status.header.amber</code></td>
+<td>Amber header action</td>
+</tr>
+<tr>
+<td><code>status.header.gray</code></td>
+<td>Gray header action</td>
+</tr>
+<tr>
+<td><code>status.crash.bg</code></td>
+<td>Crashed-tab background</td>
+</tr>
+<tr>
+<td><code>canvas.light</code></td>
+<td>Blank content canvas before a frame</td>
+</tr>
+<tr>
+<td><code>canvas.dark</code></td>
+<td>Blank canvas in dark mode</td>
+</tr>
+</tbody></table>
+<h2 id="page-and-form-tokens">Page and form tokens</h2>
+<p>These set defaults for web pages that do not provide their own colours. Author
+CSS always wins. Built-in <code>about:</code> pages keep the fixed default palette and do
+not follow the theme; start-page art is the exception.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>page.bg</code></td>
+<td>Page background</td>
+</tr>
+<tr>
+<td><code>page.fg</code></td>
+<td>Page text</td>
+</tr>
+<tr>
+<td><code>page.link.fg</code></td>
+<td>Default link text</td>
+</tr>
+<tr>
+<td><code>page.muted.fg</code></td>
+<td>Secondary text, captions and preformatted text</td>
+</tr>
+<tr>
+<td><code>page.border</code></td>
+<td>Default borders, table rules and horizontal rules</td>
+</tr>
+<tr>
+<td><code>page.code.bg</code></td>
+<td>Inline code and preformatted background</td>
+</tr>
+<tr>
+<td><code>page.table.header.bg</code></td>
+<td>Table header background</td>
+</tr>
+<tr>
+<td><code>page.form.border</code></td>
+<td>Form control border</td>
+</tr>
+<tr>
+<td><code>page.form.bg</code></td>
+<td>Form control background</td>
+</tr>
+<tr>
+<td><code>page.form.fg</code></td>
+<td>Form control text</td>
+</tr>
+<tr>
+<td><code>page.warn.bg</code></td>
+<td>Warning block background</td>
+</tr>
+<tr>
+<td><code>page.warn.border</code></td>
+<td>Warning block border</td>
+</tr>
+<tr>
+<td><code>page.warn.fg</code></td>
+<td>Warning block text</td>
+</tr>
+<tr>
+<td><code>blocked.title.fg</code></td>
+<td>Blocked-page title</td>
+</tr>
+<tr>
+<td><code>blocked.try.bg</code></td>
+<td>Blocked-page retry box background</td>
+</tr>
+<tr>
+<td><code>blocked.try.border</code></td>
+<td>Blocked-page retry box border</td>
+</tr>
+<tr>
+<td><code>pdf.note.fg</code></td>
+<td>PDF viewer note</td>
+</tr>
+<tr>
+<td><code>pdf.page-number.fg</code></td>
+<td>PDF page number</td>
+</tr>
+<tr>
+<td><code>pdf.rule.fg</code></td>
+<td>PDF page separator</td>
+</tr>
+<tr>
+<td><code>selection.bg</code></td>
+<td>Text selection background</td>
+</tr>
+<tr>
+<td><code>selection.fg</code></td>
+<td>Text selection text</td>
+</tr>
+<tr>
+<td><code>page-selection.bg</code></td>
+<td>Selected form/input text background</td>
+</tr>
+<tr>
+<td><code>page-selection.fg</code></td>
+<td>Selected form/input text</td>
+</tr>
+<tr>
+<td><code>caret.bg</code></td>
+<td>Selection caret background</td>
+</tr>
+<tr>
+<td><code>caret.fg</code></td>
+<td>Selection caret text</td>
+</tr>
+<tr>
+<td><code>focus.bg</code></td>
+<td>Focused link background</td>
+</tr>
+<tr>
+<td><code>focus.fg</code></td>
+<td>Focused link text</td>
+</tr>
+<tr>
+<td><code>page.hint.bg</code></td>
+<td>Page hint label background</td>
+</tr>
+<tr>
+<td><code>page.hint.fg</code></td>
+<td>Page hint label text</td>
+</tr>
+<tr>
+<td><code>page.hint.match.bg</code></td>
+<td>Dismiss hint target</td>
+</tr>
+<tr>
+<td><code>page.hint.match.fg</code></td>
+<td>Dismiss hint text</td>
+</tr>
+<tr>
+<td><code>page.find.match.bg</code></td>
+<td>Page find match</td>
+</tr>
+<tr>
+<td><code>page.find.current.bg</code></td>
+<td>Current page find match</td>
+</tr>
+<tr>
+<td><code>page.find.match.fg</code></td>
+<td>Page find match text</td>
+</tr>
+<tr>
+<td><code>image-placeholder.bg</code></td>
+<td>Missing-image label background</td>
+</tr>
+<tr>
+<td><code>background-placeholder.bg</code></td>
+<td>Background-image placeholder</td>
+</tr>
+<tr>
+<td><code>control.bg</code></td>
+<td>Form control surface</td>
+</tr>
+<tr>
+<td><code>control.fg</code></td>
+<td>Form control text</td>
+</tr>
+<tr>
+<td><code>control.disabled.bg</code></td>
+<td>Disabled control background</td>
+</tr>
+<tr>
+<td><code>control.disabled.fg</code></td>
+<td>Disabled control text</td>
+</tr>
+<tr>
+<td><code>control.readonly.bg</code></td>
+<td>Read-only control background</td>
+</tr>
+<tr>
+<td><code>control.readonly.fg</code></td>
+<td>Read-only control text</td>
+</tr>
+<tr>
+<td><code>control.checked.bg</code></td>
+<td>Checked or focused control background</td>
+</tr>
+<tr>
+<td><code>control.checked.fg</code></td>
+<td>Checked or focused control text</td>
+</tr>
+<tr>
+<td><code>control.selected.bg</code></td>
+<td>Selected option background</td>
+</tr>
+<tr>
+<td><code>control.selected.fg</code></td>
+<td>Selected option text</td>
+</tr>
+<tr>
+<td><code>iframe.fg</code></td>
+<td>Reserved iframe label text</td>
+</tr>
+<tr>
+<td><code>iframe.bg</code></td>
+<td>Reserved iframe box and border</td>
+</tr>
+<tr>
+<td><code>page.white</code></td>
+<td>Contrast fallback text on dark surfaces</td>
+</tr>
+</tbody></table>
+<h2 id="compatibility">Compatibility</h2>
+<p>The token table is designed to grow without breaking old themes:</p>
+<ul>
+<li>adding a token never changes an existing one</li>
+<li>removing a UI element leaves its old token harmless and ignored</li>
+<li>renaming a token keeps the old name as an alias for at least one schema
+version</li>
+<li>missing tokens always fall back to the built-in default</li>
+<li>an unknown <code>version</code> is rejected rather than guessed</li>
+</ul>
+<p>The editor&#39;s <code>Ctrl-Y</code> always copies a complete document, including tokens you
+did not change. That is the easiest way to start a new theme.</p>
+
+
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li><a href="#document-shape">Document shape</a></li><li><a href="#start-page-art">Start-page art</a></li><li><a href="#ready-to-paste-example">Ready-to-paste example</a></li><li><a href="#chrome-tokens">Chrome tokens</a></li><li><a href="#overlay-and-dialog-tokens">Overlay and dialog tokens</a></li><li><a href="#console-hints-status-and-scrollbar">Console, hints, status and scrollbar</a></li><li><a href="#page-and-form-tokens">Page and form tokens</a></li><li><a href="#compatibility">Compatibility</a></li></ul></nav>
+<p class="edit-page"><a href="https://github.com/mob3net/mob3/edit/main/docs/themes.md">Edit this page on GitHub</a></p>
+</main>
+</div>
+<footer class="site-footer">
+  <p>Copyright (c) 2026 Milos Stojanovic. Licensed under AGPL-3.0-only.</p>
+</footer>
+<script src="../search-index.js"></script>
+<script src="../search.js"></script>
+<script>
+(function () {
+  var theme = document.querySelector(".theme-toggle");
+  if (theme) {
+    theme.addEventListener("click", function () {
+      var root = document.documentElement;
+      var current = root.getAttribute("data-theme");
+      if (!current) {
+        current = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark" : "light";
+      }
+      var next = current === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("mob3-docs-theme", next); } catch (e) {}
+    });
+  }
+  var nav = document.querySelector(".nav-toggle");
+  if (nav) {
+    nav.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      nav.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+})();
+</script>
+</body>
+</html>
