@@ -94,15 +94,15 @@ agreement, the non-negotiable constraints and the change protocol.
   Regenerate the PNGs if the avatar or the hero screenshot changes; do not
   hotlink GitHub, `interactive32.com` or attachment URLs from the page head.
   The header is a flexible bar: the brand alone on the left, then a right-hand
-  group with Docs (`/docs/`), GitHub, Releases, Contact
-  (`mailto:info@mob3.net`), the docs menu button, the compact search box and
+  group with Docs (`/docs/`), GitHub, Releases, Themes (`/docs/gallery.html`),
+  Contact (`mailto:info@mob3.net`), the docs menu button, the compact search box and
   finally the theme toggle pinned to the far edge. The search sits immediately
   before the theme toggle and its results anchor under it. There is
   deliberately no "Back" link and no "Documentation" tagline in the header.
-  Below 860px the search is hidden so the brand, all four links, the menu
-  button and the theme toggle stay on one line; below 400px and 345px the link
-  padding, font sizes and control sizes shrink in two steps so the row still
-  fits a 320px terminal. The site theme follows the OS `prefers-color-scheme`
+  Below 860px the search is hidden so the brand, all five links, the menu
+  button and the theme toggle stay on one line; below 400px the Contact link
+  hides, and below 400px and 345px the link padding, font sizes and control
+  sizes shrink in two steps so the row still fits a 320px terminal. The site theme follows the OS `prefers-color-scheme`
   until the visitor uses the toggle; the choice is stored in `localStorage`
   (`mob3-docs-theme`) for that browser only, and the `theme-color` meta tags
   follow the OS scheme.
