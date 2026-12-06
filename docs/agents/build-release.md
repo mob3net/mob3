@@ -64,7 +64,10 @@ agreement, the non-negotiable constraints and the change protocol.
   are not external contributions. `.github/dependabot.yml` opens one grouped
   Go-module update pull request per daily run and updates the committed
   `vendor/` tree with `go.mod` and `go.sum`; repository security settings
-  provide separate security-update pull requests.
+  provide separate security-update pull requests. It ignores
+  `golang.org/x/crypto/x509roots/fallback`: that nested module is absent from
+  the parent `x/crypto` archive, so Dependabot resolves it to a parent tag that
+  has no such package. Bump it by hand with `go get` and re-vendor.
 - The GitHub Pages site lives on the generated `gh-pages` branch.
   `.github/pages/build.sh` converts `README.md` to `index.html` and every
   `docs/*.md` to `docs/*.html` with pinned `marked` (via `npx`), wraps each page

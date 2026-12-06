@@ -5,6 +5,11 @@
 # per daily run keeps review noise down; CI still runs the full test suite on it.
 # Security updates are separate and are enabled in the repository's code
 # security settings.
+#
+# golang.org/x/crypto/x509roots/fallback is a nested module, so the x/crypto
+# module archive omits its directory. Dependabot maps the nested path onto the
+# parent repository's v0.60.0 tag and then fails to find the package. Bump that
+# module by hand with `go get` and re-vendor instead; see AGENTS.md.
 
 version: 2
 updates:
@@ -13,6 +18,8 @@ updates:
     schedule:
       interval: "daily"
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "golang.org/x/crypto/x509roots/fallback"
     commit-message:
       prefix: "deps"
     labels:

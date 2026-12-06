@@ -221,7 +221,10 @@ published by the Pages build.
   or toolchain change; the scan must report no reachable vulnerabilities. The
   nightly `Vulnerability scan` workflow runs the same command. Bump
   `x/crypto/x509roots/fallback` separately with
-  `go get golang.org/x/crypto/x509roots/fallback@latest` and re-vendor. Media
+  `go get golang.org/x/crypto/x509roots/fallback@latest` and re-vendor. It is a
+  nested module whose directory the parent `x/crypto` archive omits, so
+  Dependabot misreads its version as the parent tag and fails; `.github/dependabot.yml`
+  ignores it for that reason. Media
   decoders treat input as hostile: a decoder panic is recovered and shown as a
   broken image. Details in `docs/agents/build-release.md`.
 - **Terminal-only presentation.** No GUI toolkit, no native window. All output
