@@ -432,4 +432,6 @@ position and are recalculated when the terminal is resized. Art is limited to
 characters stripped. The `start.art.fg` token sets its color. When art is
 present, the built-in heading, getting-started list and search form are
 omitted. To show art with your own HTML, set the Home page to a page you
-control. A theme is saved in the profile like the other starred rows.
+control. A theme is saved in the profile like the other starred rows. See
+[themes](themes.md) for the complete token reference, art rules and
+compatibility notes.

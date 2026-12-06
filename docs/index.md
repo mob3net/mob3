@@ -9,7 +9,8 @@ stay in memory.
 The project aims to cover most of the features people actually use while using
 a fraction of the CPU and memory of a mainstream browser. See
 [architecture](architecture.md) for the process model, package boundaries and
-the tradeoffs behind the design.
+the tradeoffs behind the design. See [themes](themes.md) to customise the
+palette and start-page art with JSON.
 
 ## Quick start
 
