@@ -108,8 +108,10 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   ranges), `/` or `Ctrl-F` incremental find (including multi-word phrases) with
   highlighted matches (also in the console HTML tab), a draggable page
   scrollbar, a browser-wide history overlay (H or Ctrl-H; selecting an entry
-  opens it in the current tab, while back/forward stay per tab and keep each
-  page's last scroll position), scrolling, focus, explicit Alt-H link hover
+  opens it in the current tab, `x` deletes it from the browser-wide list, while
+  back/forward stay per tab and keep each page's last scroll position), a
+  bookmark manager (`B`: add the current page, edit, delete, reorder and open
+  saved pages), scrolling, focus, explicit Alt-H link hover
   targets and CSS/JS hover menus, text selection (`y` copies selected text, or
   the current URL when nothing is selected), fixed-overlay hiding (`x`, with `X`
   opening the view options), and a `!` JavaScript console.
@@ -129,8 +131,8 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   backgrounds, text, links and borders are remapped to a dark palette. Images
   keep their original colors. Toggling dark mode applies to every open tab and
   to tabs opened later. The browser's own windows (config, profile, view/zoom,
-  select, history, dialogs, download and notices) use a matching dark surface
-  and backdrop.
+  select, history, bookmarks, dialogs, download and notices) use a matching
+  dark surface and backdrop.
 - Page zoom (`+` / `-`, `0` resets, or `-zoom N` at launch): changes how many
   CSS pixels a cell represents, so fixed-pixel layout, spacing, images and kitty
   scaled large headings grow or shrink while body text keeps its size and line

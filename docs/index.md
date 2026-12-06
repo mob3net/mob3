@@ -3,8 +3,8 @@
 MOB3 is a small web browser for the terminal, written in Go. It has its own
 HTML parser, CSS cascade, layout engine, ANSI renderer and pure-Go JavaScript
 runtime. Nothing is saved unless an opt-in profile is used; it holds history,
-tabs, settings, cookies and `localStorage`, while `sessionStorage` and caches
-stay in memory.
+bookmarks, tabs, settings, cookies and `localStorage`, while `sessionStorage`
+and caches stay in memory.
 
 The project aims to cover most of the features people actually use while using
 a fraction of the CPU and memory of a mainstream browser. See

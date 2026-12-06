@@ -27,7 +27,7 @@ agreement, the non-negotiable constraints and the change protocol.
   unprotected profile loads without a prompt. If another MOB3 holds the lock,
   startup names the lock file and asks whether to continue; Enter or `y` runs
   without persistence and Esc quits. On exit the profile saves history,
-  open tabs, settings, cookies and `localStorage`; each restored tab also keeps
+  bookmarks, open tabs, settings, cookies and `localStorage`; each restored tab also keeps
   its reader-mode and scripting preference, while explicit `-reader` or
   `-no-js` flags override the saved per-tab value. `sessionStorage` and caches
   stay memory-only.
@@ -40,8 +40,9 @@ agreement, the non-negotiable constraints and the change protocol.
   `→`, `⟳`, `⌂`, the page title, and an underlined `?` / `Config` / `Profile` pinned to
   the far right; the `C` in Config and the `P` in Profile are underlined.
   Forward, reload and home are icon-only; Profile and Config are text actions.
-  Below 80 columns the help label shrinks, Profile and Config shrink to `P` and
-  `C`, and at very narrow widths help drops first, then Profile, then Config. While a page is loading, the reload icon becomes `×` and clicking it
+  Below 80 columns Profile and Config shrink to `P` and `C`, and at very narrow
+  widths help drops first, then Profile, then Config. While a page is loading,
+  the reload icon becomes `×` and clicking it
   cancels the in-flight load exactly like `Esc` (status `Stopped loading`),
   then the reload icon returns. The URL row is a full-width field that becomes the editable
   `Open: …` prompt with a cursor marker while the prompt is open. A clickable
@@ -314,8 +315,9 @@ agreement, the non-negotiable constraints and the change protocol.
   page background is already dark, the author palette is kept as-is. Otherwise
   a post-layout remap makes light backgrounds dark, dark text light and
   preserves hues for links, headings and accents; images are left unchanged.
-  Front-end windows (config, profile, view, graphics, zoom, select, history, dialogs,
-  download and notices) and their dimmed backdrop also use a dark surface.
+  Front-end windows (config, profile, view, graphics, zoom, select, history,
+  bookmarks, dialogs, download and notices) and their dimmed backdrop also use
+  a dark surface.
   The preference is browser-wide: toggling it applies to every open tab, and
   new or reopened tabs start in the same state. It persists across navigation
   and reload, and `-dark` starts with it enabled, including in `-dump` mode. It
