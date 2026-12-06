@@ -791,9 +791,12 @@ func (w *configOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		}
 		w.configIndex = index
 		def := configDefinitions[index]
-		if def.kind == configText {
+		switch def.kind {
+		case configText:
 			w.beginEdit(l)
-		} else {
+		case configAction:
+			w.openThemeEditor(l)
+		default:
 			w.change(l, 1)
 		}
 		return true

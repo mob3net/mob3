@@ -265,6 +265,21 @@ func TestConfigOverlayShowsRejectedValue(t *testing.T) {
 	}
 }
 
+func TestConfigMouseThemeRowOpensEditor(t *testing.T) {
+	loop, _ := configTestTab()
+	loop.configOverlay.start(loop)
+	loop.applyEvent(protocol.Event{Body: configTestState()})
+	layout := LayoutConfig(loop.State.Page, &loop.configView)
+	if len(layout.Rects) <= 9 {
+		t.Fatalf("layout rows = %d", len(layout.Rects))
+	}
+	row := layout.Rects[9]
+	loop.handleChromeMouse(MouseEvent{X: row.X + 1, Y: row.Y + 1, Press: true})
+	if !loop.configOverlay.themeEditing || !loop.configView.ThemeEditor {
+		t.Fatal("clicking Theme did not open the editor")
+	}
+}
+
 func TestConfigOverlayMouseRowsAndClose(t *testing.T) {
 	loop, s := configTestTab()
 	loop.configOverlay.start(loop)

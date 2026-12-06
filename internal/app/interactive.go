@@ -143,7 +143,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		ThemeUpdated: func(t theme.Theme, raw string) {
 			o.Theme = t
 			o.ThemeJSON = raw
-			engine.SetPalette(t.Palette)
+			engine.SetTheme(t)
 			tabs.setThemeJSON(raw)
 		},
 		Profile:   ctrl,

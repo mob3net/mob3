@@ -36,6 +36,7 @@ type enginePalette struct {
 	ControlSelectedBG                Color
 	ControlSelectedFG                Color
 	IFrameFG, IFrameBG               Color
+	StartArtFG                       Color
 	White                            Color
 }
 
@@ -69,17 +70,28 @@ func enginePaletteFrom(p theme.EnginePalette) enginePalette {
 		ControlCheckedBG: c(p.ControlCheckedBG), ControlCheckedFG: c(p.ControlCheckedFG),
 		ControlSelectedBG: c(p.ControlSelectedBG), ControlSelectedFG: c(p.ControlSelectedFG),
 		IFrameFG: c(p.IFrameFG), IFrameBG: c(p.IFrameBG),
-		White: c(p.White),
+		StartArtFG: c(p.StartArtFG),
+		White:      c(p.White),
 	}
 }
 
-// activePalette is the engine-side colour set. Stage one installs the built-in
-// default; later theme support swaps it before rebuilding layout.
-var activePalette = enginePaletteFrom(theme.Default().Engine)
+// activeTheme is the document used by the engine. activePalette is its
+// converted colour set.
+var activeTheme = theme.DefaultTheme()
+var activePalette = enginePaletteFrom(activeTheme.Palette.Engine)
 
-// SetPalette installs a theme palette and refreshes the generated stylesheets
+// SetTheme installs a theme document and refreshes the generated stylesheets
 // and package-level colours. The caller must redraw afterwards.
-func SetPalette(p theme.Palette) { setEnginePalette(p.Engine) }
+func SetTheme(t theme.Theme) {
+	activeTheme = t
+	setEnginePalette(t.Palette.Engine)
+}
+
+// SetPalette installs only a palette, leaving start-page art empty. Tests and
+// direct palette users use it; the app installs a full theme.
+func SetPalette(p theme.Palette) {
+	SetTheme(theme.Theme{Version: theme.Version, Palette: p})
+}
 
 // setEnginePalette installs a palette and refreshes the generated stylesheets
 // and package-level colours. The caller must redraw afterwards.

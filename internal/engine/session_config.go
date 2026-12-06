@@ -120,7 +120,7 @@ func (b *Session) applyConfigValue(field protocol.ConfigField, raw string) strin
 		if err != nil {
 			return "Theme not changed: " + err.Error()
 		}
-		SetPalette(parsed.Palette)
+		SetTheme(parsed)
 		b.rebuild()
 	case protocol.ConfigTextScale:
 		switch strings.ToLower(value) {

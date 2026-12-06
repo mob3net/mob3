@@ -63,6 +63,59 @@ func TestParseRejectsOversizedTheme(t *testing.T) {
 	}
 }
 
+func TestParseStartArt(t *testing.T) {
+	got, err := Parse([]byte(`{
+		"version": 1,
+		"colors": {"page.bg": "#ffffff"},
+		"start": {"align": "right", "art": ["  /\\  ", "<b>&</b>"]}
+	}`))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if got.Start.Align != "right" {
+		t.Fatalf("align = %q", got.Start.Align)
+	}
+	if !reflect.DeepEqual(got.Start.Art, []string{"  /\\  ", "<b>&</b>"}) {
+		t.Fatalf("art = %#v", got.Start.Art)
+	}
+}
+
+func TestParseStartArtLimits(t *testing.T) {
+	long := strings.Repeat("x", MaxArtColumns+1)
+	tooMany := make([]string, MaxArtLines+1)
+	for _, tc := range []struct {
+		name string
+		body string
+	}{
+		{"align", `{"version":1,"start":{"align":"middle","art":["x"]}}`},
+		{"newline", `{"version":1,"start":{"art":["a\nb"]}}`},
+		{"columns", `{"version":1,"start":{"art":["` + long + `"]}}`},
+		{"lines", `{"version":1,"start":{"art":[` + strings.Repeat(`"x",`, len(tooMany)) + `]}}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := Parse([]byte(tc.body)); err == nil {
+				t.Fatal("expected an error")
+			}
+		})
+	}
+}
+
+func TestMarshalStartArt(t *testing.T) {
+	p := DefaultTheme()
+	p.Start = StartPage{Align: "center", Art: []string{" /\\ ", "<&>"}}
+	data, err := p.Marshal()
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	got, err := Parse(data)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if !reflect.DeepEqual(got.Start, p.Start) {
+		t.Fatalf("start = %#v, want %#v", got.Start, p.Start)
+	}
+}
+
 func TestDefaultRoundTrip(t *testing.T) {
 	data, err := DefaultJSON()
 	if err != nil {

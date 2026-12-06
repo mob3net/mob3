@@ -33,7 +33,7 @@ func AssembleAboutPage(ctx context.Context, fetcher PageFetcher, u *url.URL, ver
 	case "history":
 		doc = HistoryPageHTML(history, current)
 	default:
-		doc = StartPageHTML
+		doc = startPageHTML()
 		home = true
 	}
 	root := ParseHTML(doc)

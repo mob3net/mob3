@@ -108,7 +108,7 @@ func runProcessWorker(o runOptions) int {
 	engine.SetNoUnicode(o.NoUnicode)
 	if cfg.Theme != "" {
 		if parsed, err := theme.Parse([]byte(cfg.Theme)); err == nil {
-			engine.SetPalette(parsed.Palette)
+			engine.SetTheme(parsed)
 		}
 	}
 	var handler protocol.Handler

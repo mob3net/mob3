@@ -187,7 +187,7 @@ func Run(args []string) int {
 	}
 	engine.SetNoUnicode(o.NoUnicode)
 	frontend.SetNoUnicode(o.NoUnicode)
-	engine.SetPalette(o.Theme.Palette)
+	engine.SetTheme(o.Theme)
 	frontend.SetTheme(o.Theme, o.ThemeJSON)
 	return execute(o, ctrl)
 }

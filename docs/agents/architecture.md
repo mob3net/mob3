@@ -458,7 +458,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/movekeys/movekeys.go` | Shared movement: key-token lookup, line/half/page step deltas and the wheel-step direction, used by page scrolling and the front-end console; list overlays reuse the line/top/bottom subset. |
 | `internal/theme/theme.go` | The built-in UI palette: grouped chrome, overlay (light/dark), console, hint, scrollbar, status, blank-canvas and engine colours. |
 | `internal/theme/tokens.go` | Stable flat theme token table (`chrome.*`, `overlay.*`, `page.*`, `control.*`, …) mapping each name to one palette field. Unknown tokens are ignored and token names remain valid when a UI element is removed. |
-| `internal/theme/json.go` | Versioned theme document parsing and canonical output: 64 KiB cap, `#rgb`/`#rrggbb` validation, missing-token defaults, unsupported-version rejection and sanitized names. |
+| `internal/theme/json.go` | Versioned theme document parsing and canonical output: 64 KiB cap, `#rgb`/`#rrggbb` validation, missing-token defaults, unsupported-version rejection, sanitized names, and bounded start-page art (32 lines, 200 runes per line, 8 KiB, controls stripped). |
 
 | `internal/engine/palette.go` | Converts the shared palette into the engine's `Color` type, holds the active engine palette, rebuilds the UA/reader/generated-page stylesheets and refreshes package-level selection and placeholder colours. |
 | `internal/engine/tab_order.go` | Standard Tab-order target discovery: links, controls and one stop per radio group. |

@@ -13,6 +13,12 @@ const (
 	Version = 1
 	// MaxBytes caps one serialized theme.
 	MaxBytes = 64 << 10
+	// MaxArtLines caps the start-page art block.
+	MaxArtLines = 32
+	// MaxArtColumns caps one art line in runes.
+	MaxArtColumns = 200
+	// MaxArtBytes caps the whole art block.
+	MaxArtBytes = 8 << 10
 )
 
 // Theme is one parsed theme document.
@@ -20,6 +26,7 @@ type Theme struct {
 	Version int
 	Name    string
 	Palette Palette
+	Start   StartPage
 }
 
 // DefaultTheme is the built-in theme with its document metadata.
@@ -31,12 +38,19 @@ type document struct {
 	Version int                        `json:"version"`
 	Name    string                     `json:"name,omitempty"`
 	Colors  map[string]json.RawMessage `json:"colors"`
+	Start   *startDocument             `json:"start,omitempty"`
+}
+
+type startDocument struct {
+	Align string   `json:"align,omitempty"`
+	Art   []string `json:"art,omitempty"`
 }
 
 type outputDocument struct {
 	Version int               `json:"version"`
 	Name    string            `json:"name,omitempty"`
 	Colors  map[string]string `json:"colors"`
+	Start   *startDocument    `json:"start,omitempty"`
 }
 
 // Parse reads one theme document. Missing values keep the default palette,
@@ -78,7 +92,45 @@ func Parse(data []byte) (Theme, error) {
 		}
 		*field(&t.Palette) = color
 	}
+	if doc.Start != nil {
+		start, err := parseStart(*doc.Start)
+		if err != nil {
+			return t, err
+		}
+		t.Start = start
+	}
 	return t, nil
+}
+
+func parseStart(doc startDocument) (StartPage, error) {
+	align := strings.ToLower(strings.TrimSpace(doc.Align))
+	switch align {
+	case "":
+		align = "center"
+	case "left", "center", "right":
+	default:
+		return StartPage{}, fmt.Errorf("theme start align must be left, center or right")
+	}
+	if len(doc.Art) > MaxArtLines {
+		return StartPage{}, fmt.Errorf("theme art has %d lines, maximum is %d", len(doc.Art), MaxArtLines)
+	}
+	total := 0
+	lines := make([]string, 0, len(doc.Art))
+	for i, raw := range doc.Art {
+		if strings.ContainsAny(raw, "\r\n") {
+			return StartPage{}, fmt.Errorf("theme art line %d contains a newline", i+1)
+		}
+		line := protocol.StripControls(raw)
+		if len([]rune(line)) > MaxArtColumns {
+			return StartPage{}, fmt.Errorf("theme art line %d is wider than %d cells", i+1, MaxArtColumns)
+		}
+		total += len(line)
+		if total > MaxArtBytes {
+			return StartPage{}, fmt.Errorf("theme art is larger than %d bytes", MaxArtBytes)
+		}
+		lines = append(lines, line)
+	}
+	return StartPage{Align: align, Art: lines}, nil
 }
 
 // Marshal emits the complete canonical theme document.
@@ -98,6 +150,13 @@ func (t Theme) Marshal() ([]byte, error) {
 	}
 	for _, token := range colorTokens {
 		doc.Colors[token.name] = themeHex(*token.field(&t.Palette))
+	}
+	if len(t.Start.Art) > 0 {
+		align := t.Start.Align
+		if align == "" {
+			align = "center"
+		}
+		doc.Start = &startDocument{Align: align, Art: append([]string(nil), t.Start.Art...)}
 	}
 	return json.MarshalIndent(doc, "", "  ")
 }

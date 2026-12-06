@@ -5,6 +5,12 @@ package theme
 
 import "github.com/mob3net/mob3/v7/internal/protocol"
 
+// StartPage holds optional art shown above the built-in home page.
+type StartPage struct {
+	Align string
+	Art   []string
+}
+
 // Palette is the front-end-owned colour set. Fields are grouped by surface so
 // a future theme can expose stable tokens without flattening the names here.
 type Palette struct {
@@ -117,6 +123,7 @@ type EnginePalette struct {
 	ControlSelectedBG                protocol.Color
 	ControlSelectedFG                protocol.Color
 	IFrameFG, IFrameBG               protocol.Color
+	StartArtFG                       protocol.Color
 	White                            protocol.Color
 }
 
@@ -264,6 +271,7 @@ func Default() Palette {
 			ControlSelectedFG:       rgb(0x1f, 0x23, 0x28),
 			IFrameFG:                rgb(0x9a, 0xa0, 0xa6),
 			IFrameBG:                rgb(0x00, 0x00, 0x00),
+			StartArtFG:              rgb(0x2f, 0x6f, 0xbf),
 			White:                   rgb(0xff, 0xff, 0xff),
 		},
 	}

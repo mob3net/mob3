@@ -200,7 +200,9 @@ profile; unmarked rows apply to this session only. Graphics mode is saved
 separately. Startup and dump-only options are not shown. The <b>Theme</b> row
 opens a multiline JSON editor: valid JSON applies immediately, <b>Ctrl-A</b>
 selects all for replace-on-paste, <b>Ctrl-R</b> restores the default,
-<b>Ctrl-Y</b> copies the document, and <b>Esc</b> returns to the Config rows.</p>
+<b>Ctrl-Y</b> copies the document, and <b>Esc</b> returns to the Config rows.
+A theme may also replace the start-page content with plain-text art using an
+optional <b>start</b> object; set Home to your own page if you want HTML too.</p>
 
 <h2>Mouse</h2>
 <table>
@@ -407,6 +409,28 @@ const StartPageHTML = `<!DOCTYPE html>
 <button type="submit">Go</button>
 </form>
 </article></body></html>`
+
+// startPageHTML returns the built-in start page, or an art-only page when the
+// theme supplies start art. The art is user-authored content, so it keeps
+// Unicode even with -no-unicode. A user who wants HTML around art sets Home to
+// their own page instead.
+func startPageHTML() string {
+	if len(activeTheme.Start.Art) == 0 {
+		return StartPageHTML
+	}
+	align := activeTheme.Start.Align
+	switch align {
+	case "left", "center", "right":
+	default:
+		align = "center"
+	}
+	art := EscapeHTML(strings.Join(activeTheme.Start.Art, "\n"))
+	return fmt.Sprintf(`<!DOCTYPE html>
+<html><head><title>MOB3</title>
+<style>.start-art { color: %s; text-align: %s; margin: 12px; line-height: 1.1; white-space: pre; max-width: 100%%; overflow: hidden; }</style>
+</head><body><pre class="start-art">%s</pre></body></html>`,
+		hexColor(activePalette.StartArtFG), align, art)
+}
 
 func BlockedPageHTML(rawURL, reason string, status int) string {
 	if reason == "" {

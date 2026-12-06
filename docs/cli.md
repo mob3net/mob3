@@ -414,5 +414,19 @@ JSON editor: valid JSON applies immediately, `Ctrl-A` selects the whole document
 replace-on-paste, `Ctrl-R` restores the built-in default, `Ctrl-Y` copies the
 current document through OSC 52, and `Esc` returns to the Config rows. Invalid JSON keeps the last valid theme and shows the error.
 A theme is a versioned `colors` object with stable token names; unknown tokens
-are ignored and missing tokens use the built-in values. A theme is saved in the
-profile like the other starred rows.
+are ignored and missing tokens use the built-in values. An optional `start`
+object replaces the built-in start-page content with plain-text art:
+
+```json
+"start": {
+  "align": "center",
+  "art": ["  /\\  ", " <  > ", "  \\/  "]
+}
+```
+
+`align` is `left`, `center` or `right`. Art is limited to 32 lines, 200 runes
+per line and 8 KiB, with terminal controls and bidi characters stripped. The
+`start.art.fg` token sets its color. When art is present, the built-in heading,
+getting-started list and search form are omitted. To show art with your own
+HTML, set the Home page to a page you control. A theme is saved in the profile
+like the other starred rows.

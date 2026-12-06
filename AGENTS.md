@@ -286,7 +286,8 @@ published by the Pages build.
 - `internal/theme/` — the browser UI colour palette: grouped chrome, overlay,
   console, hint, scrollbar, status, blank-canvas and engine colours. It owns
   the versioned JSON schema, stable token names, default merging, colour
-  validation and canonical output; imports only `internal/protocol`.
+  validation, optional start-page art and canonical output; imports only
+  `internal/protocol`.
 - `internal/profile/` — the opt-in profile file: default-path resolution, outer
   format, PBKDF2/AES-GCM, atomic replacement, exclusive locking, size caps and
   the versioned section payload. Standard library only; owned by `app`.
