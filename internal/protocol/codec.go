@@ -350,6 +350,8 @@ func AppendEvent(dst []byte, ev Event, lim Limits) ([]byte, error) {
 		e.str(v.URL)
 		e.str(v.Name)
 		e.str(v.Command)
+		e.str(v.Initiator)
+		e.bool(v.PageLocal)
 	case Notice:
 		kind = EvNotice
 		e.str(v.Title)
@@ -699,7 +701,7 @@ func DecodeEvent(src []byte, lim Limits) (Event, []byte, error) {
 	case EvLinkPreview:
 		body = LinkPreview{URL: d.str(), Target: d.i32()}
 	case EvDownload:
-		body = Download{URL: d.str(), Name: d.str(), Command: d.str()}
+		body = Download{URL: d.str(), Name: d.str(), Command: d.str(), Initiator: d.str(), PageLocal: d.bool()}
 	case EvNotice:
 		body = Notice{Title: d.str(), Message: d.str()}
 	case EvConsoleView:

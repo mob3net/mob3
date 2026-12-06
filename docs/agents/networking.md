@@ -36,6 +36,11 @@ agreement, the non-negotiable constraints and the change protocol.
   ```text
   GET -> inspect headers -> close or read body -> show prompt -> GET again -> save
   ```
+
+  The download event carries the initiating page URL and whether that document
+  itself was local. The re-fetch applies the same mixed-content, cookie,
+  redirect and local-network policy as a page request, so a public page cannot
+  save a download from a loopback or private address.
 - **Streaming uploads:** the app opens a selected file through
   `internal/fileaccess` and registers its reader with the host under an opaque
   token. The engine submits form fields and file descriptors to the optional

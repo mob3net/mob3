@@ -71,9 +71,9 @@ refused. `-pdf-file` cannot be combined with a URL or `-mcp`;
 
 ## Downloads
 
-Saving a download asks only for a file name. The current download folder defaults
-to the latest folder saved in the profile, or the home directory when there is
-none. `Tab` in the save prompt opens a folder selector starting at the home
+Saving a download asks for a file name and shows the source site. The current
+download folder defaults to the latest folder saved in the profile, or the home
+directory when there is none. `Tab` in the save prompt opens a folder selector starting at the home
 directory; `Enter` opens a subfolder, `Space` uses the current folder, `h` goes
 to the parent and `g` returns home. The mouse hover highlights a folder; click a
 subfolder to open it or “Use this folder” to choose the current folder. The

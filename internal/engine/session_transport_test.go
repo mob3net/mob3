@@ -612,9 +612,15 @@ func TestDownloadAndNoticeTransport(t *testing.T) {
 	b.NoDraw = true
 	sink := &modalSink{}
 	b.sessionOut = sink
+	pageURL := mustParse(t, "https://example.com/page")
+	b.URL = pageURL
+	b.Page = &Page{URL: pageURL, Base: pageURL, Root: ParseHTML(`<p>x</p>`), Local: true}
 	b.showDownload("https://example.com/f.bin", "f.bin")
 	if sink.download.Command == "" || sink.download.Name != "f.bin" || !b.downloadFrontend {
 		t.Fatalf("download = %+v frontend=%v", sink.download, b.downloadFrontend)
+	}
+	if sink.download.Initiator != pageURL.String() || !sink.download.PageLocal {
+		t.Fatalf("download initiator = %q local=%v", sink.download.Initiator, sink.download.PageLocal)
 	}
 	if b.overlayOpen() {
 		t.Fatal("front-end download counted as an engine overlay")

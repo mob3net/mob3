@@ -660,11 +660,16 @@ type FindResults struct {
 
 func (FindResults) eventKind() Kind { return EvFindResults }
 
-// Download asks the front end to offer a download hint.
+// Download asks the front end to offer a download hint. Initiator is the final
+// URL of the page that started it, and PageLocal records whether that document
+// itself came from a local address, so the app can apply the same network
+// policy as an ordinary page request.
 type Download struct {
-	URL     string
-	Name    string
-	Command string
+	URL       string
+	Name      string
+	Command   string
+	Initiator string
+	PageLocal bool
 }
 
 func (Download) eventKind() Kind { return EvDownload }

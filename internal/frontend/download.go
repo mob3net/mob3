@@ -2,6 +2,7 @@ package frontend
 
 import (
 	"fmt"
+	"net/url"
 	"path/filepath"
 	"strings"
 
@@ -157,7 +158,8 @@ func (w *downloadOverlay) refreshItems(l *Tab) {
 func (w *downloadOverlay) view(l *Tab) DownloadView {
 	v := DownloadView{
 		Mode: w.mode, Name: w.request.Name, Command: w.request.Command,
-		Path: w.path, Cursor: w.cursor, SelectAll: w.selectAll,
+		Source: downloadSourceLabel(w.request.Initiator),
+		Path:   w.path, Cursor: w.cursor, SelectAll: w.selectAll,
 		Items: w.items, Selected: w.selected, Top: w.managerTop, Status: w.statusLine,
 		DirPath: w.dirPath, DirEntries: w.dirEntries,
 		DirSelected: w.dirSelected, DirTop: w.dirTop, DirStatus: w.dirStatus,
@@ -277,6 +279,7 @@ func (w *downloadOverlay) handlePromptKey(l *Tab, k string) (handled, quit bool)
 		}
 		_, err := l.Actions.Downloads.Start(DownloadRequest{
 			URL: w.request.URL, Name: name, Command: w.request.Command,
+			Initiator: w.request.Initiator, PageLocal: w.request.PageLocal,
 		})
 		if err != nil {
 			w.statusLine = err.Error()
@@ -494,6 +497,7 @@ type DownloadView struct {
 	Mode      downloadViewMode
 	Name      string
 	Command   string
+	Source    string
 	Path      string
 	Cursor    int
 	SelectAll bool
@@ -607,8 +611,12 @@ func drawDownloadPrompt(c *chromeCanvas, layout MenuLayout, v *DownloadView, pal
 			cell.Attrs |= protocol.AttrReverse
 		}
 	}
+	if v.Source != "" {
+		c.text(layout.BoxX+2, y+4,
+			textwidth.Pad(textwidth.Truncate("Source: "+protocol.StripControls(v.Source), inner), inner), pal.fg, 0)
+	}
 	if v.Status != "" {
-		c.text(layout.BoxX+2, y+4, textwidth.Pad(textwidth.Truncate(protocol.StripControls(v.Status), inner), inner), pal.fg, 0)
+		c.text(layout.BoxX+2, y+5, textwidth.Pad(textwidth.Truncate(protocol.StripControls(v.Status), inner), inner), pal.fg, 0)
 	}
 	c.text(layout.BoxX+2, layout.BoxY+layout.BoxH-2,
 		textwidth.Pad(textwidth.Truncate(" Enter: save · Tab: folder · Esc: cancel ", inner), inner), pal.fg, protocol.AttrBold)
@@ -677,6 +685,31 @@ func drawDownloadManager(c *chromeCanvas, layout MenuLayout, v *DownloadView, pa
 		textwidth.Pad(textwidth.Truncate(hint, inner), inner), pal.fg, protocol.AttrBold)
 }
 
+func downloadSourceLabel(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return protocol.StripControls(raw)
+	}
+	switch u.Scheme {
+	case "http", "https":
+		if u.Host != "" {
+			return protocol.StripControls(u.Scheme + "://" + u.Host)
+		}
+	case "about":
+		if u.Opaque != "" {
+			return protocol.StripControls("about:" + u.Opaque)
+		}
+	}
+	if u.Scheme != "" {
+		return protocol.StripControls(u.Scheme + ":" + u.Opaque)
+	}
+	return protocol.StripControls(raw)
+}
+
 func downloadRow(item DownloadStatus) string {
 	line := item.Name
 	switch item.State {
@@ -691,6 +724,9 @@ func downloadRow(item DownloadStatus) string {
 	}
 	if item.Destination != "" {
 		line += " -> " + item.Destination
+	}
+	if src := downloadSourceLabel(item.Source); src != "" {
+		line += " from " + src
 	}
 	return line
 }

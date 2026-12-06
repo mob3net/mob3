@@ -208,10 +208,10 @@ the app streams the selected file into the multipart form.
 
 ## Downloads
 
-A download link or non-document response opens a save prompt with a file name
-and the current download folder. The prompt appears once the response headers
-show a download, before the body is read, and a `Content-Disposition` name is
-used when the server supplies one. `Enter` starts the download; `Tab` opens the
+A download link or non-document response opens a save prompt with a file name,
+the source site and the current download folder. The prompt appears once the
+response headers show a download, before the body is read, and a
+`Content-Disposition` name is used when the server supplies one. `Enter` starts the download; `Tab` opens the
 folder selector at the home directory. In the selector, `Enter` opens a
 subfolder, `Space` uses the current folder, `h` goes to the parent, `g` returns
 home and `Esc` goes back to the file name. With the mouse, hover highlights a

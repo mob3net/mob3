@@ -206,7 +206,9 @@ download folder. The folder defaults to the latest folder saved in the profile
 or the home directory, and can be changed with the folder selector. MOB3
 classifies a document response from its headers and closes a download body
 before reading it; confirming then streams a fresh request into a temporary
-file in that folder and renames it into place when complete. There is no MOB3
+file in that folder and renames it into place when complete. That request
+applies the initiating page's mixed-content, cookie, redirect and
+local-network policy, and the prompt shows the source site. There is no MOB3
 size limit, no overwrite, and the finished file uses normal user/umask
 permissions. The download manager shows progress and can interrupt active jobs.
 With `-no-file-transfer`, no download is written and the curl popup remains

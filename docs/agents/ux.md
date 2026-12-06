@@ -746,7 +746,8 @@ agreement, the non-negotiable constraints and the change protocol.
   “Cannot display” page and popup. Nothing is written to disk.
 - **Downloads:** a link with a `download` attribute opens a save prompt with a
   file name, prefilled with the attribute value or the URL's last segment. The
-  prompt shows the current download folder; `Tab` opens a folder selector that
+  prompt shows the source site and the current download folder; `Tab` opens a
+  folder selector that
   starts at the home directory, `Enter` opens a subfolder, `Space` uses the
   current folder, `h` goes to the parent and `g` returns home. The chosen
   folder is saved with the profile; without a profile it lasts for the run.
@@ -755,7 +756,9 @@ agreement, the non-negotiable constraints and the change protocol.
   buffering the body, and a `Content-Disposition` file name is used when
   present. `Enter` checks the destination and starts the stream, which the app
   writes through `internal/fileaccess` to a temporary file in that folder and
-  renames when complete. An existing name is rejected at the prompt, before the
+  renames when complete. The re-fetch applies the initiating page's local-network,
+  mixed-content, redirect and cookie policy, and the manager row keeps the
+  source site. An existing name is rejected at the prompt, before the
   download starts. There is no size cap and no overwrite; finished files use
   user/umask permissions. A PDF
   reached by normal navigation still opens in the viewer; a `download`

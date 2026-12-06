@@ -3,17 +3,22 @@ package frontend
 // DownloadRequest is one user-approved download. Destination is the explicit
 // full path chosen in the prompt; the app owns all file I/O and network work.
 type DownloadRequest struct {
-	URL     string
-	Name    string
-	Command string
+	URL       string
+	Name      string
+	Command   string
+	Initiator string
+	PageLocal bool
 }
 
 // DownloadStatus is one row shown by the download manager. State is active,
 // done, failed or cancelled. Total is negative when the server gave no length.
+// Source is the initiating page URL, used to show which site asked for the
+// download.
 type DownloadStatus struct {
 	ID          uint64
 	Name        string
 	URL         string
+	Source      string
 	Destination string
 	State       string
 	Received    int64

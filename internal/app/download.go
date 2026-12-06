@@ -13,6 +13,7 @@ import (
 	"github.com/mob3net/mob3/v7/internal/fileaccess"
 	"github.com/mob3net/mob3/v7/internal/frontend"
 	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 const (
@@ -118,6 +119,19 @@ func (m *downloadManager) Updates() <-chan struct{} {
 	return m.updates
 }
 
+// requestContext applies the initiating page's network policy to one download.
+// An unknown initiator fails closed so a missing or malformed source cannot
+// turn a public-page download into an unguarded local request.
+func requestContext(req frontend.DownloadRequest) context.Context {
+	ctx := context.Background()
+	initiator, err := url.Parse(req.Initiator)
+	if err != nil || initiator.Scheme == "" {
+		initiator = &url.URL{Scheme: "https", Host: "invalid"}
+		req.PageLocal = false
+	}
+	return protocol.WithRequestPage(ctx, initiator, req.PageLocal)
+}
+
 // Start validates the destination, creates its temporary file, and begins the
 // stream. The returned ID identifies the job in Snapshot and Cancel.
 func (m *downloadManager) Start(req frontend.DownloadRequest) (uint64, error) {
@@ -148,12 +162,12 @@ func (m *downloadManager) Start(req frontend.DownloadRequest) (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(requestContext(req))
 	m.mu.Lock()
 	m.nextID++
 	job := &downloadJob{
 		status: frontend.DownloadStatus{
-			ID: m.nextID, Name: name, URL: req.URL,
+			ID: m.nextID, Name: name, URL: req.URL, Source: req.Initiator,
 			Destination: destination, State: "active", Total: -1,
 		},
 		cancel: cancel, tf: tf,

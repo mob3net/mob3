@@ -44,8 +44,8 @@ func (f *fakeDownloadControl) Start(req DownloadRequest) (uint64, error) {
 	f.started = append(f.started, req)
 	id := uint64(len(f.started))
 	f.items = append(f.items, DownloadStatus{
-		ID: id, Name: req.Name, URL: req.URL, Destination: f.Directory(),
-		State: "active", Total: 100,
+		ID: id, Name: req.Name, URL: req.URL, Source: req.Initiator,
+		Destination: f.Directory(), State: "active", Total: 100,
 	})
 	return id, nil
 }
@@ -64,9 +64,15 @@ func TestDownloadPromptStartsDownload(t *testing.T) {
 	tab.State.Page.Width = 100
 	tab.State.Page.Height = 30
 	w := &tab.downloadOverlay
-	w.start(tab, protocol.Download{URL: "https://example.com/f.bin", Name: "f.bin", Command: "curl -L f.bin"})
+	w.start(tab, protocol.Download{
+		URL: "https://example.com/f.bin", Name: "f.bin", Command: "curl -L f.bin",
+		Initiator: "https://example.com/page", PageLocal: true,
+	})
 	if w.mode != downloadViewPrompt || w.path != "f.bin" {
 		t.Fatalf("prompt mode = %v path = %q", w.mode, w.path)
+	}
+	if got := w.downloadView.Source; got != "https://example.com" {
+		t.Fatalf("prompt source = %q", got)
 	}
 	if w.selectAll {
 		t.Fatal("filename selected by default")
@@ -173,6 +179,21 @@ func TestDownloadDirectoryPicker(t *testing.T) {
 	}
 }
 
+func TestDownloadSourceLabel(t *testing.T) {
+	for _, tc := range []struct {
+		raw, want string
+	}{
+		{"https://example.com/page/secret", "https://example.com"},
+		{"http://127.0.0.1:8080/a", "http://127.0.0.1:8080"},
+		{"about:start", "about:start"},
+		{"", ""},
+	} {
+		if got := downloadSourceLabel(tc.raw); got != tc.want {
+			t.Fatalf("source label %q = %q, want %q", tc.raw, got, tc.want)
+		}
+	}
+}
+
 func TestDownloadRowShowsPercentage(t *testing.T) {
 	got := downloadRow(DownloadStatus{
 		Name: "file.bin", State: "active", Received: 50, Total: 100,
@@ -182,6 +203,9 @@ func TestDownloadRowShowsPercentage(t *testing.T) {
 	}
 	if got := downloadRow(DownloadStatus{Name: "file.bin", State: "active", Received: 50}); strings.Contains(got, "%") {
 		t.Fatalf("unknown-size row = %q, want bytes only", got)
+	}
+	if got := downloadRow(DownloadStatus{Name: "file.bin", State: "done", Source: "https://example.com/page"}); !strings.Contains(got, "from https://example.com") {
+		t.Fatalf("row = %q, want source site", got)
 	}
 }
 

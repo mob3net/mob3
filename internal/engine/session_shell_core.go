@@ -1093,8 +1093,14 @@ func (b *Session) showDownload(target, name string) {
 	b.download = &downloadDialog{url: target, name: name, command: command}
 	if b.sessionOut != nil {
 		b.downloadFrontend = true
+		initiator := ""
+		if b.URL != nil {
+			initiator = b.URL.String()
+		}
+		pageLocal := b.Page != nil && b.Page.Local
 		if err := b.sessionOut.Send(protocol.Event{Body: protocol.Download{
 			URL: target, Name: name, Command: command,
+			Initiator: initiator, PageLocal: pageLocal,
 		}}); err != nil {
 			b.download = nil
 			b.downloadFrontend = false

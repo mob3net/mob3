@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -44,7 +45,7 @@ func TestDownloadManagerSavesFile(t *testing.T) {
 	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), dir)
 	defer m.Close()
 	dest := filepath.Join(dir, "saved.bin")
-	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "saved.bin"})
+	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "saved.bin", Initiator: srv.URL + "/page", PageLocal: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -61,6 +62,39 @@ func TestDownloadManagerSavesFile(t *testing.T) {
 	}
 }
 
+func TestDownloadManagerBlocksLocalFromPublicPage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("blocked download reached the server")
+	}))
+	defer srv.Close()
+	dir := t.TempDir()
+	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), dir)
+	defer m.Close()
+	for _, tc := range []struct {
+		name, initiator string
+	}{
+		{name: "public", initiator: "https://public.example/page"},
+		{name: "missing"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			id, err := m.Start(frontend.DownloadRequest{
+				URL: srv.URL + "/file", Name: tc.name + ".bin",
+				Initiator: tc.initiator,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			status := waitDownload(t, m, id)
+			if status.State != "failed" || !strings.Contains(status.Error, "local-network") {
+				t.Fatalf("status = %+v, want blocked local network", status)
+			}
+			if _, err := os.Stat(filepath.Join(dir, tc.name+".bin")); !os.IsNotExist(err) {
+				t.Fatalf("blocked download wrote a file: %v", err)
+			}
+		})
+	}
+}
+
 func TestDownloadManagerRejectsExistingFile(t *testing.T) {
 	dir := t.TempDir()
 	dest := filepath.Join(dir, "saved.bin")
@@ -69,7 +103,7 @@ func TestDownloadManagerRejectsExistingFile(t *testing.T) {
 	}
 	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), dir)
 	defer m.Close()
-	id, err := m.Start(frontend.DownloadRequest{URL: "https://example.com/saved.bin", Name: "saved.bin"})
+	id, err := m.Start(frontend.DownloadRequest{URL: "https://example.com/saved.bin", Name: "saved.bin", Initiator: "https://example.com/page"})
 	if !errors.Is(err, fileaccess.ErrOverwrite) {
 		t.Fatalf("Start error = %v, want overwrite refusal", err)
 	}
@@ -123,7 +157,7 @@ func TestDownloadManagerCancel(t *testing.T) {
 	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), dir)
 	defer m.Close()
 	dest := filepath.Join(dir, "cancelled.bin")
-	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "cancelled.bin"})
+	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "cancelled.bin", Initiator: srv.URL + "/page", PageLocal: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +215,7 @@ func TestDownloadManagerReportsTotalBeforeFinish(t *testing.T) {
 	dir := t.TempDir()
 	m := newDownloadManager(host.NewSession(), fileaccess.New(fileaccess.Config{Enabled: true}), dir)
 	defer m.Close()
-	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "progress.bin"})
+	id, err := m.Start(frontend.DownloadRequest{URL: srv.URL + "/file", Name: "progress.bin", Initiator: srv.URL + "/page", PageLocal: true})
 	if err != nil {
 		t.Fatal(err)
 	}
