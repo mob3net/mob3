@@ -631,11 +631,11 @@ func jsArrayLength(o *sobek.Object) int {
 	if o == nil {
 		return 0
 	}
-	v := o.Get("length")
-	if v == nil || sobek.IsUndefined(v) || sobek.IsNull(v) {
+	n, ok := jsSafeObjectLength(o, maxJSCollectionEntries)
+	if !ok {
 		return 0
 	}
-	return int(v.ToInteger())
+	return n
 }
 
 func sortedHeaderKeys(m map[string][]string) []string {
@@ -663,9 +663,15 @@ func (j *jsRuntime) parseHeaders(v sobek.Value) map[string][]string {
 			}
 			return out
 		}
-		n := jsArrayLength(o)
+		n, ok := jsSafeObjectLength(o, maxJSHeaderEntries)
+		if !ok {
+			return out
+		}
 		if n > 0 {
 			for i := 0; i < n; i++ {
+				if i&1023 == 0 && j.nativeAborted() {
+					break
+				}
 				pair := jsObject(o.Get(strconv.Itoa(i)))
 				if pair == nil {
 					continue
@@ -681,7 +687,11 @@ func (j *jsRuntime) parseHeaders(v sobek.Value) map[string][]string {
 			}
 			return out
 		}
-		for _, k := range o.Keys() {
+		keys := o.Keys()
+		if len(keys) > maxJSHeaderEntries {
+			keys = keys[:maxJSHeaderEntries]
+		}
+		for _, k := range keys {
 			out[strings.ToLower(k)] = []string{o.Get(k).String()}
 		}
 	}

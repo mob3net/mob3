@@ -413,15 +413,21 @@ func (j *jsRuntime) installPlatformStubs() {
 	ctor("CanvasRenderingContext2D");
 
 	function ImageData(width, height, data) {
+		var w, h;
 		if (width && typeof width === "object") {
-			this.width = width.width | 0;
-			this.height = width.height | 0;
-			this.data = width.data || new Uint8ClampedArray(this.width * this.height * 4);
-			return;
+			w = width.width | 0;
+			h = width.height | 0;
+			if (!data) { data = width.data; }
+		} else {
+			w = width | 0;
+			h = height | 0;
 		}
-		this.width = width | 0;
-		this.height = height | 0;
-		this.data = data || new Uint8ClampedArray(this.width * this.height * 4);
+		if (w < 0 || h < 0 || (w > 0 && h > 16777216 / w)) {
+			throw new RangeError("ImageData dimensions are too large");
+		}
+		this.width = w;
+		this.height = h;
+		this.data = data || new Uint8ClampedArray(w * h * 4);
 	}
 	define("ImageData", ImageData);
 

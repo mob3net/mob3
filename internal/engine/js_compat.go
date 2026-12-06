@@ -179,7 +179,7 @@ func (j *jsRuntime) newTextDecoder(label string) *sobek.Object {
 	_ = o.Set("fatal", false)
 	_ = o.Set("ignoreBOM", false)
 	j.method(o, "decode", func(call sobek.FunctionCall) sobek.Value {
-		return j.vm.ToValue(string(valueBytes(call.Argument(0))))
+		return j.vm.ToValue(string(j.valueBytes(call.Argument(0))))
 	})
 	return o
 }
@@ -197,28 +197,45 @@ func (j *jsRuntime) byteArrayValue(data []byte) sobek.Value {
 }
 
 // valueBytes copies a string, ArrayBuffer, typed array or Blob payload.
-func valueBytes(v sobek.Value) []byte {
+func (j *jsRuntime) valueBytes(v sobek.Value) []byte {
 	if v == nil || sobek.IsUndefined(v) || sobek.IsNull(v) {
 		return nil
 	}
 	switch x := v.Export().(type) {
 	case string:
+		if len(x) > maxJSBufferBytes {
+			return nil
+		}
 		return []byte(x)
 	case []byte:
+		if len(x) > maxJSBufferBytes {
+			return nil
+		}
 		return append([]byte(nil), x...)
 	case sobek.ArrayBuffer:
+		if len(x.Bytes()) > maxJSBufferBytes {
+			return nil
+		}
 		return append([]byte(nil), x.Bytes()...)
 	}
 	o := jsObject(v)
 	if o == nil {
 		return []byte(v.String())
 	}
-	if length := o.Get("length"); length != nil && !sobek.IsUndefined(length) {
-		n := int(length.ToInteger())
+	if length := o.Get("length"); length != nil && !sobek.IsUndefined(length) && !sobek.IsNull(length) {
+		n, ok := jsSafeLength(length, maxJSBufferBytes)
+		if !ok {
+			return nil
+		}
 		if n > 0 {
 			out := make([]byte, n)
 			for i := range out {
-				out[i] = byte(o.Get(strconv.Itoa(i)).ToInteger())
+				if i&1023 == 0 && j.nativeAborted() {
+					return nil
+				}
+				if v := o.Get(strconv.Itoa(i)); v != nil {
+					out[i] = byte(v.ToInteger())
+				}
 			}
 			return out
 		}
@@ -233,9 +250,9 @@ func (j *jsRuntime) installCrypto() {
 		if arr == nil {
 			return call.Argument(0)
 		}
-		n := int(arr.Get("length").ToInteger())
-		if n < 0 {
-			n = 0
+		n, ok := jsSafeObjectLength(arr, maxJSCryptoBytes)
+		if !ok {
+			panic(j.vm.NewTypeError("getRandomValues: length exceeds the 65536 byte quota"))
 		}
 		buf := make([]byte, n)
 		_, _ = rand.Read(buf)
@@ -254,9 +271,37 @@ func (j *jsRuntime) installCrypto() {
 	_ = j.vm.Set("crypto", crypto)
 }
 
+type cloneState struct {
+	seen  map[*sobek.Object]sobek.Value
+	items int
+	bytes int
+}
+
+func newCloneState() *cloneState {
+	return &cloneState{seen: make(map[*sobek.Object]sobek.Value)}
+}
+
+func (s *cloneState) spendItems(n int) bool {
+	if n < 0 || s.items+n > maxJSCloneItems {
+		return false
+	}
+	s.items += n
+	return true
+}
+
+func (s *cloneState) spendBytes(n int) bool {
+	if n < 0 || s.bytes+n > maxJSCloneBytes {
+		return false
+	}
+	s.bytes += n
+	return true
+}
+
+var errCloneLimit = fmt.Errorf("value is too large to clone")
+
 func (j *jsRuntime) installStructuredClone() {
 	_ = j.vm.Set("structuredClone", j.vm.ToValue(func(call sobek.FunctionCall) sobek.Value {
-		v, err := j.cloneValue(call.Argument(0), make(map[*sobek.Object]sobek.Value))
+		v, err := j.cloneValue(call.Argument(0), newCloneState(), 0)
 		if err != nil {
 			panic(j.vm.NewTypeError(err.Error()))
 		}
@@ -264,7 +309,7 @@ func (j *jsRuntime) installStructuredClone() {
 	}))
 }
 
-func (j *jsRuntime) cloneValue(v sobek.Value, seen map[*sobek.Object]sobek.Value) (sobek.Value, error) {
+func (j *jsRuntime) cloneValue(v sobek.Value, st *cloneState, depth int) (sobek.Value, error) {
 	if v == nil || sobek.IsUndefined(v) || sobek.IsNull(v) {
 		return v, nil
 	}
@@ -275,15 +320,25 @@ func (j *jsRuntime) cloneValue(v sobek.Value, seen map[*sobek.Object]sobek.Value
 	if _, ok := sobek.AssertFunction(o); ok {
 		return nil, fmt.Errorf("%s could not be cloned", o.ClassName())
 	}
-	if c, ok := seen[o]; ok {
+	if c, ok := st.seen[o]; ok {
 		return c, nil
+	}
+	if depth > maxJSCloneDepth || !st.spendItems(1) {
+		return nil, errCloneLimit
 	}
 	switch o.ClassName() {
 	case "Array":
 		out := j.vm.NewArray()
-		seen[o] = out
-		for _, k := range o.Keys() {
-			child, err := j.cloneValue(o.Get(k), seen)
+		st.seen[o] = out
+		keys := o.Keys()
+		if !st.spendItems(len(keys)) {
+			return nil, errCloneLimit
+		}
+		for _, k := range keys {
+			if j.nativeAborted() {
+				return nil, errCloneLimit
+			}
+			child, err := j.cloneValue(o.Get(k), st, depth+1)
 			if err != nil {
 				return nil, err
 			}
@@ -293,38 +348,51 @@ func (j *jsRuntime) cloneValue(v sobek.Value, seen map[*sobek.Object]sobek.Value
 	case "Date":
 		if t, ok := o.Export().(time.Time); ok {
 			out := j.vm.ToValue(t)
-			seen[o] = out
+			st.seen[o] = out
 			return out, nil
 		}
 	case "Map":
-		if m, ok := j.buildCloneMap(o, seen); ok {
-			return m, nil
-		}
+		return j.buildCloneMap(o, st, depth)
 	case "Set":
-		if s, ok := j.buildCloneSet(o, seen); ok {
-			return s, nil
-		}
+		return j.buildCloneSet(o, st, depth)
 	case "ArrayBuffer":
 		if ab, ok := o.Export().(sobek.ArrayBuffer); ok {
-			out := j.vm.ToValue(j.vm.NewArrayBuffer(append([]byte(nil), ab.Bytes()...)))
-			seen[o] = out
+			data := ab.Bytes()
+			if !st.spendBytes(len(data)) {
+				return nil, errCloneLimit
+			}
+			out := j.vm.ToValue(j.vm.NewArrayBuffer(append([]byte(nil), data...)))
+			st.seen[o] = out
 			return out, nil
 		}
 	default:
 		if strings.HasSuffix(o.ClassName(), "Array") {
-			n := int(o.Get("length").ToInteger())
+			n, ok := jsSafeObjectLength(o, maxJSCloneItems)
+			if !ok || !st.spendItems(n) {
+				return nil, errCloneLimit
+			}
 			out := j.vm.NewArray()
-			seen[o] = out
+			st.seen[o] = out
 			for i := 0; i < n; i++ {
+				if i&1023 == 0 && j.nativeAborted() {
+					return nil, errCloneLimit
+				}
 				_ = out.Set(strconv.Itoa(i), o.Get(strconv.Itoa(i)))
 			}
 			return out, nil
 		}
 	}
 	out := j.vm.NewObject()
-	seen[o] = out
-	for _, k := range o.Keys() {
-		child, err := j.cloneValue(o.Get(k), seen)
+	st.seen[o] = out
+	keys := o.Keys()
+	if !st.spendItems(len(keys)) {
+		return nil, errCloneLimit
+	}
+	for _, k := range keys {
+		if j.nativeAborted() {
+			return nil, errCloneLimit
+		}
+		child, err := j.cloneValue(o.Get(k), st, depth+1)
 		if err != nil {
 			return nil, err
 		}
@@ -333,32 +401,39 @@ func (j *jsRuntime) cloneValue(v sobek.Value, seen map[*sobek.Object]sobek.Value
 	return out, nil
 }
 
-func (j *jsRuntime) buildCloneMap(o *sobek.Object, seen map[*sobek.Object]sobek.Value) (sobek.Value, bool) {
+func (j *jsRuntime) buildCloneMap(o *sobek.Object, st *cloneState, depth int) (sobek.Value, error) {
 	ctor, ok := j.vm.Get("Map").(*sobek.Object)
 	if !ok {
-		return nil, false
+		return nil, fmt.Errorf("Map could not be cloned")
 	}
 	out, err := j.vm.New(ctor)
 	if err != nil {
-		return nil, false
+		return nil, fmt.Errorf("Map could not be cloned")
 	}
-	seen[o] = out
+	st.seen[o] = out
 	set, ok := sobek.AssertFunction(out.Get("set"))
 	if !ok {
-		return nil, false
+		return nil, fmt.Errorf("Map could not be cloned")
 	}
 	forEach, ok := sobek.AssertFunction(o.Get("forEach"))
 	if !ok {
-		return nil, false
+		return nil, fmt.Errorf("Map could not be cloned")
 	}
 	var cloneErr error
 	_, _ = forEach(o, sobek.Undefined(), j.vm.ToValue(func(call sobek.FunctionCall) sobek.Value {
-		k, err := j.cloneValue(call.Argument(1), seen)
+		if cloneErr != nil {
+			return sobek.Undefined()
+		}
+		if !st.spendItems(1) || j.nativeAborted() {
+			cloneErr = errCloneLimit
+			return sobek.Undefined()
+		}
+		k, err := j.cloneValue(call.Argument(1), st, depth+1)
 		if err != nil {
 			cloneErr = err
 			return sobek.Undefined()
 		}
-		val, err := j.cloneValue(call.Argument(0), seen)
+		val, err := j.cloneValue(call.Argument(0), st, depth+1)
 		if err != nil {
 			cloneErr = err
 			return sobek.Undefined()
@@ -367,32 +442,39 @@ func (j *jsRuntime) buildCloneMap(o *sobek.Object, seen map[*sobek.Object]sobek.
 		return sobek.Undefined()
 	}))
 	if cloneErr != nil {
-		return nil, false
+		return nil, cloneErr
 	}
-	return out, true
+	return out, nil
 }
 
-func (j *jsRuntime) buildCloneSet(o *sobek.Object, seen map[*sobek.Object]sobek.Value) (sobek.Value, bool) {
+func (j *jsRuntime) buildCloneSet(o *sobek.Object, st *cloneState, depth int) (sobek.Value, error) {
 	ctor, ok := j.vm.Get("Set").(*sobek.Object)
 	if !ok {
-		return nil, false
+		return nil, fmt.Errorf("Set could not be cloned")
 	}
 	out, err := j.vm.New(ctor)
 	if err != nil {
-		return nil, false
+		return nil, fmt.Errorf("Set could not be cloned")
 	}
-	seen[o] = out
+	st.seen[o] = out
 	add, ok := sobek.AssertFunction(out.Get("add"))
 	if !ok {
-		return nil, false
+		return nil, fmt.Errorf("Set could not be cloned")
 	}
 	forEach, ok := sobek.AssertFunction(o.Get("forEach"))
 	if !ok {
-		return nil, false
+		return nil, fmt.Errorf("Set could not be cloned")
 	}
 	var cloneErr error
 	_, _ = forEach(o, sobek.Undefined(), j.vm.ToValue(func(call sobek.FunctionCall) sobek.Value {
-		val, err := j.cloneValue(call.Argument(0), seen)
+		if cloneErr != nil {
+			return sobek.Undefined()
+		}
+		if !st.spendItems(1) || j.nativeAborted() {
+			cloneErr = errCloneLimit
+			return sobek.Undefined()
+		}
+		val, err := j.cloneValue(call.Argument(0), st, depth+1)
 		if err != nil {
 			cloneErr = err
 			return sobek.Undefined()
@@ -401,9 +483,9 @@ func (j *jsRuntime) buildCloneSet(o *sobek.Object, seen map[*sobek.Object]sobek.
 		return sobek.Undefined()
 	}))
 	if cloneErr != nil {
-		return nil, false
+		return nil, cloneErr
 	}
-	return out, true
+	return out, nil
 }
 
 func (j *jsRuntime) abortError() sobek.Value {
@@ -647,13 +729,20 @@ func clampInt64(v, lo, hi int64) int64 {
 }
 
 func (j *jsRuntime) blobParts(parts sobek.Value) []byte {
-	if parts == nil || sobek.IsUndefined(parts) || sobek.IsNull(parts) {
+	return j.blobPartsDepth(parts, 0)
+}
+
+func (j *jsRuntime) blobPartsDepth(parts sobek.Value, depth int) []byte {
+	if parts == nil || sobek.IsUndefined(parts) || sobek.IsNull(parts) || depth > maxJSCloneDepth {
 		return nil
 	}
 	o := jsObject(parts)
 	if o == nil {
 		switch x := parts.Export().(type) {
 		case string:
+			if len(x) > maxJSBlobBytes {
+				return nil
+			}
 			return []byte(x)
 		case int64:
 			return []byte{byte(x)}
@@ -665,20 +754,37 @@ func (j *jsRuntime) blobParts(parts sobek.Value) []byte {
 		return []byte(parts.String())
 	}
 	if blob, ok := j.blobs[o]; ok {
+		if len(blob.data) > maxJSBlobBytes {
+			return nil
+		}
 		return append([]byte(nil), blob.data...)
 	}
 	if ab, ok := o.Export().(sobek.ArrayBuffer); ok {
-		return append([]byte(nil), ab.Bytes()...)
+		data := ab.Bytes()
+		if len(data) > maxJSBlobBytes {
+			return nil
+		}
+		return append([]byte(nil), data...)
 	}
 	var out []byte
-	if length := o.Get("length"); length != nil && !sobek.IsUndefined(length) {
-		n := int(length.ToInteger())
+	if length := o.Get("length"); length != nil && !sobek.IsUndefined(length) && !sobek.IsNull(length) {
+		n, ok := jsSafeLength(length, maxJSCollectionEntries)
+		if !ok {
+			return nil
+		}
 		for i := 0; i < n; i++ {
-			out = append(out, j.blobParts(o.Get(strconv.Itoa(i)))...)
+			if i&1023 == 0 && j.nativeAborted() {
+				break
+			}
+			part := j.blobPartsDepth(o.Get(strconv.Itoa(i)), depth+1)
+			if len(out)+len(part) > maxJSBlobBytes {
+				return out
+			}
+			out = append(out, part...)
 		}
 		return out
 	}
-	return valueBytes(o)
+	return j.valueBytes(o)
 }
 
 func (j *jsRuntime) blobBytes(v sobek.Value) ([]byte, string, bool) {

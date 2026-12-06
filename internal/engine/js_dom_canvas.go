@@ -93,22 +93,22 @@ func (j *jsRuntime) newCanvas2DContext(canvas *sobek.Object) sobek.Value {
 	j.method(ctx, "createRadialGradient", makeGradient)
 	j.method(ctx, "createConicGradient", makeGradient)
 	j.method(ctx, "getImageData", func(call sobek.FunctionCall) sobek.Value {
-		w := int(call.Argument(2).ToInteger())
-		h := int(call.Argument(3).ToInteger())
-		return j.newImageData(w, h)
+		return j.newImageData(call.Argument(2), call.Argument(3))
 	})
 	j.method(ctx, "createImageData", func(call sobek.FunctionCall) sobek.Value {
-		return j.newImageData(int(call.Argument(0).ToInteger()), int(call.Argument(1).ToInteger()))
+		return j.newImageData(call.Argument(0), call.Argument(1))
 	})
 	return ctx
 }
 
-func (j *jsRuntime) newImageData(w, h int) *sobek.Object {
-	if w < 0 {
-		w = 0
+func (j *jsRuntime) newImageData(width, height sobek.Value) *sobek.Object {
+	w, ok := jsSafeDimension(width, maxImageDataPixels)
+	if !ok {
+		panic(j.vm.NewTypeError("ImageData dimensions are too large"))
 	}
-	if h < 0 {
-		h = 0
+	h, ok := jsSafeDimension(height, maxImageDataPixels)
+	if !ok || (w > 0 && h > maxImageDataPixels/w) {
+		panic(j.vm.NewTypeError("ImageData dimensions are too large"))
 	}
 	img := j.vm.NewObject()
 	_ = img.Set("width", w)

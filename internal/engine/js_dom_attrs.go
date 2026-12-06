@@ -43,7 +43,10 @@ func (j *jsRuntime) attrMapSplice(m *sobek.Object, attr sobek.Value) bool {
 	if m == nil || attr == nil {
 		return false
 	}
-	length := int(m.Get("length").ToInteger())
+	length, ok := jsSafeObjectLength(m, maxJSCollectionEntries)
+	if !ok {
+		return false
+	}
 	want := ""
 	if obj := jsObject(attr); obj != nil {
 		if nv := obj.Get("name"); nv != nil {
@@ -102,14 +105,19 @@ func (j *jsRuntime) attributesObject(n *Node) *sobek.Object {
 	}
 	j.method(m, "item", func(call sobek.FunctionCall) sobek.Value {
 		idx := int(call.Argument(0).ToInteger())
-		if idx >= 0 && idx < int(m.Get("length").ToInteger()) {
+		count, ok := jsSafeObjectLength(m, maxJSCollectionEntries)
+		if ok && idx >= 0 && idx < count {
 			return at(idx)
 		}
 		return sobek.Null()
 	})
 	j.method(m, "getNamedItem", func(call sobek.FunctionCall) sobek.Value {
 		name := call.Argument(0).String()
-		for i := 0; i < int(m.Get("length").ToInteger()); i++ {
+		count, ok := jsSafeObjectLength(m, maxJSCollectionEntries)
+		if !ok {
+			return sobek.Null()
+		}
+		for i := 0; i < count; i++ {
 			obj := jsObject(at(i))
 			if obj == nil {
 				continue
@@ -122,7 +130,11 @@ func (j *jsRuntime) attributesObject(n *Node) *sobek.Object {
 	})
 	j.method(m, "removeNamedItem", func(call sobek.FunctionCall) sobek.Value {
 		name := call.Argument(0).String()
-		for i := 0; i < int(m.Get("length").ToInteger()); i++ {
+		count, ok := jsSafeObjectLength(m, maxJSCollectionEntries)
+		if !ok {
+			return sobek.Null()
+		}
+		for i := 0; i < count; i++ {
 			obj := jsObject(at(i))
 			if obj == nil {
 				continue
@@ -150,7 +162,7 @@ func (j *jsRuntime) attributesObject(n *Node) *sobek.Object {
 		}
 		j.setAttr(n, name.String(), value.String())
 		if !j.attrMapSplice(m, attr) {
-			length := int(m.Get("length").ToInteger())
+			length, _ := jsSafeObjectLength(m, maxJSCollectionEntries)
 			_ = m.Set(strconv.Itoa(length), attr)
 			_ = m.Set("length", length+1)
 		}

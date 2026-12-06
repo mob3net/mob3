@@ -2277,6 +2277,36 @@ func TestJSTextCryptoAndClone(t *testing.T) {
 	}
 }
 
+func TestJSNativeLengthCaps(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		var cryptoThrew = false;
+		try { crypto.getRandomValues({length: 1e12}); } catch (e) { cryptoThrew = true; }
+
+		var decodeLen = new TextDecoder().decode({length: 1e12}).length;
+		var headerCount = new Headers({length: 1e12}).keys().length;
+
+		var imageThrew = false;
+		try { new ImageData(1e9, 1e9); } catch (e) { imageThrew = true; }
+
+		var canvasThrew = false;
+		try {
+			document.createElement("canvas").getContext("2d").createImageData(1e9, 1e9);
+		} catch (e) { canvasThrew = true; }
+
+		var deepThrew = false;
+		var root = {}, p = root;
+		for (var i = 0; i < 100; i++) { p.next = {}; p = p.next; }
+		try { structuredClone(root); } catch (e) { deepThrew = true; }
+
+		document.title = [cryptoThrew, decodeLen, headerCount, imageThrew, canvasThrew, deepThrew].join(",");
+	`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if page.Title != "true,0,0,true,true,true" {
+		t.Fatalf("native length cap title = %q", page.Title)
+	}
+}
+
 func TestJSBase64(t *testing.T) {
 	page := newJSPage(`<html><body></body></html>`, `
 		var enc = btoa("hello");
