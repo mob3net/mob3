@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"strings"
 	"testing"
 )
@@ -22,6 +23,44 @@ func findByID(n *Node, id string) *Node {
 	}
 	walk(n)
 	return out
+}
+
+func TestParseMergesTextChunksLinearly(t *testing.T) {
+	const chunks = 200_000
+	root := ParseHTML(strings.Repeat("a</x>", chunks))
+	if len(root.Children) != 1 || root.Children[0].Type != TextNode {
+		t.Fatalf("children = %d, want one text node", len(root.Children))
+	}
+	if got := len(root.Children[0].Text); got != chunks {
+		t.Fatalf("merged text length = %d, want %d", got, chunks)
+	}
+}
+
+func TestParseTextStopsAtCancelledContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	root := ParseHTMLContext(ctx, "<p>hello</p>")
+	if len(root.Children) != 0 {
+		t.Fatalf("cancelled parse produced %d children", len(root.Children))
+	}
+}
+
+func TestParseTextFlushesBeforeImplicitClose(t *testing.T) {
+	doc := ParseHTML(`<p>alpha<div>beta</div>`)
+	p := doc.FindFirst("p")
+	if p == nil {
+		t.Fatal("paragraph missing")
+	}
+	if got := p.TextContent(); got != "alpha" {
+		t.Fatalf("paragraph text = %q, want alpha", got)
+	}
+	div := doc.FindFirst("div")
+	if div == nil {
+		t.Fatal("div missing")
+	}
+	if got := div.TextContent(); got != "beta" {
+		t.Fatalf("div text = %q, want beta", got)
+	}
 }
 
 func TestParseDepthCap(t *testing.T) {

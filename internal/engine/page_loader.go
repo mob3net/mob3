@@ -24,7 +24,7 @@ func AssemblePage(ctx context.Context, fetcher PageFetcher, page *Page, text str
 	if page == nil {
 		return
 	}
-	root := ParseHTML(text)
+	root := ParseHTMLContext(ctx, text)
 	if !noScripts {
 		RemoveNoscript(root)
 	}

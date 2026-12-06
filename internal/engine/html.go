@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"context"
 	"html"
 	"image"
 	"strings"
@@ -229,6 +230,13 @@ type htmlParser struct {
 	// implicit-close check O(1) instead of scanning the whole open stack for
 	// every block element.
 	pOpen int
+	// text accumulates adjacent text chunks so a long run of ignored markup
+	// does not copy the same growing string once per chunk.
+	text       []string
+	textParent *Node
+	ctx        context.Context
+	nextCheck  int
+	stopped    bool
 }
 
 // maxParseDepth caps how deep the open-element stack grows. Browsers cap DOM
@@ -241,24 +249,56 @@ const MaxParseDepth = maxParseDepth
 // forgiving: unknown tags become plain elements and unmatched end tags are
 // dropped.
 func ParseHTML(src string) *Node {
+	return parseHTML(src, nil)
+}
+
+// ParseHTMLContext parses an HTML document with a cancellation/deadline. A
+// stopped parse returns the partial tree built so far.
+func ParseHTMLContext(ctx context.Context, src string) *Node {
+	return parseHTML(src, ctx)
+}
+
+func parseHTML(src string, ctx context.Context) *Node {
 	src = strings.ReplaceAll(src, "\r\n", "\n")
 	src = strings.ReplaceAll(src, "\r", "\n")
 	src = strings.ReplaceAll(src, "\x00", "")
-	p := &htmlParser{s: src, pOpen: -1}
+	p := &htmlParser{s: src, pOpen: -1, ctx: ctx}
 	p.root = &Node{Type: DocumentNode}
 	p.stack = []*Node{p.root}
 	for p.i < len(p.s) {
+		if p.checkStop() {
+			break
+		}
 		if p.s[p.i] == '<' && p.parseMarkup() {
 			continue
 		}
 		p.parseText()
 	}
+	p.flushText()
 	return p.root
+}
+
+// checkStop polls the parse context every few kilobytes so a long document
+// does not run to completion after the load was cancelled.
+func (p *htmlParser) checkStop() bool {
+	if p.ctx == nil || p.stopped || p.i < p.nextCheck {
+		return p.stopped
+	}
+	p.nextCheck = p.i + 8192
+	if p.ctx.Err() != nil {
+		p.stopped = true
+	}
+	return p.stopped
 }
 
 func (p *htmlParser) top() *Node { return p.stack[len(p.stack)-1] }
 
 func (p *htmlParser) addChild(n *Node) *Node {
+	p.flushText()
+	return p.appendChild(n)
+}
+
+func (p *htmlParser) appendChild(n *Node) *Node {
 	if n.Type == ElementNode {
 		switch n.Tag {
 		case "input":
@@ -273,24 +313,42 @@ func (p *htmlParser) addChild(n *Node) *Node {
 	return n
 }
 
+// flushText joins the pending text run into one node beside the parent it
+// started in. Joining once avoids the repeated copying that made
+// `a</x>a</x>…` quadratic.
+func (p *htmlParser) flushText() {
+	if len(p.text) == 0 {
+		return
+	}
+	parent := p.textParent
+	if parent == nil {
+		parent = p.top()
+	}
+	s := strings.Join(p.text, "")
+	p.text = p.text[:0]
+	p.textParent = nil
+	n := &Node{Type: TextNode, Text: s, Parent: parent}
+	parent.Children = append(parent.Children, n)
+}
+
 func (p *htmlParser) addText(s string) {
 	if s == "" {
 		return
 	}
 	parent := p.top()
-	if n := len(parent.Children); n > 0 {
-		last := parent.Children[n-1]
-		if last.Type == TextNode {
-			last.Text += s
-			return
-		}
+	if p.textParent != parent {
+		p.flushText()
+		p.textParent = parent
 	}
-	p.addChild(&Node{Type: TextNode, Text: s})
+	p.text = append(p.text, s)
 }
 
 func (p *htmlParser) parseText() {
 	start := p.i
 	for p.i < len(p.s) && p.s[p.i] != '<' {
+		if p.checkStop() {
+			return
+		}
 		p.i++
 	}
 	if p.i == start {
@@ -379,6 +437,7 @@ func (p *htmlParser) truncate(n int) {
 	if n >= len(p.stack) {
 		return
 	}
+	p.flushText()
 	if p.pOpen >= n {
 		p.pOpen = -1
 	}

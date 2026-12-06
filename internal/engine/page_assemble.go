@@ -36,7 +36,7 @@ func AssembleAboutPage(ctx context.Context, fetcher PageFetcher, u *url.URL, ver
 		doc = startPageHTML()
 		home = true
 	}
-	root := ParseHTML(doc)
+	root := ParseHTMLContext(ctx, doc)
 	if !noScripts {
 		RemoveNoscript(root)
 	}
@@ -62,7 +62,7 @@ func AssembleAboutPage(ctx context.Context, fetcher PageFetcher, u *url.URL, ver
 // AssembleBlockedPage builds the generated warning page for an anti-bot or
 // firewall response and collects its embedded stylesheet.
 func AssembleBlockedPage(ctx context.Context, fetcher PageFetcher, finalURL *url.URL, rawHTML, reason string, status int, local bool) *Page {
-	root := ParseHTML(BlockedPageHTML(finalURL.String(), reason, status))
+	root := ParseHTMLContext(ctx, BlockedPageHTML(finalURL.String(), reason, status))
 	page := &Page{
 		URL: finalURL, Base: finalURL, Root: root, RawHTML: rawHTML,
 		Title: "Site blocked", Status: status, Blocked: true, BlockReason: reason,
@@ -90,7 +90,7 @@ func AssemblePDFPage(ctx context.Context, fetcher PageFetcher, data []byte, fina
 		}
 	}
 	html := PDFPageHTML(doc, finalURL)
-	root := ParseHTML(html)
+	root := ParseHTMLContext(ctx, html)
 	doc.PageNodes = root.FindAll(func(n *Node) bool { return n.Attr("class") == "pdf-page" })
 	page := &Page{
 		URL:     finalURL,
