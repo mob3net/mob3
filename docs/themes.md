@@ -5,8 +5,8 @@ the palette, add art to the built-in start page, and save the result in your
 opt-in profile.
 
 Open the Config window with `C`, choose `Theme*`, and press `Enter` or click the
-row. The theme editor is a multiline JSON editor. Valid JSON applies
-immediately. Invalid JSON keeps the last valid theme and shows the error.
+row. The theme editor is a multiline JSON editor. Press `Esc` to validate and
+apply it. Invalid JSON keeps the editor open and shows the error.
 
 Editor keys:
 
@@ -15,7 +15,9 @@ Editor keys:
 | `Ctrl-A` | Select the whole document, so the next paste replaces it |
 | `Ctrl-R` | Restore the built-in default theme |
 | `Ctrl-Y` | Copy the current JSON through OSC 52 |
-| `Esc` | Return to the Config rows |
+| `Esc` | Validate, apply and return to the Config rows |
+| `Ctrl-C` | Cancel without applying |
+| Mouse click | Place the caret in the text |
 | `↑`/`↓`/`←`/`→`, `Home`/`End`, `PgUp`/`PgDn` | Move and scroll the editor |
 
 The theme is saved in the profile like the other starred Config rows. `-dump`

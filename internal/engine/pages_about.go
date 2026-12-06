@@ -200,9 +200,10 @@ opens the Config window over the current page. Use <b>↑</b>/<b>↓</b> to choo
 text value, and <b>Esc</b> to close. Rows marked <b>*</b> are saved with the
 profile; unmarked rows apply to this session only. Graphics mode is saved
 separately. Startup and dump-only options are not shown. The <b>Theme</b> row
-opens a multiline JSON editor: valid JSON applies immediately, <b>Ctrl-A</b>
-selects all for replace-on-paste, <b>Ctrl-R</b> restores the default,
-<b>Ctrl-Y</b> copies the document, and <b>Esc</b> returns to the Config rows.
+opens a multiline JSON editor: <b>Esc</b> validates and applies it, <b>Ctrl-C</b>
+cancels, <b>Ctrl-A</b> selects all for replace-on-paste, <b>Ctrl-R</b> restores
+the default, <b>Ctrl-Y</b> copies the document, and clicking in the text places
+the caret.
 A theme may also replace the start-page content with plain-text art using an
 optional <b>start</b> object; set Home to your own page if you want HTML too.</p>
 

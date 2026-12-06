@@ -511,7 +511,16 @@ func (w *configOverlay) openThemeEditor(l *Tab) {
 
 func (w *configOverlay) handleThemeKey(l *Tab, k string) (handled, quit bool) {
 	switch k {
-	case "esc", "ctrl-c":
+	case "esc":
+		if !w.applyThemeText(l) {
+			w.ensureThemeCursor(l)
+			w.sync(l)
+			return true, false
+		}
+		w.themeEditing = false
+		w.sync(l)
+		return true, false
+	case "ctrl-c":
 		w.themeEditing = false
 		w.sync(l)
 		return true, false
@@ -522,6 +531,7 @@ func (w *configOverlay) handleThemeKey(l *Tab, k string) (handled, quit bool) {
 		w.themeCursor = len(w.themeRunes)
 		w.themeTop = 0
 		w.themeSelectAll = false
+		w.themeErr = ""
 		w.applyThemeText(l)
 		w.ensureThemeCursor(l)
 		w.sync(l)
@@ -568,21 +578,21 @@ func (w *configOverlay) handleThemeKey(l *Tab, k string) (handled, quit bool) {
 			w.themeRunes = nil
 			w.themeCursor = 0
 			w.themeSelectAll = false
-			w.applyThemeText(l)
+			w.themeErr = ""
 		} else if w.themeCursor > 0 {
 			w.themeRunes = append(w.themeRunes[:w.themeCursor-1], w.themeRunes[w.themeCursor:]...)
 			w.themeCursor--
-			w.applyThemeText(l)
+			w.themeErr = ""
 		}
 	case "delete":
 		if w.themeSelectAll {
 			w.themeRunes = nil
 			w.themeCursor = 0
 			w.themeSelectAll = false
-			w.applyThemeText(l)
+			w.themeErr = ""
 		} else if w.themeCursor < len(w.themeRunes) {
 			w.themeRunes = append(w.themeRunes[:w.themeCursor], w.themeRunes[w.themeCursor+1:]...)
-			w.applyThemeText(l)
+			w.themeErr = ""
 		}
 	case "enter":
 		w.insertThemeRune(l, '\n')
@@ -611,7 +621,7 @@ func (w *configOverlay) insertThemeRune(l *Tab, r rune) {
 	copy(w.themeRunes[w.themeCursor+1:], w.themeRunes[w.themeCursor:])
 	w.themeRunes[w.themeCursor] = r
 	w.themeCursor++
-	w.applyThemeText(l)
+	w.themeErr = ""
 }
 
 func (w *configOverlay) insertThemeText(l *Tab, text string) {
@@ -629,15 +639,15 @@ func (w *configOverlay) insertThemeText(l *Tab, text string) {
 	copy(w.themeRunes[w.themeCursor+len(runes):], w.themeRunes[w.themeCursor:])
 	copy(w.themeRunes[w.themeCursor:], runes)
 	w.themeCursor += len(runes)
-	w.applyThemeText(l)
+	w.themeErr = ""
 }
 
-func (w *configOverlay) applyThemeText(l *Tab) {
+func (w *configOverlay) applyThemeText(l *Tab) bool {
 	text := string(w.themeRunes)
 	parsed, err := theme.Parse([]byte(text))
 	if err != nil {
 		w.themeErr = err.Error()
-		return
+		return false
 	}
 	w.themeErr = ""
 	w.themeName = parsed.Name
@@ -646,6 +656,7 @@ func (w *configOverlay) applyThemeText(l *Tab) {
 	} else {
 		SetTheme(parsed, text)
 	}
+	return true
 }
 
 func (w *configOverlay) ensureThemeCursor(l *Tab) {
@@ -729,6 +740,45 @@ func themeMoveLine(runes []rune, cursor, delta int) int {
 	return start + col
 }
 
+// themeCursorAt maps a click in the theme editor text area to a rune cursor.
+func (w *configOverlay) themeCursorAt(g themeEditorGeometry, x, y int) int {
+	lines := strings.Split(string(w.themeRunes), "\n")
+	lineIndex := w.themeTop + y - g.textY
+	if lineIndex < 0 {
+		lineIndex = 0
+	}
+	if lineIndex >= len(lines) {
+		lineIndex = len(lines) - 1
+	}
+	cursorLine, cursorCol := themeLineCol(w.themeRunes, w.themeCursor)
+	left := 0
+	if lineIndex == cursorLine && cursorCol >= g.textW {
+		left = cursorCol - g.textW + 1
+	}
+	line := []rune(lines[lineIndex])
+	cell := x - g.textX + left
+	if cell < 0 {
+		cell = 0
+	}
+	used, index := 0, 0
+	for index < len(line) {
+		w := textwidth.RuneWidth(line[index])
+		if w < 1 {
+			w = 1
+		}
+		if used+w > cell {
+			break
+		}
+		used += w
+		index++
+	}
+	offset := 0
+	for i := 0; i < lineIndex; i++ {
+		offset += len([]rune(lines[i])) + 1
+	}
+	return offset + index
+}
+
 func (w *configOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if w.themeEditing {
 		if ev.Wheel != 0 {
@@ -745,7 +795,21 @@ func (w *configOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 				w.themeTop = maxTop
 			}
 			w.sync(l)
+			return true
 		}
+		if !ev.Press || ev.Button != MouseButtonLeft {
+			return true
+		}
+		g := themeEditorGeometryFor(l.State.Page)
+		x, y := mouseCell(ev)
+		if !g.ok || x < g.textX || x >= g.textX+g.textW ||
+			y < g.textY || y >= g.textY+g.rows {
+			return true
+		}
+		w.themeCursor = w.themeCursorAt(g, x, y)
+		w.themeSelectAll = false
+		w.ensureThemeCursor(l)
+		w.sync(l)
 		return true
 	}
 	if ev.Wheel != 0 {
@@ -887,30 +951,53 @@ func LayoutConfig(st protocol.State, v *ConfigView) ConfigLayout {
 	}
 }
 
-func drawThemeEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout {
-	if c == nil || v == nil || st.Width < 8 || st.Height < 5 {
-		return ConfigLayout{}
+type themeEditorGeometry struct {
+	boxX, boxY, boxW, boxH int
+	textX, textY, textW    int
+	rows                   int
+	ok                     bool
+}
+
+func themeEditorGeometryFor(st protocol.State) themeEditorGeometry {
+	if st.Width < 8 || st.Height < 5 {
+		return themeEditorGeometry{}
 	}
 	boxW := minInt(st.Width-4, 120)
 	if boxW < 40 {
 		boxW = st.Width
 	}
 	if boxW < 8 {
-		return ConfigLayout{}
+		return themeEditorGeometry{}
 	}
 	boxH := st.Height - 2
 	if boxH < 5 {
 		boxH = st.Height
 	}
-	x := (st.Width - boxW) / 2
-	y := (st.Height - boxH) / 2
+	boxX := (st.Width - boxW) / 2
+	boxY := (st.Height - boxH) / 2
+	textW, rows := boxW-4, boxH-4
+	if textW < 1 || rows < 1 {
+		return themeEditorGeometry{}
+	}
+	return themeEditorGeometry{
+		boxX: boxX, boxY: boxY, boxW: boxW, boxH: boxH,
+		textX: boxX + 2, textY: boxY + 2, textW: textW,
+		rows: rows, ok: true,
+	}
+}
+
+func drawThemeEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout {
+	g := themeEditorGeometryFor(st)
+	if c == nil || v == nil || !g.ok {
+		return ConfigLayout{}
+	}
 	title := " Theme"
 	if v.ThemeName != "" {
 		title = " Theme — " + protocol.StripControls(v.ThemeName)
 	}
 	layout := ConfigLayout{
-		Title: title, BoxX: x, BoxY: y, BoxW: boxW, BoxH: boxH,
-		Close: protocol.Rect{X: x + boxW - 3, Y: y, W: 3, H: 1},
+		Title: title, BoxX: g.boxX, BoxY: g.boxY, BoxW: g.boxW, BoxH: g.boxH,
+		Close: protocol.Rect{X: g.boxX + g.boxW - 3, Y: g.boxY, W: 3, H: 1},
 	}
 	pal := modalPaletteFor(st)
 	modalFrame(c, MenuLayout{
@@ -918,11 +1005,8 @@ func drawThemeEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLa
 		BoxW: layout.BoxW, BoxH: layout.BoxH, Close: layout.Close,
 	}, pal)
 
-	textX, textY := x+2, y+2
-	textW, rows := boxW-4, boxH-4
-	if textW < 1 || rows < 1 {
-		return layout
-	}
+	textX, textY := g.textX, g.textY
+	textW, rows := g.textW, g.rows
 	runes := []rune(v.ThemeText)
 	lines := strings.Split(string(runes), "\n")
 	cursorLine, cursorCol := themeLineCol(runes, v.ThemeCursor)
@@ -967,14 +1051,14 @@ func drawThemeEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLa
 			}
 		}
 	}
-	hint := " Ctrl-A all · Ctrl-R reset · Ctrl-Y copy · Esc back · valid JSON applies live "
+	hint := " Esc apply · Ctrl-C cancel · Ctrl-A all · Ctrl-R reset · Ctrl-Y copy "
 	hintFG := pal.fg
 	if v.ThemeErr != "" {
-		hint = " ! " + v.ThemeErr
+		hint = " Ctrl-C cancel · ! " + v.ThemeErr
 		hintFG = pal.errFG
 	}
-	c.text(x+2, y+boxH-2,
-		textwidth.Pad(textwidth.Truncate(hint, boxW-4), boxW-4), hintFG, protocol.AttrBold)
+	c.text(g.boxX+2, g.boxY+g.boxH-2,
+		textwidth.Pad(textwidth.Truncate(hint, g.boxW-4), g.boxW-4), hintFG, protocol.AttrBold)
 	modalDim(c, MenuLayout{
 		BoxX: layout.BoxX, BoxY: layout.BoxY, BoxW: layout.BoxW, BoxH: layout.BoxH,
 	}, pal)

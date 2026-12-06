@@ -410,9 +410,11 @@ works over any page, including reader mode; a page link to `about:config`
 opens the same window.
 
 Choose `Theme` and press `Enter` to open the theme editor. It is a multiline
-JSON editor: valid JSON applies immediately, `Ctrl-A` selects the whole document for a
-replace-on-paste, `Ctrl-R` restores the built-in default, `Ctrl-Y` copies the
-current document through OSC 52, and `Esc` returns to the Config rows. Invalid JSON keeps the last valid theme and shows the error.
+JSON editor: press `Esc` to validate and apply it, or `Ctrl-C` to cancel without
+applying. Click inside the editor to place the caret. `Ctrl-A` selects the whole
+document for replace-on-paste, `Ctrl-R`
+restores the built-in default, and `Ctrl-Y` copies the current document through
+OSC 52. Invalid JSON keeps the editor open and shows the error.
 A theme is a versioned `colors` object with stable token names; unknown tokens
 are ignored and missing tokens use the built-in values. An optional `start`
 object replaces the built-in start-page content with plain-text art:

@@ -120,7 +120,13 @@ func TestConfigThemeEditorAppliesValidJSON(t *testing.T) {
 	if string(loop.configOverlay.themeRunes) != raw {
 		t.Fatalf("editor text = %q", string(loop.configOverlay.themeRunes))
 	}
-	loop.configOverlay.sync(loop)
+	if applied.Name != "" {
+		t.Fatalf("theme applied before Esc: %+v", applied)
+	}
+	loop.handleShellKey("esc")
+	if loop.configOverlay.themeEditing {
+		t.Fatal("valid theme did not leave the editor")
+	}
 	if loop.configView.ThemeErr != "" {
 		t.Fatalf("theme error = %q", loop.configView.ThemeErr)
 	}
@@ -128,9 +134,13 @@ func TestConfigThemeEditorAppliesValidJSON(t *testing.T) {
 		t.Fatalf("applied theme = %+v", applied)
 	}
 
+	loop.configOverlay.openThemeEditor(loop)
 	loop.configOverlay.themeRunes = []rune(`{"version":1,"colors":{`)
 	loop.configOverlay.themeCursor = len(loop.configOverlay.themeRunes)
-	loop.configOverlay.applyThemeText(loop)
+	loop.handleShellKey("esc")
+	if !loop.configOverlay.themeEditing {
+		t.Fatal("invalid theme closed the editor")
+	}
 	if loop.configOverlay.themeErr == "" {
 		t.Fatal("invalid JSON did not set an error")
 	}
@@ -351,5 +361,30 @@ func TestOpenConfigEventOpensSettings(t *testing.T) {
 	}
 	if len(s.cmds) != 2 || s.cmds[1].Body != (protocol.Config{Action: protocol.ConfigGet}) {
 		t.Fatalf("open commands = %#v", s.cmds)
+	}
+}
+
+func TestConfigThemeEditorMousePlacesCursor(t *testing.T) {
+	loop, _ := configTestTab()
+	loop.configOverlay.start(loop)
+	loop.applyEvent(protocol.Event{Body: configTestState()})
+	loop.configOverlay.openThemeEditor(loop)
+	loop.configOverlay.themeRunes = []rune("abc\ndef")
+	loop.configOverlay.themeCursor = 0
+	loop.configOverlay.themeTop = 0
+	loop.configOverlay.sync(loop)
+
+	g := themeEditorGeometryFor(loop.State.Page)
+	if !g.ok {
+		t.Fatal("theme editor has no geometry")
+	}
+	loop.handleChromeMouse(MouseEvent{
+		X: g.textX + 2 + 1, Y: g.textY + 1 + 1, Press: true, Button: MouseButtonLeft,
+	})
+	if loop.configOverlay.themeCursor != 6 {
+		t.Fatalf("mouse cursor = %d, want 6", loop.configOverlay.themeCursor)
+	}
+	if loop.configOverlay.themeSelectAll {
+		t.Fatal("mouse click kept select-all")
 	}
 }

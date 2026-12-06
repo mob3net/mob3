@@ -117,12 +117,12 @@ agreement, the non-negotiable constraints and the change protocol.
   text scaling, JavaScript and graphics mode changes are saved with a profile,
   as are dark mode, zoom and the theme; the certificate store, blocklist
   override, memory limit and layout budget apply to the session only. The Theme
-  row opens a multiline JSON editor. Valid documents apply live to every tab
-  and to the front-end palette; `Ctrl-A` selects all for replace-on-paste,
-  `Ctrl-R` resets the built-in default, `Ctrl-Y` copies the current JSON through
-  OSC 52, and `Esc` returns to the Config rows.
-  An invalid document keeps the last valid theme and shows the parse error in
-  the footer. A theme `start` object replaces the built-in start-page content
+  row opens a multiline JSON editor. `Esc` validates and applies the document to
+  every tab and the front-end palette; `Ctrl-C` cancels without applying,
+  `Ctrl-A` selects all for replace-on-paste, `Ctrl-R` resets the built-in
+  default, `Ctrl-Y` copies the current JSON through OSC 52, and clicking in the
+  text places the caret. An invalid
+  document keeps the editor open and shows the parse error in the footer. A theme `start` object replaces the built-in start-page content
   with plain-text art. The alignment accepts the nine positions
   `top-left`/`top`/`top-right`, `left`/`center`/`right` and
   `bottom-left`/`bottom`/`bottom-right`; vertical placement uses viewport
