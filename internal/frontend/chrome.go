@@ -70,32 +70,6 @@ func rgb(r, g, b uint8) protocol.Color {
 	return protocol.Color{R: r, G: g, B: b, A: 255, Set: true}
 }
 
-var (
-	colHeaderBG    = rgb(0x1f, 0x29, 0x37)
-	colFooterBG    = rgb(0xea, 0xee, 0xf2)
-	colHeaderFG    = rgb(0xf6, 0xf8, 0xfa)
-	colFooterFG    = rgb(0x24, 0x29, 0x2f)
-	colButtonBG    = rgb(0x2b, 0x3a, 0x4c)
-	colTabFrom     = rgb(0x3a, 0x45, 0x52)
-	colTabTo       = rgb(0x24, 0x2c, 0x36)
-	colTabDimFG    = rgb(0x8b, 0x98, 0xa8)
-	colURLBG       = rgb(0x13, 0x1d, 0x29)
-	colPromptBG    = rgb(0x27, 0x44, 0x63)
-	colSelectedBG  = rgb(0x2f, 0x6f, 0xbf)
-	colGradientBG  = rgb(0x31, 0x43, 0x5c)
-	colLinkFG      = rgb(0x1f, 0x4f, 0x9f)
-	colTitleFG     = rgb(0xff, 0xd7, 0x66)
-	colWarnFG      = rgb(0x9a, 0x5b, 0x00)
-	colErrorFG     = rgb(0xb3, 0x1d, 0x1d)
-	colSuccessFG   = rgb(0x17, 0x6b, 0x35)
-	colHeaderGreen = rgb(0x74, 0xd6, 0x8f)
-	colHeaderBlue  = rgb(0x6c, 0xb6, 0xff)
-	colHeaderRed   = rgb(0xff, 0x7a, 0x7a)
-	colHeaderAmber = rgb(0xf2, 0xc0, 0x4d)
-	colHeaderGray  = rgb(0x9a, 0xa0, 0xa6)
-	colWhite       = rgb(0xff, 0xff, 0xff)
-)
-
 // insecureMark returns the scheme prefix and marker for a plaintext http URL.
 // The marker is part of the text so the warning survives -no-color output.
 // https gets no mark: the address bar flags plaintext rather than claiming a
@@ -251,7 +225,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 			if filled > width {
 				filled = width
 			}
-			g.fill(x, y, filled, 1, rgb(0x1f, 0x4f, 0x8a))
+			g.fill(x, y, filled, 1, activePalette.Chrome.ProgressFill)
 		}
 		if st.PromptActive {
 			head, at, tail, show := promptParts(" Open: ", prompt, st.PromptCursor, st.PromptSelectAll, width)
@@ -718,8 +692,8 @@ func drawNewTabButton(g *chromeCanvas, out *ChromeLayout, x, y, w int) {
 func drawFindBar(f *chromeCanvas, st protocol.State) { drawFindBarAt(f, 0, st) }
 
 func drawFindBarAt(f *chromeCanvas, y int, st protocol.State) {
-	bg := rgb(0x27, 0x44, 0x63)
-	fg := rgb(0xff, 0xff, 0xff)
+	bg := activePalette.Chrome.FindBG
+	fg := activePalette.Chrome.FindFG
 	f.fill(0, y, f.w, 1, bg)
 	prefix := " Find: "
 	f.text(0, y, prefix, fg, protocol.AttrBold)
@@ -747,8 +721,8 @@ func drawFindBarAt(f *chromeCanvas, y int, st protocol.State) {
 	for i := start; i < end; i++ {
 		if i == cur {
 			if xx < f.w {
-				f.put(xx, y, ' ', rgb(0x0f, 0x14, 0x1a), protocol.AttrBold)
-				f.cells[y*f.w+xx].BG = rgb(0xf8, 0xfa, 0xfc)
+				f.put(xx, y, ' ', activePalette.Chrome.FindCaretFG, protocol.AttrBold)
+				f.cells[y*f.w+xx].BG = activePalette.Chrome.FindCaretBG
 			}
 			xx++
 			continue
@@ -757,8 +731,8 @@ func drawFindBarAt(f *chromeCanvas, y int, st protocol.State) {
 		xx += textwidth.RuneWidth(runes[i])
 	}
 	if cur == len(runes) && cur >= start && xx < f.w {
-		f.put(xx, y, ' ', rgb(0x0f, 0x14, 0x1a), protocol.AttrBold)
-		f.cells[y*f.w+xx].BG = rgb(0xf8, 0xfa, 0xfc)
+		f.put(xx, y, ' ', activePalette.Chrome.FindCaretFG, protocol.AttrBold)
+		f.cells[y*f.w+xx].BG = activePalette.Chrome.FindCaretBG
 	}
 	if countW > 0 {
 		f.text(f.w-countW, y, count, fg, protocol.AttrBold)

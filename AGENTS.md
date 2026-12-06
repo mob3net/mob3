@@ -283,6 +283,10 @@ published by the Pages build.
   scrolling and the line/top/bottom subset of list selection: key lookup, line,
   half-page and page step deltas, and the wheel-step direction. Standard library
   only.
+- `internal/theme/` — the browser UI colour palette: grouped chrome, overlay,
+  console, hint, scrollbar, status and blank-canvas colours. It reproduces the
+  built-in look and will own theme parsing later; imports only
+  `internal/protocol`.
 - `internal/profile/` — the opt-in profile file: default-path resolution, outer
   format, PBKDF2/AES-GCM, atomic replacement, exclusive locking, size caps and
   the versioned section payload. Standard library only; owned by `app`.
@@ -297,7 +301,8 @@ published by the Pages build.
   `internal/textedit` (pure
   line editing; standard library only), `internal/textwidth` (pure
   terminal-cell text arithmetic; standard library only), `internal/movekeys`
-  (pure viewport movement; standard library only), `internal/profile`
+  (pure viewport movement; standard library only), `internal/theme`
+  (the UI colour palette; imports only `protocol`), `internal/profile`
   (opt-in profile storage; standard library only), `internal/fileaccess`
   (explicit local file I/O; standard library only; app-owned), `internal/engine` (HTML,
   CSS, layout, paint, JS/DOM, PDF, images, document loading, find, selection,
@@ -310,8 +315,9 @@ published by the Pages build.
   keeps no global visited list or persistent download history outside the
   opt-in profile; the 20-entry download manager list is memory-only. The allowed
   imports are `app` → `engine`, `host`, `frontend`, `protocol`, `profile`,
-  `fileaccess`, and each of `engine`, `frontend` → `protocol`, `textedit`,
-  `textwidth`, `movekeys`, plus `host` → `protocol`;
+  `fileaccess`, each of `engine`, `frontend` → `protocol`, `textedit`,
+  `textwidth`, `movekeys`, plus `frontend` → `theme`, `theme` → `protocol`
+  and `host` → `protocol`;
   `internal/profile` and `internal/fileaccess` import only the standard
   library. The
   front end and the host never

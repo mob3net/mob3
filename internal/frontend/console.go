@@ -751,17 +751,17 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 	if w < 1 || h < 1 {
 		return protocol.Frame{}
 	}
-	fg := rgb(0xdd, 0xe6, 0xee)
-	bg := rgb(0x0f, 0x14, 0x1a)
+	fg := activePalette.Console.FG
+	bg := activePalette.Console.BG
 	f := protocol.Frame{W: w, H: h, Cells: make([]protocol.Cell, w*h)}
 	for i := range f.Cells {
 		f.Cells[i] = protocol.Cell{R: ' ', FG: fg, BG: bg}
 	}
 	c := &chromeCanvas{w: w, h: h, cells: f.Cells}
 	c.noUnicode = ui.NoUnicode
-	hdrBG := rgb(0x1f, 0x29, 0x37)
-	ftrBG := rgb(0x1b, 0x24, 0x30)
-	activeBG := rgb(0x2f, 0x6f, 0xbf)
+	hdrBG := activePalette.Console.HeaderBG
+	ftrBG := activePalette.Console.FooterBG
+	activeBG := activePalette.Console.ActiveBG
 	l := consoleLayoutFor(h, ui.Pane)
 	if l.footerY >= 0 {
 		c.fill(0, l.footerY, w, 1, ftrBG)
@@ -800,8 +800,8 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 			}
 			c.text(1, l.bodyY+i, textwidth.Truncate(protocol.StripControls(line), w-2), fg, 0)
 		}
-		matchBG, currentBG := rgb(0xff, 0xe0, 0x66), rgb(0xff, 0x9d, 0x2a)
-		matchFG := rgb(0x1f, 0x23, 0x28)
+		matchBG, currentBG := activePalette.Console.MatchBG, activePalette.Console.CurrentMatchBG
+		matchFG := activePalette.Console.MatchFG
 		for _, h := range v.Highlights {
 			y := l.bodyY + h.Line
 			if y < l.bodyY || y >= l.bodyY+l.bodyRows {
@@ -838,7 +838,7 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 				} else {
 					line = " " + line
 				}
-				c.text(0, y, textwidth.Truncate(line, w), rgb(0x8a, 0x9a, 0xaa), 0)
+				c.text(0, y, textwidth.Truncate(line, w), activePalette.Console.DimFG, 0)
 			} else {
 				c.text(0, y, "> ", fg, 0)
 			}
@@ -855,8 +855,8 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 					for i := start; i < end; i++ {
 						if i == cur {
 							if xx < w {
-								c.put(xx, y, ' ', rgb(0x0f, 0x14, 0x1a), protocol.AttrBold)
-								c.cells[y*w+xx].BG = rgb(0xf8, 0xfa, 0xfc)
+								c.put(xx, y, ' ', activePalette.Console.CaretFG, protocol.AttrBold)
+								c.cells[y*w+xx].BG = activePalette.Console.CaretBG
 							}
 							xx++
 							continue
@@ -865,11 +865,11 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 						xx += textwidth.RuneWidth(runes[i])
 					}
 					if cur == len(runes) && cur >= start && xx < w {
-						c.put(xx, y, ' ', rgb(0x0f, 0x14, 0x1a), protocol.AttrBold)
-						c.cells[y*w+xx].BG = rgb(0xf8, 0xfa, 0xfc)
+						c.put(xx, y, ' ', activePalette.Console.CaretFG, protocol.AttrBold)
+						c.cells[y*w+xx].BG = activePalette.Console.CaretBG
 					}
 				} else if input == "" {
-					c.text(x0, y, textwidth.Truncate(hint, contentW), rgb(0x8a, 0x9a, 0xaa), 0)
+					c.text(x0, y, textwidth.Truncate(hint, contentW), activePalette.Console.DimFG, 0)
 				} else {
 					c.text(x0, y, textwidth.Truncate(input, contentW), fg, 0)
 				}
@@ -887,7 +887,7 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 		footer := protocol.StripControls(ui.Footer)
 		footerFG := fg
 		if ui.Quit {
-			footerFG = rgb(0x9a, 0x5b, 0x00)
+			footerFG = activePalette.Status.Warn
 		}
 		c.text(0, l.footerY, textwidth.Pad(textwidth.Truncate(footer, w), w), footerFG, 0)
 	}

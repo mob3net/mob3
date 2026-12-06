@@ -222,11 +222,11 @@ func ApplyHints(f *protocol.Frame, v *HintView, color bool) {
 	if v == nil || f.W <= 0 || f.H <= 0 || len(f.Cells) < f.W*f.H {
 		return
 	}
-	bg := rgb(0xff, 0xd7, 0x00)
-	fg := rgb(0x1f, 0x23, 0x28)
+	bg := activePalette.Hint.BG
+	fg := activePalette.Hint.FG
 	if v.Mode == protocol.HintDismiss {
-		bg = rgb(0xc6, 0x28, 0x28)
-		fg = rgb(0xff, 0xff, 0xff)
+		bg = activePalette.Hint.MatchBG
+		fg = activePalette.Hint.MatchFG
 	}
 	attrs := uint8(protocol.AttrBold | protocol.AttrUnderline)
 	if !color {

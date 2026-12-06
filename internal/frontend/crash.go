@@ -147,7 +147,7 @@ func DrawCrash(c *chromeCanvas, st protocol.State, v *CrashView) {
 	}
 	// Replace the page cells entirely: the last frame can contain wide glyphs,
 	// scaled runs and stale scrollbar cells that must not show through.
-	bg := rgb(0xfb, 0xf2, 0xf2)
+	bg := activePalette.Status.CrashBG
 	for y := l.Top; y < l.Bottom; y++ {
 		row := y * c.w
 		for x := 0; x < c.w; x++ {
