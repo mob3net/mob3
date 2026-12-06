@@ -13,7 +13,7 @@ func chromeState() protocol.State {
 	return protocol.State{
 		Width: 80, Height: 24, HeaderRows: 2, FrontendChrome: true,
 		URL: "https://example.com/", Title: "Example", Loading: false,
-		FooterLeft: " Ready", FooterRight: "Graphics:blocks   JavaScript:on   Dark:off   Reader:off   MEM 42MB",
+		FooterLeft: " Ready", FooterRight: "Graphics:blocks   JavaScript:on   Reader:off   MEM 42MB",
 		FooterLevel: protocol.FooterNormal, ZoomLabel: " 100% ",
 	}
 }
@@ -45,6 +45,18 @@ func TestLayoutChromeHeaderAndFooter(t *testing.T) {
 	}
 	if strings.Contains(header.String(), "History") {
 		t.Errorf("header %q still shows a History button", header.String())
+	}
+	if strings.Contains(header.String(), "Help") {
+		t.Errorf("header %q still shows the full Help label", header.String())
+	}
+	for _, hit := range layout.Hits {
+		if hit.Kind != ChromeHitHelp {
+			continue
+		}
+		cell := layout.Header[hit.Y*st.Width+hit.X+1]
+		if cell.R != '?' || cell.Attrs&protocol.AttrUnderline == 0 {
+			t.Errorf("help button %q is not an underlined ?", string(cell.R))
+		}
 	}
 	for _, want := range []string{"Ready", "Graphics:blocks", ">_"} {
 		if !strings.Contains(footer.String(), want) {
@@ -129,13 +141,13 @@ func TestChromeURLInsecureMarkNarrowField(t *testing.T) {
 }
 
 func TestFooterStatePartsHandlePadding(t *testing.T) {
-	text := "Graphics:none    JavaScript:on    Dark:on    Reader:on    MEM 18MB"
+	text := "Graphics:none    JavaScript:on    Reader:on    MEM 18MB"
 	parts := footerStateParts(text)
 	var got []string
 	for _, part := range parts {
 		got = append(got, part.text)
 	}
-	want := []string{"Graphics:none", "JavaScript:on", "Dark:on", "Reader:on", "MEM 18MB"}
+	want := []string{"Graphics:none", "JavaScript:on", "Reader:on", "MEM 18MB"}
 	if strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("parts = %v, want %v", got, want)
 	}
@@ -275,7 +287,7 @@ func TestHeaderActionOrder(t *testing.T) {
 
 func TestLayoutChromeHits(t *testing.T) {
 	hits := LayoutChrome(chromeState()).Hits
-	want := []ChromeHitKind{ChromeHitBack, ChromeHitForward, ChromeHitReload, ChromeHitHome, ChromeHitURL, ChromeHitZoom, ChromeHitGraphics, ChromeHitJS, ChromeHitDark, ChromeHitReader, ChromeHitConsole, ChromeHitProfile}
+	want := []ChromeHitKind{ChromeHitBack, ChromeHitForward, ChromeHitReload, ChromeHitHome, ChromeHitURL, ChromeHitZoom, ChromeHitGraphics, ChromeHitJS, ChromeHitReader, ChromeHitConsole, ChromeHitProfile}
 	seen := map[ChromeHitKind]bool{}
 	for _, h := range hits {
 		seen[h.Kind] = true

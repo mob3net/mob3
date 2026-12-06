@@ -35,7 +35,6 @@ type TabActions struct {
 	Scroll            func(delta int)
 	SetGraphics       func(mode GraphicsMode)
 	CycleGraphics     func()
-	ToggleDark        func()
 	Downloads         DownloadControl
 	Uploads           UploadControl
 	// Reload restarts a dead tab's engine at the tab's current URL. It is nil
@@ -1087,12 +1086,6 @@ func (l *Tab) activateChromeHit(hit ChromeHit) {
 		body = protocol.App{Action: protocol.AppToggleJS}
 	case ChromeHitReader:
 		body = protocol.App{Action: protocol.AppToggleReader}
-	case ChromeHitDark:
-		if l.Actions.ToggleDark != nil {
-			l.Actions.ToggleDark()
-			return
-		}
-		body = protocol.App{Action: protocol.AppToggleDark}
 	case ChromeHitGraphics:
 		l.menuOverlay.start(l, protocol.MenuGraphics)
 		return

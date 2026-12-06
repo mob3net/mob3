@@ -2,7 +2,6 @@ package engine
 
 import (
 	"net/url"
-	"strings"
 	"testing"
 	"time"
 
@@ -142,12 +141,6 @@ func TestDarkModeToggleAndFooterLabel(t *testing.T) {
 	}
 	if colorLum(b.Layout.PageBG) > 0.2 {
 		t.Fatalf("dark layout background = %+v", b.Layout.PageBG)
-	}
-	if got := b.darkStatusText(); got != "Dark:on " {
-		t.Fatalf("dark status text = %q", got)
-	}
-	if !strings.Contains(b.footerRight(120), "Dark:on") {
-		t.Fatalf("footer right = %q", b.footerRight(120))
 	}
 	b.toggleDark()
 	if b.Dark {

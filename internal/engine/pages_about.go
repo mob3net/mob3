@@ -241,7 +241,6 @@ optional <b>start</b> object; set Home to your own page if you want HTML too.</p
 <tr><td>click the footer status message</td><td>open the full warning or error text, like <b>E</b></td></tr>
 <tr><td>click the footer <b>Graphics:…</b> label</td><td>open the graphics menu, like <b>I</b></td></tr>
 <tr><td>click the footer <b>JavaScript:on</b>/<b>JavaScript:off</b> label</td><td>toggle JavaScript and reload the page, like <b>J</b></td></tr>
-<tr><td>click the footer <b>Dark:on</b>/<b>Dark:off</b> label</td><td>toggle dark mode</td></tr>
 <tr><td>click the footer <b>Reader:on</b>/<b>Reader:off</b> label</td><td>toggle reader mode</td></tr>
 <tr><td>click the footer &gt;_ icon</td><td>open or close the JS console</td></tr>
 <tr><td>click the <b>×</b> icon</td><td>close the console from its top-right corner</td></tr>

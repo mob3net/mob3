@@ -291,13 +291,6 @@ func (b *Session) readerStatusText() string {
 	return "Reader:off"
 }
 
-func (b *Session) darkStatusText() string {
-	if b.Dark {
-		return padFooterLabel("Dark:on", len("Dark:off"))
-	}
-	return "Dark:off"
-}
-
 func (b *Session) jsStatusText() string {
 	if b.jsErr {
 		return "JavaScript:Err"
@@ -403,20 +396,19 @@ func (b *Session) graphicsAvailableMask() uint8 {
 }
 
 // footerRight builds the right-aligned footer text: graphics and JS state,
-// dark and reader state, resident memory and the scroll percentage. When the
-// width is too small, state is removed in priority order: memory first, then
-// reader, dark and the JS state; the graphics mode is kept longest because it
-// is the mode indicator and a click target.
+// reader state, resident memory and the scroll percentage. When the width is
+// too small, state is removed in priority order: memory first, then reader,
+// then the JS state; the graphics mode is kept longest because it is the mode
+// indicator and a click target.
 func (b *Session) footerRight(width int) string {
 	parts := []string{
 		b.graphicsFooterText(),
 		b.jsStatusText(),
-		b.darkStatusText(),
 		b.readerStatusText(),
 		b.usage.footer(),
 	}
-	keep := []bool{true, true, true, true, true}
-	drop := []int{4, 3, 2, 1, 0}
+	keep := []bool{true, true, true, true}
+	drop := []int{3, 2, 1, 0}
 	for {
 		visible := make([]string, 0, len(parts))
 		for i, part := range parts {

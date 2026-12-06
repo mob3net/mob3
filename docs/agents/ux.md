@@ -37,7 +37,7 @@ agreement, the non-negotiable constraints and the change protocol.
   those sections back on demand.
 - **Chrome:** a browser-like top bar, two rows on terminals at least five rows
   tall (one row on shorter terminals). The toolbar row holds `← Back`,
-  `→`, `⟳`, `⌂`, the page title, and `? Help` / `Config` / `Profile` pinned to
+  `→`, `⟳`, `⌂`, the page title, and an underlined `?` / `Config` / `Profile` pinned to
   the far right; the `C` in Config and the `P` in Profile are underlined.
   Forward, reload and home are icon-only; Profile and Config are text actions.
   Below 80 columns the help label shrinks, Profile and Config shrink to `P` and
@@ -191,8 +191,8 @@ agreement, the non-negotiable constraints and the change protocol.
   `bookmarks` section.
 - **Toolbar responsiveness:** back uses a full label at 80+ columns; forward
   (`→`), reload (`⟳`), and home (`⌂`) are always icon-only.
-  Help uses a full label at 80+ columns; Profile and Config are text actions
-  with `P` and `C` underlined, shrinking to `P` and `C` below 80 columns. Below
+  Help is always an underlined `?`; Profile and Config are text actions with
+  `P` and `C` underlined, shrinking to `P` and `C` below 80 columns. Below
   24 columns hide back/forward/reload so the URL field stays usable; home
   remains visible down to 12 columns; below 6 hide help, Profile and Config.
   Every toolbar item is clickable via per-frame button hit regions including the
@@ -308,7 +308,7 @@ agreement, the non-negotiable constraints and the change protocol.
   placed in the first free visible cell of each box (the target's own text is
   not used), and choosing one detaches that element and relayouts the page for
   the rest of the load.
-- **Dark mode:** the Config window or the footer `Dark:on`/`Dark:off` label toggles dark
+- **Dark mode:** the Config window toggles dark
   mode. Pages are styled with `prefers-color-scheme: dark`, so sites can serve
   their own dark CSS; `matchMedia` reflects the same scheme. When the resolved
   page background is already dark, the author palette is kept as-is. Otherwise
@@ -435,7 +435,7 @@ agreement, the non-negotiable constraints and the change protocol.
   (`p`: Enter follows, `y` copies, Esc cancels) and does nothing elsewhere, the
   mouse back button goes back, the mouse forward button goes forward, clicking
   the footer
-  `Dark:on`/`Dark:off` or `Reader:on`/`Reader:off` labels toggles those modes,
+  `Reader:on`/`Reader:off` toggles reader mode,
   clicking the footer
   `JavaScript:on`/`JavaScript:off` label toggles scripting for the session and
   reloads the page, clicking the footer status line opens the full warning or
@@ -551,7 +551,7 @@ agreement, the non-negotiable constraints and the change protocol.
   active tab's child, not the browser total),
   resolved `Graphics:<mode>` notices, `JavaScript:on`/`JavaScript:off` (which
   becomes red bold `JavaScript:Err` when a script fails), clickable
-  `Graphics:<mode>`, `Dark:on`/`Dark:off` and `Reader:on`/`Reader:off` labels
+  `Graphics:<mode>` and `Reader:on`/`Reader:off` labels
   before the memory
   readout, and a clickable `>_` console icon pinned to the far right edge. The
   scroll percentage is not shown in the footer; the `scroll` automation tool

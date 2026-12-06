@@ -64,7 +64,7 @@ func TestFooterRightCollapsesLeftToRight(t *testing.T) {
 	b := newTestSession(160, 10)
 	b.usage = procUsage{rss: 18 << 20}
 	full := b.footerRight(100)
-	for _, want := range []string{"JavaScript:on", "Graphics:none", "Dark:off", "Reader:off", "MEM 18MB"} {
+	for _, want := range []string{"JavaScript:on", "Graphics:none", "Reader:off", "MEM 18MB"} {
 		if !strings.Contains(full, want) {
 			t.Fatalf("wide footer missing %q: %q", want, full)
 		}
@@ -74,11 +74,11 @@ func TestFooterRightCollapsesLeftToRight(t *testing.T) {
 		want  string
 		gone  []string
 	}{
-		{60, "Graphics:none", []string{"MEM 18MB"}},
-		{40, "JavaScript:on", []string{"Dark:off", "Reader:off", "MEM 18MB"}},
-		{25, "Graphics:none", []string{"JavaScript:on", "Dark:off", "Reader:off", "MEM 18MB"}},
-		{20, "Graphics:none", []string{"JavaScript:on", "Dark:off", "Reader:off", "MEM 18MB"}},
-		{10, "", []string{"Graphics:none", "JavaScript:on", "Dark:off", "Reader:off", "MEM 18MB"}},
+		{50, "Graphics:none", []string{"MEM 18MB"}},
+		{40, "JavaScript:on", []string{"Reader:off", "MEM 18MB"}},
+		{25, "Graphics:none", []string{"JavaScript:on", "Reader:off", "MEM 18MB"}},
+		{20, "Graphics:none", []string{"JavaScript:on", "Reader:off", "MEM 18MB"}},
+		{10, "", []string{"Graphics:none", "JavaScript:on", "Reader:off", "MEM 18MB"}},
 	}
 	for _, tc := range cases {
 		got := b.footerRight(tc.width)
@@ -99,14 +99,13 @@ func TestFooterRightKeepsGraphicsBlocks(t *testing.T) {
 	b.loader = newTestLoader()
 	b.loader.NoImages = false
 	b.graphicsMode = GraphicsBlocks
-	// At this width the old left-to-right drop removed the two characters
-	// longer "Graphics:blocks" while keeping "Graphics:none".
-	got := b.footerRight(65)
+	// At this width memory has to drop while the longer blocks label stays.
+	got := b.footerRight(54)
 	if !strings.Contains(got, "Graphics:blocks") {
-		t.Fatalf("footerRight(65) = %q, want the blocks label", got)
+		t.Fatalf("footerRight(54) = %q, want the blocks label", got)
 	}
 	if strings.Contains(got, "MEM 18MB") {
-		t.Fatalf("footerRight(65) = %q, want memory dropped first", got)
+		t.Fatalf("footerRight(54) = %q, want memory dropped first", got)
 	}
 }
 
@@ -171,11 +170,6 @@ func TestFooterModeLabelsShareWidth(t *testing.T) {
 	check("JavaScript:off", b.jsStatusText(), "JavaScript:off")
 	b.jsErr = true
 	check("JavaScript:error", b.jsStatusText(), "JavaScript:Err")
-
-	b.Dark = false
-	check("Dark:off", b.darkStatusText(), "Dark:off")
-	b.Dark = true
-	check("Dark:on", b.darkStatusText(), "Dark:on ")
 
 	b.Reader = false
 	check("Reader:off", b.readerStatusText(), "Reader:off")

@@ -459,7 +459,6 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		Scroll:            l.scrollTabs,
 		SetGraphics:       l.setGraphics,
 		CycleGraphics:     l.cycleGraphics,
-		ToggleDark:        l.toggleDark,
 		Downloads:         l.Downloads,
 		Uploads:           l.Uploads,
 		Reload:            l.reloadDead,
@@ -526,15 +525,6 @@ func (l *SessionLoop) sendGraphics(tab *Tab) {
 		return
 	}
 	_ = tab.Session.Send(protocol.Command{Body: protocol.Graphics{Mode: l.CurrentGraphics}})
-}
-
-// toggleDark flips the browser-wide dark preference and applies it to every
-// open tab. New tabs receive the same state when their session starts.
-func (l *SessionLoop) toggleDark() {
-	l.Dark = !l.Dark
-	for _, tab := range l.Tabs {
-		l.sendDark(tab)
-	}
 }
 
 func (l *SessionLoop) sendDark(tab *Tab) {

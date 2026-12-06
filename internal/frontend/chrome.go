@@ -28,7 +28,6 @@ const (
 	ChromeHitConsole
 	ChromeHitJS
 	ChromeHitReader
-	ChromeHitDark
 	ChromeHitGraphics
 	ChromeHitDownload
 	ChromeHitDownloads
@@ -106,7 +105,7 @@ type footerStatePart struct {
 // footerStateParts locates the known footer labels in display order. This keeps
 // click targets stable when a short value is padded to a fixed width.
 func footerStateParts(s string) []footerStatePart {
-	prefixes := []string{"Graphics:", "JavaScript:", "Dark:", "Reader:", "MEM "}
+	prefixes := []string{"Graphics:", "JavaScript:", "Reader:", "MEM "}
 	var starts []int
 	for i := 0; i < len(s); {
 		best := -1
@@ -187,7 +186,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 		g.hgradient(0, 0, w, 1, colHeaderBG, colGradientBG)
 	}
 
-	backLabel, helpLabel := " ← Back ", " ? Help "
+	backLabel, helpLabel := " ← Back ", " ? "
 	forwardLabel := " → "
 	reloadLabel := " ⟳ "
 	if st.Loading {
@@ -199,7 +198,6 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 	profileMnemonic := true
 	if w < 80 {
 		backLabel = " ← "
-		helpLabel = " ? "
 		configLabel = " C "
 		profileLabel = " P "
 		profileMnemonic = false
@@ -265,6 +263,17 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 		g.fill(x, y, bw, 1, bg)
 		g.text(x, y, label, fg, protocol.AttrBold)
 		out.Hits = append(out.Hits, ChromeHit{Kind: kind, X: x, Y: y, W: bw, H: 1})
+		return x + bw
+	}
+
+	drawHelpButton := func(x, y int) int {
+		bw := textwidth.StringWidth(helpLabel)
+		if bw < 1 || x+bw > w || y < 0 || y >= rows {
+			return x
+		}
+		g.fill(x, y, bw, 1, colButtonBG)
+		g.underlinedRune(x, y, helpLabel, '?', colHeaderFG, protocol.AttrBold)
+		out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitHelp, X: x, Y: y, W: bw, H: 1})
 		return x + bw
 	}
 
@@ -335,7 +344,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 			drawProfileButton(profileX, 0)
 		}
 		if helpW > 0 {
-			drawButton(helpX, 0, helpLabel, ChromeHitHelp, colButtonBG, colHeaderFG)
+			drawHelpButton(helpX, 0)
 		}
 		if configW > 0 {
 			drawConfigButton(configX, 0)
@@ -444,7 +453,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 			drawProfileButton(profileX, 0)
 		}
 		if helpW > 0 {
-			drawButton(helpX, 0, helpLabel, ChromeHitHelp, colButtonBG, colHeaderFG)
+			drawHelpButton(helpX, 0)
 		}
 		if configW > 0 {
 			drawConfigButton(configX, 0)
@@ -511,13 +520,6 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 				}
 				f.shortcut(x, 0, part.text, fg, attrs)
 				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitJS, X: x, Y: h - 1, W: textwidth.StringWidth(part.text), H: 1})
-			case strings.HasPrefix(part.text, "Dark:"):
-				fg, attrs := colFooterFG, uint8(0)
-				if strings.HasPrefix(part.text, "Dark:on") {
-					fg, attrs = colLinkFG, protocol.AttrBold
-				}
-				f.text(x, 0, part.text, fg, attrs)
-				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitDark, X: x, Y: h - 1, W: textwidth.StringWidth(part.text), H: 1})
 			case strings.HasPrefix(part.text, "Reader:"):
 				fg, attrs := colFooterFG, uint8(0)
 				if strings.HasPrefix(part.text, "Reader:on") {

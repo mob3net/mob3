@@ -46,7 +46,7 @@ key, mouse and form reference for the running build.
 | `W` / `Ctrl-W` | Close the active tab and return to the previously used tab; closing the last tab exits without confirmation |
 | `Ctrl-N` / `Ctrl-P` (or `Alt-Right` / `Alt-Left`, `l` / `h`) | Next / previous tab without wrapping |
 | `1`-`9` / `Alt-1`-`Alt-9` | Select a tab by its number in the tab strip |
-| `?` | Help page |
+| `?` | Help page (the toolbar help button is an underlined `?`) |
 | `!` | JavaScript console |
 | `q` / `Ctrl-C` | Ask to confirm quitting (`y`/`Enter` quits; any other key cancels) |
 | `:q` | Exit immediately (in the `:` prompt) |
@@ -276,7 +276,7 @@ by `-no-file-transfer`.
 - Any click dismisses the quit confirmation, like `Esc`.
 - The mouse back/forward buttons navigate.
 - Click `Graphics:<mode>` to open the graphics menu, like `I`.
-- Click `Dark:on`/`Dark:off`, `Reader:on`/`Reader:off`,
+- Click `Reader:on`/`Reader:off`,
   `JavaScript:on`/`JavaScript:off` or the `>_` icon in the footer.
 - The wheel scrolls three lines; drag the right-edge scrollbar to jump.
 

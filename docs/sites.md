@@ -123,7 +123,7 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   launch): extracts the main article into a narrow, chrome-free text column,
   stays enabled across navigation and in saved profiles, and restores the
   normal page and scroll position when toggled off.
-- Dark mode (the Config window, the footer `Dark:on`/`Dark:off` label, or `-dark` at launch):
+- Dark mode (the Config window or `-dark` at launch):
   asks sites for their dark styles with `prefers-color-scheme: dark`. Pages that
   already render a dark background keep their own palette; otherwise
   backgrounds, text, links and borders are remapped to a dark palette. Images

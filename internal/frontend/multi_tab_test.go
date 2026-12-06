@@ -770,7 +770,7 @@ func TestDarkModeAppliesToEveryTabAndNewTabs(t *testing.T) {
 		t.Fatal("new tab did not receive the current dark mode")
 	}
 
-	loop.toggleDark()
+	loop.noteSetting(protocol.ConfigDark, "off")
 	off := protocol.App{Action: protocol.AppSetDark, Arg: 0}
 	for _, tab := range loop.Tabs {
 		if !hasCommand(tab.Session.(*eventSession), off) {
