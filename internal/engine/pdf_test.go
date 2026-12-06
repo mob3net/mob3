@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -396,6 +397,38 @@ func TestPDFRejectsDeepNesting(t *testing.T) {
 	}
 	if _, err := doc.Object(2); err == nil {
 		t.Fatal("deeply nested array was accepted")
+	}
+}
+
+func TestPDFDetectGutterSkipsUntrustedCoordinates(t *testing.T) {
+	linesWithRemoteRun := func(x, w float64) [][]PDFRun {
+		lines := make([][]PDFRun, 8)
+		for i := range lines {
+			y := float64(i) * 12
+			lines[i] = []PDFRun{
+				{Text: "left", X: 0, Y: y, W: 80},
+				{Text: "right", X: 200, Y: y, W: 80},
+			}
+		}
+		lines[0][1].X = x
+		lines[0][1].W = w
+		return lines
+	}
+	for _, tc := range []struct {
+		name string
+		x, w float64
+	}{
+		{name: "huge span", x: 1e10, w: 10},
+		{name: "span cap", x: maxPDFGutterSpan + 1, w: 10},
+		{name: "infinity", x: math.Inf(1), w: 10},
+		{name: "not a number", x: math.NaN(), w: 10},
+		{name: "overflowing width", x: 1e308, w: 1e308},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, ok := pdfDetectGutter(linesWithRemoteRun(tc.x, tc.w)); ok {
+				t.Fatal("untrusted coordinates were accepted")
+			}
+		})
 	}
 }
 

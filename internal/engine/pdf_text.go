@@ -742,6 +742,10 @@ func pdfSegments(lines [][]PDFRun, bodySize float64) []pdfSegment {
 // pdfGutterMin is the narrowest gutter between columns, in PDF points.
 const pdfGutterMin = 9.0 // 1.5 terminal cells
 
+// maxPDFGutterSpan bounds the histogram width in PDF points. It is larger than
+// any legal page box, so a crafted text matrix cannot request a huge bin slice.
+const maxPDFGutterSpan = 16384.0
+
 // pdfDetectGutter finds a vertical gutter that most lines respect. Candidates
 // come from the vertical coverage histogram of the page: a gutter is a narrow
 // x-band crossed by few lines, with real text on both sides. Requiring dense
@@ -757,10 +761,11 @@ func pdfDetectGutter(lines [][]PDFRun) (float64, bool) {
 			maxX = math.Max(maxX, r.X+r.W)
 		}
 	}
-	if !(maxX-minX >= 40) {
+	span := maxX - minX
+	if math.IsNaN(span) || math.IsInf(span, 0) || !(span >= 40) || span > maxPDFGutterSpan {
 		return 0, false
 	}
-	bins := int(math.Ceil(maxX-minX)) + 1
+	bins := int(math.Ceil(span)) + 1
 	cover := make([]int, bins)
 	for _, line := range lines {
 		for _, r := range line {
