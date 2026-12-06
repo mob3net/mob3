@@ -78,21 +78,19 @@ agreement, the non-negotiable constraints and the change protocol.
   never publishes the site, even when dispatched by hand.
   **SEO and link previews** live in the same template and build script. Each
   page emits a canonical URL, a `<meta name="description">`, Open Graph and
-  Twitter `summary_large_image` tags, a 1200×630 `og:image`, and JSON-LD
+  Twitter `summary_large_image` tags, an `og:image`, and JSON-LD
   (`WebSite` + free `SoftwareApplication` on the landing page,
   `BreadcrumbList` + `TechArticle` on docs pages). Per-page descriptions come
   from the `page_description` map in `build.sh`, falling back to the first prose
   paragraph; docs `<title>`s carry the `— MOB3 documentation` suffix. The build
   also writes `sitemap.xml`, `robots.txt` (pointing at the sitemap) and copies
   `.github/pages/assets/` to `assets/` plus `docs/screenshots/` to
-  `docs/screenshots/`. Those assets are committed binaries — `favicon-32.png`,
-  `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`,
-  `og-image.png` (a 1200×630 card built from the README hero screenshot) and
+  `docs/screenshots/`. Those assets are committed binaries — `icon-512.png`,
+  `og-image.png` (a browser screenshot showing the current UI) and
   `site.webmanifest` — so the Pages build needs no image tooling. The icon is
-  the MOB3 GitHub avatar (a black pixel robot) on a white background, padded
-  and rounded for favicons and full-bleed white for the Apple/Android icons.
-  Regenerate the PNGs if the avatar or the hero screenshot changes; do not
-  hotlink GitHub, `interactive32.com` or attachment URLs from the page head.
+  the green-on-black MOB3 terminal logo. Regenerate `icon-512.png` from the
+  source logo if it changes; do not hotlink GitHub, `interactive32.com` or
+  attachment URLs from the page head.
   The header is a flexible bar: the brand alone on the left, then a right-hand
   group with Docs (`/docs/`), GitHub, Releases, Themes (`/docs/gallery.html`),
   Contact (`mailto:info@mob3.net`), the docs menu button, the compact search box and

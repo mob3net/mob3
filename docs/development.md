@@ -105,9 +105,9 @@ search and a mobile menu. Each docs page also ends with an “Edit this page on
 GitHub” link to its Markdown source. On phones the search is dropped so the
 whole header stays on one line. Every page carries a canonical URL, description, Open
 Graph and Twitter card tags and JSON-LD structured data, so search results and
-link previews use the intended title, summary and 1200×630 image. The assets
+link previews use the intended title, summary and Open Graph image. The assets
 under `.github/pages/assets/` and the README screenshots under
-`docs/screenshots/` are committed; replace `og-image.png` when the hero
+`docs/screenshots/` are committed; replace `og-image.png` when the reference
 screenshot changes.
 
 ## Repository layout
