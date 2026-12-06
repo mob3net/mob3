@@ -41,6 +41,7 @@ func Run(args []string) int {
 	fs.StringVar(graphics, "g", "none", "alias for -graphics")
 	noJS := fs.Bool("no-js", false, "disable page JavaScript")
 	noPDF := fs.Bool("no-pdf", false, "disable the built-in PDF text viewer")
+	noUnicode := fs.Bool("no-unicode", false, "use ASCII glyphs in MOB3 chrome and form controls")
 	reader := fs.Bool("reader", false, "start in reader mode")
 	dark := fs.Bool("dark", false, "start in dark mode")
 	ignoreBlocks := fs.Bool("ignore-blocks", false, "load anti-bot/CAPTCHA pages instead of the blocked page")
@@ -128,13 +129,14 @@ func Run(args []string) int {
 		Home: *home, TextScale: *textScale, MemLimit: *memLimit,
 		LayoutBudget: *layoutBudget, Zoom: *zoomFlag, MCP: *mcpMode,
 		Process: placement, Target: start, Profile: *profilePath,
-		NoProfile: *noProfile, TargetSet: fs.NArg() > 0,
+		NoProfile: *noProfile, TargetSet: fs.NArg() > 0, NoUnicode: *noUnicode,
 	}
 	o.Explicit = make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) { o.Explicit[f.Name] = true })
 	if o.Explicit["g"] {
 		o.Explicit["graphics"] = true
 	}
+	engine.SetNoUnicode(o.NoUnicode)
 	if o.PDFFile != "" {
 		if o.Profile != "" {
 			fmt.Fprintln(os.Stderr, "mob3: -pdf-file and -profile are mutually exclusive")

@@ -195,9 +195,9 @@ func (l *Layouter) measure(n *Node) (maxW, minW int) {
 		opts := SelectOptions(n)
 		w := 10
 		for _, opt := range opts {
-			mark := GlyphCheckboxOff + " "
+			mark := checkboxMark(false) + " "
 			if opt.HasAttr("selected") {
-				mark = GlyphCheckboxOn + " "
+				mark = checkboxMark(true) + " "
 			}
 			if ow := textwidth.StringWidth(mark + OptionLabel(opt)); ow > w {
 				w = ow

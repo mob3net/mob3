@@ -800,6 +800,33 @@ func TestSelectLayoutAndDraw(t *testing.T) {
 	}
 }
 
+func TestLayoutChromeNoUnicode(t *testing.T) {
+	st := chromeState()
+	st.NoUnicode = true
+	st.DownloadVisible = true
+	st.DownloadCount = 2
+	layout := LayoutChrome(st)
+	var header, footer strings.Builder
+	for _, c := range layout.Header {
+		if c.R != 0 {
+			header.WriteRune(c.R)
+		}
+	}
+	for _, c := range layout.Footer {
+		if c.R != 0 {
+			footer.WriteRune(c.R)
+		}
+	}
+	for _, want := range []string{"< Back", "v2"} {
+		if !strings.Contains(header.String(), want) {
+			t.Errorf("ASCII header %q does not contain %q", header.String(), want)
+		}
+	}
+	if strings.ContainsAny(header.String()+footer.String(), "←→↑↓⟳⌂×☑☐◉○·↓") {
+		t.Fatalf("ASCII chrome still has Unicode glyphs: %q", header.String()+footer.String())
+	}
+}
+
 func TestDownloadHeaderBadge(t *testing.T) {
 	st := chromeState()
 	st.DownloadCount = 2

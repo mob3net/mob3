@@ -303,6 +303,7 @@ type State struct {
 	ZoomLabel                 string
 	DownloadCount             int
 	DownloadVisible           bool
+	NoUnicode                 bool
 	FindActive                bool
 	FindText                  string
 	FindCursor                int

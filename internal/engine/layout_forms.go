@@ -150,9 +150,9 @@ func (c *inlineCtx) addForm(n *Node, st *Style) {
 		if isActionControl(n) {
 			// A clipped "But" or "Butto" is worse than a compact marker.
 			if maxW >= 3 {
-				label = "[·]"
+				label = uiGlyph("[·]", "[.]")
 			} else {
-				label = "·"
+				label = uiGlyph("·", ".")
 			}
 		} else {
 			label = textwidth.Truncate(label, maxW)
@@ -278,9 +278,9 @@ func (c *inlineCtx) addMultiSelect(n *Node, st *Style) {
 	labels := make([]string, len(opts))
 	boxW := 0
 	for i, opt := range opts {
-		mark := GlyphCheckboxOff + " "
+		mark := checkboxMark(false) + " "
 		if opt.HasAttr("selected") {
-			mark = GlyphCheckboxOn + " "
+			mark = checkboxMark(true) + " "
 		}
 		labels[i] = mark + OptionLabel(opt)
 		if w := textwidth.StringWidth(labels[i]); w > boxW {
@@ -622,11 +622,12 @@ func rangeLabel(n *Node) string {
 		pos = barW - 1
 	}
 	var bar strings.Builder
+	fill, empty := uiGlyph("█", "#"), uiGlyph("░", "-")
 	for i := 0; i < barW; i++ {
 		if i <= pos {
-			bar.WriteRune('█')
+			bar.WriteString(fill)
 		} else {
-			bar.WriteRune('░')
+			bar.WriteString(empty)
 		}
 	}
 	return "[ - " + bar.String() + " " + rangeValueString(n) + " + ]"
@@ -947,14 +948,14 @@ func FormLabel(n *Node) string {
 			return ""
 		case "checkbox":
 			if n.HasAttr("checked") {
-				return GlyphCheckboxOn
+				return checkboxMark(true)
 			}
-			return GlyphCheckboxOff
+			return checkboxMark(false)
 		case "radio":
 			if n.HasAttr("checked") {
-				return GlyphRadioOn
+				return radioMark(true)
 			}
-			return GlyphRadioOff
+			return radioMark(false)
 		case "submit", "button", "reset":
 			if val == "" {
 				switch typ {

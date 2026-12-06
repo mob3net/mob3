@@ -69,7 +69,7 @@ func testEvents() []Event {
 			FooterLevel: FooterWarning, FooterStatusHit: true,
 			PDFHint: "(S -> Download f.pdf)", PDFHintX: 3,
 			PromptActive: true, PromptText: "example.com", PromptCursor: 4, PromptSelectAll: true,
-			ZoomLabel: " 150% ", DownloadCount: 2, DownloadVisible: true, FindActive: true, QuitPending: true,
+			ZoomLabel: " 150% ", DownloadCount: 2, DownloadVisible: true, NoUnicode: true, FindActive: true, QuitPending: true,
 			GraphicsMode: GraphicsSixel, GraphicsAvailable: 1<<GraphicsSixel | 1<<GraphicsBlocks | 1<<GraphicsNone,
 		}},
 		{Session: 3, Seq: 3, Body: Links{Version: 9, Items: []Link{{Index: 1, X: 0, Y: 1, W: 4, H: 1, Text: "go", Href: "/x"}}}},

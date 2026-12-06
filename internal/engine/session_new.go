@@ -91,6 +91,7 @@ type SessionConfig struct {
 	LayoutBudget  LayoutBudget
 	MemLimitBytes int64
 	NoBigText     bool
+	NoUnicode     bool
 	CellW, CellH  int
 	Graphics      GraphicsMode
 	GraphicsModes []GraphicsMode
@@ -125,6 +126,7 @@ func NewConfiguredSession(c SessionConfig) *Session {
 	b.LayoutBudget = c.LayoutBudget
 	b.memLimitBytes = c.MemLimitBytes
 	b.NoBigText = c.NoBigText
+	b.NoUnicode = c.NoUnicode
 	if c.CellW > 0 {
 		b.CellW = c.CellW
 	}

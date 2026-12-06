@@ -55,7 +55,9 @@ agreement, the non-negotiable constraints and the change protocol.
   90%, completes on finish and lingers briefly before clearing; it is driven by
   an event-loop timer only while progress is active, so idle pages stay asleep.
   The toolbar
-  row uses a subtle horizontal gradient. The tab strip occupies the title slot
+  row uses a subtle horizontal gradient. `-no-unicode` replaces MOB3-owned
+  chrome and form glyphs with ASCII equivalents (`< Back`, `R`, `[x]`, `( )`);
+  page content is unchanged. The tab strip occupies the title slot
   between the left and right controls, including when only one tab is open; the
   surrounding controls keep their cells. Each tab shows its number,
   title, a close `x` and an add-new `+` button. The `+` follows the last tab

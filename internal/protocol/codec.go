@@ -269,6 +269,7 @@ func AppendEvent(dst []byte, ev Event, lim Limits) ([]byte, error) {
 		e.str(v.ZoomLabel)
 		e.i32(v.DownloadCount)
 		e.bool(v.DownloadVisible)
+		e.bool(v.NoUnicode)
 		e.bool(v.FindActive)
 		e.str(v.FindText)
 		e.i32(v.FindCursor)
@@ -629,6 +630,7 @@ func DecodeEvent(src []byte, lim Limits) (Event, []byte, error) {
 			ZoomLabel:         d.str(),
 			DownloadCount:     d.i32(),
 			DownloadVisible:   d.bool(),
+			NoUnicode:         d.bool(),
 			FindActive:        d.bool(),
 			FindText:          d.str(),
 			FindCursor:        d.i32(),

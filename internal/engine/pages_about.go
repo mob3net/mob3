@@ -27,6 +27,7 @@ explicitly opened with <b>-pdf-file</b>.</p>
 <tr><td><b>-g</b> string</td><td>alias for -graphics</td></tr>
 <tr><td><b>-no-js</b></td><td>disable page JavaScript</td></tr>
 <tr><td><b>-no-pdf</b></td><td>disable the built-in PDF text viewer and show the download prompt instead</td></tr>
+<tr><td><b>-no-unicode</b></td><td>use ASCII glyphs in MOB3 chrome and form controls</td></tr>
 <tr><td><b>-reader</b></td><td>start in reader mode</td></tr>
 <tr><td><b>-dark</b></td><td>start in dark mode</td></tr>
 <tr><td><b>-ignore-blocks</b></td><td>load anti-bot/CAPTCHA pages instead of the blocked page</td></tr>

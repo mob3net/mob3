@@ -205,6 +205,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 	out := ChromeLayout{Width: w, Height: h, HeaderRows: rows}
 	out.Header = newCanvas(w, rows).cells
 	g := &chromeCanvas{w: w, h: rows, cells: out.Header}
+	g.noUnicode = st.NoUnicode
 
 	// Header background and top-row gradient.
 	g.fill(0, 0, w, rows, colHeaderBG)
@@ -478,6 +479,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 
 	// Footer.
 	f := newCanvas(w, 1)
+	f.noUnicode = st.NoUnicode
 	f.fill(0, 0, w, 1, colFooterBG)
 	if st.FindActive {
 		drawFindBar(f, st)
@@ -779,8 +781,9 @@ func footerStyle(level protocol.FooterLevel) (protocol.Color, uint8) {
 // chromeCanvas is a small cell buffer for the header and footer. It mirrors the
 // engine Grid operations the chrome needs without importing engine types.
 type chromeCanvas struct {
-	w, h  int
-	cells []protocol.Cell
+	w, h      int
+	cells     []protocol.Cell
+	noUnicode bool
 }
 
 func newCanvas(w, h int) *chromeCanvas {
@@ -841,9 +844,52 @@ func (c *chromeCanvas) hgradient(x, y, w, h int, from, to protocol.Color) {
 	}
 }
 
+var asciiUIReplacer = strings.NewReplacer(
+	"←", "<", "→", ">", "↑", "^", "↓", "v",
+	"⟳", "R", "⌂", "H", "×", "x", "·", "|",
+	"−", "-", "☑", "[x]", "☐", "[ ]", "◉", "(*)", "○", "( )",
+	"█", "#", "░", ".", "✓", "x", "✗", "x", "⚠", "!",
+	"▶", ">", "◀", "<", "▸", ">", "▾", "v", "…", "...",
+)
+
+func asciiUIText(s string) string { return asciiUIReplacer.Replace(s) }
+
+func asciiUIRune(r rune) rune {
+	switch r {
+	case '←':
+		return '<'
+	case '→', '▶', '▸':
+		return '>'
+	case '↑':
+		return '^'
+	case '↓', '▾':
+		return 'v'
+	case '⟳':
+		return 'R'
+	case '⌂':
+		return 'H'
+	case '×', '✓', '✗':
+		return 'x'
+	case '·':
+		return '|'
+	case '−':
+		return '-'
+	case '█':
+		return '#'
+	case '░':
+		return '.'
+	case '⚠':
+		return '!'
+	}
+	return r
+}
+
 func (c *chromeCanvas) put(x, y int, r rune, fg protocol.Color, attrs uint8) {
 	if y < 0 || y >= c.h {
 		return
+	}
+	if c.noUnicode {
+		r = asciiUIRune(r)
 	}
 	rw := textwidth.RuneWidth(r)
 	if rw == 0 || x < 0 || x >= c.w || x+rw > c.w {
@@ -867,6 +913,9 @@ func (c *chromeCanvas) put(x, y int, r rune, fg protocol.Color, attrs uint8) {
 }
 
 func (c *chromeCanvas) text(x, y int, s string, fg protocol.Color, attrs uint8) {
+	if c.noUnicode {
+		s = asciiUIText(s)
+	}
 	for _, r := range s {
 		rw := textwidth.RuneWidth(r)
 		if rw == 0 {

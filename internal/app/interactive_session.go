@@ -45,7 +45,8 @@ func (f interactiveSessionFactory) newSession(tabLoader *engine.Loader, w, h int
 		Color: !o.NoColor, NoJS: o.NoJS, NoPDF: o.NoPDF,
 		LayoutBudget:  f.budget,
 		MemLimitBytes: int64(o.MemLimit) << 20, NoBigText: f.noBigText,
-		CellW: f.cellW, CellH: f.cellH, Graphics: f.graphicsMode,
+		NoUnicode: o.NoUnicode,
+		CellW:     f.cellW, CellH: f.cellH, Graphics: f.graphicsMode,
 		GraphicsModes: graphicsModesFor(f.graphicsMode),
 		Caps:          capabilitiesFor(nativeGraphicsMode(f.graphicsMode), f.cellW, f.cellH),
 	})

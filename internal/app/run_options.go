@@ -18,6 +18,7 @@ type runOptions struct {
 	Search         string
 	Graphics       string
 	NoJS, NoPDF    bool
+	NoUnicode      bool
 	Reader, Dark   bool
 	IgnoreBlocks   bool
 	Home           string

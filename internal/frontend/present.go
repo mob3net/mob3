@@ -160,6 +160,7 @@ func (p *Presenter) paintWindows(f *protocol.Frame, st protocol.State) {
 		return
 	}
 	c := &chromeCanvas{w: f.W, h: f.H, cells: f.Cells}
+	c.noUnicode = st.NoUnicode
 	for _, w := range p.windows {
 		w.paint(c, st)
 	}

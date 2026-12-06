@@ -738,6 +738,7 @@ type ConsoleUI struct {
 	Hint       string
 	Footer     string
 	Quit       bool
+	NoUnicode  bool
 	FindActive bool
 	FindText   string
 	FindCursor int
@@ -757,6 +758,7 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 		f.Cells[i] = protocol.Cell{R: ' ', FG: fg, BG: bg}
 	}
 	c := &chromeCanvas{w: w, h: h, cells: f.Cells}
+	c.noUnicode = ui.NoUnicode
 	hdrBG := rgb(0x1f, 0x29, 0x37)
 	ftrBG := rgb(0x1b, 0x24, 0x30)
 	activeBG := rgb(0x2f, 0x6f, 0xbf)
@@ -916,6 +918,7 @@ func (p *Presenter) PresentConsole(v *protocol.ConsoleView, ui ConsoleUI) error 
 		p.prev = nil
 	}
 	p.console = v
+	ui.NoUnicode = p.state.NoUnicode
 	p.consoleUI = ui
 	p.consoleActive = true
 	f := BuildConsoleFrame(v, ui)

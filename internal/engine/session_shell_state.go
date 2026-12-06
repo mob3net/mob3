@@ -215,6 +215,7 @@ func (b *Session) stateMessage() protocol.State {
 	st.FindActive = b.FindActive
 	st.QuitPending = b.quitPending
 	st.KeysEngine = b.keysEngine()
+	st.NoUnicode = b.NoUnicode
 	fm := b.footerModel()
 	st.FooterLeft, st.FooterRight = fm.left, fm.right
 	st.FooterLevel = footerLevelMessage(fm.level)

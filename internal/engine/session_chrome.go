@@ -25,6 +25,8 @@ type displayState struct {
 	BigTextBlocked    bool
 	// Dark mode remaps the rendered page palette.
 	Dark bool
+	// NoUnicode marks the front end to use ASCII chrome and form widgets.
+	NoUnicode bool
 }
 
 func (b *Session) zoomBadge() string {
