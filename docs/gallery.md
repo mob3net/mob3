@@ -63,6 +63,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
 .theme-shot {
   --shot-page: #1e1e2e;
   --shot-fg: #cdd6f4;
+  --shot-selected-fg: #ffffff;
   --shot-muted: #a6adc8;
   --shot-line: #313244;
   --shot-head-bg: #181825;
@@ -102,7 +103,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
   color: var(--shot-muted);
   background: var(--shot-page);
 }
-.shot-tab-active { color: var(--shot-fg); background: var(--shot-accent); }
+.shot-tab-active { color: var(--shot-selected-fg); background: var(--shot-accent); }
 .shot-url {
   padding: .3rem .5rem;
   background: var(--shot-url-bg);
@@ -884,6 +885,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
   var tokenMap = {
     "--shot-page": "page.bg",
     "--shot-fg": "page.fg",
+    "--shot-selected-fg": "chrome.white",
     "--shot-muted": "page.muted.fg",
     "--shot-line": "page.border",
     "--shot-head-bg": "chrome.header.bg",
