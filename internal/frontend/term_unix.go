@@ -349,6 +349,8 @@ func readEscape(r *bufio.Reader) string {
 			base = base[:i]
 		}
 		switch base {
+		case "200":
+			return readBracketedPaste(r)
 		case "1":
 			return mod + "home"
 		case "2":
@@ -391,6 +393,46 @@ func readEscape(r *bufio.Reader) string {
 		}
 	}
 	return ""
+}
+
+// maxPasteBytes bounds one terminal paste before the JSON editor rejects it.
+const maxPasteBytes = 128 << 10
+
+// readBracketedPaste consumes a paste started by CSI 200~ and returns it as one
+// token. The theme editor inserts the whole document in one update.
+func readBracketedPaste(r *bufio.Reader) string {
+	var b strings.Builder
+	for b.Len() < maxPasteBytes {
+		c, err := r.ReadByte()
+		if err != nil {
+			return "paste:" + b.String()
+		}
+		if c == 27 {
+			if next, err := r.Peek(5); err == nil && string(next) == "[201~" {
+				for i := 0; i < 5; i++ {
+					_, _ = r.ReadByte()
+				}
+				return "paste:" + b.String()
+			}
+		}
+		b.WriteByte(c)
+	}
+	// Drain the rest so the end marker never reaches the key handler.
+	for {
+		c, err := r.ReadByte()
+		if err != nil {
+			break
+		}
+		if c == 27 {
+			if next, err := r.Peek(5); err == nil && string(next) == "[201~" {
+				for i := 0; i < 5; i++ {
+					_, _ = r.ReadByte()
+				}
+				break
+			}
+		}
+	}
+	return "paste:" + b.String()
 }
 
 // drainTerminalReply consumes an already-started APC/DCS/OSC sequence up to

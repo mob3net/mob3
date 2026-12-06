@@ -388,3 +388,25 @@ func TestConfigThemeEditorMousePlacesCursor(t *testing.T) {
 		t.Fatal("mouse click kept select-all")
 	}
 }
+
+func TestConfigThemeEditorPasteAppliesOnEsc(t *testing.T) {
+	loop, _ := configTestTab()
+	loop.configOverlay.start(loop)
+	loop.applyEvent(protocol.Event{Body: configTestState()})
+	loop.configOverlay.openThemeEditor(loop)
+	var applied theme.Theme
+	loop.ThemeChanged = func(t theme.Theme, raw string) { applied = t }
+	raw := "{\n  \"version\": 1,\n  \"name\": \"Paste\",\n  \"colors\": {\"page.bg\": \"#010203\"}\n}"
+	loop.handleShellKey("ctrl-a")
+	loop.handleShellKey("paste:" + raw)
+	if got := string(loop.configOverlay.themeRunes); got != raw {
+		t.Fatalf("pasted text = %q", got)
+	}
+	if applied.Name != "" {
+		t.Fatal("paste applied before Esc")
+	}
+	loop.handleShellKey("esc")
+	if applied.Name != "Paste" {
+		t.Fatalf("applied theme = %+v", applied)
+	}
+}

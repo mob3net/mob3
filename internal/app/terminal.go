@@ -11,15 +11,16 @@ import (
 // named stops the alternate-screen, mouse and kitty-keyboard modes from drifting
 // apart between the normal exit path and the early-boot failure path.
 const (
-	termEnterAltScreen = "\x1b[?1049h"
-	termHideCursor     = "\x1b[?25l"
-	termDisableWrap    = "\x1b[?7l"
-	termClearScreen    = "\x1b[2J"
-	termEnableMouse    = "\x1b[?1000h\x1b[?1003h\x1b[?1006h"
-	termKittyKeysOn    = "\x1b[>19u"
-	termKittyKeysOff   = "\x1b[<u"
-	termDisableMouse   = "\x1b[?1003l\x1b[?1000l\x1b[?1006l"
-	termResetAndLeave  = "\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l"
+	termEnterAltScreen    = "\x1b[?1049h"
+	termHideCursor        = "\x1b[?25l"
+	termDisableWrap       = "\x1b[?7l"
+	termClearScreen       = "\x1b[2J"
+	termEnableMouse       = "\x1b[?1000h\x1b[?1003h\x1b[?1006h"
+	termKittyKeysOn       = "\x1b[>19u"
+	termKittyKeysOff      = "\x1b[<u"
+	termDisableMouse      = "\x1b[?1003l\x1b[?1000l\x1b[?1006l"
+	termBracketedPasteOff = "\x1b[?2004l"
+	termResetAndLeave     = "\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l"
 )
 
 func enterTerminal(kittyKeys bool) string {
@@ -38,6 +39,7 @@ func leaveTerminal(out io.Writer, kittyKeys bool, presenter *frontend.Presenter)
 		sb.WriteString(termKittyKeysOff)
 	}
 	sb.WriteString(termDisableMouse)
+	sb.WriteString(termBracketedPasteOff)
 	presenter.ClearGraphics(&sb)
 	sb.WriteString(termResetAndLeave)
 	_, _ = io.WriteString(out, sb.String())

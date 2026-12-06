@@ -227,3 +227,15 @@ func TestReadKeyInvalidUTF8(t *testing.T) {
 		t.Errorf("invalid UTF-8 decoded as %q, want empty", got)
 	}
 }
+
+func TestReadKeyBracketedPaste(t *testing.T) {
+	r := bufio.NewReader(strings.NewReader("\x1b[200~{\n  \"name\": \"x\"\n}\x1b[201~"))
+	got, err := readKey(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "paste:{\n  \"name\": \"x\"\n}"
+	if got != want {
+		t.Fatalf("paste = %q, want %q", got, want)
+	}
+}

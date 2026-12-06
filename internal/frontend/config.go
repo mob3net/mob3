@@ -126,6 +126,7 @@ func (w *configOverlay) layer() windowLayer { return layerConfig }
 func (w *configOverlay) persistent() bool   { return false }
 
 func (w *configOverlay) reset(l *Tab) {
+	w.stopThemeEditing(l)
 	w.configActive = false
 	w.configEditing = false
 	w.themeEditing = false
@@ -184,6 +185,7 @@ func (w *configOverlay) close(l *Tab) {
 	if !w.configActive {
 		return
 	}
+	w.stopThemeEditing(l)
 	w.configActive = false
 	w.configEditing = false
 	w.themeEditing = false
@@ -432,6 +434,12 @@ func (l *Tab) noteSetting(field protocol.ConfigField, value string) {
 
 func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	if w.themeEditing {
+		if strings.HasPrefix(k, "paste:") {
+			w.insertThemeText(l, themePasteText(strings.TrimPrefix(k, "paste:")))
+			w.ensureThemeCursor(l)
+			w.sync(l)
+			return true, false
+		}
 		return w.handleThemeKey(l, k)
 	}
 	if w.configEditing {
@@ -499,6 +507,9 @@ func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 
 func (w *configOverlay) openThemeEditor(l *Tab) {
 	w.themeEditing = true
+	if l.Presenter != nil {
+		l.Presenter.SetBracketedPaste(true)
+	}
 	w.themeRunes = []rune(currentThemeJSON)
 	w.themeCursor = len(w.themeRunes)
 	w.themeTop = 0
@@ -509,6 +520,35 @@ func (w *configOverlay) openThemeEditor(l *Tab) {
 	w.sync(l)
 }
 
+func (w *configOverlay) stopThemeEditing(l *Tab) {
+	if !w.themeEditing {
+		return
+	}
+	w.themeEditing = false
+	if l.Presenter != nil {
+		l.Presenter.SetBracketedPaste(false)
+	}
+}
+
+// themePasteText keeps JSON line breaks and turns tabs into spaces; other
+// terminal controls are dropped.
+func themePasteText(text string) string {
+	var b strings.Builder
+	for _, r := range text {
+		switch {
+		case r == '\n':
+			b.WriteRune(r)
+		case r == '\r':
+		case r == '\t':
+			b.WriteString("  ")
+		case r < 32 || r == 127:
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
 func (w *configOverlay) handleThemeKey(l *Tab, k string) (handled, quit bool) {
 	switch k {
 	case "esc":
@@ -517,11 +557,11 @@ func (w *configOverlay) handleThemeKey(l *Tab, k string) (handled, quit bool) {
 			w.sync(l)
 			return true, false
 		}
-		w.themeEditing = false
+		w.stopThemeEditing(l)
 		w.sync(l)
 		return true, false
 	case "ctrl-c":
-		w.themeEditing = false
+		w.stopThemeEditing(l)
 		w.sync(l)
 		return true, false
 	case "ctrl-a":
