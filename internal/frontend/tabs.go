@@ -71,6 +71,7 @@ type SessionLoop struct {
 	revealPending bool
 	zoomPercent   int
 	history       *historyLog
+	bookmarks     *bookmarkLog
 	tabHistory    []*Tab // previously active tabs, most recent first
 
 	// Settings records config-window changes made in this run, so the app can
@@ -93,6 +94,8 @@ type SessionLoop struct {
 	Uploads UploadControl
 	// seedHistory holds URLs restored before the loop starts.
 	seedHistory []string
+	// seedBookmarks holds bookmarks restored before the loop starts.
+	seedBookmarks []Bookmark
 }
 
 // Run processes keys, resizes and every tab's events until it quits or the
@@ -108,12 +111,14 @@ func (l *SessionLoop) Run() error {
 		l.Presenter = l.Active.Presenter
 	}
 	log := l.ensureHistory()
+	bookmarks := l.ensureBookmarks()
 	for _, tab := range l.Tabs {
 		if tab != nil && tab.Stderr == nil {
 			tab.Stderr = os.Stderr
 		}
 		if tab != nil {
 			tab.historyLog = log
+			tab.bookmarks = bookmarks
 		}
 		l.installTabActions(tab)
 		l.sendGraphics(tab)
@@ -499,6 +504,7 @@ func (l *SessionLoop) reloadDead(tab *Tab) {
 	tab.RestoreScroll = 0
 	tab.scrollArmed = false
 	tab.historyLog = l.ensureHistory()
+	tab.bookmarks = l.ensureBookmarks()
 	tab.Revive()
 	l.installTabActions(tab)
 	l.sendGraphics(tab)
@@ -836,6 +842,7 @@ func (l *SessionLoop) newTabAt(target string, activate, afterActive bool) {
 	}
 	tab.SessionID = id
 	tab.historyLog = l.ensureHistory()
+	tab.bookmarks = l.ensureBookmarks()
 	l.installTabActions(tab)
 	l.sendGraphics(tab)
 	l.sendDark(tab)

@@ -168,7 +168,7 @@ published by the Pages build.
   application file unless the user opts in to a profile: pass `-profile PATH`,
   create one from the header profile action, or leave an existing profile at
   the standard location. A profile is one file plus its lock file and the only
-  application storage; it holds history, open tabs, settings, a custom theme,
+  application storage; it holds history, bookmarks, open tabs, settings, a custom theme,
   cookies and `localStorage` (`sessionStorage` and caches stay memory-only). Without a
   profile, closing MOB3 saves only downloads the user explicitly saved: no
   configuration, bookmark, certificate, cache, history or log files, and no
@@ -332,14 +332,15 @@ published by the Pages build.
   displayed URL ledger, content geometry, base shell keys, scrollbar, URL/vim
   prompt, page find, view/zoom windows, JS dialogs, the select popup,
   download/notice modals, the settings window, link hints, the console (view,
-  scroll, composition, input, history, quit and find)
-  and session history (list, index, scroll and the `about:history` snapshot)
-  are `frontend.Tab` (`frontend/session.go`, with the shared window stack in
+  scroll, composition, input, history, quit and find), session history (list,
+  index, scroll and the `about:history` snapshot) and the bookmark manager
+  (list, add/edit form, delete and reorder) are `frontend.Tab` (`frontend/session.go`, with the shared window stack in
   `frontend/overlay.go`) plus `frontend/chrome.go`,
   `frontend/prompt.go`, `frontend/find.go`, `frontend/menu.go`, `frontend/config.go`,
   `frontend/dialog.go`,
   `frontend/select.go`, `frontend/download.go`, `frontend/notice.go`, `frontend/hints.go`,
-  `frontend/console.go` and `frontend/history.go`. The front end validates the committed URL scheme and
+  `frontend/console.go`, `frontend/history.go`, `frontend/bookmarks.go` and
+  `frontend/bookmarks_overlay.go`. The front end validates the committed URL scheme and
   renders only committed history entries for chrome. The host records each
   document fetch's final URL and exposes it to the front end by entry ID; the
   engine's `HistoryCommit` URL is ignored. With `-process=single` the engine

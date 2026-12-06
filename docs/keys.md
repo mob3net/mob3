@@ -39,6 +39,7 @@ key, mouse and form reference for the running build.
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
 | `Alt-H` | Resolve page hover at the mouse pointer, or at the caret in caret mode |
 | `H` / `Ctrl-H` | Session history |
+| `B` | Open the bookmark manager |
 | `P` | Profile window: create a profile, save now, clear history, cookies or storage, delete the profile, and set/change/remove a password |
 | `C` | Open the config window |
 | `t` / `Ctrl-T` | Open a new tab at the end with an empty URL prompt |
@@ -205,6 +206,19 @@ Checkboxes and radios toggle on click. A `<select>` opens a popup; use
 or click an option. `<select multiple>` renders as a
 list box; clicking an option toggles it. A file input opens the upload browser;
 the app streams the selected file into the multipart form.
+
+## Bookmarks
+
+`B` opens the browser-wide bookmark manager. `j`/`k` or `Up`/`Down` select a
+row, `Enter` or `Space` opens it in the current tab, and `Esc`/`q` closes the
+window; clicking a row opens it too, and the wheel scrolls the list. `a` opens a form prefilled with the current page URL and title, `e`
+edits the selected bookmark, and `x` deletes it. `J`/`K` move the selected
+bookmark down or up. In the form, `Tab` switches between the URL and title
+fields; `Enter` saves and `Esc` cancels. The fields use the normal URL-prompt
+editing keys, including `Ctrl-A`, word motions and paste.
+
+Bookmarks are kept in memory for the session. With a profile they are saved
+with history, tabs, settings, cookies and storage.
 
 ## Downloads
 

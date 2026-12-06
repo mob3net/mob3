@@ -662,6 +662,14 @@ func TestModalWindowsFollowDarkMode(t *testing.T) {
 		entries: []historyEntry{{url: "https://example.com/one"}, {url: "https://example.com/two"}},
 		current: -1, index: 1,
 	}
+	bookmarkListView := &bookmarkView{
+		Mode:    bookmarkList,
+		Entries: []Bookmark{{URL: "https://example.com/one", Title: "One"}, {URL: "https://example.com/two", Title: "Two"}},
+		Index:   1,
+	}
+	bookmarkEdit := &bookmarkView{
+		Mode: bookmarkEdit, URL: "https://example.com/one", Title: "One",
+	}
 	alert := &DialogView{Kind: protocol.DialogAlert, Text: "Hello"}
 	download := &DownloadView{Name: "f.bin", Command: "curl -L -o 'f.bin' -- 'https://example.com/f.bin'"}
 	notice := &NoticeView{Title: "Notice", Message: "Body text"}
@@ -688,6 +696,14 @@ func TestModalWindowsFollowDarkMode(t *testing.T) {
 		}},
 		{"history", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
 			l := DrawHistory(c, st, historyView)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+		{"bookmarks", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawBookmarks(c, st, bookmarkListView)
+			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
+		}},
+		{"bookmark edit", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {
+			l := DrawBookmarks(c, st, bookmarkEdit)
 			return l.BoxX, l.BoxY, l.BoxW, l.BoxH
 		}},
 		{"dialog", func(c *chromeCanvas, st protocol.State) (int, int, int, int) {

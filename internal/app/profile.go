@@ -49,12 +49,13 @@ func newProfileController(path string) *profileController {
 }
 
 type profileState struct {
-	Settings storedSettings
-	Tabs     storedTabs
-	History  storedHistory
-	Cookies  storedCookies
-	Storage  storedStorage
-	Theme    storedTheme
+	Settings  storedSettings
+	Tabs      storedTabs
+	History   storedHistory
+	Bookmarks storedBookmarks
+	Cookies   storedCookies
+	Storage   storedStorage
+	Theme     storedTheme
 }
 
 type storedTheme struct {
@@ -112,6 +113,10 @@ type storedTab struct {
 
 type storedHistory struct {
 	URLs []string `json:"urls"`
+}
+
+type storedBookmarks struct {
+	Entries []frontend.Bookmark `json:"entries"`
 }
 
 // Config field tokens are stable names, not the numeric protocol values, so
@@ -504,6 +509,9 @@ func (c *profileController) applySections(p *profile.Payload, st profileState) e
 	if err := p.Set("history", 1, st.History); err != nil {
 		return err
 	}
+	if err := p.Set("bookmarks", 1, st.Bookmarks); err != nil {
+		return err
+	}
 	if err := p.Set("cookies", 1, st.Cookies); err != nil {
 		return err
 	}
@@ -712,6 +720,11 @@ func readProfileState(p *profile.Payload) (profileState, error) {
 			return st, err
 		}
 	}
+	if !ignored["bookmarks"] {
+		if _, err := p.Decode("bookmarks", &st.Bookmarks); err != nil {
+			return st, err
+		}
+	}
 	if !ignored["cookies"] {
 		if _, err := p.Decode("cookies", &st.Cookies); err != nil {
 			return st, err
@@ -733,6 +746,7 @@ func readProfileState(p *profile.Payload) (profileState, error) {
 	st.Settings = normalizeSettings(st.Settings)
 	st.Tabs = normalizeTabs(st.Tabs)
 	st.History = normalizeHistory(st.History)
+	st.Bookmarks = normalizeBookmarks(st.Bookmarks)
 	st.Cookies = normalizeCookies(st.Cookies)
 	st.Storage = normalizeStorage(st.Storage)
 	return st, nil
@@ -835,6 +849,24 @@ func normalizeTabs(st storedTabs) storedTabs {
 		if len(out.Tabs) > 0 {
 			out.Active = 0
 		}
+	}
+	return out
+}
+
+func normalizeBookmarks(st storedBookmarks) storedBookmarks {
+	start := 0
+	if len(st.Entries) > 500 {
+		start = len(st.Entries) - 500
+	}
+	out := storedBookmarks{Entries: make([]frontend.Bookmark, 0, len(st.Entries)-start)}
+	for _, entry := range st.Entries[start:] {
+		if !restorableURL(entry.URL) {
+			continue
+		}
+		out.Entries = append(out.Entries, frontend.Bookmark{
+			URL:   entry.URL,
+			Title: cleanText(entry.Title, 200),
+		})
 	}
 	return out
 }
@@ -1118,5 +1150,6 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 	}
 	st.Tabs.Active = snap.Active
 	st.History.URLs = append([]string{}, snap.History...)
+	st.Bookmarks.Entries = append([]frontend.Bookmark(nil), snap.Bookmarks...)
 	return st
 }

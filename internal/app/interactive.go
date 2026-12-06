@@ -153,6 +153,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 	if ctrl != nil {
 		ctrl.capture = func() profileState { return ctrl.captureState(o, loop) }
 		loop.SeedHistory(ctrl.state.History.URLs)
+		loop.SeedBookmarks(ctrl.state.Bookmarks.Entries)
 		presenter.SetProfileStatus(ctrl.State())
 		defer func() {
 			saveErr = ctrl.saveOnExit()

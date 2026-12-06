@@ -3,9 +3,9 @@
 Part of the MOB3 agent guidance. Start at [AGENTS.md](../../AGENTS.md) for the working
 agreement, the non-negotiable constraints and the change protocol.
 
-- **Profile scope:** a profile saves history, open tabs, settings, a custom
-  theme, cookies and `localStorage`. Form drafts, `sessionStorage`, caches and per-tab JavaScript
-  state are not saved, and there is no bookmarks UI yet. A protected profile
+- **Profile scope:** a profile saves history, bookmarks, open tabs, settings, a
+  custom theme, cookies and `localStorage`. Form drafts, `sessionStorage`,
+  caches and per-tab JavaScript state are not saved. A protected profile
   has no password recovery. Deleting a profile removes the file but is not a
   secure erase, so backups or sync copies may remain. Without a profile, nothing
   is written.

@@ -91,6 +91,7 @@ The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
 <tr><td><b>Ctrl-Y</b></td><td>copy only the page rows visible at the current scroll, with the same metadata line</td></tr>
 <tr><td><b>Alt-H</b></td><td>resolve page hover at the mouse pointer, or at the caret in caret mode</td></tr>
 <tr><td><b>H</b> / <b>Ctrl-H</b></td><td>session history overlay; Enter restores an entry</td></tr>
+<tr><td><b>B</b></td><td>bookmark manager: add, edit, delete, reorder and open saved pages</td></tr>
 <tr><td><b>P</b></td><td>open the profile window: create a profile, save now, clear history, cookies or storage, delete the profile, and set/change/remove a password</td></tr>
 <tr><td><b>C</b></td><td>open the config window</td></tr>
 <tr><td><b>t</b> / <b>Ctrl-T</b></td><td>open a new tab at the end; the URL prompt is focused and empty</td></tr>
@@ -192,6 +193,15 @@ meta-refresh navigations stop after 20 automatic hops with
 <b>Redirect loop stopped</b>; the count clears when you type, click, scroll or
 navigate, so a page that redirects to itself cannot loop forever. Each tab
 keeps at most 500 back/forward entries.</p>
+
+<h2>Bookmarks</h2>
+<p><b>B</b> opens the bookmark manager. Use <b>j</b>/<b>k</b> or
+<b>Up</b>/<b>Down</b> to select, <b>Enter</b> or <b>Space</b> to open, and
+<b>Esc</b>/<b>q</b> to close. <b>a</b> opens an add form prefilled with the
+current page, <b>e</b> edits the selected bookmark, <b>x</b> deletes it, and
+<b>J</b>/<b>K</b> move it down or up. In the form, <b>Tab</b> switches between
+the URL and title fields, <b>Enter</b> saves, and <b>Esc</b> cancels. Without a
+profile bookmarks last for the session; a profile saves them.</p>
 
 <h2>Config</h2>
 <p>The <b>Config</b> action (C underlined), <b>C</b>, or <b>about:config</b>

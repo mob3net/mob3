@@ -247,6 +247,7 @@ func TestCaptureProfileState(t *testing.T) {
 		Downloads:       &downloadManager{dir: "/home/user/Downloads"},
 		Uploads:         &uploadControl{dir: "/home/user/Documents", home: "/home/user"},
 	}
+	loop.SeedBookmarks([]frontend.Bookmark{{URL: "https://example.com/", Title: "Example"}})
 	st := captureProfileState(runOptions{Zoom: "100"}, loop)
 	if !st.Settings.Dark || st.Settings.Fields["no-js"] != "on" {
 		t.Fatalf("settings = %+v", st.Settings)
@@ -265,6 +266,9 @@ func TestCaptureProfileState(t *testing.T) {
 	}
 	if st.Tabs.Tabs[0].URL != "https://example.com/" || st.Tabs.Tabs[0].Scroll != 9 {
 		t.Fatalf("tab = %+v", st.Tabs.Tabs[0])
+	}
+	if len(st.Bookmarks.Entries) != 1 || st.Bookmarks.Entries[0].URL != "https://example.com/" {
+		t.Fatalf("bookmarks = %+v", st.Bookmarks)
 	}
 
 	// A J toggle alone must not be saved as a setting.
@@ -297,6 +301,9 @@ func TestSaveAndReadProfileState(t *testing.T) {
 			Active: 0,
 		},
 		History: storedHistory{URLs: []string{"https://example.com/"}},
+		Bookmarks: storedBookmarks{Entries: []frontend.Bookmark{
+			{URL: "https://example.com/", Title: "Example"},
+		}},
 	}
 	c := newProfileController(path)
 	c.store = p

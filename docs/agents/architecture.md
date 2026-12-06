@@ -21,8 +21,8 @@ in `internal/protocol`; this section records ownership.
 | `internal/profile` | The opt-in profile file: default-path resolution, unprotected and PBKDF2/AES-GCM formats, atomic replacement, exclusive locking, size caps and the versioned section payload. Standard library only; owned by `app`. |
 | `internal/fileaccess` | The app-owned explicit local-file boundary: bounded reads, streaming regular-file opens, regular-file checks, streaming temporary downloads, atomic commit and overwrite refusal. Standard library only; never imported by the engine or host. No user-facing file path is wired yet. |
 | `internal/engine` | HTML/CSS parsing and style, document loading through `protocol.Host`, layout, paint into a content-rect frame, sobek and the DOM, PDF text extraction, image and SVG decoding, find, selection, hints, reader, dark palette. |
-| `internal/host` | HTTP/S, TLS and certificates, cookie jar (including profile snapshot/restore), resource cache, runtime settings, request log and unbuffered download streaming. Session back/forward history and the download prompt/manager live in the front end; the app owns download jobs and file writes. The engine keeps only a memory-only page cache. |
-| `internal/frontend` | Terminal raw mode and key/mouse decoding, chrome and dialogs, session history, ANSI encoding, kitty/iTerm2/sixel placement, PNG output, clipboard. |
+| `internal/host` | HTTP/S, TLS and certificates, cookie jar (including profile snapshot/restore), resource cache, runtime settings, request log and unbuffered download streaming. Session back/forward history, bookmarks and the download prompt/manager live in the front end; the app owns download jobs and file writes. The engine keeps only a memory-only page cache. |
+| `internal/frontend` | Terminal raw mode and key/mouse decoding, chrome and dialogs, session history, bookmarks, ANSI encoding, kitty/iTerm2/sixel placement, PNG output, clipboard. |
 | `internal/app` | Wiring: constructs one host, engine session and frontend, connects them over a transport, and runs the event loop. |
 
 Allowed imports:
@@ -72,7 +72,7 @@ process is an app-level placement layered on that boundary, not part of the
    instead of raw escape cells, ANSI and native-image encoding in the front
    end.
 3. **Landed.** Normal chrome, overlays, dialogs, hints, the console, the find
-   bar, the session history list/index/scroll, content geometry and the
+   bar, the session history list/index/scroll, the bookmark list and manager, content geometry and the
    displayed URL ledger are front-end-owned. The host records the
    committed final URL and the front end reads it by entry ID; the engine's URL
    is ignored.
@@ -237,9 +237,10 @@ child of the MCP server; `-process=single` keeps them in one process.
   header/footer and scrollbar mouse input, base shell keys, local quit confirmation, the
   URL/vim prompt, the page find bar, the view/zoom windows, JS dialogs, the
   select popup, the Config window, download/notice modals, link hints and
-  console view/scroll/input/history/quit/find. It also owns the session history list, current
-  index, scroll offsets, the `about:history` display snapshot and the
-  content-rectangle geometry (`ContentBounds` → `Init`/`Resize`); the engine
+  console view/scroll/input/history/quit/find. It also owns the session history
+  list and current index, scroll offsets, the bookmark list and manager, the
+  `about:history` display snapshot and the content-rectangle geometry
+  (`ContentBounds` → `Init`/`Resize`); the engine
   keys its page cache by the front-end entry ID. It also owns the displayed
   URL: committed history entries replace `State.URL` for chrome, with a
   scheme/length check; the title stays engine-supplied. The host records the final URL and the front end
@@ -339,8 +340,10 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/prompt.go` | URL/command prompt state and input, line editing, recall history, visible window and mouse caret mapping. |
 | `internal/frontend/linehistory.go` | Shell-style recall list for the URL prompt and console input rows: bounded entries, consecutive-duplicate removal, draft preservation and Up/Down. |
 | `internal/frontend/history.go` | Front-end-owned session history and displayed URL ledger: entries, each tab's own back/forward stack and scroll tracking, the shared visited-page log, host-attested URL lookup, validated `HistoryCommit` scroll updates, `about:history` snapshot and back/forward restore requests. |
-| `internal/frontend/snapshot.go` | The profile snapshot: bounded tab/URL/scroll list centered on the active tab, the visited list, config-window changes, and effective dark/JS/zoom/graphics state. Also seeds saved history before the loop starts. |
+| `internal/frontend/snapshot.go` | The profile snapshot: bounded tab/URL/scroll list centered on the active tab, the visited list, saved bookmarks, config-window changes, and effective dark/JS/zoom/graphics state. Also seeds saved history and bookmarks before the loop starts. |
 | `internal/frontend/history_overlay.go` | Front-end history overlay state and input: builds the newest-first popup from the shared visited-page log, handles keys/mouse through the shared choice layout, and opens the selected URL in the current tab. |
+| `internal/frontend/bookmarks.go` | Browser-wide bookmark list: bounded entries, URL/title sanitisation, duplicate handling, add/update/delete/reorder operations, and the shared log attached to every tab. |
+| `internal/frontend/bookmarks_overlay.go` | Bookmark manager window state, add/edit form, reorder/delete/open input, shared paste path, list and form layout, and drawing. |
 | `internal/frontend/palette.go` | Installs the active `internal/theme` palette in the front end: package-level chrome/status colours and the light/dark modal palettes. Rendering reads the current palette; a later theme change swaps it on the session loop before repainting. |
 | `internal/frontend/chrome.go` | Normal-page header/footer layout from `protocol.State`, header/footer hit regions, `ContentBounds` (the front-end-owned content rectangle) and the scrollbar painter hook. A focused page form still sends keys through the engine but does not hand it chrome. |
 | `internal/frontend/menu.go` | View/graphics/zoom menu state and input, full-screen dimmed choice box, row/close hit regions. |
@@ -385,7 +388,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/app/automation_transport.go` | MCP protocol client and `automationHandler`; `engine.Automation` is the handler implementation. The client caches a transport or engine-crash failure so later report-only calls return the same error without waiting on a closed session. |
 | `internal/engine/session_loop.go` | `Serve`/`handleCommand` wrappers, the out-of-band abort generation, the cancellable context for synchronous script requests, the front-end hint/modal/select result appliers and pending-frame emission. Abort cancels in-flight script requests and the active load/PDF parse, and interrupts the running runtime directly. `AbortSession` is also the generation checked by synchronous style/layout, so Esc can stop a long layout without waiting for the command loop. The transport loop and command dispatch live in `serve.go`/`commands.go`. |
 | `internal/app/execute.go` | Mode dispatch only: process memory limit, interactive detection, host and shared browser-context construction, certificate/budget/zoom validation, then MCP, dump or interactive. Each mode constructs the engine loader it needs. The build version is `internal/app.Version`. |
-| `internal/app/profile.go` | Profile controller: default-path and `-profile` resolution, lock, unlock, create-from-session, settings precedence over flags (including the download and upload folders), tab/history/cookie/storage/theme snapshots, password management and the atomic save on exit. An invalid stored theme falls back to the default and is left untouched on save. MCP uses an explicit, unprotected path only, holds the lock for the run, restores cookies and `localStorage`, and saves those two sections through `save_profile`. |
+| `internal/app/profile.go` | Profile controller: default-path and `-profile` resolution, lock, unlock, create-from-session, settings precedence over flags (including the download and upload folders), tab/history/bookmark/cookie/storage/theme snapshots, password management and the atomic save on exit. An invalid stored theme falls back to the default and is left untouched on save. MCP uses an explicit, unprotected path only, holds the lock for the run, restores cookies and `localStorage`, and saves those two sections through `save_profile`. |
 | `internal/app/profile_prompt.go` | The startup prompts: no-echo profile password (Esc or Ctrl-C skips) and continue-without-profile for a held lock (Enter or `y` continues, Esc quits). |
 | `internal/app/run_options.go` | The validated `runOptions` surface, explicit-flag tracking for profile precedence, `workerArgs` (prefixes the resolved settings to a per-tab engine child, which never reads the profile), `onOff` and `cleanError`. |
 | `internal/app/graphics.go` | Native graphics detection, engine capabilities and the graphics modes offered by the `I` menu. |

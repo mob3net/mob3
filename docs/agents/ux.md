@@ -179,6 +179,16 @@ agreement, the non-negotiable constraints and the change protocol.
   with clickable links. Both use the in-memory browser-wide visited list; the
   overlay and rendered page show the latest 50 entries from a bounded
   500-entry log. The URL list is saved with a profile.
+- **Bookmarks:** `B` opens a browser-wide bookmark manager. It lists saved
+  pages in user order, opens the selected entry on Enter/Space or a click,
+  and closes on Esc/q/× or a click outside. `a` opens a form prefilled with the
+  current page URL and title, `e` edits the selected entry, `x` deletes it, and
+  `J`/`K` move it down or up. The form has URL and title fields, switches with
+  Tab, saves with Enter and cancels with Esc; both fields use the shared
+  single-line editor and paste path. The list is capped at 500 entries, URL and
+  title values are sanitised, and duplicate URLs update the existing entry.
+  Without a profile the list is memory-only; a profile saves it in the reserved
+  `bookmarks` section.
 - **Toolbar responsiveness:** back uses a full label at 80+ columns; forward
   (`→`), reload (`⟳`), and home (`⌂`) are always icon-only.
   Help uses a full label at 80+ columns; Profile and Config are text actions

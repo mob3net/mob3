@@ -24,9 +24,10 @@ type SnapshotTab struct {
 // Snapshot is the front-end-owned state the app persists in a profile. It
 // deliberately contains no page content, form state or JavaScript heap.
 type Snapshot struct {
-	Tabs    []SnapshotTab
-	Active  int
-	History []string
+	Tabs      []SnapshotTab
+	Active    int
+	History   []string
+	Bookmarks []Bookmark
 	// Settings holds only config-window changes made in this run.
 	Settings    map[protocol.ConfigField]string
 	Dark        bool
@@ -119,6 +120,10 @@ func (l *SessionLoop) Snapshot() Snapshot {
 				out.History = append(out.History, e.url)
 			}
 		}
+	}
+
+	if l.bookmarks != nil || len(l.seedBookmarks) > 0 {
+		out.Bookmarks = l.ensureBookmarks().Entries()
 	}
 
 	if len(l.Settings) > 0 {

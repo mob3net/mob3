@@ -81,6 +81,7 @@ type Tab struct {
 	historyIndex int
 	historyLog   *historyLog
 	AttestedURL  func(entryID uint64) (string, bool)
+	bookmarks    *bookmarkLog
 
 	// Restored-session state. A lazily restored tab keeps PendingURL until it
 	// becomes active, with PendingTitle shown in its place in the tab bar.
@@ -114,6 +115,7 @@ type Tab struct {
 	configOverlay
 	profileOverlay
 	historyOverlay
+	bookmarkOverlay
 	dialogOverlay
 	uploadOverlay
 	promptOverlay
@@ -744,6 +746,9 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 		return send(protocol.Navigate{URL: "about:help", Push: true})
 	case "H", "ctrl-h":
 		l.historyOverlay.start(l)
+		return true, false
+	case "B":
+		l.bookmarkOverlay.start(l)
 		return true, false
 	}
 	if handled, quit := l.handleTabKey(k); handled {

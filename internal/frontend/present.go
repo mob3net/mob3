@@ -66,6 +66,7 @@ type Presenter struct {
 	profileStatus ProfileState
 	showProfile   bool
 	history       *historyView
+	bookmarks     *bookmarkView
 	download      *DownloadView
 	upload        *UploadView
 	downloads     int
@@ -366,6 +367,15 @@ func (p *Presenter) SetHistory(v *historyView) {
 	p.prev = nil
 }
 
+// SetBookmarks installs or clears the bookmark manager.
+func (p *Presenter) SetBookmarks(v *bookmarkView) {
+	p.bookmarks = v
+	p.setViewWindow(layerBookmarks, v != nil, func(c *chromeCanvas, st protocol.State) {
+		DrawBookmarks(c, st, v)
+	})
+	p.prev = nil
+}
+
 // SetDownload installs or clears the download curl hint.
 // SetDownloads updates the header indicator. active is the number of running
 // downloads; visible keeps the badge once the manager has any entry.
@@ -448,7 +458,8 @@ func (p *Presenter) SetState(st protocol.State) {
 func (p *Presenter) overlayOpen() bool {
 	return p.state.Menu != protocol.MenuNone || p.dialog != nil ||
 		p.selectView != nil || p.configView != nil || p.history != nil ||
-		p.download != nil || p.upload != nil || p.notice != nil || p.crash != nil || p.hint != nil
+		p.bookmarks != nil || p.download != nil || p.upload != nil ||
+		p.notice != nil || p.crash != nil || p.hint != nil
 }
 
 // Refresh re-presents the last frame with the current state. It is used when
