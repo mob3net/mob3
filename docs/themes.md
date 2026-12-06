@@ -19,7 +19,8 @@ Editor keys:
 | `↑`/`↓`/`←`/`→`, `Home`/`End`, `PgUp`/`PgDn` | Move and scroll the editor |
 
 The theme is saved in the profile like the other starred Config rows. `-dump`
-and `-png` never load a profile, so they keep the built-in theme.
+and `-png` never load a profile, so they keep the built-in theme. See the
+[theme gallery](gallery.md) for ready-to-paste examples.
 
 ## Document shape
 
