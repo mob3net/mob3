@@ -542,7 +542,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 				if strings.HasPrefix(part.text, "Dark:on") {
 					fg, attrs = colLinkFG, protocol.AttrBold
 				}
-				f.shortcut(x, 0, part.text, fg, attrs)
+				f.text(x, 0, part.text, fg, attrs)
 				out.Hits = append(out.Hits, ChromeHit{Kind: ChromeHitDark, X: x, Y: h - 1, W: textwidth.StringWidth(part.text), H: 1})
 			case strings.HasPrefix(part.text, "Reader:"):
 				fg, attrs := colFooterFG, uint8(0)

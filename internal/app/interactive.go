@@ -44,7 +44,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 	tabs := newInteractiveTabs(hostSess, loaderConfig, o.Home, cellW, cellH, sessions.newSession)
 	if o.Process == "per-tab" {
 		tabs.newBackend = newProcessBackendFactory(
-			hostSess, browserContext, os.Args[1:],
+			hostSess, browserContext, workerArgs(o, os.Args[1:]),
 			capabilitiesFor(nativeGraphicsMode(graphicsMode), cellW, cellH),
 			zoomFactor, int(graphicsMode),
 		)

@@ -105,7 +105,9 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Config:** the `Config` toolbar action (C underlined), `C`, or a typed
   `about:config` opens a front-end Config window over the current page. It lists only the mutable
   options (no-js, no-pdf, ignore-blocks, home, mem-limit, layout-budget, zoom,
-  text-scale, ua, search, certs); startup and dump-only options are not shown.
+  text-scale, ua, search, certs, Unicode, dark mode); startup and dump-only options
+  are not shown. Rows marked `*` are saved with the profile; unmarked rows
+  apply to the session only.
   Rows are chosen with `↑`/`↓` (or the mouse), `Enter`/`Space` toggles a
   checkbox or cycles a choice, `Enter` edits a text value, and `Esc` closes the
   window. Toggles and choices apply immediately; a text value applies when the
@@ -181,7 +183,7 @@ agreement, the non-negotiable constraints and the change protocol.
   `Enter` follow, `Ctrl-O/[` back, `Ctrl-I/]` forward (`Ctrl-I` arrives only
   with kitty key disambiguation; legacy terminals send it as Tab, so `[`/`]`
   are the portable pair; arrow keys do not navigate), `r` reload, `R` toggle
-  reader mode, `D` toggle dark mode, `J` toggle JavaScript and reload,
+  reader mode, `J` toggle JavaScript and reload,
   `i` cycle graphics modes, `I` open the graphics menu, `+`/`-` zoom the page in/out (25% to 200%, `0`
   resets to 100%), `Z` opens the zoom window (also via the URL row's clickable
   zoom badge), `X` open the page view options window (a switch
@@ -201,7 +203,7 @@ agreement, the non-negotiable constraints and the change protocol.
   destination (Enter follows, `y` copies), `E` open the full warning or error
   text when the footer had to truncate it (the footer status line is also
   clickable, and the `E` in `Error:` is underlined to advertise the key),
-  `S` open the download manager (`d` inside it starts the current PDF download),
+  `D` open the download manager (`d` inside it starts the current PDF download),
   `y` copy selected page text, the current URL when nothing is selected,
   the fallback curl command, or the whole active console section,
   and clear the page highlight, `Y` copy the whole rendered page as plain
@@ -280,7 +282,7 @@ agreement, the non-negotiable constraints and the change protocol.
   placed in the first free visible cell of each box (the target's own text is
   not used), and choosing one detaches that element and relayouts the page for
   the rest of the load.
-- **Dark mode:** `D` or the footer `Dark:on`/`Dark:off` label toggles dark
+- **Dark mode:** the Config window or the footer `Dark:on`/`Dark:off` label toggles dark
   mode. Pages are styled with `prefers-color-scheme: dark`, so sites can serve
   their own dark CSS; `matchMedia` reflects the same scheme. When the resolved
   page background is already dark, the author palette is kept as-is. Otherwise
@@ -543,8 +545,8 @@ agreement, the non-negotiable constraints and the change protocol.
   right state.
   At least three blank cells
   separate the left status/link text from the right-side state. The first letter
-  of the JavaScript, Dark
-  and Reader labels is underlined to suggest the `J`/`D`/`R` shortcuts, even
+  of the JavaScript and Reader labels is underlined to suggest the `J`/`R`
+  shortcuts, even
   when the JavaScript label is in its red error state. The `E` in an `Error:`
   status is underlined to suggest the `E` details shortcut. Each
   label is blue and bold
@@ -709,9 +711,9 @@ agreement, the non-negotiable constraints and the change protocol.
   Text keeps its column alignment inside `pre-wrap` blocks so tables and
   multi-column pages stay readable; bold and italic come from the font name and
   flags. The footer's left status becomes
-  `Page n/N (S -> Downloads)`, where `n` is the page under the viewport as the
-  user scrolls; the hint is clickable and `S` opens the download manager, where
-  `d` starts the PDF download. On narrow terminals the hint becomes `(S)`, and
+  `Page n/N (D -> Downloads)`, where `n` is the page under the viewport as the
+  user scrolls; the hint is clickable and `D` opens the download manager, where
+  `d` starts the PDF download. On narrow terminals the hint becomes `(D)`, and
   finally only `Page n/N` remains. `-pdf-page auto|all|N` selects the
   page for `-dump`/`-png`: a dump keeps every page, `-png` renders page 1 by
   default, and `-pdf-page=all` restores the whole-document image. Both caps
@@ -740,14 +742,14 @@ agreement, the non-negotiable constraints and the change protocol.
   download starts. There is no size cap and no overwrite; finished files use
   user/umask permissions. A PDF
   reached by normal navigation still opens in the viewer; a `download`
-  attribute saves it like any other type. Its footer hint and `S` open the
-  manager, where `d` starts the PDF download. `S` opens the
+  attribute saves it like any other type. Its footer hint and `D` open the
+  manager, where `d` starts the PDF download. `D` opens the
   download manager, `j`/`k` select, `x` interrupts, `Esc` closes without
   stopping active downloads, and the newest 20 terminal jobs are kept,
   newest first. The
   header keeps the `↓N` badge once a download has started. It is green while a
   download is running and shows the active count; when idle it is just the
-  arrow. Clicking it or pressing `S` opens
+  arrow. Clicking it or pressing `D` opens
   the manager. Active rows show a percentage when the server reports a length.
   With `-no-file-transfer`, the curl
   popup remains available and `y` copies its command.

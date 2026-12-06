@@ -507,6 +507,7 @@ func (l *Tab) applyEvent(ev protocol.Event) (bool, error) {
 		l.CrashMessage = msg
 	case protocol.State:
 		v = l.pageState(v)
+		v.NoUnicode = noUnicodeEnabled()
 		v.DownloadCount = l.downloads
 		v.DownloadVisible = l.downloadVisible
 		stack, count := l.windowStack()
@@ -687,11 +688,11 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 	case "R":
 		return send(protocol.App{Action: protocol.AppToggleReader})
 	case "D":
-		if l.Actions.ToggleDark != nil {
-			l.Actions.ToggleDark()
+		if l.Actions.Downloads != nil && l.Actions.Downloads.Enabled() {
+			l.downloadOverlay.startManager(l)
 			return true, false
 		}
-		return send(protocol.App{Action: protocol.AppToggleDark})
+		return send(protocol.App{Action: protocol.AppDownload})
 	case "+":
 		return send(protocol.App{Action: protocol.AppZoomIn})
 	case "-":
@@ -710,12 +711,6 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 		return true, false
 	case "E":
 		return send(protocol.App{Action: protocol.AppStatusDetails})
-	case "S":
-		if l.Actions.Downloads != nil && l.Actions.Downloads.Enabled() {
-			l.downloadOverlay.startManager(l)
-			return true, false
-		}
-		return send(protocol.App{Action: protocol.AppDownload})
 	case "P":
 		l.profileOverlay.start(l)
 		return true, false

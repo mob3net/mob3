@@ -132,6 +132,7 @@ func TestMouseSideButtonsUseHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []protocol.CommandBody{
+		protocol.Config{Action: protocol.ConfigSet, Field: protocol.ConfigNoUnicode, Value: "off"},
 		protocol.App{Action: protocol.AppSetDark, Arg: 0},
 		protocol.Restore{EntryID: 2, URL: "https://example.com/b"},
 		protocol.Restore{EntryID: 3, URL: "https://example.com/c"},

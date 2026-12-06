@@ -158,13 +158,12 @@ func TestShellKeysSendAppActions(t *testing.T) {
 		"r":      protocol.App{Action: protocol.AppReload},
 		"ctrl-r": protocol.App{Action: protocol.AppReload},
 		"R":      protocol.App{Action: protocol.AppToggleReader},
-		"D":      protocol.App{Action: protocol.AppToggleDark},
+		"D":      protocol.App{Action: protocol.AppDownload},
 		"+":      protocol.App{Action: protocol.AppZoomIn},
 		"-":      protocol.App{Action: protocol.AppZoomOut},
 		"0":      protocol.App{Action: protocol.AppZoomReset},
 		"J":      protocol.App{Action: protocol.AppToggleJS},
 		"E":      protocol.App{Action: protocol.AppStatusDetails},
-		"S":      protocol.App{Action: protocol.AppDownload},
 		"?":      protocol.Navigate{URL: "about:help", Push: true},
 	}
 	for key, want := range cases {

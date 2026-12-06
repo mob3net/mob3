@@ -1,6 +1,10 @@
 package app
 
-import "github.com/mob3net/mob3/v7/internal/protocol"
+import (
+	"strconv"
+
+	"github.com/mob3net/mob3/v7/internal/protocol"
+)
 
 // runOptions is the validated command-line surface handed to one run.
 type runOptions struct {
@@ -44,6 +48,24 @@ func onOff(v bool) string {
 		return "on"
 	}
 	return "off"
+}
+
+// workerArgs prefixes the resolved session settings to an engine worker's CLI
+// arguments. The child never reads the profile, so the parent has to pass the
+// values it restored; the user's original arguments follow and still win.
+func workerArgs(o runOptions, args []string) []string {
+	resolved := []string{
+		"-no-js=" + strconv.FormatBool(o.NoJS),
+		"-no-pdf=" + strconv.FormatBool(o.NoPDF),
+		"-no-unicode=" + strconv.FormatBool(o.NoUnicode),
+		"-dark=" + strconv.FormatBool(o.Dark),
+		"-home=" + o.Home,
+		"-search=" + o.Search,
+		"-ua=" + o.UA,
+		"-text-scale=" + o.TextScale,
+		"-zoom=" + o.Zoom,
+	}
+	return append(resolved, args...)
 }
 
 // cleanError keeps page- or URL-derived error text out of the terminal's

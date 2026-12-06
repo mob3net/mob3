@@ -30,8 +30,8 @@ func TestConfigSnapshotMutableOnly(t *testing.T) {
 	b.loader.SetSearchURL("https://search.example/?q=%s")
 
 	values := b.configSnapshot()
-	if len(values) != 11 {
-		t.Fatalf("config snapshot has %d values, want 11", len(values))
+	if len(values) != 13 {
+		t.Fatalf("config snapshot has %d values, want 13", len(values))
 	}
 	want := map[protocol.ConfigField]string{
 		protocol.ConfigNoJS:         "on",
@@ -44,6 +44,8 @@ func TestConfigSnapshotMutableOnly(t *testing.T) {
 		protocol.ConfigUserAgent:    "TestUA",
 		protocol.ConfigSearch:       "https://search.example/?q=%s",
 		protocol.ConfigCerts:        "system",
+		protocol.ConfigNoUnicode:    "off",
+		protocol.ConfigDark:         "off",
 	}
 	for field, value := range want {
 		if got := configValue(t, values, field); got != value {
@@ -57,6 +59,7 @@ func TestApplyConfigValues(t *testing.T) {
 	b.setLoader(newTestLoader())
 	prevLimit := debug.SetMemoryLimit(-1)
 	defer debug.SetMemoryLimit(prevLimit)
+	defer SetNoUnicode(false)
 	cases := []struct {
 		field protocol.ConfigField
 		value string
@@ -72,6 +75,8 @@ func TestApplyConfigValues(t *testing.T) {
 		{protocol.ConfigUserAgent, "TestUA", func() bool { return b.loader.RequestUserAgent() == "TestUA" }},
 		{protocol.ConfigSearch, "", func() bool { return b.loader.SearchTemplate() == "" }},
 		{protocol.ConfigCerts, "embedded", func() bool { return b.loader.CertStore == CertSourceEmbedded }},
+		{protocol.ConfigNoUnicode, "on", func() bool { return b.NoUnicode && NoUnicode() }},
+		{protocol.ConfigDark, "on", func() bool { return b.Dark }},
 	}
 	for _, tc := range cases {
 		if err := b.applyConfigValue(tc.field, tc.value); err != "" {
@@ -107,6 +112,8 @@ func TestApplyConfigRejectsInvalidValues(t *testing.T) {
 		{"zoom", protocol.ConfigZoom, "10", "between 25% and 200%"},
 		{"text", protocol.ConfigTextScale, "huge", "auto or off"},
 		{"certs", protocol.ConfigCerts, "roots.pem", "system or embedded"},
+		{"unicode", protocol.ConfigNoUnicode, "maybe", "on or off"},
+		{"dark", protocol.ConfigDark, "maybe", "on or off"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -159,7 +166,7 @@ func TestConfigCommandAnswersWithSnapshot(t *testing.T) {
 	b.sessionOut = sink
 
 	b.applyConfigCommand(protocol.Config{Action: protocol.ConfigGet})
-	if len(sink.state.Values) != 11 || sink.state.Err != "" {
+	if len(sink.state.Values) != 13 || sink.state.Err != "" {
 		t.Fatalf("config response = %+v", sink.state)
 	}
 	if got := configValue(t, sink.state.Values, protocol.ConfigHome); got != "about:home" {

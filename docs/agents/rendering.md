@@ -119,7 +119,8 @@ agreement, the non-negotiable constraints and the change protocol.
   cell, 8 at 100% zoom). `screen`/`all`,
   min/max-width (and device-width), and range syntax such as `(width>=960px)`
   work; `print` never matches; `prefers-color-scheme` follows the dark-mode
-  state (`dark` when `-dark`/`D` is on, `light` otherwise), while other
+  state (`dark` when `-dark` or the Config/footer Dark toggle is on, `light`
+  otherwise), while other
   unsupported features do not match. This keeps
   desktop/mobile duplicates from rendering at the same time. Media-query
   results and element class lists are cached for a style pass, so repeated

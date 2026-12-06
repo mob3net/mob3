@@ -26,6 +26,7 @@ func TestApplyProfileState(t *testing.T) {
 		Fields: map[string]string{
 			"no-js":         "on",
 			"no-pdf":        "on",
+			"no-unicode":    "on",
 			"home":          "https://example.com/",
 			"text-scale":    "off",
 			"user-agent":    "Test/1.0",
@@ -43,6 +44,9 @@ func TestApplyProfileState(t *testing.T) {
 	}
 	if !o.NoJS || !o.NoPDF {
 		t.Fatalf("toggles: js=%v pdf=%v", o.NoJS, o.NoPDF)
+	}
+	if !o.NoUnicode {
+		t.Fatal("no-unicode persisted setting was not applied")
 	}
 	if o.Home != "https://example.com/" {
 		t.Fatalf("home=%q", o.Home)
@@ -147,6 +151,54 @@ func TestCaptureProfileTabModes(t *testing.T) {
 	tab := st.Tabs.Tabs[0]
 	if tab.Reader == nil || !*tab.Reader || tab.NoJS == nil || !*tab.NoJS {
 		t.Fatalf("tab modes = %+v", tab)
+	}
+}
+
+func TestCaptureProfileConfigFields(t *testing.T) {
+	tab := &frontend.Tab{}
+	tab.State.Page.ZoomPercent = 150
+	loop := &frontend.SessionLoop{
+		Tabs: []*frontend.Tab{tab}, Active: tab,
+		Settings: map[protocol.ConfigField]string{
+			protocol.ConfigNoPDF:     "on",
+			protocol.ConfigNoUnicode: "on",
+			protocol.ConfigNoJS:      "off",
+			protocol.ConfigZoom:      "150",
+		},
+	}
+	st := captureProfileState(runOptions{Zoom: "100"}, loop)
+	if st.Settings.Fields["no-pdf"] != "on" || st.Settings.Fields["no-unicode"] != "on" || st.Settings.Fields["no-js"] != "off" {
+		t.Fatalf("fields = %+v", st.Settings.Fields)
+	}
+	if st.Settings.Zoom != 150 {
+		t.Fatalf("zoom = %d", st.Settings.Zoom)
+	}
+	o := runOptions{Zoom: "100", Explicit: map[string]bool{}}
+	applyProfileState(&o, st)
+	if !o.NoPDF || !o.NoUnicode || o.NoJS || o.Zoom != "150" {
+		t.Fatalf("restored = %+v", o)
+	}
+}
+
+func TestWorkerArgsCarryResolvedSettings(t *testing.T) {
+	o := runOptions{
+		NoJS: true, NoPDF: true, NoUnicode: true, Dark: true,
+		Home:      "https://home.example/",
+		Search:    "https://search.example/?q=%s",
+		UA:        "Test/1.0",
+		TextScale: "off",
+		Zoom:      "150",
+	}
+	original := []string{"-process", "per-tab", "https://example.com/"}
+	got := workerArgs(o, original)
+	want := []string{
+		"-no-js=true", "-no-pdf=true", "-no-unicode=true", "-dark=true",
+		"-home=https://home.example/", "-search=https://search.example/?q=%s",
+		"-ua=Test/1.0", "-text-scale=off", "-zoom=150",
+		"-process", "per-tab", "https://example.com/",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("worker args = %#v", got)
 	}
 }
 

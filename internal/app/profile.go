@@ -117,6 +117,8 @@ var configFieldToken = map[protocol.ConfigField]string{
 	protocol.ConfigTextScale: "text-scale",
 	protocol.ConfigUserAgent: "user-agent",
 	protocol.ConfigSearch:    "search",
+	protocol.ConfigNoUnicode: "no-unicode",
+	protocol.ConfigZoom:      "zoom",
 }
 
 var tokenFlag = map[string]string{
@@ -126,6 +128,8 @@ var tokenFlag = map[string]string{
 	"text-scale": "text-scale",
 	"user-agent": "ua",
 	"search":     "search",
+	"no-unicode": "no-unicode",
+	"zoom":       "zoom",
 }
 
 // prepareProfile probes, locks and loads the profile before the terminal
@@ -934,15 +938,18 @@ func applyProfileState(o *runOptions, st profileState) {
 
 func applyStoredField(o *runOptions, token, value string) {
 	switch token {
-	case "no-js", "no-pdf":
+	case "no-js", "no-pdf", "no-unicode":
 		on, ok := storedOnOff(value)
 		if !ok {
 			return
 		}
-		if token == "no-js" {
+		switch token {
+		case "no-js":
 			o.NoJS = on
-		} else {
+		case "no-pdf":
 			o.NoPDF = on
+		case "no-unicode":
+			o.NoUnicode = on
 		}
 	case "home":
 		value = strings.TrimSpace(value)
@@ -961,6 +968,10 @@ func applyStoredField(o *runOptions, token, value string) {
 		o.UA = value
 	case "search":
 		o.Search = value
+	case "zoom":
+		if pct, err := strconv.Atoi(strings.TrimSpace(value)); err == nil && pct >= 25 && pct <= 200 {
+			o.Zoom = strconv.Itoa(pct)
+		}
 	}
 }
 
@@ -1047,6 +1058,9 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 		if pct, ok := engine.ParseZoomPercent(o.Zoom); ok {
 			st.Settings.Zoom = int(pct + 0.5)
 		}
+	}
+	if pct, err := strconv.Atoi(strings.TrimSpace(snap.Settings[protocol.ConfigZoom])); err == nil && pct >= 25 && pct <= 200 {
+		st.Settings.Zoom = pct
 	}
 	st.Settings.Graphics = graphicsLabel(snap.Graphics)
 	if loop.Downloads != nil {

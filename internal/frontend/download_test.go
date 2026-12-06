@@ -263,14 +263,14 @@ func TestDownloadBadgeStaysVisibleAfterFinish(t *testing.T) {
 	}
 }
 
-func TestDownloadManagerStartsFromSKey(t *testing.T) {
+func TestDownloadManagerStartsFromDKey(t *testing.T) {
 	manager := &fakeDownloadControl{updates: make(chan struct{}, 1)}
 	manager.items = []DownloadStatus{{ID: 1, Name: "one.bin", State: "done"}}
 	tab := &Tab{Actions: TabActions{Downloads: manager}}
 	tab.State.Page.Width = 100
 	tab.State.Page.Height = 30
-	if _, quit := tab.handleShellKey("S"); quit {
-		t.Fatal("S quit the tab")
+	if _, quit := tab.handleShellKey("D"); quit {
+		t.Fatal("D quit the tab")
 	}
 	if !tab.downloadOverlay.isOpen() || tab.downloadOverlay.mode != downloadViewManager {
 		t.Fatalf("download manager not open: %+v", tab.downloadOverlay)

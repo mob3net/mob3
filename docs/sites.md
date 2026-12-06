@@ -123,7 +123,7 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   launch): extracts the main article into a narrow, chrome-free text column,
   stays enabled across navigation and in saved profiles, and restores the
   normal page and scroll position when toggled off.
-- Dark mode (`D`, the footer `Dark:on`/`Dark:off` label, or `-dark` at launch):
+- Dark mode (the Config window, the footer `Dark:on`/`Dark:off` label, or `-dark` at launch):
   asks sites for their dark styles with `prefers-color-scheme: dark`. Pages that
   already render a dark background keep their own palette; otherwise
   backgrounds, text, links and borders are remapped to a dark palette. Images
@@ -181,7 +181,7 @@ runs clearly larger than the body text use the same 32px headline path (two
 rows, scaled glyphs in kitty) as HTML headings. The result supports find,
 selection, `-dump` and `-png` like any other page.
 
-The footer shows `Page n/N` and a clickable `(S -> Downloads)` hint; `S` opens
+The footer shows `Page n/N` and a clickable `(D -> Downloads)` hint; `D` opens
 the download manager, where `d` starts the PDF download. `-png` exports one page
 (`-pdf-page=N` or `all` for the whole document).
 
@@ -268,7 +268,7 @@ curl command.
 - `-no-js` shows the no-script fallback, which is sometimes more useful.
   `J` toggles scripting and reloads the page for the rest of the session; the per-tab state is saved with a profile.
 - `R` extracts the main article and removes navigation, sidebars and images.
-- `D` asks sites for `prefers-color-scheme: dark` and keeps an author dark
-  palette when the page already renders a dark background.
+- Dark mode in the Config window asks sites for `prefers-color-scheme: dark`
+  and keeps an author dark palette when the page already renders a dark background.
 - `-layout-budget low` can keep a very large or generated page responsive.
 - `-dump -width 120 -no-color` is handy for comparing layout without a terminal.

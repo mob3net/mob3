@@ -17,7 +17,6 @@ key, mouse and form reference for the running build.
 | `Ctrl-I` / `]` | Forward (Ctrl-I needs kitty key reporting; legacy terminals send Tab, so `]` is the portable key) |
 | `r` / `Ctrl-R` | Reload |
 | `R` | Toggle reader mode |
-| `D` | Toggle dark mode |
 | `J` | Toggle JavaScript and reload the page without or with scripts |
 | `i` | Cycle through the available graphics modes (no reload) |
 | `I` | Open the graphics menu and choose full graphics, blocks or none (no reload) |
@@ -34,7 +33,7 @@ key, mouse and form reference for the running build.
 | `p` | Preview the destination (`Enter` follows, `y` copies, `Esc` cancels) |
 | `v` / `V` | Place a keyboard selection caret and start a range; see [Selection](#selection) |
 | `E` | Open the full warning or error message that the footer truncated (the `E` in `Error:` is underlined) |
-| `S` | Open the download manager; `d` inside it starts a download of the current PDF page |
+| `D` | Open the download manager; `d` inside it starts a download of the current PDF page |
 | `y` | Copy selected text, the current URL when nothing is selected, the download curl command, or the whole active console section |
 | `Y` | Copy the whole rendered page as plain text (no colors or browser chrome) for pasting into a bug report; the first line is a `#` metadata line with URL, sizes, zoom and modes |
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
@@ -218,9 +217,9 @@ folder; click a subfolder to open it or the “Use this folder” row to choose 
 current folder. The chosen folder is saved with the profile.
 Once a download has started, the `↓N` badge stays in the header next to the
 zoom level. It is green while a download is running and shows the active count;
-when idle it is just the arrow. Click it or press `S` to open the manager.
+when idle it is just the arrow. Click it or press `D` to open the manager.
 Active rows show a percentage when the server reports a length.
-`S` opens the download manager at any time.
+`D` opens the download manager at any time.
 
 In the manager, `j`/`k` select a row, `x` interrupts the selected active
 download, `r` refreshes, `d` starts a download of the current PDF page, and

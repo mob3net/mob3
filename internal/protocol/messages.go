@@ -273,6 +273,8 @@ const (
 	ConfigUserAgent
 	ConfigSearch
 	ConfigCerts
+	ConfigNoUnicode
+	ConfigDark
 )
 
 // ConfigAction selects a config read or write.

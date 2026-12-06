@@ -32,6 +32,8 @@ type configDefinition struct {
 	label   string
 	kind    configRowKind
 	options []configOption
+	invert  bool
+	saved   bool
 }
 
 func zoomOptions() []configOption {
@@ -44,21 +46,23 @@ func zoomOptions() []configOption {
 }
 
 var configDefinitions = []configDefinition{
-	{field: protocol.ConfigNoJS, label: "JavaScript", kind: configToggle},
-	{field: protocol.ConfigNoPDF, label: "PDF viewer", kind: configToggle},
-	{field: protocol.ConfigIgnoreBlocks, label: "Ignore blocklists", kind: configToggle},
-	{field: protocol.ConfigHome, label: "Home page", kind: configText},
+	{field: protocol.ConfigNoJS, label: "JavaScript", kind: configToggle, invert: true, saved: true},
+	{field: protocol.ConfigNoPDF, label: "PDF viewer", kind: configToggle, invert: true, saved: true},
+	{field: protocol.ConfigHome, label: "Home page", kind: configText, saved: true},
+	{field: protocol.ConfigZoom, label: "Zoom", kind: configChoice, options: zoomOptions(), saved: true},
+	{field: protocol.ConfigTextScale, label: "Text scaling", kind: configChoice, options: []configOption{
+		{value: "auto", label: "auto"}, {value: "off", label: "off"},
+	}, saved: true},
+	{field: protocol.ConfigUserAgent, label: "User agent", kind: configText, saved: true},
+	{field: protocol.ConfigSearch, label: "Search URL", kind: configText, saved: true},
+	{field: protocol.ConfigNoUnicode, label: "Unicode", kind: configToggle, invert: true, saved: true},
+	{field: protocol.ConfigDark, label: "Dark mode", kind: configToggle, saved: true},
+	{field: protocol.ConfigIgnoreBlocks, label: "Blocklist override", kind: configToggle},
 	{field: protocol.ConfigMemLimit, label: "Memory limit (MB)", kind: configText},
 	{field: protocol.ConfigLayoutBudget, label: "Layout budget", kind: configChoice, options: []configOption{
 		{value: "low", label: "low"}, {value: "standard", label: "standard"},
 		{value: "high", label: "high"}, {value: "none", label: "none"},
 	}},
-	{field: protocol.ConfigZoom, label: "Zoom", kind: configChoice, options: zoomOptions()},
-	{field: protocol.ConfigTextScale, label: "Text scaling", kind: configChoice, options: []configOption{
-		{value: "auto", label: "auto"}, {value: "off", label: "off"},
-	}},
-	{field: protocol.ConfigUserAgent, label: "User agent", kind: configText},
-	{field: protocol.ConfigSearch, label: "Search URL", kind: configText},
 	{field: protocol.ConfigCerts, label: "Certificate store", kind: configChoice, options: []configOption{
 		{value: "system", label: "system"}, {value: "embedded", label: "embedded"},
 	}},
@@ -192,6 +196,14 @@ func (w *configOverlay) applyConfigState(l *Tab, st protocol.ConfigState) {
 	if !w.configActive {
 		return
 	}
+	if raw, ok := values[protocol.ConfigNoUnicode]; ok {
+		on := raw == "on"
+		SetNoUnicode(on)
+		page := l.State.Page
+		page.NoUnicode = on
+		l.State.Page = page
+		w.configBase.NoUnicode = on
+	}
 	if w.configIndex < 0 || w.configIndex >= len(configDefinitions) {
 		w.configIndex = 0
 	}
@@ -201,7 +213,11 @@ func (w *configOverlay) applyConfigState(l *Tab, st protocol.ConfigState) {
 func (w *configOverlay) buildView() {
 	rows := make([]ConfigRowView, len(configDefinitions))
 	for i, def := range configDefinitions {
-		rows[i] = ConfigRowView{Label: def.label, Value: w.displayValue(def)}
+		label := def.label
+		if def.saved {
+			label += "*"
+		}
+		rows[i] = ConfigRowView{Label: label, Value: w.displayValue(def)}
 	}
 	w.configView = ConfigView{
 		Rows:          rows,
@@ -223,6 +239,9 @@ func (w *configOverlay) displayValue(def configDefinition) string {
 	}
 	switch def.kind {
 	case configToggle:
+		if def.invert {
+			return toggleValue(raw)
+		}
 		return raw
 	case configChoice:
 		for _, opt := range def.options {
@@ -327,6 +346,16 @@ func (w *configOverlay) change(l *Tab, delta int) {
 		_ = l.Session.Send(protocol.Command{Body: protocol.Config{Action: protocol.ConfigSet, Field: def.field, Value: next}})
 		l.noteSetting(def.field, next)
 	}
+}
+
+func toggleValue(raw string) string {
+	if raw == "on" {
+		return "off"
+	}
+	if raw == "off" {
+		return "on"
+	}
+	return raw
 }
 
 func optionIndex(def configDefinition, cur string) int {
@@ -608,7 +637,7 @@ func DrawConfig(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout 
 			textwidth.Pad(textwidth.Truncate(value, layout.ValueW), layout.ValueW),
 			rowFG, protocol.AttrBold)
 	}
-	hint := " ↑↓ move · Enter change · Space toggle · Esc close "
+	hint := " ↑↓ move · Enter change · Space toggle · Esc close · * saved in profile "
 	hintFG := fg
 	if v.Editing {
 		hint = " Enter apply · Esc cancel "

@@ -103,6 +103,7 @@ func runProcessWorker(o runOptions) int {
 	browserContext.SetTabIDPrefix(cfg.TabID << 32)
 	browserContext.SetStorageProvider(storageClient)
 	engine.SetZoom(zoomFactor)
+	engine.SetNoUnicode(o.NoUnicode)
 	var handler protocol.Handler
 	switch cfg.Kind {
 	case workerKindAutomation:

@@ -35,6 +35,8 @@ func (b *Session) configSnapshot() []protocol.ConfigValue {
 		{Field: protocol.ConfigUserAgent, Value: ua},
 		{Field: protocol.ConfigSearch, Value: search},
 		{Field: protocol.ConfigCerts, Value: b.certSourceLabel()},
+		{Field: protocol.ConfigNoUnicode, Value: onOff(b.NoUnicode)},
+		{Field: protocol.ConfigDark, Value: onOff(b.Dark)},
 	}
 }
 
@@ -98,6 +100,20 @@ func (b *Session) applyConfigValue(field protocol.ConfigField, raw string) strin
 		b.zoomGen = zoomGen()
 		b.BigTextBlocked = false
 		b.rebuild()
+	case protocol.ConfigNoUnicode:
+		on, ok := parseOnOff(value)
+		if !ok {
+			return "No Unicode must be on or off"
+		}
+		b.NoUnicode = on
+		SetNoUnicode(on)
+		b.rebuild()
+	case protocol.ConfigDark:
+		on, ok := parseOnOff(value)
+		if !ok {
+			return "Dark mode must be on or off"
+		}
+		b.setDark(on)
 	case protocol.ConfigTextScale:
 		switch strings.ToLower(value) {
 		case "off", "none", "false":

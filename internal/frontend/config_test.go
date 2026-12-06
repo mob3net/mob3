@@ -27,6 +27,8 @@ func configTestState() protocol.ConfigState {
 		{Field: protocol.ConfigUserAgent, Value: "MOB3"},
 		{Field: protocol.ConfigSearch, Value: "https://search.example/?q=%s"},
 		{Field: protocol.ConfigCerts, Value: "system"},
+		{Field: protocol.ConfigNoUnicode, Value: "off"},
+		{Field: protocol.ConfigDark, Value: "off"},
 	}}
 }
 
@@ -41,16 +43,31 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 		s.cmds[1].Body != (protocol.Config{Action: protocol.ConfigGet}) {
 		t.Fatalf("open commands = %#v", s.cmds)
 	}
-	if !loop.configView.Loading || len(loop.configView.Rows) != 11 {
+	if !loop.configView.Loading || len(loop.configView.Rows) != 13 {
 		t.Fatalf("initial view = %+v", loop.configView)
 	}
 
 	loop.applyEvent(protocol.Event{Body: configTestState()})
-	if loop.configView.Loading || loop.configView.Rows[0].Value != "on" {
+	if loop.configView.Loading || loop.configView.Rows[0].Value != "off" {
 		t.Fatalf("loaded view = %+v", loop.configView)
 	}
-	if got := loop.configView.Rows[5].Value; got != "standard" {
+	if got := loop.configView.Rows[11].Value; got != "standard" {
 		t.Fatalf("layout budget row = %q", got)
+	}
+	if got := loop.configView.Rows[1].Value; got != "on" {
+		t.Fatalf("PDF row = %q", got)
+	}
+	if got := loop.configView.Rows[7].Value; got != "on" {
+		t.Fatalf("Unicode row = %q", got)
+	}
+	if got := loop.configView.Rows[8].Value; got != "off" {
+		t.Fatalf("Dark mode row = %q", got)
+	}
+	if got := loop.configView.Rows[0].Label; got != "JavaScript*" {
+		t.Fatalf("saved label = %q", got)
+	}
+	if got := loop.configView.Rows[11].Label; got != "Layout budget" {
+		t.Fatalf("session-only label = %q", got)
 	}
 
 	s.cmds = nil
@@ -58,11 +75,11 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.Config{Action: protocol.ConfigSet, Field: protocol.ConfigNoJS, Value: "off"}) {
 		t.Fatalf("javascript toggle = %#v", s.cmds)
 	}
-	if got := loop.configView.Rows[0].Value; got != "off" {
+	if got := loop.configView.Rows[0].Value; got != "on" {
 		t.Fatalf("javascript row = %q", got)
 	}
 
-	for i := 0; i < 5; i++ {
+	for i := 0; i < 11; i++ {
 		loop.handleShellKey("down")
 	}
 	s.cmds = nil
@@ -70,7 +87,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.Config{Action: protocol.ConfigSet, Field: protocol.ConfigLayoutBudget, Value: "high"}) {
 		t.Fatalf("layout change = %#v", s.cmds)
 	}
-	if got := loop.configView.Rows[5].Value; got != "high" {
+	if got := loop.configView.Rows[11].Value; got != "high" {
 		t.Fatalf("layout row = %q", got)
 	}
 }
@@ -79,7 +96,7 @@ func TestConfigOverlayTextEdit(t *testing.T) {
 	loop, s := configTestTab()
 	loop.configOverlay.start(loop)
 	loop.applyEvent(protocol.Event{Body: configTestState()})
-	for i := 0; i < 3; i++ {
+	for i := 0; i < 2; i++ {
 		loop.handleShellKey("down")
 	}
 	s.cmds = nil
@@ -112,6 +129,55 @@ func TestConfigOverlayTextEdit(t *testing.T) {
 	}
 }
 
+func TestConfigNoUnicodeSyncsChrome(t *testing.T) {
+	defer SetNoUnicode(false)
+	loop, _ := configTestTab()
+	loop.configOverlay.start(loop)
+	state := configTestState()
+	for i := range state.Values {
+		if state.Values[i].Field == protocol.ConfigNoUnicode {
+			state.Values[i].Value = "on"
+		}
+	}
+	loop.applyEvent(protocol.Event{Body: state})
+	if !loop.State.Page.NoUnicode {
+		t.Fatal("config state did not update the page chrome state")
+	}
+	layout := LayoutChrome(loop.State.Page)
+	var header strings.Builder
+	for _, cell := range layout.Header {
+		if cell.R != 0 {
+			header.WriteRune(cell.R)
+		}
+	}
+	if !strings.Contains(header.String(), "< Back") {
+		t.Fatalf("chrome was not redrawn as ASCII: %q", header.String())
+	}
+}
+
+func TestConfigNoUnicodeIsBrowserWide(t *testing.T) {
+	first, firstSession := configTestTab()
+	second := &Tab{Session: &recordSession{}}
+	loop := &SessionLoop{Tabs: []*Tab{first, second}, Active: first}
+	defer SetNoUnicode(false)
+	loop.noteSetting(protocol.ConfigNoUnicode, "on")
+	if !noUnicodeEnabled() || !first.State.Page.NoUnicode || !second.State.Page.NoUnicode {
+		t.Fatalf("ASCII state not applied to every tab")
+	}
+	for _, session := range []*recordSession{firstSession, second.Session.(*recordSession)} {
+		found := false
+		for _, cmd := range session.cmds {
+			if cfg, ok := cmd.Body.(protocol.Config); ok &&
+				cfg.Action == protocol.ConfigSet && cfg.Field == protocol.ConfigNoUnicode && cfg.Value == "on" {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("tab did not receive the browser-wide ASCII setting: %+v", session.cmds)
+		}
+	}
+}
+
 func TestConfigOverlayShowsRejectedValue(t *testing.T) {
 	loop, _ := configTestTab()
 	loop.configOverlay.start(loop)
@@ -133,7 +199,7 @@ func TestConfigOverlayMouseRowsAndClose(t *testing.T) {
 	loop.configOverlay.start(loop)
 	loop.applyEvent(protocol.Event{Body: configTestState()})
 	layout := LayoutConfig(loop.State.Page, &loop.configView)
-	if layout.BoxW <= 0 || len(layout.Rects) != 11 {
+	if layout.BoxW <= 0 || len(layout.Rects) != 13 {
 		t.Fatalf("layout = %+v", layout)
 	}
 	s.cmds = nil

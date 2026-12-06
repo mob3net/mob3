@@ -136,8 +136,6 @@ func Run(args []string) int {
 	if o.Explicit["g"] {
 		o.Explicit["graphics"] = true
 	}
-	engine.SetNoUnicode(o.NoUnicode)
-	frontend.SetNoUnicode(o.NoUnicode)
 	if o.PDFFile != "" {
 		if o.Profile != "" {
 			fmt.Fprintln(os.Stderr, "mob3: -pdf-file and -profile are mutually exclusive")
@@ -185,5 +183,7 @@ func Run(args []string) int {
 			}
 		}
 	}
+	engine.SetNoUnicode(o.NoUnicode)
+	frontend.SetNoUnicode(o.NoUnicode)
 	return execute(o, ctrl)
 }

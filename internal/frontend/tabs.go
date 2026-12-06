@@ -451,6 +451,15 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		Uploads:           l.Uploads,
 		Reload:            l.reloadDead,
 	}
+	value := "off"
+	if noUnicodeEnabled() {
+		value = "on"
+	}
+	if tab.Session != nil {
+		_ = tab.Session.Send(protocol.Command{Body: protocol.Config{
+			Action: protocol.ConfigSet, Field: protocol.ConfigNoUnicode, Value: value,
+		}})
+	}
 }
 
 // reloadDead restarts a crashed tab in place at its current URL. The app
@@ -542,6 +551,39 @@ func (l *SessionLoop) noteSetting(field protocol.ConfigField, value string) {
 		l.Settings = make(map[protocol.ConfigField]string)
 	}
 	l.Settings[field] = value
+	switch field {
+	case protocol.ConfigNoUnicode:
+		on := value == "on"
+		SetNoUnicode(on)
+		for _, tab := range l.Tabs {
+			if tab == nil {
+				continue
+			}
+			st := tab.State.Page
+			st.NoUnicode = on
+			tab.State.Page = st
+			if tab.Session != nil {
+				_ = tab.Session.Send(protocol.Command{Body: protocol.Config{
+					Action: protocol.ConfigSet, Field: protocol.ConfigNoUnicode, Value: value,
+				}})
+			}
+		}
+	case protocol.ConfigDark:
+		l.Dark = value == "on"
+		for _, tab := range l.Tabs {
+			if tab == nil {
+				continue
+			}
+			st := tab.State.Page
+			if l.Dark {
+				st.Flags |= protocol.StateDark
+			} else {
+				st.Flags &^= protocol.StateDark
+			}
+			tab.State.Page = st
+			l.sendDark(tab)
+		}
+	}
 }
 
 // restoreScroll applies a saved scroll position once the restored load has
@@ -929,6 +971,9 @@ func (l *SessionLoop) activateTab(index int) {
 	}
 	l.forgetTabHistory(target)
 	l.Active = target
+	st := target.State.Page
+	st.NoUnicode = noUnicodeEnabled()
+	target.State.Page = st
 	l.patchZoom(target)
 	_ = l.resizeTab(target)
 	l.revealPending = l.needsResize(target)

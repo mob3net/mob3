@@ -66,7 +66,6 @@ The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
 <tr><td><b>Ctrl-I</b> / <b>]</b></td><td>forward; Ctrl-I needs kitty key reporting, legacy terminals send Tab</td></tr>
 <tr><td><b>r</b> / <b>Ctrl-R</b></td><td>reload</td></tr>
 <tr><td><b>R</b></td><td>toggle reader mode</td></tr>
-<tr><td><b>D</b></td><td>toggle dark mode</td></tr>
 <tr><td><b>J</b></td><td>toggle JavaScript and reload without or with scripts</td></tr>
 <tr><td><b>i</b></td><td>cycle through the available graphics modes</td></tr>
 <tr><td><b>I</b></td><td>open the graphics menu: native protocol, blocks or none</td></tr>
@@ -82,7 +81,7 @@ The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
 <tr><td><b>p</b></td><td>preview the chosen link: <b>Enter</b> follows, <b>y</b> copies, <b>Esc</b> cancels</td></tr>
 <tr><td><b>Enter</b> / <b>n</b></td><td>close the find bar / next find match afterwards</td></tr>
 <tr><td><b>Down</b> / <b>N</b></td><td>next match in the find bar / previous match after closing it</td></tr>
-<tr><td><b>S</b></td><td>open the download manager; <b>d</b> inside it starts a download of the current PDF</td></tr>
+<tr><td><b>D</b></td><td>open the download manager; <b>d</b> inside it starts a download of the current PDF</td></tr>
 <tr><td><b>y</b></td><td>copy selected text, the current URL when nothing is selected, the download curl command, or the active console section</td></tr>
 <tr><td><b>v</b>/<b>V</b></td><td>keyboard selection: place the yellow caret; <b>h</b>/<b>j</b>/<b>k</b>/<b>l</b> or arrows move by cell, <b>w</b>/<b>b</b> by word, <b>0</b>/Home and <b>$</b>/End to the row edges, <b>g</b>/<b>G</b> to the page edges, <b>d</b>/<b>u</b> half a page, <b>Space</b>/PageDown/PageUp page; <b>v</b> starts the range (range mode only selects and yanks), in caret mode <b>f</b>/<b>F</b> follow the link under the caret (<b>F</b> in a background tab and keeps the caret), <b>Enter</b> follows a link or clicks the form control under the caret (focuses a text/range input, toggles a checkbox/radio, opens a select menu, presses a button), <b>y</b> copies, the caret also drives page hover and keeps images as blocks, the first <b>Esc</b> returns to the caret and the second exits</td></tr>
 <tr><td><b>Y</b></td><td>copy the whole rendered page as plain text, without colors or browser chrome, for pasting into a bug report; the first line carries URL, sizes, zoom and modes</td></tr>
@@ -157,7 +156,7 @@ remove that box for the current page load.</p>
 <b>-reader</b> to enable it at launch.</p>
 
 <h2>Dark mode</h2>
-<p><b>D</b> toggles a dark palette and asks sites for
+<p>The Config window toggles a dark palette and asks sites for
 <b>prefers-color-scheme: dark</b>. Start with <b>-dark</b> to enable it at
 launch.</p>
 
@@ -195,11 +194,9 @@ keeps at most 500 back/forward entries.</p>
 <p>The <b>Config</b> action (C underlined), <b>C</b>, or <b>about:config</b>
 opens the Config window over the current page. Use <b>↑</b>/<b>↓</b> to choose a row, <b>Enter</b> or
 <b>Space</b> to toggle a checkbox or cycle a choice, <b>Enter</b> to edit a
-text value, and <b>Esc</b> to close. Home, search, user agent, PDF viewer, text
-scaling, JavaScript and graphics mode changes are saved with a profile, as are
-dark mode and zoom. The certificate store, blocklist override, memory limit and
-layout budget apply to this session only. Startup and dump-only options are not
-shown.</p>
+text value, and <b>Esc</b> to close. Rows marked <b>*</b> are saved with the
+profile; unmarked rows apply to this session only. Graphics mode is saved
+separately. Startup and dump-only options are not shown.</p>
 
 <h2>Mouse</h2>
 <table>
@@ -244,12 +241,12 @@ shown.</p>
 the current download folder. Press <b>Enter</b> to start and <b>Tab</b> to choose
 another folder; the selector starts at your home directory, follows the mouse,
 and opens a clicked subfolder or the “Use this folder” row. The chosen folder is
-saved with the profile. <b>S</b> opens the manager at any time. In it, <b>j</b>/<b>k</b> select,
+saved with the profile. <b>D</b> opens the manager at any time. In it, <b>j</b>/<b>k</b> select,
 <b>x</b> interrupts one download, <b>d</b> starts a download of the current PDF,
 and <b>Esc</b> closes the window without stopping active downloads. The
 terminal header keeps the <b>↓N</b> badge once a download has started. It is
 green while a download is running and shows the active count; when idle it is
-just the arrow. Click it or press <b>S</b> to open the manager. Active rows show
+just the arrow. Click it or press <b>D</b> to open the manager. Active rows show
 a percentage when the server reports a length. With
 <b>-no-file-transfer</b>, saving is disabled and the <b>curl</b> popup remains:
 <b>y</b> copies the command.</p>
@@ -262,7 +259,7 @@ same height so it scrolls like a book, two-column prose is read column by
 column, vertical gaps become blank lines, and runs larger than the body text
 become 32px headlines (two rows, scaled glyphs in kitty). Columns keep their
 alignment. The footer shows <b>Page n/N</b> with a clickable
-<b>(S -&gt; Downloads)</b> hint; <b>S</b> opens the download manager, where
+<b>(D -&gt; Downloads)</b> hint; <b>D</b> opens the download manager, where
 <b>d</b> starts the PDF download. Find,
 selection, <b>-dump</b> and <b>-png</b> work as on any other page. Figures,
 images and annotations are not rendered, scanned PDFs have no text to show,
@@ -298,7 +295,7 @@ and streams the file from disk.</p>
 <h3>Download and upload</h3>
 <p><a href="https://mob3.net/index.html" download="index.html">Download a sample file</a>
 opens the save prompt. Enter a destination path and press <b>Enter</b>; the
-download manager shows progress and <b>S</b> reopens it later. With
+download manager shows progress and <b>D</b> reopens it later. With
 <b>-no-file-transfer</b> the curl popup is shown instead.</p>
 <p>Click the file control below to open a browser at the last saved upload folder,
 or your home directory. Choose a file and press <b>Enter</b>; the app opens it

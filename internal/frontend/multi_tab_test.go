@@ -750,9 +750,7 @@ func TestDarkModeAppliesToEveryTabAndNewTabs(t *testing.T) {
 	loop.installTabActions(second)
 	loop.syncTabBar()
 
-	if handled, _ := first.handleShellKey("D"); !handled {
-		t.Fatal("D was not handled")
-	}
+	loop.noteSetting(protocol.ConfigDark, "on")
 	if !loop.Dark {
 		t.Fatal("dark mode did not turn on")
 	}

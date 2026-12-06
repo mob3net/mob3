@@ -87,13 +87,13 @@ like any other type. Finished files use normal user/umask permissions. There
 is no overwrite: an existing name is rejected before the download starts and
 leaves the old file untouched.
 
-`S` opens the download manager, which shows active and recent downloads,
+`D` opens the download manager, which shows active and recent downloads,
 progress, and the chosen destination. `j`/`k` select, `x` interrupts the
 selected active download, `d` starts a download of the current PDF, and `Esc`
 closes the window without stopping active downloads. Once a download has
 started, the `↓N` badge stays in the header next to the zoom level. It is green
 while a download is running and shows the active count; when idle it is just the
-arrow. Click it or press `S` to open the manager. Active rows show a percentage
+arrow. Click it or press `D` to open the manager. Active rows show a percentage
 when the server reports a length. Up to
 20 completed or failed entries are kept, newest first.
 
@@ -395,11 +395,12 @@ and tools.
 The `Config` toolbar action (C underlined), `C`, or typing `about:config`,
 opens the Config window over the current page. It lists only the options that can change at runtime:
 JavaScript, the PDF viewer, blocklist overrides, the home page, the memory
-limit, the layout budget, zoom, text scaling, the user agent, the search URL
-and the certificate store. Startup and dump-only options are not shown. Home,
-search URL, user agent, PDF viewer, text scaling, JavaScript, dark mode, zoom
-and graphics mode are saved with a profile; the certificate store, blocklist
-override, memory limit and layout budget apply to the session only.
+limit, the layout budget, zoom, text scaling, the user agent, the search URL,
+the certificate store, Unicode and dark mode. Startup and dump-only options are not
+shown. Rows marked `*` are saved with the profile: home, search URL, user
+agent, PDF viewer, text scaling, JavaScript, zoom, Unicode and dark mode. The
+certificate store, blocklist override, memory limit and layout budget apply to
+the session only. Graphics mode is saved separately.
 
 Use `↑`/`↓` to choose a row, `Enter` or `Space` to toggle a checkbox or cycle a
 choice, `Enter` to edit a text value, and `Esc` to close. Toggles and choices
