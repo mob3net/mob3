@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 func configTestTab() (*Tab, *recordSession) {
@@ -43,7 +44,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 		s.cmds[1].Body != (protocol.Config{Action: protocol.ConfigGet}) {
 		t.Fatalf("open commands = %#v", s.cmds)
 	}
-	if !loop.configView.Loading || len(loop.configView.Rows) != 13 {
+	if !loop.configView.Loading || len(loop.configView.Rows) != 14 {
 		t.Fatalf("initial view = %+v", loop.configView)
 	}
 
@@ -51,7 +52,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if loop.configView.Loading || loop.configView.Rows[0].Value != "off" {
 		t.Fatalf("loaded view = %+v", loop.configView)
 	}
-	if got := loop.configView.Rows[11].Value; got != "standard" {
+	if got := loop.configView.Rows[12].Value; got != "standard" {
 		t.Fatalf("layout budget row = %q", got)
 	}
 	if got := loop.configView.Rows[1].Value; got != "on" {
@@ -66,7 +67,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if got := loop.configView.Rows[0].Label; got != "JavaScript*" {
 		t.Fatalf("saved label = %q", got)
 	}
-	if got := loop.configView.Rows[11].Label; got != "Layout budget" {
+	if got := loop.configView.Rows[12].Label; got != "Layout budget" {
 		t.Fatalf("session-only label = %q", got)
 	}
 
@@ -79,7 +80,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 		t.Fatalf("javascript row = %q", got)
 	}
 
-	for i := 0; i < 11; i++ {
+	for i := 0; i < 12; i++ {
 		loop.handleShellKey("down")
 	}
 	s.cmds = nil
@@ -87,8 +88,78 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.Config{Action: protocol.ConfigSet, Field: protocol.ConfigLayoutBudget, Value: "high"}) {
 		t.Fatalf("layout change = %#v", s.cmds)
 	}
-	if got := loop.configView.Rows[11].Value; got != "high" {
+	if got := loop.configView.Rows[12].Value; got != "high" {
 		t.Fatalf("layout row = %q", got)
+	}
+}
+
+func TestConfigThemeEditorAppliesValidJSON(t *testing.T) {
+	loop, _ := configTestTab()
+	loop.configOverlay.start(loop)
+	loop.applyEvent(protocol.Event{Body: configTestState()})
+	for i := 0; i < 9; i++ {
+		loop.handleShellKey("down")
+	}
+	if got := loop.configView.Rows[9].Label; got != "Theme*" {
+		t.Fatalf("theme row = %q", got)
+	}
+	loop.handleShellKey("enter")
+	if !loop.configOverlay.themeEditing || !loop.configView.ThemeEditor {
+		t.Fatal("theme editor did not open")
+	}
+
+	var applied theme.Theme
+	loop.ThemeChanged = func(t theme.Theme, raw string) {
+		applied = t
+	}
+	raw := `{"version":1,"name":"Test","colors":{"page.bg":"#010203"}}`
+	loop.handleShellKey("ctrl-a")
+	for _, r := range raw {
+		loop.handleShellKey(string(r))
+	}
+	if string(loop.configOverlay.themeRunes) != raw {
+		t.Fatalf("editor text = %q", string(loop.configOverlay.themeRunes))
+	}
+	loop.configOverlay.sync(loop)
+	if loop.configView.ThemeErr != "" {
+		t.Fatalf("theme error = %q", loop.configView.ThemeErr)
+	}
+	if applied.Name != "Test" || applied.Palette.Engine.PageBG != (protocol.Color{R: 1, G: 2, B: 3, A: 255, Set: true}) {
+		t.Fatalf("applied theme = %+v", applied)
+	}
+
+	loop.configOverlay.themeRunes = []rune(`{"version":1,"colors":{`)
+	loop.configOverlay.themeCursor = len(loop.configOverlay.themeRunes)
+	loop.configOverlay.applyThemeText(loop)
+	if loop.configOverlay.themeErr == "" {
+		t.Fatal("invalid JSON did not set an error")
+	}
+}
+
+func TestSessionLoopThemeBroadcast(t *testing.T) {
+	defer SetTheme(theme.DefaultTheme(), "")
+	first, second := &recordSession{}, &recordSession{}
+	a := &Tab{Session: first}
+	b := &Tab{Session: second}
+	loop := &SessionLoop{Tabs: []*Tab{a, b}}
+	var updated theme.Theme
+	loop.ThemeUpdated = func(t theme.Theme, raw string) { updated = t }
+	palette := theme.Default()
+	palette.Chrome.HeaderBG = rgb(1, 2, 3)
+	raw := `{"version":1,"colors":{"chrome.header.bg":"#010203"}}`
+	loop.noteTheme(theme.Theme{Version: 1, Name: "Test", Palette: palette}, raw)
+
+	if loop.ThemeJSON != raw || loop.Theme.Name != "Test" || updated.Name != "Test" {
+		t.Fatalf("loop theme = %+v json=%q updated=%+v", loop.Theme, loop.ThemeJSON, updated)
+	}
+	for i, session := range []*recordSession{first, second} {
+		if len(session.cmds) != 1 {
+			t.Fatalf("tab %d commands = %#v", i, session.cmds)
+		}
+		cfg, ok := session.cmds[0].Body.(protocol.Config)
+		if !ok || cfg.Field != protocol.ConfigTheme || cfg.Value != raw {
+			t.Fatalf("tab %d config = %#v", i, session.cmds[0].Body)
+		}
 	}
 }
 
@@ -199,7 +270,7 @@ func TestConfigOverlayMouseRowsAndClose(t *testing.T) {
 	loop.configOverlay.start(loop)
 	loop.applyEvent(protocol.Event{Body: configTestState()})
 	layout := LayoutConfig(loop.State.Page, &loop.configView)
-	if layout.BoxW <= 0 || len(layout.Rects) != 13 {
+	if layout.BoxW <= 0 || len(layout.Rects) != 14 {
 		t.Fatalf("layout = %+v", layout)
 	}
 	s.cmds = nil

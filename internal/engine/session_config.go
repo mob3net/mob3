@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 // configState is the home target used by the Home action.
@@ -114,6 +115,13 @@ func (b *Session) applyConfigValue(field protocol.ConfigField, raw string) strin
 			return "Dark mode must be on or off"
 		}
 		b.setDark(on)
+	case protocol.ConfigTheme:
+		parsed, err := theme.Parse([]byte(value))
+		if err != nil {
+			return "Theme not changed: " + err.Error()
+		}
+		SetPalette(parsed.Palette)
+		b.rebuild()
 	case protocol.ConfigTextScale:
 		switch strings.ToLower(value) {
 		case "off", "none", "false":

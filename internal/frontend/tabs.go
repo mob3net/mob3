@@ -7,6 +7,7 @@ import (
 	"reflect"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 // SessionLoop owns the terminal side of the browser: one shared presenter,
@@ -75,6 +76,12 @@ type SessionLoop struct {
 	// Settings records config-window changes made in this run, so the app can
 	// persist them. Values are the engine's own strings ("on", "off", ...).
 	Settings map[protocol.ConfigField]string
+	// Theme is the browser-wide palette. ThemeJSON is the document to save;
+	// an empty value leaves any existing profile section untouched.
+	Theme     theme.Theme
+	ThemeJSON string
+	// ThemeUpdated lets the app update the theme used by new tabs.
+	ThemeUpdated func(theme.Theme, string)
 	// Profile is the app-owned controller shown by the header action. Nil
 	// hides the action for -no-profile.
 	Profile ProfileControl
@@ -434,6 +441,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		return
 	}
 	tab.SettingsChanged = l.noteSetting
+	tab.ThemeChanged = l.noteTheme
 	tab.Profile = l.Profile
 	tab.Actions = TabActions{
 		Select:            l.selectTab,
@@ -583,6 +591,25 @@ func (l *SessionLoop) noteSetting(field protocol.ConfigField, value string) {
 			tab.State.Page = st
 			l.sendDark(tab)
 		}
+	}
+}
+
+// noteTheme applies one valid theme document across the browser and records
+// it for the profile.
+func (l *SessionLoop) noteTheme(t theme.Theme, raw string) {
+	l.Theme = t
+	l.ThemeJSON = raw
+	SetTheme(t, raw)
+	if l.ThemeUpdated != nil {
+		l.ThemeUpdated(t, raw)
+	}
+	for _, tab := range l.Tabs {
+		if tab == nil || tab.Session == nil {
+			continue
+		}
+		_ = tab.Session.Send(protocol.Command{Body: protocol.Config{
+			Action: protocol.ConfigSet, Field: protocol.ConfigTheme, Value: raw,
+		}})
 	}
 }
 

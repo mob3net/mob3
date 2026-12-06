@@ -2,9 +2,22 @@ package frontend
 
 import "github.com/mob3net/mob3/v7/internal/theme"
 
-// activePalette is the current front-end colour set. The stage-one theme work
-// only installs the built-in default; a later change can swap it and repaint.
+// activePalette is the current front-end colour set. SetTheme keeps the
+// document alongside it for the theme editor and profile save.
 var activePalette = theme.Default()
+
+var (
+	currentTheme     = theme.DefaultTheme()
+	currentThemeJSON = defaultThemeJSON()
+)
+
+func defaultThemeJSON() string {
+	data, err := theme.DefaultJSON()
+	if err != nil {
+		return `{"version":1,"colors":{}}`
+	}
+	return string(data)
+}
 
 var (
 	colHeaderBG    = activePalette.Chrome.HeaderBG
@@ -37,8 +50,21 @@ var (
 	modalDark      = modalPaletteFrom(activePalette.OverlayDark)
 )
 
-// SetPalette installs a palette for the front end. Rendering must happen on
-// the session loop, so this is not called concurrently with a draw.
+// SetTheme installs a theme document and its palette in the front end. An
+// empty raw value uses the theme's canonical JSON so the editor always has a
+// complete document. Rendering must happen on the session loop.
+func SetTheme(t theme.Theme, raw string) {
+	if raw == "" {
+		if data, err := t.Marshal(); err == nil {
+			raw = string(data)
+		}
+	}
+	currentTheme = t
+	currentThemeJSON = raw
+	applyPalette(t.Palette)
+}
+
+// SetPalette installs a palette without changing the stored theme document.
 func SetPalette(p theme.Palette) { applyPalette(p) }
 
 // applyPalette installs a new palette in the front end. Rendering must happen

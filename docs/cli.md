@@ -396,11 +396,11 @@ The `Config` toolbar action (C underlined), `C`, or typing `about:config`,
 opens the Config window over the current page. It lists only the options that can change at runtime:
 JavaScript, the PDF viewer, blocklist overrides, the home page, the memory
 limit, the layout budget, zoom, text scaling, the user agent, the search URL,
-the certificate store, Unicode and dark mode. Startup and dump-only options are not
-shown. Rows marked `*` are saved with the profile: home, search URL, user
-agent, PDF viewer, text scaling, JavaScript, zoom, Unicode and dark mode. The
-certificate store, blocklist override, memory limit and layout budget apply to
-the session only. Graphics mode is saved separately.
+the certificate store, Unicode, dark mode and the theme. Startup and dump-only
+options are not shown. Rows marked `*` are saved with the profile: home, search
+URL, user agent, PDF viewer, text scaling, JavaScript, zoom, Unicode, dark mode
+and the theme. The certificate store, blocklist override, memory limit and
+layout budget apply to the session only. Graphics mode is saved separately.
 
 Use `↑`/`↓` to choose a row, `Enter` or `Space` to toggle a checkbox or cycle a
 choice, `Enter` to edit a text value, and `Esc` to close. Toggles and choices
@@ -408,3 +408,11 @@ apply immediately; a text value applies when the edit is committed. A rejected
 value keeps the current setting and shows the reason in the window. The window
 works over any page, including reader mode; a page link to `about:config`
 opens the same window.
+
+Choose `Theme` and press `Enter` to open the theme editor. It is a multiline
+JSON editor: valid JSON applies immediately, `Ctrl-A` selects the whole document for a
+replace-on-paste, `Ctrl-R` restores the built-in default, `Ctrl-Y` copies the
+current document through OSC 52, and `Esc` returns to the Config rows. Invalid JSON keeps the last valid theme and shows the error.
+A theme is a versioned `colors` object with stable token names; unknown tokens
+are ignored and missing tokens use the built-in values. A theme is saved in the
+profile like the other starred rows.

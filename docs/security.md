@@ -71,7 +71,8 @@ download file, and closing MOB3 saves nothing.
 
 - History, cookies, `localStorage`/`sessionStorage`, the image cache and all
   JavaScript state live in memory. A profile saves history, open tabs, settings,
-  cookies and `localStorage`; `sessionStorage` and caches stay memory-only.
+  a custom theme, cookies and `localStorage`; `sessionStorage` and caches stay
+  memory-only.
 - A profile is one file plus its `profile.lock` at
   `$XDG_STATE_HOME/mob3/profile.bin` (`~/.local/state/mob3/profile.bin` when
   the variable is unset) on Linux, or

@@ -197,7 +197,10 @@ opens the Config window over the current page. Use <b>↑</b>/<b>↓</b> to choo
 <b>Space</b> to toggle a checkbox or cycle a choice, <b>Enter</b> to edit a
 text value, and <b>Esc</b> to close. Rows marked <b>*</b> are saved with the
 profile; unmarked rows apply to this session only. Graphics mode is saved
-separately. Startup and dump-only options are not shown.</p>
+separately. Startup and dump-only options are not shown. The <b>Theme</b> row
+opens a multiline JSON editor: valid JSON applies immediately, <b>Ctrl-A</b>
+selects all for replace-on-paste, <b>Ctrl-R</b> restores the default,
+<b>Ctrl-Y</b> copies the document, and <b>Esc</b> returns to the Config rows.</p>
 
 <h2>Mouse</h2>
 <table>

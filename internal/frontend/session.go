@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 // LoopState is the presentation state the session loop updates as events
@@ -95,6 +96,9 @@ type Tab struct {
 	// SettingsChanged reports a config-window change so the session loop can
 	// persist it.
 	SettingsChanged func(protocol.ConfigField, string)
+	// ThemeChanged reports a valid theme document so the session loop can
+	// apply it to every tab and persist it.
+	ThemeChanged func(theme.Theme, string)
 	// Profile is the app-owned profile controller. A nil controller hides the
 	// header action and the P key.
 	Profile ProfileControl

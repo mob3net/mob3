@@ -1082,7 +1082,10 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 		return st
 	}
 	snap := loop.Snapshot()
-	st.Theme.JSON = o.ThemeJSON
+	st.Theme.JSON = loop.ThemeJSON
+	if st.Theme.JSON == "" {
+		st.Theme.JSON = o.ThemeJSON
+	}
 	st.Settings.Dark = snap.Dark
 	st.Settings.Zoom = snap.ZoomPercent
 	if st.Settings.Zoom == 0 {

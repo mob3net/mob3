@@ -41,7 +41,7 @@ func processTestFactoryWithEnv(extra []string) tabBackendFactory {
 		os.Args[0],
 		[]string{"-test.run=^TestProcessWorkerHelper$"},
 		env,
-		0, 1, int(frontend.GraphicsNone), "",
+		0, 1, int(frontend.GraphicsNone), func() string { return "" },
 	)
 }
 

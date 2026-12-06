@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 func configValue(t *testing.T, values []protocol.ConfigValue, field protocol.ConfigField) string {
@@ -60,6 +61,7 @@ func TestApplyConfigValues(t *testing.T) {
 	prevLimit := debug.SetMemoryLimit(-1)
 	defer debug.SetMemoryLimit(prevLimit)
 	defer SetNoUnicode(false)
+	defer SetPalette(theme.Default())
 	cases := []struct {
 		field protocol.ConfigField
 		value string
@@ -77,6 +79,7 @@ func TestApplyConfigValues(t *testing.T) {
 		{protocol.ConfigCerts, "embedded", func() bool { return b.loader.CertStore == CertSourceEmbedded }},
 		{protocol.ConfigNoUnicode, "on", func() bool { return b.NoUnicode && NoUnicode() }},
 		{protocol.ConfigDark, "on", func() bool { return b.Dark }},
+		{protocol.ConfigTheme, `{"version":1,"colors":{"page.bg":"#010203"}}`, func() bool { return activePalette.PageBG == RGB(1, 2, 3) }},
 	}
 	for _, tc := range cases {
 		if err := b.applyConfigValue(tc.field, tc.value); err != "" {
@@ -114,6 +117,7 @@ func TestApplyConfigRejectsInvalidValues(t *testing.T) {
 		{"certs", protocol.ConfigCerts, "roots.pem", "system or embedded"},
 		{"unicode", protocol.ConfigNoUnicode, "maybe", "on or off"},
 		{"dark", protocol.ConfigDark, "maybe", "on or off"},
+		{"theme", protocol.ConfigTheme, "{", "Theme not changed"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

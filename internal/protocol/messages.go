@@ -275,6 +275,7 @@ const (
 	ConfigCerts
 	ConfigNoUnicode
 	ConfigDark
+	ConfigTheme
 )
 
 // ConfigAction selects a config read or write.

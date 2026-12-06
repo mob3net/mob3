@@ -9,6 +9,7 @@ import (
 	"github.com/mob3net/mob3/v7/internal/frontend"
 	"github.com/mob3net/mob3/v7/internal/host"
 	"github.com/mob3net/mob3/v7/internal/protocol"
+	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 // runInteractive boots the terminal session after flags, loader and shared
@@ -42,11 +43,12 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 
 	sessions := newInteractiveSessionFactory(o, browserContext, budget, zoomFactor, cellW, cellH, graphicsMode)
 	tabs := newInteractiveTabs(hostSess, loaderConfig, o.Home, cellW, cellH, sessions.newSession)
+	tabs.setThemeJSON(o.ThemeJSON)
 	if o.Process == "per-tab" {
 		tabs.newBackend = newProcessBackendFactory(
 			hostSess, browserContext, workerArgs(o, os.Args[1:]),
 			capabilitiesFor(nativeGraphicsMode(graphicsMode), cellW, cellH),
-			zoomFactor, int(graphicsMode), o.ThemeJSON,
+			zoomFactor, int(graphicsMode), func() string { return tabs.themeJSON },
 		)
 	}
 
@@ -136,9 +138,17 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		GraphicsModes:   graphicsModesFor(graphicsMode),
 		CurrentGraphics: graphicsMode,
 		Dark:            o.Dark,
-		Profile:         ctrl,
-		Downloads:       downloads,
-		Uploads:         uploads,
+		Theme:           o.Theme,
+		ThemeJSON:       o.ThemeJSON,
+		ThemeUpdated: func(t theme.Theme, raw string) {
+			o.Theme = t
+			o.ThemeJSON = raw
+			engine.SetPalette(t.Palette)
+			tabs.setThemeJSON(raw)
+		},
+		Profile:   ctrl,
+		Downloads: downloads,
+		Uploads:   uploads,
 	}
 	if ctrl != nil {
 		ctrl.capture = func() profileState { return ctrl.captureState(o, loop) }

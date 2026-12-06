@@ -29,11 +29,14 @@ type interactiveTabs struct {
 	home         string
 	cellW, cellH int
 	closeGrace   time.Duration
+	themeJSON    string
 	newBackend   tabBackendFactory
 	backends     map[*frontend.Tab]tabBackend
 	onDiscard    func(*frontend.Tab)
 	onFailure    func(*frontend.Tab, string)
 }
+
+func (t *interactiveTabs) setThemeJSON(raw string) { t.themeJSON = raw }
 
 func newInteractiveTabs(hostSess *host.Session, loaderConfig engine.LoaderConfig, home string, cellW, cellH int, newSession func(*engine.Loader, int, int) *engine.Session) *interactiveTabs {
 	if strings.TrimSpace(home) == "" {

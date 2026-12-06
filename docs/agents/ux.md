@@ -105,9 +105,9 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Config:** the `Config` toolbar action (C underlined), `C`, or a typed
   `about:config` opens a front-end Config window over the current page. It lists only the mutable
   options (no-js, no-pdf, ignore-blocks, home, mem-limit, layout-budget, zoom,
-  text-scale, ua, search, certs, Unicode, dark mode); startup and dump-only options
-  are not shown. Rows marked `*` are saved with the profile; unmarked rows
-  apply to the session only.
+  text-scale, ua, search, certs, Unicode, dark mode, theme); startup and
+  dump-only options are not shown. Rows marked `*` are saved with the profile;
+  unmarked rows apply to the session only.
   Rows are chosen with `↑`/`↓` (or the mouse), `Enter`/`Space` toggles a
   checkbox or cycles a choice, `Enter` edits a text value, and `Esc` closes the
   window. Toggles and choices apply immediately; a text value applies when the
@@ -115,8 +115,14 @@ agreement, the non-negotiable constraints and the change protocol.
   reason in the window. `certs` accepts only `system` and `embedded`:
   certificate files are not supported. Home, search, user agent, PDF viewer,
   text scaling, JavaScript and graphics mode changes are saved with a profile,
-  as are dark mode and zoom; the certificate store, blocklist override, memory
-  limit and layout budget apply to the session only. Every choice window
+  as are dark mode, zoom and the theme; the certificate store, blocklist
+  override, memory limit and layout budget apply to the session only. The Theme
+  row opens a multiline JSON editor. Valid documents apply live to every tab
+  and to the front-end palette; `Ctrl-A` selects all for replace-on-paste,
+  `Ctrl-R` resets the built-in default, `Ctrl-Y` copies the current JSON through
+  OSC 52, and `Esc` returns to the Config rows.
+  An invalid document keeps the last valid theme and shows the parse error in
+  the footer. Every choice window
   (view, graphics, Config, Profile, Zoom, select and history) puts `›` in the
   left padding of the active row, so the cursor stays visible with colors off.
   The window
