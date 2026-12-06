@@ -80,6 +80,25 @@ func TestParseStartArt(t *testing.T) {
 	}
 }
 
+func TestNormalizeAlign(t *testing.T) {
+	cases := map[string]string{
+		"": "center", "center": "center", "middle": "center",
+		"top": "top", "top-center": "top", "bottom": "bottom",
+		"left": "left", "center-left": "left", "right": "right",
+		"top-left": "top-left", "top-right": "top-right",
+		"bottom-left": "bottom-left", "bottom-right": "bottom-right",
+	}
+	for in, want := range cases {
+		got, ok := normalizeAlign(in)
+		if !ok || got != want {
+			t.Fatalf("normalizeAlign(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+	if _, ok := normalizeAlign("diagonal"); ok {
+		t.Fatal("diagonal was accepted")
+	}
+}
+
 func TestParseStartArtLimits(t *testing.T) {
 	long := strings.Repeat("x", MaxArtColumns+1)
 	tooMany := make([]string, MaxArtLines+1)
@@ -87,7 +106,7 @@ func TestParseStartArtLimits(t *testing.T) {
 		name string
 		body string
 	}{
-		{"align", `{"version":1,"start":{"align":"middle","art":["x"]}}`},
+		{"align", `{"version":1,"start":{"align":"diagonal","art":["x"]}}`},
 		{"newline", `{"version":1,"start":{"art":["a\nb"]}}`},
 		{"columns", `{"version":1,"start":{"art":["` + long + `"]}}`},
 		{"lines", `{"version":1,"start":{"art":[` + strings.Repeat(`"x",`, len(tooMany)) + `]}}`},

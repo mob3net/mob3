@@ -419,17 +419,36 @@ func startPageHTML() string {
 		return StartPageHTML
 	}
 	align := activeTheme.Start.Align
+	vertical, horizontal := "center", "center"
 	switch align {
-	case "left", "center", "right":
-	default:
-		align = "center"
+	case "top", "top-left", "top-right":
+		vertical = "top"
+	case "bottom", "bottom-left", "bottom-right":
+		vertical = "bottom"
+	}
+	switch align {
+	case "left", "top-left", "bottom-left":
+		horizontal = "left"
+	case "right", "top-right", "bottom-right":
+		horizontal = "right"
+	}
+	lines := len(activeTheme.Start.Art)
+	marginTop := "0"
+	switch vertical {
+	case "center":
+		marginTop = fmt.Sprintf("calc(50vh - %dem)", (lines+1)/2)
+	case "bottom":
+		marginTop = fmt.Sprintf("calc(100vh - %dem)", lines)
 	}
 	art := EscapeHTML(strings.Join(activeTheme.Start.Art, "\n"))
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html><head><title>MOB3</title>
-<style>.start-art { color: %s; text-align: %s; margin: 12px; line-height: 1.1; white-space: pre; max-width: 100%%; overflow: hidden; }</style>
+<style>
+html, body { margin: 0; padding: 0; }
+.start-art { color: %s; width: 100%%; margin: 0; margin-top: %s; text-align: %s; line-height: 1; white-space: pre; overflow: hidden; }
+</style>
 </head><body><pre class="start-art">%s</pre></body></html>`,
-		hexColor(activePalette.StartArtFG), align, art)
+		hexColor(activePalette.StartArtFG), marginTop, horizontal, art)
 }
 
 func BlockedPageHTML(rawURL, reason string, status int) string {

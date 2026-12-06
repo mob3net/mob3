@@ -1,8 +1,10 @@
 package engine
 
 import (
+	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/theme"
@@ -30,6 +32,42 @@ func TestStartPageArtUsesTheme(t *testing.T) {
 		if strings.Contains(got, unwanted) {
 			t.Fatalf("art page kept built-in content %q:\n%s", unwanted, got)
 		}
+	}
+}
+
+func startArtY(t *testing.T, align string, viewportH int) int {
+	t.Helper()
+	doc := theme.DefaultTheme()
+	doc.Start = theme.StartPage{Align: align, Art: []string{"ART"}}
+	SetTheme(doc)
+	root := ParseHTML(startPageHTML())
+	author := CollectStylesheets(context.Background(), nil, root, nil)
+	author = append(author, ReaderRules...)
+	ly := BuildLayoutViewportDeadline(root, author, 40, viewportH, false, time.Time{})
+	for _, f := range ly.Frags {
+		if f.Kind == FragText && strings.Contains(f.Text, "ART") {
+			return f.Y
+		}
+	}
+	t.Fatalf("art text not found for %q", align)
+	return 0
+}
+
+func TestStartPageArtVerticalPosition(t *testing.T) {
+	defer SetTheme(theme.DefaultTheme())
+	top := startArtY(t, "top", 20)
+	center := startArtY(t, "center", 20)
+	bottom := startArtY(t, "bottom", 20)
+	if !(top < center && center < bottom) {
+		t.Fatalf("positions top=%d center=%d bottom=%d", top, center, bottom)
+	}
+	resized := startArtY(t, "center", 30)
+	if resized <= center {
+		t.Fatalf("centered art did not follow resize: %d at 20 rows, %d at 30", center, resized)
+	}
+	left := startArtY(t, "left", 20)
+	if left != center {
+		t.Fatalf("left should stay vertically centered: left=%d center=%d", left, center)
 	}
 }
 

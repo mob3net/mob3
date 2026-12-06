@@ -103,13 +103,9 @@ func Parse(data []byte) (Theme, error) {
 }
 
 func parseStart(doc startDocument) (StartPage, error) {
-	align := strings.ToLower(strings.TrimSpace(doc.Align))
-	switch align {
-	case "":
-		align = "center"
-	case "left", "center", "right":
-	default:
-		return StartPage{}, fmt.Errorf("theme start align must be left, center or right")
+	align, ok := normalizeAlign(doc.Align)
+	if !ok {
+		return StartPage{}, fmt.Errorf("theme start align must be one of top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right")
 	}
 	if len(doc.Art) > MaxArtLines {
 		return StartPage{}, fmt.Errorf("theme art has %d lines, maximum is %d", len(doc.Art), MaxArtLines)
@@ -131,6 +127,31 @@ func parseStart(doc startDocument) (StartPage, error) {
 		lines = append(lines, line)
 	}
 	return StartPage{Align: align, Art: lines}, nil
+}
+
+// normalizeAlign accepts the nine positions and the common side aliases.
+func normalizeAlign(value string) (string, bool) {
+	switch strings.ToLower(strings.TrimSpace(value)) {
+	case "", "center", "middle", "center-center":
+		return "center", true
+	case "top", "top-center", "top-middle":
+		return "top", true
+	case "bottom", "bottom-center", "bottom-middle":
+		return "bottom", true
+	case "left", "center-left", "middle-left":
+		return "left", true
+	case "right", "center-right", "middle-right":
+		return "right", true
+	case "top-left", "left-top":
+		return "top-left", true
+	case "top-right", "right-top":
+		return "top-right", true
+	case "bottom-left", "left-bottom":
+		return "bottom-left", true
+	case "bottom-right", "right-bottom":
+		return "bottom-right", true
+	}
+	return "", false
 }
 
 // Marshal emits the complete canonical theme document.

@@ -123,10 +123,13 @@ agreement, the non-negotiable constraints and the change protocol.
   OSC 52, and `Esc` returns to the Config rows.
   An invalid document keeps the last valid theme and shows the parse error in
   the footer. A theme `start` object replaces the built-in start-page content
-  with plain-text art, aligned left, center or right; it is capped at 32 lines,
-  200 runes per line and 8 KiB, keeps user Unicode even with `-no-unicode`, and
-  is clipped by the page width. A user who wants HTML plus art sets Home to
-  their own page. Every choice window
+  with plain-text art. The alignment accepts the nine positions
+  `top-left`/`top`/`top-right`, `left`/`center`/`right` and
+  `bottom-left`/`bottom`/`bottom-right`; vertical placement uses viewport
+  height so resizing the terminal repositions the art. It is capped at 32
+  lines, 200 runes per line and 8 KiB, keeps user Unicode even with
+  `-no-unicode`, and is clipped by the page width. A user who wants HTML plus
+  art sets Home to their own page. Every choice window
   (view, graphics, Config, Profile, Zoom, select and history) puts `›` in the
   left padding of the active row, so the cursor stays visible with colors off.
   The window
