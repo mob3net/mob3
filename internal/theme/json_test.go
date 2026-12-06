@@ -24,6 +24,9 @@ func TestParsePartialAndUnknownTokens(t *testing.T) {
 	if got.Name != "Test" {
 		t.Fatalf("name = %q", got.Name)
 	}
+	if got.Author != "mob3" {
+		t.Fatalf("default author = %q", got.Author)
+	}
 	if got.Palette.Chrome.HeaderBG != rgb(0x11, 0x22, 0x33) {
 		t.Fatalf("header = %+v", got.Palette.Chrome.HeaderBG)
 	}

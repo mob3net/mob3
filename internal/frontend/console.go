@@ -762,6 +762,7 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 	hdrBG := activePalette.Console.HeaderBG
 	ftrBG := activePalette.Console.FooterBG
 	activeBG := activePalette.Console.ActiveBG
+	activeFG := activePalette.Console.ActiveFG
 	l := consoleLayoutFor(h, ui.Pane)
 	if l.footerY >= 0 {
 		c.fill(0, l.footerY, w, 1, ftrBG)
@@ -778,11 +779,13 @@ func BuildConsoleFrame(v *protocol.ConsoleView, ui ConsoleUI) protocol.Frame {
 				tw = w - x
 			}
 			tabBG := hdrBG
+			tabFG := fg
 			if pane == ui.Pane {
 				tabBG = activeBG
+				tabFG = activeFG
 			}
 			c.fill(x, l.tabsY, tw, 1, tabBG)
-			c.text(x, l.tabsY, textwidth.Truncate(title, tw), fg, protocol.AttrBold)
+			c.text(x, l.tabsY, textwidth.Truncate(title, tw), tabFG, protocol.AttrBold)
 			x += tw
 		}
 		if x < w {

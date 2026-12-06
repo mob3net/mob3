@@ -1019,6 +1019,10 @@ func TestBuildConsoleFrame(t *testing.T) {
 			t.Errorf("console %q does not contain %q", text.String(), want)
 		}
 	}
+	active := f.Cells[0]
+	if active.BG != activePalette.Console.ActiveBG || active.FG != activePalette.Console.ActiveFG {
+		t.Fatalf("active console tab colours = %+v", active)
+	}
 }
 
 func TestContentBounds(t *testing.T) {

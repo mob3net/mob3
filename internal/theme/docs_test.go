@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func TestEveryColorTokenDocumented(t *testing.T) {
@@ -33,8 +35,17 @@ func TestGalleryThemesParse(t *testing.T) {
 	}
 	for i, block := range blocks {
 		raw := html.UnescapeString(block[1])
-		if _, err := Parse([]byte(raw)); err != nil {
+		th, err := Parse([]byte(raw))
+		if err != nil {
 			t.Errorf("gallery theme %d: %v", i+1, err)
+			continue
+		}
+		if d := colorBrightness(th.Palette.Chrome.White) - colorBrightness(th.Palette.Chrome.SelectedBG); d < 0.35 && d > -0.35 {
+			t.Errorf("gallery theme %d selected-surface contrast is too low", i+1)
 		}
 	}
+}
+
+func colorBrightness(c protocol.Color) float64 {
+	return (0.2126*float64(c.R) + 0.7152*float64(c.G) + 0.0722*float64(c.B)) / 255
 }

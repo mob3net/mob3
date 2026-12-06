@@ -43,6 +43,11 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
   font-size: 1.05rem;
   line-height: 1.25;
 }
+.theme-meta {
+  margin-top: .15rem;
+  color: var(--muted);
+  font-size: .78rem;
+}
 .theme-copy {
   flex: none;
   padding: .35rem .7rem;
@@ -160,7 +165,10 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
 <div class="theme-gallery">
 <article class="theme-card">
   <div class="theme-card-head">
-    <h2>Default</h2>
+    <div>
+      <h2>Default</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
     <button class="theme-copy" type="button" data-copy="theme-default">Copy JSON</button>
   </div>
   <div class="theme-shot" aria-label="HTML preview of the Default theme">
@@ -182,6 +190,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     <summary>JSON</summary>
     <pre class="theme-json" id="theme-default">{
   "version": 1,
+  "author": "mob3",
   "name": "Default",
   "colors": {
     "background-placeholder.bg": "#767676",
@@ -213,6 +222,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     "chrome.url.bg": "#131d29",
     "chrome.white": "#ffffff",
     "console.active.bg": "#2f6fbf",
+    "console.active.fg": "#dde6ee",
     "console.bg": "#0f141a",
     "console.caret.bg": "#f8fafc",
     "console.caret.fg": "#0f141a",
@@ -315,7 +325,10 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
 </article>
 <article class="theme-card">
   <div class="theme-card-head">
-    <h2>Dracula</h2>
+    <div>
+      <h2>Dracula</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
     <button class="theme-copy" type="button" data-copy="theme-dracula">Copy JSON</button>
   </div>
   <div class="theme-shot" aria-label="HTML preview of the Dracula theme">
@@ -337,6 +350,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     <summary>JSON</summary>
     <pre class="theme-json" id="theme-dracula">{
   "version": 1,
+  "author": "mob3",
   "name": "Dracula",
   "colors": {
     "page.bg": "#282a36",
@@ -356,6 +370,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     "chrome.url.bg": "#282a36",
     "chrome.prompt.bg": "#44475a",
     "chrome.selected.bg": "#bd93f9",
+    "chrome.white": "#282a36",
     "chrome.gradient.bg": "#44475a",
     "chrome.link.fg": "#8be9fd",
     "chrome.title.fg": "#f1fa8c",
@@ -415,7 +430,10 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
 </article>
 <article class="theme-card">
   <div class="theme-card-head">
-    <h2>Green Phosphor</h2>
+    <div>
+      <h2>Green Phosphor</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
     <button class="theme-copy" type="button" data-copy="theme-green-phosphor">Copy JSON</button>
   </div>
   <div class="theme-shot" aria-label="HTML preview of the Green Phosphor theme">
@@ -447,6 +465,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     <summary>JSON</summary>
     <pre class="theme-json" id="theme-green-phosphor">{
   "version": 1,
+  "author": "mob3",
   "name": "Green Phosphor",
   "colors": {
     "page.bg": "#001100",
@@ -466,6 +485,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     "chrome.url.bg": "#001100",
     "chrome.prompt.bg": "#003300",
     "chrome.selected.bg": "#00ff00",
+    "chrome.white": "#002200",
     "chrome.gradient.bg": "#003300",
     "chrome.link.fg": "#66ff66",
     "chrome.title.fg": "#b6ff6a",
@@ -544,7 +564,10 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
 </article>
 <article class="theme-card">
   <div class="theme-card-head">
-    <h2>Gruvbox Dark</h2>
+    <div>
+      <h2>Gruvbox Dark</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
     <button class="theme-copy" type="button" data-copy="theme-gruvbox-dark">Copy JSON</button>
   </div>
   <div class="theme-shot" aria-label="HTML preview of the Gruvbox Dark theme">
@@ -566,6 +589,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     <summary>JSON</summary>
     <pre class="theme-json" id="theme-gruvbox-dark">{
   "version": 1,
+  "author": "mob3",
   "name": "Gruvbox Dark",
   "colors": {
     "page.bg": "#282828",
@@ -585,6 +609,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     "chrome.url.bg": "#282828",
     "chrome.prompt.bg": "#3c3836",
     "chrome.selected.bg": "#fabd2f",
+    "chrome.white": "#282828",
     "chrome.gradient.bg": "#3c3836",
     "chrome.link.fg": "#83a598",
     "chrome.title.fg": "#fabd2f",
@@ -644,7 +669,10 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
 </article>
 <article class="theme-card">
   <div class="theme-card-head">
-    <h2>Nord</h2>
+    <div>
+      <h2>Nord</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
     <button class="theme-copy" type="button" data-copy="theme-nord">Copy JSON</button>
   </div>
   <div class="theme-shot" aria-label="HTML preview of the Nord theme">
@@ -666,6 +694,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     <summary>JSON</summary>
     <pre class="theme-json" id="theme-nord">{
   "version": 1,
+  "author": "mob3",
   "name": "Nord",
   "colors": {
     "page.bg": "#2e3440",
@@ -685,6 +714,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     "chrome.url.bg": "#2e3440",
     "chrome.prompt.bg": "#3b4252",
     "chrome.selected.bg": "#88c0d0",
+    "chrome.white": "#2e3440",
     "chrome.gradient.bg": "#3b4252",
     "chrome.link.fg": "#81a1c1",
     "chrome.title.fg": "#ebcb8b",
@@ -744,7 +774,10 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
 </article>
 <article class="theme-card">
   <div class="theme-card-head">
-    <h2>Tokyo Night</h2>
+    <div>
+      <h2>Tokyo Night</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
     <button class="theme-copy" type="button" data-copy="theme-tokyo-night">Copy JSON</button>
   </div>
   <div class="theme-shot" aria-label="HTML preview of the Tokyo Night theme">
@@ -766,6 +799,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     <summary>JSON</summary>
     <pre class="theme-json" id="theme-tokyo-night">{
   "version": 1,
+  "author": "mob3",
   "name": "Tokyo Night",
   "colors": {
     "page.bg": "#1a1b26",
@@ -785,6 +819,7 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     "chrome.url.bg": "#1a1b26",
     "chrome.prompt.bg": "#292e42",
     "chrome.selected.bg": "#7aa2f7",
+    "chrome.white": "#1a1b26",
     "chrome.gradient.bg": "#292e42",
     "chrome.link.fg": "#7dcfff",
     "chrome.title.fg": "#e0af68",

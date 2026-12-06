@@ -25,6 +25,7 @@ const (
 type Theme struct {
 	Version int
 	Name    string
+	Author  string
 	Palette Palette
 	Start   StartPage
 }
@@ -34,6 +35,7 @@ func DefaultTheme() Theme {
 	return Theme{
 		Version: Version,
 		Name:    "Default",
+		Author:  "mob3",
 		Palette: Default(),
 		Start:   StartPage{FG: rgb(0x2f, 0x6f, 0xbf)},
 	}
@@ -41,6 +43,7 @@ func DefaultTheme() Theme {
 
 type document struct {
 	Version int                        `json:"version"`
+	Author  string                     `json:"author,omitempty"`
 	Name    string                     `json:"name,omitempty"`
 	Colors  map[string]json.RawMessage `json:"colors"`
 	Start   *startDocument             `json:"start,omitempty"`
@@ -55,6 +58,7 @@ type startDocument struct {
 
 type outputDocument struct {
 	Version int               `json:"version"`
+	Author  string            `json:"author,omitempty"`
 	Name    string            `json:"name,omitempty"`
 	Colors  map[string]string `json:"colors"`
 	Start   *startDocument    `json:"start,omitempty"`
@@ -81,6 +85,9 @@ func Parse(data []byte) (Theme, error) {
 		return t, fmt.Errorf("unsupported theme version %d", doc.Version)
 	}
 	t.Version = doc.Version
+	if author := cleanName(doc.Author); author != "" {
+		t.Author = author
+	}
 	if name := cleanName(doc.Name); name != "" {
 		t.Name = name
 	}
@@ -187,8 +194,13 @@ func (t Theme) Marshal() ([]byte, error) {
 	if name == "" {
 		name = "Custom"
 	}
+	author := cleanName(t.Author)
+	if author == "" {
+		author = "mob3"
+	}
 	doc := outputDocument{
 		Version: version,
+		Author:  author,
 		Name:    name,
 		Colors:  make(map[string]string, len(colorTokens)),
 	}

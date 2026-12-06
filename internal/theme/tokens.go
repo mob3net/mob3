@@ -66,6 +66,7 @@ var colorTokens = []colorToken{
 	{"console.header.bg", func(p *Palette) *protocol.Color { return &p.Console.HeaderBG }},
 	{"console.footer.bg", func(p *Palette) *protocol.Color { return &p.Console.FooterBG }},
 	{"console.active.bg", func(p *Palette) *protocol.Color { return &p.Console.ActiveBG }},
+	{"console.active.fg", func(p *Palette) *protocol.Color { return &p.Console.ActiveFG }},
 	{"console.dim.fg", func(p *Palette) *protocol.Color { return &p.Console.DimFG }},
 	{"console.match.bg", func(p *Palette) *protocol.Color { return &p.Console.MatchBG }},
 	{"console.current-match.bg", func(p *Palette) *protocol.Color { return &p.Console.CurrentMatchBG }},

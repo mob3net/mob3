@@ -60,7 +60,7 @@ type OverlayPalette struct {
 type ConsolePalette struct {
 	FG, BG                  protocol.Color
 	HeaderBG, FooterBG      protocol.Color
-	ActiveBG                protocol.Color
+	ActiveBG, ActiveFG      protocol.Color
 	DimFG                   protocol.Color
 	MatchBG, CurrentMatchBG protocol.Color
 	MatchFG                 protocol.Color
@@ -191,6 +191,7 @@ func Default() Palette {
 			HeaderBG:       rgb(0x1f, 0x29, 0x37),
 			FooterBG:       rgb(0x1b, 0x24, 0x30),
 			ActiveBG:       rgb(0x2f, 0x6f, 0xbf),
+			ActiveFG:       rgb(0xdd, 0xe6, 0xee),
 			DimFG:          rgb(0x8a, 0x9a, 0xaa),
 			MatchBG:        rgb(0xff, 0xe0, 0x66),
 			CurrentMatchBG: rgb(0xff, 0x9d, 0x2a),

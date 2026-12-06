@@ -29,6 +29,7 @@ and `-png` never load a profile, so they keep the built-in theme. See the
 ```json
 {
   "version": 1,
+  "author": "mob3",
   "name": "Example",
   "colors": {
     "chrome.header.bg": "#101820",
@@ -47,6 +48,7 @@ and `-png` never load a profile, so they keep the built-in theme. See the
 ```
 
 - `version` must be `1`. A missing version means `1`.
+- `author` is optional and defaults to `mob3`.
 - `name` is optional, shown in the editor title and limited to 80 runes.
 - `colors` maps stable token names to `#rgb` or `#rrggbb` colours.
 - `start` is optional. It is described below.
@@ -115,6 +117,7 @@ Press `Esc` twice to return to the page.
 ```json
 {
   "version": 1,
+  "author": "mob3",
   "name": "Night greeting",
   "colors": {
     "page.bg": "#0f141a",
@@ -154,7 +157,7 @@ Press `Esc` twice to return to the page.
 | `chrome.link.fg` | Footer links and clickable labels |
 | `chrome.title.fg` | Page title in the tab bar |
 | `chrome.progress.bg` | URL field loading progress |
-| `chrome.white` | White text on selected surfaces |
+| `chrome.white` | Text on selected surfaces: active browser tab and prompt caret |
 | `chrome.find.bg` | Find bar background |
 | `chrome.find.fg` | Find bar text |
 | `chrome.find.caret.fg` | Find bar caret foreground |
@@ -205,7 +208,8 @@ dark mode is on.
 | `console.fg` | Console text |
 | `console.header.bg` | Console tab strip background |
 | `console.footer.bg` | Console input and footer background |
-| `console.active.bg` | Active console tab |
+| `console.active.bg` | Active console tab background |
+| `console.active.fg` | Active console tab text |
 | `console.dim.fg` | Console hints and secondary text |
 | `console.match.bg` | Console find match |
 | `console.current-match.bg` | Current console find match |
