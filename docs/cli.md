@@ -434,6 +434,8 @@ position and are recalculated when the terminal is resized. Art is limited to
 characters stripped. `start.fg` sets the art color and `start.bg` sets its
 background; omit `bg` to let `page.bg` show through. When art is present, the
 built-in heading, getting-started list and search form are omitted. To show art with your own HTML, set the Home page to a page you
-control. A theme is saved in the profile like the other starred rows. See
+control. Built-in `about:` pages keep their default colours and do not follow
+the theme, except an art start page. A theme is saved in the profile like the
+other starred rows. See
 [themes](themes.md) for the complete token reference, art rules and
 compatibility notes.

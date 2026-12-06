@@ -32,6 +32,10 @@ pre { margin:12px 0; }
 // text column narrow on wide terminals and gives paragraphs room to breathe.
 var ReaderRules = ParseStylesheet(readerRulesFor(enginePaletteFrom(theme.Default().Engine)))
 
+// defaultReaderRules keeps the built-in start page on the fixed built-in
+// palette instead of the active user theme.
+var defaultReaderRules = ParseStylesheet(readerRulesFor(defaultEnginePalette))
+
 // readerStats is the text profile used to rank candidate article containers.
 type readerStats struct {
 	text       int

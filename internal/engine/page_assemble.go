@@ -27,7 +27,7 @@ func AssembleAboutPage(ctx context.Context, fetcher PageFetcher, u *url.URL, ver
 	home := false
 	switch AboutPageName(u) {
 	case "blank":
-		doc = "<html><body></body></html>"
+		doc = blankPageHTML()
 	case "help":
 		doc = HelpPageHTML(version)
 	case "history":
@@ -52,8 +52,9 @@ func AssembleAboutPage(ctx context.Context, fetcher PageFetcher, u *url.URL, ver
 	if home && len(activeTheme.Start.Art) == 0 {
 		// The normal start page uses the reader-mode stylesheet exactly, so it
 		// gets the same narrow article column and typography as an extracted
-		// article. Art-only pages provide their own background and layout.
-		page.Author = append(page.Author, ReaderRules...)
+		// article. It uses the built-in palette so the user theme does not
+		// change it. Art-only pages provide their own theme-aware layout.
+		page.Author = append(page.Author, defaultReaderRules...)
 	}
 	return page
 }

@@ -124,6 +124,17 @@ func (c *inlineCtx) addLabelBox(alt string, st *Style, node *Node, w, h int) {
 	})
 }
 
+// formPalette keeps built-in pages on the default control palette even when a
+// user theme is active.
+func formPalette(n *Node) enginePalette {
+	for p := n; p != nil; p = p.Parent {
+		if strings.Contains(p.Attr("class"), "builtin-page") {
+			return defaultEnginePalette
+		}
+	}
+	return activePalette
+}
+
 func (c *inlineCtx) addForm(n *Node, st *Style) {
 	if n.Tag == "textarea" {
 		c.addTextarea(n, st)
@@ -196,34 +207,35 @@ func (c *inlineCtx) addForm(n *Node, st *Style) {
 	c.addAtomicBox(inlineItem{
 		kind: itemAtomic, w: w, h: h, style: st, node: n,
 		paint: func(x, y int) {
-			bg := activePalette.ControlBG
-			fg := activePalette.ControlFG
+			pal := formPalette(n)
+			bg := pal.ControlBG
+			fg := pal.ControlFG
 			paintStyle := st
 			cl := *st
 			cl.Bold = true
 			switch {
 			case disabled:
-				bg = activePalette.ControlDisabledBG
-				fg = activePalette.ControlDisabledFG
+				bg = pal.ControlDisabledBG
+				fg = pal.ControlDisabledFG
 			case readOnly:
-				bg = activePalette.ControlReadOnlyBG
-				fg = activePalette.ControlReadOnlyFG
+				bg = pal.ControlReadOnlyBG
+				fg = pal.ControlReadOnlyFG
 			case n.InputFocused && IsRangeInput(n):
-				bg = activePalette.ControlCheckedBG
-				fg = activePalette.ControlCheckedFG
+				bg = pal.ControlCheckedBG
+				fg = pal.ControlCheckedFG
 			case editable:
 				if n.InputFocused {
-					bg = activePalette.ControlCheckedBG
-					fg = activePalette.ControlCheckedFG
+					bg = pal.ControlCheckedBG
+					fg = pal.ControlCheckedFG
 				} else {
-					bg = activePalette.ControlSelectedBG
-					fg = activePalette.ControlSelectedFG
+					bg = pal.ControlSelectedBG
+					fg = pal.ControlSelectedFG
 				}
 			}
 			if !disabled && !readOnly && strings.EqualFold(n.Attr("type"), "color") {
 				if swatch, ok := ParseColor(InputValue(n), Color{}); ok && swatch.Set && swatch.A > 0 {
 					bg = swatch
-					fg = ReadableFG(activePalette.PageFG, bg)
+					fg = ReadableFG(pal.PageFG, bg)
 					if n.InputFocused {
 						cl.Bold = true
 					}
@@ -305,12 +317,13 @@ func (c *inlineCtx) addMultiSelect(n *Node, st *Style) {
 	c.addAtomicBox(inlineItem{
 		kind: itemAtomic, w: boxW, h: len(opts), style: st, node: n,
 		paint: func(x, y int) {
+			pal := formPalette(n)
 			for i, opt := range opts {
-				bg := activePalette.ControlBG
-				fg := activePalette.ControlFG
+				bg := pal.ControlBG
+				fg := pal.ControlFG
 				rowStyle := st
 				if opt.HasAttr("selected") {
-					bg = activePalette.ControlSelectedBG
+					bg = pal.ControlSelectedBG
 					cl := *st
 					cl.Color = fg
 					rowStyle = &cl
@@ -342,17 +355,18 @@ func (c *inlineCtx) addTextarea(n *Node, st *Style) {
 	c.addAtomicBox(inlineItem{
 		kind: itemAtomic, w: boxW, h: len(rows), style: st, node: n,
 		paint: func(x, y int) {
-			bg := activePalette.ControlBG
+			pal := formPalette(n)
+			bg := pal.ControlBG
 			paintStyle := st
 			if editable {
 				cl := *st
 				cl.Bold = true
 				if n.InputFocused {
-					bg = activePalette.ControlCheckedBG
-					cl.Color = activePalette.ControlCheckedFG
+					bg = pal.ControlCheckedBG
+					cl.Color = pal.ControlCheckedFG
 				} else {
-					bg = activePalette.ControlSelectedBG
-					cl.Color = activePalette.ControlSelectedFG
+					bg = pal.ControlSelectedBG
+					cl.Color = pal.ControlSelectedFG
 				}
 				cl.Background = bg
 				paintStyle = &cl

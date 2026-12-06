@@ -4,32 +4,41 @@ import (
 	"fmt"
 	"net/url"
 	"strings"
-
-	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
 // appPageCSSFor builds the shared stylesheet for MOB3's own pages: help,
 // history, the blocked page and the error pages. It gives them one centered
 // reading column, heading scale, table, secondary-text and warning style.
 func appPageCSSFor(p enginePalette) string {
-	return fmt.Sprintf(`body { max-width: 900px; margin: 8px auto; }
+	return fmt.Sprintf(`html, body { background: %s; color: %s; }
+body { max-width: 900px; margin: 8px auto; }
+a { color: %s; }
 h1 { font-size: 32px; margin-bottom: 4px; }
 h2 { margin: 16px 0 4px; }
-table { border-collapse: collapse; margin: 12px 0; }
+table { border-collapse: collapse; margin: 12px 0; border-color: %s; }
 th, td { padding: 5px 10px; text-align: left; border-bottom: 1px solid %s; vertical-align: top; }
 th { color: %s; }
 .muted { color: %s; }
 .warn { background: %s; border: 1px solid %s; padding: 8px; color: %s; }
-pre { color: %s; white-space: pre-wrap; }
+pre, code { background: %s; color: %s; }
+input, select, textarea, button { border: 1px solid %s; background: %s; color: %s; }
 `,
-		hexColor(p.Border), hexColor(p.MutedFG), hexColor(p.MutedFG),
+		hexColor(p.PageBG), hexColor(p.PageFG), hexColor(p.LinkFG),
+		hexColor(p.Border), hexColor(p.Border), hexColor(p.MutedFG), hexColor(p.MutedFG),
 		hexColor(p.WarnBG), hexColor(p.WarnBorder), hexColor(p.WarnFG),
-		hexColor(p.MutedFG))
+		hexColor(p.CodeBG), hexColor(p.MutedFG),
+		hexColor(p.FormBorder), hexColor(p.FormBG), hexColor(p.FormFG))
 }
 
-// AppPageCSS is the shared stylesheet for MOB3's own pages. Page-specific
-// rules are appended by AppPageHTML.
-var AppPageCSS = appPageCSSFor(enginePaletteFrom(theme.Default().Engine))
+// AppPageCSS is the fixed stylesheet for MOB3's own pages. Built-in pages do
+// not follow the user theme; page-specific rules are appended by AppPageHTML.
+var AppPageCSS = appPageCSSFor(defaultEnginePalette)
+
+// blankPageHTML keeps about:blank on the fixed built-in page palette.
+func blankPageHTML() string {
+	return fmt.Sprintf(`<html><head><style>html, body { background: %s; color: %s; }</style></head><body class="builtin-page"></body></html>`,
+		hexColor(defaultEnginePalette.PageBG), hexColor(defaultEnginePalette.PageFG))
+}
 
 // AppPageHTML wraps body markup in the shell shared by the built-in pages.
 // extraCSS is appended to AppPageCSS for page-specific rules. title and body
@@ -42,7 +51,7 @@ func AppPageHTML(title, extraCSS, body string) string {
 	b.WriteString("</title>\n<style>\n")
 	b.WriteString(AppPageCSS)
 	b.WriteString(extraCSS)
-	b.WriteString("</style></head><body>\n")
+	b.WriteString("</style></head><body class=\"builtin-page\">\n")
 	b.WriteString(body)
 	b.WriteString("\n</body></html>")
 	return b.String()

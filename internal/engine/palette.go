@@ -75,10 +75,13 @@ func enginePaletteFrom(p theme.EnginePalette) enginePalette {
 	}
 }
 
+// defaultEnginePalette is the built-in palette used by generated pages.
+var defaultEnginePalette = enginePaletteFrom(theme.Default().Engine)
+
 // activeTheme is the document used by the engine. activePalette is its
 // converted colour set.
 var activeTheme = theme.DefaultTheme()
-var activePalette = enginePaletteFrom(activeTheme.Palette.Engine)
+var activePalette = defaultEnginePalette
 
 // SetTheme installs a theme document and refreshes the generated stylesheets
 // and package-level colours. The caller must redraw afterwards.
@@ -98,7 +101,6 @@ func SetPalette(p theme.Palette) {
 func setEnginePalette(p theme.EnginePalette) {
 	activePalette = enginePaletteFrom(p)
 	uaRules = ParseStylesheet(uaStylesheetFor(activePalette))
-	AppPageCSS = appPageCSSFor(activePalette)
 	ReaderRules = ParseStylesheet(readerRulesFor(activePalette))
 	backgroundPlaceholderBG = activePalette.BackgroundPlaceholderBG
 	BackgroundPlaceholderBG = backgroundPlaceholderBG

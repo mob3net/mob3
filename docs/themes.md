@@ -230,8 +230,9 @@ dark mode is on.
 
 ## Page and form tokens
 
-These set defaults for pages that do not provide their own colours. Author CSS
-always wins.
+These set defaults for web pages that do not provide their own colours. Author
+CSS always wins. Built-in `about:` pages keep the fixed default palette and do
+not follow the theme; start-page art is the exception.
 
 | Token | Used for |
 | --- | --- |

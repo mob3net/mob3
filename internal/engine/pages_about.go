@@ -393,7 +393,7 @@ list.</p>
 
 const StartPageHTML = `<!DOCTYPE html>
 <html><head><title>MOB3</title></head>
-<body><article>
+<body class="builtin-page"><article>
 <h1>MOB³ - a small terminal web browser</h1>
 <h3>Getting started</h3>
 <ul>
@@ -475,6 +475,6 @@ direct or alternative URL, or open it in a full browser.</p>
 <p>URL: <b>` + EscapeHTML(rawURL) + `</b></p>`
 	css := fmt.Sprintf(`h1 { color: %s; }
 .try { margin: 16px 0; padding: 8px; border: 1px solid %s; background: %s; }
-`, hexColor(activePalette.BlockedTitleFG), hexColor(activePalette.BlockedTryBorder), hexColor(activePalette.BlockedTryBG))
+`, hexColor(defaultEnginePalette.BlockedTitleFG), hexColor(defaultEnginePalette.BlockedTryBorder), hexColor(defaultEnginePalette.BlockedTryBG))
 	return AppPageHTML("Site blocked", css, body)
 }

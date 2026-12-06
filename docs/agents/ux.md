@@ -130,7 +130,9 @@ agreement, the non-negotiable constraints and the change protocol.
   lines, 200 runes per line and 8 KiB, keeps user Unicode even with
   `-no-unicode`, and is clipped by the page width. `start.fg` and `start.bg`
   set the art colours; `bg` defaults to transparent so `page.bg` shows through.
-  A user who wants HTML plus art sets Home to their own page. Every choice window
+  A user who wants HTML plus art sets Home to their own page. Built-in
+  `about:` pages use the fixed default page palette and do not follow the
+  theme; an art start page is the exception. Every choice window
   (view, graphics, Config, Profile, Zoom, select and history) puts `›` in the
   left padding of the active row, so the cursor stays visible with colors off.
   The window

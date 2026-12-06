@@ -73,6 +73,35 @@ func TestStartPageArtTransparentBackground(t *testing.T) {
 	}
 }
 
+func TestBuiltinPagesIgnoreTheme(t *testing.T) {
+	defer SetTheme(theme.DefaultTheme())
+	custom := theme.DefaultTheme()
+	custom.Palette.Engine.PageBG = protocol.Color{R: 1, G: 2, B: 3, A: 255, Set: true}
+	custom.Palette.Engine.PageFG = protocol.Color{R: 4, G: 5, B: 6, A: 255, Set: true}
+	SetTheme(custom)
+
+	help := HelpPageHTML("test")
+	if strings.Contains(help, "#010203") {
+		t.Fatal("help page used the custom theme background")
+	}
+	if !strings.Contains(help, "background: #ffffff") || !strings.Contains(help, "color: #1f2328") {
+		t.Fatalf("help page is missing the built-in colors:\n%s", help)
+	}
+
+	root := ParseHTML(`<html><body class="builtin-page"><input></body></html>`)
+	input := root.FindFirst("input")
+	if input == nil || formPalette(input) != defaultEnginePalette {
+		t.Fatal("built-in form controls did not use the default palette")
+	}
+
+	u, _ := url.Parse("about:home")
+	page := AssembleAboutPage(context.Background(), nil, u, "", nil, 0, false)
+	ly := BuildLayoutViewportDeadline(page.Root, page.Author, 40, 20, false, time.Time{})
+	if ly.PageBG != defaultEnginePalette.PageBG {
+		t.Fatalf("start page background = %+v", ly.PageBG)
+	}
+}
+
 func TestArtOnlyStartPageUsesThemeBackground(t *testing.T) {
 	defer SetTheme(theme.DefaultTheme())
 	doc := theme.DefaultTheme()

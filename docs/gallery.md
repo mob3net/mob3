@@ -105,6 +105,17 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
   border-top: 1px solid var(--shot-line);
   border-bottom: 1px solid var(--shot-line);
 }
+.shot-art {
+  margin: .35rem 0 .55rem;
+  padding: .35rem .55rem;
+  display: inline-block;
+  border-radius: 6px;
+  background: var(--shot-head-bg);
+  color: var(--shot-ok);
+  font: inherit;
+  line-height: 1.05;
+  white-space: pre;
+}
 .shot-page {
   min-height: 8.5rem;
   padding: .75rem .7rem;
@@ -149,10 +160,10 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
 <div class="theme-gallery">
 <article class="theme-card">
   <div class="theme-card-head">
-    <h2>Catppuccin Latte</h2>
-    <button class="theme-copy" type="button" data-copy="theme-catppuccin-latte">Copy JSON</button>
+    <h2>Default</h2>
+    <button class="theme-copy" type="button" data-copy="theme-default">Copy JSON</button>
   </div>
-  <div class="theme-shot" aria-label="HTML preview of the Catppuccin Latte theme">
+  <div class="theme-shot" aria-label="HTML preview of the Default theme">
     <div class="shot-head">
       <span class="shot-brand">MOB³</span>
       <span class="shot-tab shot-tab-active">1:example</span>
@@ -169,74 +180,135 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
   </div>
   <details class="theme-json-wrap">
     <summary>JSON</summary>
-    <pre class="theme-json" id="theme-catppuccin-latte">{
+    <pre class="theme-json" id="theme-default">{
   &quot;version&quot;: 1,
-  &quot;name&quot;: &quot;Catppuccin Latte&quot;,
+  &quot;name&quot;: &quot;Default&quot;,
   &quot;colors&quot;: {
-    &quot;page.bg&quot;: &quot;#eff1f5&quot;,
-    &quot;page.fg&quot;: &quot;#4c4f69&quot;,
-    &quot;page.link.fg&quot;: &quot;#1e66f5&quot;,
-    &quot;page.muted.fg&quot;: &quot;#6c6f85&quot;,
-    &quot;page.border&quot;: &quot;#bcc0cc&quot;,
-    &quot;page.code.bg&quot;: &quot;#e6e9ef&quot;,
-    &quot;chrome.header.bg&quot;: &quot;#e6e9ef&quot;,
-    &quot;chrome.header.fg&quot;: &quot;#4c4f69&quot;,
-    &quot;chrome.footer.bg&quot;: &quot;#e6e9ef&quot;,
-    &quot;chrome.footer.fg&quot;: &quot;#6c6f85&quot;,
-    &quot;chrome.button.bg&quot;: &quot;#ccd0da&quot;,
-    &quot;chrome.tab.from&quot;: &quot;#ccd0da&quot;,
-    &quot;chrome.tab.to&quot;: &quot;#eff1f5&quot;,
-    &quot;chrome.tab.dim.fg&quot;: &quot;#9ca0b0&quot;,
-    &quot;chrome.url.bg&quot;: &quot;#e6e9ef&quot;,
-    &quot;chrome.prompt.bg&quot;: &quot;#ccd0da&quot;,
-    &quot;chrome.selected.bg&quot;: &quot;#1e66f5&quot;,
-    &quot;chrome.gradient.bg&quot;: &quot;#ccd0da&quot;,
-    &quot;chrome.link.fg&quot;: &quot;#1e66f5&quot;,
-    &quot;chrome.title.fg&quot;: &quot;#df8e1d&quot;,
-    &quot;overlay.bg&quot;: &quot;#eff1f5&quot;,
-    &quot;overlay.fg&quot;: &quot;#4c4f69&quot;,
-    &quot;overlay.border&quot;: &quot;#1e66f5&quot;,
-    &quot;overlay.title.fg&quot;: &quot;#eff1f5&quot;,
-    &quot;overlay.dim.bg&quot;: &quot;#ccd0da&quot;,
-    &quot;overlay.dim.fg&quot;: &quot;#9ca0b0&quot;,
-    &quot;overlay.active.bg&quot;: &quot;#ccd0da&quot;,
-    &quot;overlay.active.fg&quot;: &quot;#4c4f69&quot;,
-    &quot;overlay.input.bg&quot;: &quot;#e6e9ef&quot;,
-    &quot;overlay.caret.fg&quot;: &quot;#1e66f5&quot;,
-    &quot;overlay.info.fg&quot;: &quot;#6c6f85&quot;,
-    &quot;overlay.warn.fg&quot;: &quot;#df8e1d&quot;,
-    &quot;overlay.error.fg&quot;: &quot;#d20f39&quot;,
-    &quot;overlay.ok.fg&quot;: &quot;#40a02b&quot;,
-    &quot;overlay.dark.bg&quot;: &quot;#eff1f5&quot;,
-    &quot;overlay.dark.fg&quot;: &quot;#4c4f69&quot;,
-    &quot;overlay.dark.border&quot;: &quot;#1e66f5&quot;,
-    &quot;overlay.dark.active.bg&quot;: &quot;#ccd0da&quot;,
-    &quot;overlay.dark.active.fg&quot;: &quot;#4c4f69&quot;,
-    &quot;overlay.dark.dim.bg&quot;: &quot;#ccd0da&quot;,
-    &quot;overlay.dark.dim.fg&quot;: &quot;#9ca0b0&quot;,
-    &quot;overlay.dark.input.bg&quot;: &quot;#e6e9ef&quot;,
-    &quot;overlay.dark.caret.fg&quot;: &quot;#1e66f5&quot;,
-    &quot;overlay.dark.info.fg&quot;: &quot;#6c6f85&quot;,
-    &quot;overlay.dark.warn.fg&quot;: &quot;#df8e1d&quot;,
-    &quot;overlay.dark.error.fg&quot;: &quot;#d20f39&quot;,
-    &quot;overlay.dark.ok.fg&quot;: &quot;#40a02b&quot;,
-    &quot;selection.bg&quot;: &quot;#1e66f5&quot;,
-    &quot;selection.fg&quot;: &quot;#eff1f5&quot;,
-    &quot;focus.bg&quot;: &quot;#df8e1d&quot;,
-    &quot;focus.fg&quot;: &quot;#4c4f69&quot;,
-    &quot;hint.bg&quot;: &quot;#df8e1d&quot;,
-    &quot;hint.fg&quot;: &quot;#4c4f69&quot;,
-    &quot;status.warn&quot;: &quot;#df8e1d&quot;,
-    &quot;status.error&quot;: &quot;#d20f39&quot;,
-    &quot;status.success&quot;: &quot;#40a02b&quot;,
-    &quot;canvas.light&quot;: &quot;#eff1f5&quot;,
-    &quot;canvas.dark&quot;: &quot;#eff1f5&quot;,
-    &quot;control.bg&quot;: &quot;#ccd0da&quot;,
-    &quot;control.fg&quot;: &quot;#4c4f69&quot;,
-    &quot;control.checked.bg&quot;: &quot;#1e66f5&quot;,
-    &quot;control.checked.fg&quot;: &quot;#eff1f5&quot;,
-    &quot;control.selected.bg&quot;: &quot;#e6e9ef&quot;,
-    &quot;control.selected.fg&quot;: &quot;#4c4f69&quot;
+    &quot;background-placeholder.bg&quot;: &quot;#767676&quot;,
+    &quot;blocked.title.fg&quot;: &quot;#b42318&quot;,
+    &quot;blocked.try.bg&quot;: &quot;#eef4ff&quot;,
+    &quot;blocked.try.border&quot;: &quot;#2f6feb&quot;,
+    &quot;canvas.dark&quot;: &quot;#1b2027&quot;,
+    &quot;canvas.light&quot;: &quot;#ffffff&quot;,
+    &quot;caret.bg&quot;: &quot;#f2c94c&quot;,
+    &quot;caret.fg&quot;: &quot;#1f2328&quot;,
+    &quot;chrome.button.bg&quot;: &quot;#2b3a4c&quot;,
+    &quot;chrome.find.bg&quot;: &quot;#274463&quot;,
+    &quot;chrome.find.caret.bg&quot;: &quot;#f8fafc&quot;,
+    &quot;chrome.find.caret.fg&quot;: &quot;#0f141a&quot;,
+    &quot;chrome.find.fg&quot;: &quot;#ffffff&quot;,
+    &quot;chrome.footer.bg&quot;: &quot;#eaeef2&quot;,
+    &quot;chrome.footer.fg&quot;: &quot;#24292f&quot;,
+    &quot;chrome.gradient.bg&quot;: &quot;#31435c&quot;,
+    &quot;chrome.header.bg&quot;: &quot;#1f2937&quot;,
+    &quot;chrome.header.fg&quot;: &quot;#f6f8fa&quot;,
+    &quot;chrome.link.fg&quot;: &quot;#1f4f9f&quot;,
+    &quot;chrome.progress.bg&quot;: &quot;#1f4f8a&quot;,
+    &quot;chrome.prompt.bg&quot;: &quot;#274463&quot;,
+    &quot;chrome.selected.bg&quot;: &quot;#2f6fbf&quot;,
+    &quot;chrome.tab.dim.fg&quot;: &quot;#8b98a8&quot;,
+    &quot;chrome.tab.from&quot;: &quot;#3a4552&quot;,
+    &quot;chrome.tab.to&quot;: &quot;#242c36&quot;,
+    &quot;chrome.title.fg&quot;: &quot;#ffd766&quot;,
+    &quot;chrome.url.bg&quot;: &quot;#131d29&quot;,
+    &quot;chrome.white&quot;: &quot;#ffffff&quot;,
+    &quot;console.active.bg&quot;: &quot;#2f6fbf&quot;,
+    &quot;console.bg&quot;: &quot;#0f141a&quot;,
+    &quot;console.caret.bg&quot;: &quot;#f8fafc&quot;,
+    &quot;console.caret.fg&quot;: &quot;#0f141a&quot;,
+    &quot;console.current-match.bg&quot;: &quot;#ff9d2a&quot;,
+    &quot;console.dim.fg&quot;: &quot;#8a9aaa&quot;,
+    &quot;console.fg&quot;: &quot;#dde6ee&quot;,
+    &quot;console.footer.bg&quot;: &quot;#1b2430&quot;,
+    &quot;console.header.bg&quot;: &quot;#1f2937&quot;,
+    &quot;console.match.bg&quot;: &quot;#ffe066&quot;,
+    &quot;console.match.fg&quot;: &quot;#1f2328&quot;,
+    &quot;control.bg&quot;: &quot;#eaeef2&quot;,
+    &quot;control.checked.bg&quot;: &quot;#2f6fbf&quot;,
+    &quot;control.checked.fg&quot;: &quot;#ffffff&quot;,
+    &quot;control.disabled.bg&quot;: &quot;#dce0e4&quot;,
+    &quot;control.disabled.fg&quot;: &quot;#8a939d&quot;,
+    &quot;control.fg&quot;: &quot;#1f2328&quot;,
+    &quot;control.readonly.bg&quot;: &quot;#f1f3f5&quot;,
+    &quot;control.readonly.fg&quot;: &quot;#57606a&quot;,
+    &quot;control.selected.bg&quot;: &quot;#d8e7f8&quot;,
+    &quot;control.selected.fg&quot;: &quot;#1f2328&quot;,
+    &quot;focus.bg&quot;: &quot;#ffe066&quot;,
+    &quot;focus.fg&quot;: &quot;#1f2328&quot;,
+    &quot;hint.bg&quot;: &quot;#ffd700&quot;,
+    &quot;hint.fg&quot;: &quot;#1f2328&quot;,
+    &quot;hint.match.bg&quot;: &quot;#c62828&quot;,
+    &quot;hint.match.fg&quot;: &quot;#ffffff&quot;,
+    &quot;iframe.bg&quot;: &quot;#000000&quot;,
+    &quot;iframe.fg&quot;: &quot;#9aa0a6&quot;,
+    &quot;image-placeholder.bg&quot;: &quot;#e9edf1&quot;,
+    &quot;overlay.active.bg&quot;: &quot;#1f4f9f&quot;,
+    &quot;overlay.active.fg&quot;: &quot;#ffffff&quot;,
+    &quot;overlay.bg&quot;: &quot;#ffffff&quot;,
+    &quot;overlay.border&quot;: &quot;#2f6fbf&quot;,
+    &quot;overlay.caret.fg&quot;: &quot;#ffffff&quot;,
+    &quot;overlay.dark.active.bg&quot;: &quot;#1f4f9f&quot;,
+    &quot;overlay.dark.active.fg&quot;: &quot;#ffffff&quot;,
+    &quot;overlay.dark.bg&quot;: &quot;#1b2027&quot;,
+    &quot;overlay.dark.border&quot;: &quot;#2f6fbf&quot;,
+    &quot;overlay.dark.caret.fg&quot;: &quot;#ffffff&quot;,
+    &quot;overlay.dark.dim.bg&quot;: &quot;#0d1117&quot;,
+    &quot;overlay.dark.dim.fg&quot;: &quot;#3b444f&quot;,
+    &quot;overlay.dark.error.fg&quot;: &quot;#ff7a7a&quot;,
+    &quot;overlay.dark.fg&quot;: &quot;#e6edf3&quot;,
+    &quot;overlay.dark.info.fg&quot;: &quot;#9aa4b2&quot;,
+    &quot;overlay.dark.input.bg&quot;: &quot;#11161c&quot;,
+    &quot;overlay.dark.ok.fg&quot;: &quot;#74d68f&quot;,
+    &quot;overlay.dark.title.fg&quot;: &quot;#ffffff&quot;,
+    &quot;overlay.dark.warn.fg&quot;: &quot;#f2c04d&quot;,
+    &quot;overlay.dim.bg&quot;: &quot;#dfe4ea&quot;,
+    &quot;overlay.dim.fg&quot;: &quot;#b2bcc8&quot;,
+    &quot;overlay.error.fg&quot;: &quot;#b31d1d&quot;,
+    &quot;overlay.fg&quot;: &quot;#1f2328&quot;,
+    &quot;overlay.info.fg&quot;: &quot;#5b6673&quot;,
+    &quot;overlay.input.bg&quot;: &quot;#e8f0fe&quot;,
+    &quot;overlay.ok.fg&quot;: &quot;#176b35&quot;,
+    &quot;overlay.title.fg&quot;: &quot;#ffffff&quot;,
+    &quot;overlay.warn.fg&quot;: &quot;#9a5b00&quot;,
+    &quot;page-selection.bg&quot;: &quot;#1f4f9f&quot;,
+    &quot;page-selection.fg&quot;: &quot;#f8fafc&quot;,
+    &quot;page.bg&quot;: &quot;#ffffff&quot;,
+    &quot;page.border&quot;: &quot;#d0d7de&quot;,
+    &quot;page.code.bg&quot;: &quot;#f6f8fa&quot;,
+    &quot;page.fg&quot;: &quot;#1f2328&quot;,
+    &quot;page.find.current.bg&quot;: &quot;#ff9d2a&quot;,
+    &quot;page.find.match.bg&quot;: &quot;#ffe066&quot;,
+    &quot;page.find.match.fg&quot;: &quot;#1f2328&quot;,
+    &quot;page.form.bg&quot;: &quot;#f6f8fa&quot;,
+    &quot;page.form.border&quot;: &quot;#8c959f&quot;,
+    &quot;page.form.fg&quot;: &quot;#1f2328&quot;,
+    &quot;page.hint.bg&quot;: &quot;#ffd700&quot;,
+    &quot;page.hint.fg&quot;: &quot;#1f2328&quot;,
+    &quot;page.hint.match.bg&quot;: &quot;#c62828&quot;,
+    &quot;page.hint.match.fg&quot;: &quot;#ffffff&quot;,
+    &quot;page.link.fg&quot;: &quot;#0645ad&quot;,
+    &quot;page.muted.fg&quot;: &quot;#57606a&quot;,
+    &quot;page.table.header.bg&quot;: &quot;#f3f4f6&quot;,
+    &quot;page.warn.bg&quot;: &quot;#fff3cd&quot;,
+    &quot;page.warn.border&quot;: &quot;#d4a72c&quot;,
+    &quot;page.warn.fg&quot;: &quot;#442c00&quot;,
+    &quot;page.white&quot;: &quot;#ffffff&quot;,
+    &quot;pdf.note.fg&quot;: &quot;#8a4b00&quot;,
+    &quot;pdf.page-number.fg&quot;: &quot;#9a9a9a&quot;,
+    &quot;pdf.rule.fg&quot;: &quot;#b3b3b3&quot;,
+    &quot;scrollbar.thumb&quot;: &quot;#7a8a9a&quot;,
+    &quot;scrollbar.track&quot;: &quot;#dde3ea&quot;,
+    &quot;selection.bg&quot;: &quot;#2f6fbf&quot;,
+    &quot;selection.fg&quot;: &quot;#f8fafc&quot;,
+    &quot;status.crash.bg&quot;: &quot;#fbf2f2&quot;,
+    &quot;status.error&quot;: &quot;#b31d1d&quot;,
+    &quot;status.header.amber&quot;: &quot;#f2c04d&quot;,
+    &quot;status.header.blue&quot;: &quot;#6cb6ff&quot;,
+    &quot;status.header.gray&quot;: &quot;#9aa0a6&quot;,
+    &quot;status.header.green&quot;: &quot;#74d68f&quot;,
+    &quot;status.header.red&quot;: &quot;#ff7a7a&quot;,
+    &quot;status.success&quot;: &quot;#176b35&quot;,
+    &quot;status.warn&quot;: &quot;#9a5b00&quot;
   }
 }</pre>
   </details>
@@ -330,7 +402,124 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     &quot;control.checked.bg&quot;: &quot;#bd93f9&quot;,
     &quot;control.checked.fg&quot;: &quot;#282a36&quot;,
     &quot;control.selected.bg&quot;: &quot;#21222c&quot;,
-    &quot;control.selected.fg&quot;: &quot;#f8f8f2&quot;
+    &quot;control.selected.fg&quot;: &quot;#f8f8f2&quot;,
+    &quot;chrome.progress.bg&quot;: &quot;#bd93f9&quot;,
+    &quot;status.header.blue&quot;: &quot;#8be9fd&quot;,
+    &quot;status.header.green&quot;: &quot;#50fa7b&quot;,
+    &quot;status.header.red&quot;: &quot;#ff5555&quot;,
+    &quot;status.header.amber&quot;: &quot;#f1fa8c&quot;,
+    &quot;status.header.gray&quot;: &quot;#6272a4&quot;
+  }
+}</pre>
+  </details>
+</article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <h2>Green Phosphor</h2>
+    <button class="theme-copy" type="button" data-copy="theme-green-phosphor">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Green Phosphor theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <pre class="shot-art">╭────────────╮
+│  hello :)  │
+╰────────────╯</pre>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-green-phosphor">{
+  &quot;version&quot;: 1,
+  &quot;name&quot;: &quot;Green Phosphor&quot;,
+  &quot;colors&quot;: {
+    &quot;page.bg&quot;: &quot;#001100&quot;,
+    &quot;page.fg&quot;: &quot;#33ff33&quot;,
+    &quot;page.link.fg&quot;: &quot;#66ff66&quot;,
+    &quot;page.muted.fg&quot;: &quot;#1f8f1f&quot;,
+    &quot;page.border&quot;: &quot;#0d4d0d&quot;,
+    &quot;page.code.bg&quot;: &quot;#002200&quot;,
+    &quot;chrome.header.bg&quot;: &quot;#002200&quot;,
+    &quot;chrome.header.fg&quot;: &quot;#33ff33&quot;,
+    &quot;chrome.footer.bg&quot;: &quot;#002200&quot;,
+    &quot;chrome.footer.fg&quot;: &quot;#1f8f1f&quot;,
+    &quot;chrome.button.bg&quot;: &quot;#003300&quot;,
+    &quot;chrome.tab.from&quot;: &quot;#003300&quot;,
+    &quot;chrome.tab.to&quot;: &quot;#001100&quot;,
+    &quot;chrome.tab.dim.fg&quot;: &quot;#1f7a1f&quot;,
+    &quot;chrome.url.bg&quot;: &quot;#001100&quot;,
+    &quot;chrome.prompt.bg&quot;: &quot;#003300&quot;,
+    &quot;chrome.selected.bg&quot;: &quot;#00ff00&quot;,
+    &quot;chrome.gradient.bg&quot;: &quot;#003300&quot;,
+    &quot;chrome.link.fg&quot;: &quot;#66ff66&quot;,
+    &quot;chrome.title.fg&quot;: &quot;#b6ff6a&quot;,
+    &quot;overlay.bg&quot;: &quot;#001100&quot;,
+    &quot;overlay.fg&quot;: &quot;#33ff33&quot;,
+    &quot;overlay.border&quot;: &quot;#00ff00&quot;,
+    &quot;overlay.title.fg&quot;: &quot;#001100&quot;,
+    &quot;overlay.dim.bg&quot;: &quot;#003300&quot;,
+    &quot;overlay.dim.fg&quot;: &quot;#1f7a1f&quot;,
+    &quot;overlay.active.bg&quot;: &quot;#003300&quot;,
+    &quot;overlay.active.fg&quot;: &quot;#33ff33&quot;,
+    &quot;overlay.input.bg&quot;: &quot;#002200&quot;,
+    &quot;overlay.caret.fg&quot;: &quot;#00ff00&quot;,
+    &quot;overlay.info.fg&quot;: &quot;#1f8f1f&quot;,
+    &quot;overlay.warn.fg&quot;: &quot;#b6ff6a&quot;,
+    &quot;overlay.error.fg&quot;: &quot;#ff5555&quot;,
+    &quot;overlay.ok.fg&quot;: &quot;#66ff66&quot;,
+    &quot;overlay.dark.bg&quot;: &quot;#001100&quot;,
+    &quot;overlay.dark.fg&quot;: &quot;#33ff33&quot;,
+    &quot;overlay.dark.border&quot;: &quot;#00ff00&quot;,
+    &quot;overlay.dark.active.bg&quot;: &quot;#003300&quot;,
+    &quot;overlay.dark.active.fg&quot;: &quot;#33ff33&quot;,
+    &quot;overlay.dark.dim.bg&quot;: &quot;#003300&quot;,
+    &quot;overlay.dark.dim.fg&quot;: &quot;#1f7a1f&quot;,
+    &quot;overlay.dark.input.bg&quot;: &quot;#002200&quot;,
+    &quot;overlay.dark.caret.fg&quot;: &quot;#00ff00&quot;,
+    &quot;overlay.dark.info.fg&quot;: &quot;#1f8f1f&quot;,
+    &quot;overlay.dark.warn.fg&quot;: &quot;#b6ff6a&quot;,
+    &quot;overlay.dark.error.fg&quot;: &quot;#ff5555&quot;,
+    &quot;overlay.dark.ok.fg&quot;: &quot;#66ff66&quot;,
+    &quot;selection.bg&quot;: &quot;#00ff00&quot;,
+    &quot;selection.fg&quot;: &quot;#001100&quot;,
+    &quot;focus.bg&quot;: &quot;#b6ff6a&quot;,
+    &quot;focus.fg&quot;: &quot;#001100&quot;,
+    &quot;hint.bg&quot;: &quot;#b6ff6a&quot;,
+    &quot;hint.fg&quot;: &quot;#001100&quot;,
+    &quot;status.warn&quot;: &quot;#b6ff6a&quot;,
+    &quot;status.error&quot;: &quot;#ff5555&quot;,
+    &quot;status.success&quot;: &quot;#66ff66&quot;,
+    &quot;canvas.light&quot;: &quot;#001100&quot;,
+    &quot;canvas.dark&quot;: &quot;#001100&quot;,
+    &quot;control.bg&quot;: &quot;#003300&quot;,
+    &quot;control.fg&quot;: &quot;#33ff33&quot;,
+    &quot;control.checked.bg&quot;: &quot;#00ff00&quot;,
+    &quot;control.checked.fg&quot;: &quot;#001100&quot;,
+    &quot;control.selected.bg&quot;: &quot;#002200&quot;,
+    &quot;control.selected.fg&quot;: &quot;#33ff33&quot;,
+    &quot;chrome.progress.bg&quot;: &quot;#00ff00&quot;,
+    &quot;status.header.blue&quot;: &quot;#66ff66&quot;,
+    &quot;status.header.green&quot;: &quot;#b6ff6a&quot;,
+    &quot;status.header.red&quot;: &quot;#ff5555&quot;,
+    &quot;status.header.amber&quot;: &quot;#b6ff6a&quot;,
+    &quot;status.header.gray&quot;: &quot;#1f7a1f&quot;
+  },
+  &quot;start&quot;: {
+    &quot;align&quot;: &quot;center&quot;,
+    &quot;fg&quot;: &quot;#66ff66&quot;,
+    &quot;bg&quot;: &quot;#002200&quot;,
+    &quot;art&quot;: [
+      &quot;╭────────────╮&quot;,
+      &quot;│  hello :)  │&quot;,
+      &quot;╰────────────╯&quot;
+    ]
   }
 }</pre>
   </details>
@@ -424,7 +613,13 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     &quot;control.checked.bg&quot;: &quot;#fabd2f&quot;,
     &quot;control.checked.fg&quot;: &quot;#282828&quot;,
     &quot;control.selected.bg&quot;: &quot;#1d2021&quot;,
-    &quot;control.selected.fg&quot;: &quot;#ebdbb2&quot;
+    &quot;control.selected.fg&quot;: &quot;#ebdbb2&quot;,
+    &quot;chrome.progress.bg&quot;: &quot;#fabd2f&quot;,
+    &quot;status.header.blue&quot;: &quot;#83a598&quot;,
+    &quot;status.header.green&quot;: &quot;#b8bb26&quot;,
+    &quot;status.header.red&quot;: &quot;#fb4934&quot;,
+    &quot;status.header.amber&quot;: &quot;#fabd2f&quot;,
+    &quot;status.header.gray&quot;: &quot;#928374&quot;
   }
 }</pre>
   </details>
@@ -518,101 +713,13 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     &quot;control.checked.bg&quot;: &quot;#88c0d0&quot;,
     &quot;control.checked.fg&quot;: &quot;#2e3440&quot;,
     &quot;control.selected.bg&quot;: &quot;#292e39&quot;,
-    &quot;control.selected.fg&quot;: &quot;#d8dee9&quot;
-  }
-}</pre>
-  </details>
-</article>
-<article class="theme-card">
-  <div class="theme-card-head">
-    <h2>Solarized Dark</h2>
-    <button class="theme-copy" type="button" data-copy="theme-solarized-dark">Copy JSON</button>
-  </div>
-  <div class="theme-shot" aria-label="HTML preview of the Solarized Dark theme">
-    <div class="shot-head">
-      <span class="shot-brand">MOB³</span>
-      <span class="shot-tab shot-tab-active">1:example</span>
-      <span class="shot-tab">2:docs</span>
-    </div>
-    <div class="shot-url">example.test/hello</div>
-    <div class="shot-page">
-      <div class="shot-title">Hello from MOB³</div>
-      <div class="shot-line">A small terminal browser with its own engine.</div>
-      <div class="shot-line"><span class="shot-link">read the docs</span> <span class="shot-dim">·</span> <span class="shot-link">copy JSON</span></div>
-      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
-    </div>
-    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
-  </div>
-  <details class="theme-json-wrap">
-    <summary>JSON</summary>
-    <pre class="theme-json" id="theme-solarized-dark">{
-  &quot;version&quot;: 1,
-  &quot;name&quot;: &quot;Solarized Dark&quot;,
-  &quot;colors&quot;: {
-    &quot;page.bg&quot;: &quot;#002b36&quot;,
-    &quot;page.fg&quot;: &quot;#839496&quot;,
-    &quot;page.link.fg&quot;: &quot;#268bd2&quot;,
-    &quot;page.muted.fg&quot;: &quot;#586e75&quot;,
-    &quot;page.border&quot;: &quot;#073642&quot;,
-    &quot;page.code.bg&quot;: &quot;#00212b&quot;,
-    &quot;chrome.header.bg&quot;: &quot;#00212b&quot;,
-    &quot;chrome.header.fg&quot;: &quot;#839496&quot;,
-    &quot;chrome.footer.bg&quot;: &quot;#00212b&quot;,
-    &quot;chrome.footer.fg&quot;: &quot;#586e75&quot;,
-    &quot;chrome.button.bg&quot;: &quot;#073642&quot;,
-    &quot;chrome.tab.from&quot;: &quot;#073642&quot;,
-    &quot;chrome.tab.to&quot;: &quot;#002b36&quot;,
-    &quot;chrome.tab.dim.fg&quot;: &quot;#586e75&quot;,
-    &quot;chrome.url.bg&quot;: &quot;#002b36&quot;,
-    &quot;chrome.prompt.bg&quot;: &quot;#073642&quot;,
-    &quot;chrome.selected.bg&quot;: &quot;#268bd2&quot;,
-    &quot;chrome.gradient.bg&quot;: &quot;#073642&quot;,
-    &quot;chrome.link.fg&quot;: &quot;#268bd2&quot;,
-    &quot;chrome.title.fg&quot;: &quot;#b58900&quot;,
-    &quot;overlay.bg&quot;: &quot;#002b36&quot;,
-    &quot;overlay.fg&quot;: &quot;#839496&quot;,
-    &quot;overlay.border&quot;: &quot;#268bd2&quot;,
-    &quot;overlay.title.fg&quot;: &quot;#fdf6e3&quot;,
-    &quot;overlay.dim.bg&quot;: &quot;#00212b&quot;,
-    &quot;overlay.dim.fg&quot;: &quot;#586e75&quot;,
-    &quot;overlay.active.bg&quot;: &quot;#073642&quot;,
-    &quot;overlay.active.fg&quot;: &quot;#839496&quot;,
-    &quot;overlay.input.bg&quot;: &quot;#00212b&quot;,
-    &quot;overlay.caret.fg&quot;: &quot;#268bd2&quot;,
-    &quot;overlay.info.fg&quot;: &quot;#586e75&quot;,
-    &quot;overlay.warn.fg&quot;: &quot;#b58900&quot;,
-    &quot;overlay.error.fg&quot;: &quot;#dc322f&quot;,
-    &quot;overlay.ok.fg&quot;: &quot;#859900&quot;,
-    &quot;overlay.dark.bg&quot;: &quot;#002b36&quot;,
-    &quot;overlay.dark.fg&quot;: &quot;#839496&quot;,
-    &quot;overlay.dark.border&quot;: &quot;#268bd2&quot;,
-    &quot;overlay.dark.active.bg&quot;: &quot;#073642&quot;,
-    &quot;overlay.dark.active.fg&quot;: &quot;#839496&quot;,
-    &quot;overlay.dark.dim.bg&quot;: &quot;#00212b&quot;,
-    &quot;overlay.dark.dim.fg&quot;: &quot;#586e75&quot;,
-    &quot;overlay.dark.input.bg&quot;: &quot;#00212b&quot;,
-    &quot;overlay.dark.caret.fg&quot;: &quot;#268bd2&quot;,
-    &quot;overlay.dark.info.fg&quot;: &quot;#586e75&quot;,
-    &quot;overlay.dark.warn.fg&quot;: &quot;#b58900&quot;,
-    &quot;overlay.dark.error.fg&quot;: &quot;#dc322f&quot;,
-    &quot;overlay.dark.ok.fg&quot;: &quot;#859900&quot;,
-    &quot;selection.bg&quot;: &quot;#268bd2&quot;,
-    &quot;selection.fg&quot;: &quot;#fdf6e3&quot;,
-    &quot;focus.bg&quot;: &quot;#b58900&quot;,
-    &quot;focus.fg&quot;: &quot;#002b36&quot;,
-    &quot;hint.bg&quot;: &quot;#b58900&quot;,
-    &quot;hint.fg&quot;: &quot;#002b36&quot;,
-    &quot;status.warn&quot;: &quot;#b58900&quot;,
-    &quot;status.error&quot;: &quot;#dc322f&quot;,
-    &quot;status.success&quot;: &quot;#859900&quot;,
-    &quot;canvas.light&quot;: &quot;#002b36&quot;,
-    &quot;canvas.dark&quot;: &quot;#002b36&quot;,
-    &quot;control.bg&quot;: &quot;#073642&quot;,
-    &quot;control.fg&quot;: &quot;#839496&quot;,
-    &quot;control.checked.bg&quot;: &quot;#268bd2&quot;,
-    &quot;control.checked.fg&quot;: &quot;#fdf6e3&quot;,
-    &quot;control.selected.bg&quot;: &quot;#00212b&quot;,
-    &quot;control.selected.fg&quot;: &quot;#839496&quot;
+    &quot;control.selected.fg&quot;: &quot;#d8dee9&quot;,
+    &quot;chrome.progress.bg&quot;: &quot;#88c0d0&quot;,
+    &quot;status.header.blue&quot;: &quot;#88c0d0&quot;,
+    &quot;status.header.green&quot;: &quot;#a3be8c&quot;,
+    &quot;status.header.red&quot;: &quot;#bf616a&quot;,
+    &quot;status.header.amber&quot;: &quot;#ebcb8b&quot;,
+    &quot;status.header.gray&quot;: &quot;#616e88&quot;
   }
 }</pre>
   </details>
@@ -706,7 +813,13 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     &quot;control.checked.bg&quot;: &quot;#7aa2f7&quot;,
     &quot;control.checked.fg&quot;: &quot;#1a1b26&quot;,
     &quot;control.selected.bg&quot;: &quot;#16161e&quot;,
-    &quot;control.selected.fg&quot;: &quot;#c0caf5&quot;
+    &quot;control.selected.fg&quot;: &quot;#c0caf5&quot;,
+    &quot;chrome.progress.bg&quot;: &quot;#7aa2f7&quot;,
+    &quot;status.header.blue&quot;: &quot;#7dcfff&quot;,
+    &quot;status.header.green&quot;: &quot;#9ece6a&quot;,
+    &quot;status.header.red&quot;: &quot;#f7768e&quot;,
+    &quot;status.header.amber&quot;: &quot;#e0af68&quot;,
+    &quot;status.header.gray&quot;: &quot;#565f89&quot;
   }
 }</pre>
   </details>
