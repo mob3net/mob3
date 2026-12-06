@@ -178,6 +178,9 @@ func TestStartPageArtVerticalPosition(t *testing.T) {
 	if !(top < center && center < bottom) {
 		t.Fatalf("positions top=%d center=%d bottom=%d", top, center, bottom)
 	}
+	if bottom > 18 {
+		t.Fatalf("bottom art row = %d, want at least one row above the footer", bottom)
+	}
 	resized := startArtY(t, "center", 30)
 	if resized <= center {
 		t.Fatalf("centered art did not follow resize: %d at 20 rows, %d at 30", center, resized)

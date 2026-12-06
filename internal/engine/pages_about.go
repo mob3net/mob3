@@ -454,7 +454,9 @@ func startPageHTML() string {
 	case "center":
 		marginTop = fmt.Sprintf("calc(50vh - %dem)", (lines+1)/2)
 	case "bottom":
-		marginTop = fmt.Sprintf("calc(100vh - %dem)", lines)
+		// Leave one row clear so the last art line never sits under the
+		// front-end footer.
+		marginTop = fmt.Sprintf("calc(100vh - %dem)", lines+1)
 	}
 	artFG := hexColor(engineColor(activeTheme.Start.FG))
 	artBG := "transparent"

@@ -878,6 +878,282 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
 }</pre>
   </details>
 </article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2>Catppuccin Mocha</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-catppuccin-mocha">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Catppuccin Mocha theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <pre class="shot-art">..
+. .((
+. . .)
+. ( (
+████╗
+████║
+████╝</pre>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-catppuccin-mocha">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Catppuccin Mocha",
+  "colors": {
+    "page.bg": "#1e1e2e",
+    "page.fg": "#cdd6f4",
+    "page.link.fg": "#89b4fa",
+    "page.muted.fg": "#a6adc8",
+    "page.border": "#313244",
+    "page.code.bg": "#181825",
+    "chrome.header.bg": "#181825",
+    "chrome.header.fg": "#cdd6f4",
+    "chrome.footer.bg": "#181825",
+    "chrome.footer.fg": "#a6adc8",
+    "chrome.button.bg": "#313244",
+    "chrome.tab.from": "#313244",
+    "chrome.tab.to": "#1e1e2e",
+    "chrome.tab.dim.fg": "#6c7086",
+    "chrome.url.bg": "#11111b",
+    "chrome.prompt.bg": "#313244",
+    "chrome.selected.bg": "#cba6f7",
+    "chrome.white": "#1e1e2e",
+    "chrome.gradient.bg": "#313244",
+    "chrome.link.fg": "#89b4fa",
+    "chrome.title.fg": "#f9e2af",
+    "chrome.progress.bg": "#89b4fa",
+    "overlay.bg": "#1e1e2e",
+    "overlay.fg": "#cdd6f4",
+    "overlay.border": "#cba6f7",
+    "overlay.title.fg": "#1e1e2e",
+    "overlay.dim.bg": "#11111b",
+    "overlay.dim.fg": "#6c7086",
+    "overlay.active.bg": "#313244",
+    "overlay.active.fg": "#cdd6f4",
+    "overlay.input.bg": "#181825",
+    "overlay.caret.fg": "#cba6f7",
+    "overlay.info.fg": "#a6adc8",
+    "overlay.warn.fg": "#f9e2af",
+    "overlay.error.fg": "#f38ba8",
+    "overlay.ok.fg": "#a6e3a1",
+    "overlay.dark.bg": "#1e1e2e",
+    "overlay.dark.fg": "#cdd6f4",
+    "overlay.dark.border": "#cba6f7",
+    "overlay.dark.title.fg": "#1e1e2e",
+    "overlay.dark.dim.bg": "#11111b",
+    "overlay.dark.dim.fg": "#6c7086",
+    "overlay.dark.active.bg": "#313244",
+    "overlay.dark.active.fg": "#cdd6f4",
+    "overlay.dark.input.bg": "#181825",
+    "overlay.dark.caret.fg": "#cba6f7",
+    "overlay.dark.info.fg": "#a6adc8",
+    "overlay.dark.warn.fg": "#f9e2af",
+    "overlay.dark.error.fg": "#f38ba8",
+    "overlay.dark.ok.fg": "#a6e3a1",
+    "console.bg": "#11111b",
+    "console.fg": "#cdd6f4",
+    "console.header.bg": "#181825",
+    "console.footer.bg": "#11111b",
+    "console.active.bg": "#cba6f7",
+    "console.active.fg": "#1e1e2e",
+    "console.dim.fg": "#6c7086",
+    "console.match.bg": "#f9e2af",
+    "console.current-match.bg": "#fab387",
+    "console.match.fg": "#1e1e2e",
+    "console.caret.fg": "#1e1e2e",
+    "console.caret.bg": "#cdd6f4",
+    "selection.bg": "#cba6f7",
+    "selection.fg": "#1e1e2e",
+    "focus.bg": "#f9e2af",
+    "focus.fg": "#1e1e2e",
+    "hint.bg": "#f9e2af",
+    "hint.fg": "#1e1e2e",
+    "status.warn": "#f9e2af",
+    "status.error": "#f38ba8",
+    "status.success": "#a6e3a1",
+    "canvas.light": "#1e1e2e",
+    "canvas.dark": "#1e1e2e",
+    "control.bg": "#313244",
+    "control.fg": "#cdd6f4",
+    "control.checked.bg": "#cba6f7",
+    "control.checked.fg": "#1e1e2e",
+    "control.selected.bg": "#181825",
+    "control.selected.fg": "#cdd6f4",
+    "scrollbar.track": "#181825",
+    "scrollbar.thumb": "#cba6f7",
+    "status.header.blue": "#89b4fa",
+    "status.header.green": "#a6e3a1",
+    "status.header.red": "#f38ba8",
+    "status.header.amber": "#f9e2af",
+    "status.header.gray": "#6c7086"
+  },
+  "start": {
+    "align": "center",
+    "fg": "#fab387",
+    "bg": "#1e1e2e",
+    "art": [
+      "..",
+      ". .((",
+      ". . .)",
+      ". ( (",
+      "████╗",
+      "████║",
+      "████╝"
+    ]
+  }
+}</pre>
+  </details>
+</article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2>Bubblegum Circus</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-bubblegum-circus">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Bubblegum Circus theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <pre class="shot-art">       ○        ◯        ○
+          ╭───────────╮
+      ◯   │  ◉     ◉  │   ○
+          │     ◡     │
+       ○  ╰───────────╯  ◯
+        ○      ◯      ○</pre>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-bubblegum-circus">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Bubblegum Circus",
+  "colors": {
+    "page.bg": "#1a0b2e",
+    "page.fg": "#fff0f7",
+    "page.link.fg": "#00f5d4",
+    "page.muted.fg": "#d0a8e8",
+    "page.border": "#ff5cc8",
+    "page.code.bg": "#2a0d44",
+    "chrome.header.bg": "#ff3fa4",
+    "chrome.header.fg": "#ffffff",
+    "chrome.footer.bg": "#00c2ff",
+    "chrome.footer.fg": "#1a0b2e",
+    "chrome.button.bg": "#ffd166",
+    "chrome.tab.from": "#00c2ff",
+    "chrome.tab.to": "#00a3cc",
+    "chrome.tab.dim.fg": "#1a0b2e",
+    "chrome.url.bg": "#3b0a5e",
+    "chrome.prompt.bg": "#6a1b9a",
+    "chrome.selected.bg": "#ffd166",
+    "chrome.white": "#1a0b2e",
+    "chrome.gradient.bg": "#ff3fa4",
+    "chrome.link.fg": "#00f5d4",
+    "chrome.title.fg": "#ffd166",
+    "chrome.progress.bg": "#00f5d4",
+    "overlay.bg": "#2a0d44",
+    "overlay.fg": "#fff0f7",
+    "overlay.border": "#00f5d4",
+    "overlay.title.fg": "#1a0b2e",
+    "overlay.dim.bg": "#12051f",
+    "overlay.dim.fg": "#b388d9",
+    "overlay.active.bg": "#ff5cc8",
+    "overlay.active.fg": "#1a0b2e",
+    "overlay.input.bg": "#3b0a5e",
+    "overlay.caret.fg": "#ffd166",
+    "overlay.info.fg": "#d0a8e8",
+    "overlay.warn.fg": "#ffd166",
+    "overlay.error.fg": "#ff5c5c",
+    "overlay.ok.fg": "#7cffb2",
+    "overlay.dark.bg": "#2a0d44",
+    "overlay.dark.fg": "#fff0f7",
+    "overlay.dark.border": "#00f5d4",
+    "overlay.dark.title.fg": "#1a0b2e",
+    "overlay.dark.dim.bg": "#12051f",
+    "overlay.dark.dim.fg": "#b388d9",
+    "overlay.dark.active.bg": "#ff5cc8",
+    "overlay.dark.active.fg": "#1a0b2e",
+    "overlay.dark.input.bg": "#3b0a5e",
+    "overlay.dark.caret.fg": "#ffd166",
+    "overlay.dark.info.fg": "#d0a8e8",
+    "overlay.dark.warn.fg": "#ffd166",
+    "overlay.dark.error.fg": "#ff5c5c",
+    "overlay.dark.ok.fg": "#7cffb2",
+    "console.bg": "#12051f",
+    "console.fg": "#fff0f7",
+    "console.header.bg": "#5a0b7a",
+    "console.footer.bg": "#2a0d44",
+    "console.active.bg": "#00f5d4",
+    "console.active.fg": "#1a0b2e",
+    "console.dim.fg": "#b388d9",
+    "console.match.bg": "#ff5cc8",
+    "console.current-match.bg": "#ffd166",
+    "console.match.fg": "#1a0b2e",
+    "console.caret.fg": "#1a0b2e",
+    "console.caret.bg": "#ffd166",
+    "selection.bg": "#ffd166",
+    "selection.fg": "#1a0b2e",
+    "focus.bg": "#00f5d4",
+    "focus.fg": "#1a0b2e",
+    "hint.bg": "#ffd166",
+    "hint.fg": "#1a0b2e",
+    "status.warn": "#ffd166",
+    "status.error": "#ff5c5c",
+    "status.success": "#7cffb2",
+    "canvas.light": "#1a0b2e",
+    "canvas.dark": "#1a0b2e",
+    "control.bg": "#3b0a5e",
+    "control.fg": "#fff0f7",
+    "control.checked.bg": "#00f5d4",
+    "control.checked.fg": "#1a0b2e",
+    "control.selected.bg": "#2a0d44",
+    "control.selected.fg": "#fff0f7",
+    "scrollbar.track": "#2a0d44",
+    "scrollbar.thumb": "#ff5cc8",
+    "status.header.blue": "#00c2ff",
+    "status.header.green": "#7cffb2",
+    "status.header.red": "#ff5c5c",
+    "status.header.amber": "#ffd166",
+    "status.header.gray": "#b388d9"
+  },
+  "start": {
+    "align": "center",
+    "fg": "#ffd166",
+    "bg": "#1a0b2e",
+    "art": [
+      "       ○        ◯        ○",
+      "          ╭───────────╮",
+      "      ◯   │  ◉     ◉  │   ○",
+      "          │     ◡     │",
+      "       ○  ╰───────────╯  ◯",
+      "        ○      ◯      ○"
+    ]
+  }
+}</pre>
+  </details>
+</article>
 </div>
 
 <script>
