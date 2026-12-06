@@ -390,28 +390,19 @@ func TextareaLayoutFor(n *Node, boxW int) (rows []string, cursorRow, cursorCol i
 		inner = 1
 	}
 	lines, cursorRow, cursorCol, hasCursor := textareaLinesCursor(n, inner)
-	h := len(lines)
-	if rows := textareaRows(n); rows > h {
-		h = rows
-	}
-	if h < 2 {
-		h = 2
-	}
-	if h > 12 {
-		h = 12
-	}
-	for len(lines) < h {
-		lines = append(lines, "")
-	}
-	if len(lines) > h {
-		lines = lines[:h]
-	}
-	if cursorRow >= h {
-		hasCursor = false
-	}
+	h := textareaVisibleRows(n, len(lines))
+	scroll := textareaScrollFor(n, cursorRow, hasCursor, len(lines), h)
 	out := make([]string, h)
-	for i, line := range lines {
+	for i := range out {
+		line := ""
+		if idx := scroll + i; idx >= 0 && idx < len(lines) {
+			line = lines[idx]
+		}
 		out[i] = "[ " + textwidth.Pad(textwidth.Truncate(line, inner), inner) + "]"
+	}
+	cursorRow -= scroll
+	if cursorRow < 0 || cursorRow >= h {
+		hasCursor = false
 	}
 	if cursorCol >= inner {
 		cursorCol = inner - 1
@@ -422,9 +413,65 @@ func TextareaLayoutFor(n *Node, boxW int) (rows []string, cursorRow, cursorCol i
 	return out, cursorRow, cursorCol, hasCursor
 }
 
+// textareaVisibleRows is the height of a textarea widget: at least two rows,
+// at most twelve, and never shorter than its rows attribute when set.
+func textareaVisibleRows(n *Node, total int) int {
+	h := total
+	if rows := textareaRows(n); rows > h {
+		h = rows
+	}
+	if h < 2 {
+		h = 2
+	}
+	if h > 12 {
+		h = 12
+	}
+	return h
+}
+
+// textareaScrollFor keeps the caret inside the visible textarea window and
+// clamps a preserved scroll offset after an edit.
+func textareaScrollFor(n *Node, cursorRow int, hasCursor bool, total, height int) int {
+	maxScroll := total - height
+	if maxScroll < 0 {
+		maxScroll = 0
+	}
+	scroll := n.TextareaScroll
+	if scroll < 0 {
+		scroll = 0
+	}
+	if scroll > maxScroll {
+		scroll = maxScroll
+	}
+	if hasCursor {
+		if cursorRow < scroll {
+			scroll = cursorRow
+		}
+		if cursorRow >= scroll+height {
+			scroll = cursorRow - height + 1
+		}
+	}
+	if scroll < 0 {
+		scroll = 0
+	}
+	if scroll > maxScroll {
+		scroll = maxScroll
+	}
+	n.TextareaScroll = scroll
+	return scroll
+}
+
+// maxTextareaDisplayRows bounds one textarea scan before the visible window is
+// sliced out. The edit path caps values far below this.
+const maxTextareaDisplayRows = 4096
+
+// maxTextareaScanRunes bounds the expanded text considered for a very wide
+// widget or a script-set value far past the normal edit cap.
+const maxTextareaScanRunes = 1 << 20
+
 // textareaLines splits a textarea value into display rows, wrapping long lines
-// to width. Only the rows that can be displayed are produced, so typing into a
-// large textarea stays cheap.
+// to width. The scan is bounded so a large value stays cheap; the caller slices
+// the visible window out of the result.
 func textareaLines(n *Node, width int) []string {
 	lines, _, _, _ := textareaLinesCursor(n, width)
 	return lines
@@ -443,8 +490,12 @@ func textareaLinesCursor(n *Node, width int) (out []string, cursorRow, cursorCol
 	if width < 1 {
 		width = 1
 	}
-	// The widget never shows more than 12 rows; stop scanning beyond that.
-	txt = textwidth.Truncate(txt, width*12+12)
+	// Keep the scan bounded even for a script-set value far past the edit cap.
+	scan := width*maxTextareaDisplayRows + maxTextareaDisplayRows
+	if scan > maxTextareaScanRunes {
+		scan = maxTextareaScanRunes
+	}
+	txt = textwidth.Truncate(txt, scan)
 	if hasCursor {
 		if cur > len(txt) {
 			hasCursor = false
@@ -464,7 +515,7 @@ func textareaLinesCursor(n *Node, width int) (out []string, cursorRow, cursorCol
 		row = len(out)
 	}
 	for i, r := range txt {
-		if len(out) >= 12 {
+		if len(out) >= maxTextareaDisplayRows {
 			break
 		}
 		atCursor := hasCursor && !found && i == cur
@@ -490,7 +541,7 @@ func textareaLinesCursor(n *Node, width int) (out []string, cursorRow, cursorCol
 		b.WriteRune(r)
 		w += rw
 	}
-	if len(out) < 12 {
+	if len(out) < maxTextareaDisplayRows {
 		out = append(out, b.String())
 	}
 	if hasCursor && !found {
@@ -900,6 +951,7 @@ func formClickOffset(layout *Layout, n *Node, x, docY int) (int, bool) {
 		if row < 0 {
 			return 0, false
 		}
+		row += n.TextareaScroll
 		inner := target.W - 3
 		if inner < 1 {
 			inner = 1

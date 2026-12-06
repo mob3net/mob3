@@ -260,6 +260,9 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 		}
 	}
 	if ev.Wheel != 0 {
+		if b.scrollTextareaAt(x, y, movekeys.WheelDelta(ev.Wheel)) {
+			return false
+		}
 		b.scrollBy(movekeys.WheelDelta(ev.Wheel))
 		return false
 	}
@@ -322,6 +325,64 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 	// showing: releasing the right button would otherwise hide it at once.
 	// Pointer motion has already cleared the message, so hover resumes then.
 	return false
+}
+
+// scrollTextareaAt scrolls an overflowing textarea under the pointer instead of
+// the page. It reports whether the wheel was consumed.
+func (b *Session) scrollTextareaAt(x, y, delta int) bool {
+	if b.Layout == nil || delta == 0 {
+		return false
+	}
+	top, bottom := b.viewport()
+	if y < top || y >= bottom {
+		return false
+	}
+	n := b.nodeAt(x, b.Scroll+(y-top))
+	for n != nil && n.Tag != "textarea" {
+		n = n.Parent
+	}
+	if n == nil {
+		return false
+	}
+	boxW := 0
+	for i := range b.Layout.Frags {
+		f := &b.Layout.Frags[i]
+		if f.Node == n && f.Kind == FragText {
+			boxW = f.W
+			break
+		}
+	}
+	inner := boxW - 3
+	if inner < 1 {
+		return false
+	}
+	lines, _, _, _ := textareaLinesCursor(n, inner)
+	height := textareaVisibleRows(n, len(lines))
+	maxScroll := len(lines) - height
+	if maxScroll <= 0 {
+		return false
+	}
+	scroll := n.TextareaScroll
+	if scroll < 0 {
+		scroll = 0
+	}
+	if scroll > maxScroll {
+		scroll = maxScroll
+	}
+	next := scroll + delta
+	if next < 0 {
+		next = 0
+	}
+	if next > maxScroll {
+		next = maxScroll
+	}
+	if next != scroll {
+		n.TextareaScroll = next
+		if !b.updateInputFragments(n) {
+			b.rebuild()
+		}
+	}
+	return true
 }
 
 // exitHint is shown after Escape so users can find the quit and help keys.

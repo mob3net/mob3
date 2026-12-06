@@ -180,7 +180,9 @@ ranges, `h`/`l` work like Left/Right and `j`/`k` like Down/Up.
 
 Click a text input or textarea to focus it and place the caret at the clicked
 character, then type; click the input row of a JavaScript prompt dialog the same
-way. The focused field shows a block caret.
+way. The focused field shows a block caret. A textarea taller than its widget
+scrolls to keep the caret in view, and the mouse wheel over it scrolls the field
+rather than the page.
 
 | Key | Action |
 | --- | --- |

@@ -192,6 +192,77 @@ func TestTextareaWrapsAndHonoursRows(t *testing.T) {
 	}
 }
 
+func TestTextareaScrollWindowFollowsCaret(t *testing.T) {
+	value := "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\nthirteen\nfourteen\nfifteen\nsixteen"
+	doc := ParseHTML(`<textarea name="t" rows="2">` + value + `</textarea>`)
+	area := doc.FindFirst("textarea")
+	if area == nil {
+		t.Fatal("textarea not found")
+	}
+	area.InputFocused = true
+	area.InputCursor = strings.Index(InputValue(area), "fourteen")
+	rows, cursorRow, _, hasCursor := TextareaLayoutFor(area, 20)
+	if !hasCursor || cursorRow < 0 || cursorRow >= len(rows) {
+		t.Fatalf("caret row = %d hasCursor=%v rows=%v", cursorRow, hasCursor, rows)
+	}
+	if area.TextareaScroll == 0 {
+		t.Fatalf("scroll = %d, want the window to follow the caret", area.TextareaScroll)
+	}
+	if !strings.Contains(rows[cursorRow], "fourteen") {
+		t.Fatalf("caret row = %q, want fourteen", rows[cursorRow])
+	}
+	area.InputCursor = len(InputValue(area))
+	rows, cursorRow, _, hasCursor = TextareaLayoutFor(area, 20)
+	if !hasCursor || !strings.Contains(rows[cursorRow], "sixteen") {
+		t.Fatalf("bottom window = %v caret row %d", rows, cursorRow)
+	}
+}
+
+func TestTextareaWheelScrollsControlNotPage(t *testing.T) {
+	value := "one\ntwo\nthree\nfour\nfive\nsix\nseven\neight\nnine\nten\neleven\ntwelve\nthirteen\nfourteen\nfifteen\nsixteen"
+	doc := ParseHTML(`<html><body><textarea name="t" rows="2">` + value + `</textarea></body></html>`)
+	u := mustParse(t, "https://example.com/")
+	b := newTestSession(60, 12)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.rebuild()
+	area := doc.FindFirst("textarea")
+	if area == nil {
+		t.Fatal("textarea not found")
+	}
+	var frag *Frag
+	for i := range b.Layout.Frags {
+		f := &b.Layout.Frags[i]
+		if f.Node == area && f.Kind == FragText {
+			frag = f
+			break
+		}
+	}
+	if frag == nil {
+		t.Fatal("textarea fragment not found")
+	}
+	top, _ := b.viewport()
+	pageScroll := b.Scroll
+	b.HandleMouse(MouseEvent{X: frag.X + 2, Y: frag.Y - b.Scroll + top + 1, Wheel: 1})
+	if area.TextareaScroll == 0 {
+		t.Fatal("wheel did not scroll the textarea")
+	}
+	if b.Scroll != pageScroll {
+		t.Fatalf("page scroll = %d, want %d", b.Scroll, pageScroll)
+	}
+	var first string
+	for i := range b.Layout.Frags {
+		f := &b.Layout.Frags[i]
+		if f.Node == area && f.Kind == FragText {
+			first = f.Text
+			break
+		}
+	}
+	if !strings.Contains(first, "four") {
+		t.Fatalf("first visible row = %q, want the scrolled window", first)
+	}
+}
+
 func TestFormControlGlyphs(t *testing.T) {
 	control := func(typ string, checked bool) *Node {
 		attrs := []Attr{{Key: "type", Value: typ}}

@@ -49,6 +49,9 @@ type Node struct {
 	ValueSet     bool
 	InputFocused bool
 	InputCursor  int // byte offset of the caret while focused
+	// TextareaScroll is the first visible display row of a focused or scrolled
+	// textarea. Other text controls leave it at zero.
+	TextareaScroll int
 	// Selected file metadata for input type=file. The token names an
 	// app-registered reader in the host; the engine never sees a path or bytes.
 	FileName  string

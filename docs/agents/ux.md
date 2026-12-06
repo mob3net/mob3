@@ -482,9 +482,10 @@ agreement, the non-negotiable constraints and the change protocol.
   redoes it; undo history is per field, bounded, and dropped when the page
   changes. Enter submits from other fields but inserts a newline at the caret in
   a textarea. Textareas render as at least two rows (an explicit `rows` value
-  up to 12 is honoured) and wrap
-  their value; only the visible rows are produced, so typing into a huge value
-  stays cheap. A text-like control with an explicit CSS width pads its widget
+  up to 12 is honoured) and wrap their value; when the value is taller than the
+  widget, the caret keeps its row in view and the mouse wheel over the field
+  scrolls it instead of the page. The scan is bounded so typing into a huge
+  value stays cheap. A text-like control with an explicit CSS width pads its widget
   to that width; in a flex row it fills the width allocated by flex (the home
   search box is `flex:1` beside the `Go` button). `Tab`/`Shift-Tab` move
   through links and form controls in document order, wrapping at the ends;

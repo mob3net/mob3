@@ -531,6 +531,30 @@ cd</textarea></form></body></html>`)
 	}
 }
 
+func TestTextareaArrowKeysScrollTallValue(t *testing.T) {
+	value := "Row 01\nRow 02\nRow 03\nRow 04\nRow 05\nRow 06\nRow 07\nRow 08\nRow 09\nRow 10\nRow 11\nRow 12\nRow 13\nRow 14\nRow 15\nRow 16"
+	doc := ParseHTML(`<html><body><form action="/go"><textarea name="body">` + value + `</textarea></form></body></html>`)
+	u := mustParse(t, "https://example.com/")
+	b := newTestSession(60, 12)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.rebuild()
+	area := doc.FindFirst("textarea")
+	if area == nil {
+		t.Fatal("textarea not found")
+	}
+	b.setInputFocus(area)
+	if area.TextareaScroll == 0 {
+		t.Fatal("focus did not scroll the caret into view")
+	}
+	for i := 0; i < 16; i++ {
+		b.HandleKey("up")
+	}
+	if area.TextareaScroll != 0 {
+		t.Fatalf("scroll after moving to the first line = %d", area.TextareaScroll)
+	}
+}
+
 func TestPaintInputCursor(t *testing.T) {
 	b := newTestSession(20, 5)
 	b.Layout = &Layout{HasCursor: true, Cursor: Rect{X: 2, Y: 1, W: 1, H: 1}}
