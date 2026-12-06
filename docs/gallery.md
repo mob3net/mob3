@@ -427,9 +427,18 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     <div class="shot-url">example.test/hello</div>
     <div class="shot-page">
       <div class="shot-title">Hello from MOB³</div>
-      <pre class="shot-art">╭────────────╮
-│  hello :)  │
-╰────────────╯</pre>
+      <pre class="shot-art">         ╭────────────────╮
+         │  ╭──────────╮  │
+         │  │  >_      │  │
+         │  │          │  │
+         │  ╰──────────╯  │
+         ╰────────────────╯
+       ╭────────────────────╮
+       │ ░░░░  ░░░░ ◉ TURBO │
+       ╰────────────────────╯
+       ╱────────────────────╲    ╭───╮
+      ╱ ░ ░ ░ ░ ░ ░ ░ ░  ░ ░ ╲   │ ░ │
+     ╱________________________╲  ╰───╯</pre>
       <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
     </div>
     <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
@@ -516,9 +525,18 @@ Open the Config window with `C`, select `Theme*`, press `Ctrl-A`, and paste the 
     "fg": "#66ff66",
     "bg": "#001100",
     "art": [
-      "╭────────────╮",
-      "│  hello :)  │",
-      "╰────────────╯"
+      "         ╭────────────────╮",
+      "         │  ╭──────────╮  │",
+      "         │  │  >_      │  │",
+      "         │  │          │  │",
+      "         │  ╰──────────╯  │",
+      "         ╰────────────────╯",
+      "       ╭────────────────────╮",
+      "       │ ░░░░  ░░░░ ◉ TURBO │",
+      "       ╰────────────────────╯",
+      "       ╱────────────────────╲    ╭───╮",
+      "      ╱ ░ ░ ░ ░ ░ ░ ░ ░  ░ ░ ╲   │ ░ │",
+      "     ╱________________________╲  ╰───╯"
     ]
   }
 }</pre>
