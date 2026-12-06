@@ -67,7 +67,7 @@ func TestParseStartArt(t *testing.T) {
 	got, err := Parse([]byte(`{
 		"version": 1,
 		"colors": {"page.bg": "#ffffff"},
-		"start": {"align": "right", "art": ["  /\\  ", "<b>&</b>"]}
+		"start": {"align": "right", "fg": "#010203", "bg": "#040506", "art": ["  /\\  ", "<b>&</b>"]}
 	}`))
 	if err != nil {
 		t.Fatalf("parse: %v", err)
@@ -75,8 +75,19 @@ func TestParseStartArt(t *testing.T) {
 	if got.Start.Align != "right" {
 		t.Fatalf("align = %q", got.Start.Align)
 	}
+	if got.Start.FG != rgb(1, 2, 3) || got.Start.BG != rgb(4, 5, 6) {
+		t.Fatalf("start colors = %+v / %+v", got.Start.FG, got.Start.BG)
+	}
 	if !reflect.DeepEqual(got.Start.Art, []string{"  /\\  ", "<b>&</b>"}) {
 		t.Fatalf("art = %#v", got.Start.Art)
+	}
+
+	defaults, err := Parse([]byte(`{"version":1,"start":{"art":["x"]}}`))
+	if err != nil {
+		t.Fatalf("parse defaults: %v", err)
+	}
+	if defaults.Start.FG != rgb(0x2f, 0x6f, 0xbf) || defaults.Start.BG.Set {
+		t.Fatalf("default start colors = %+v / %+v", defaults.Start.FG, defaults.Start.BG)
 	}
 }
 
@@ -107,6 +118,8 @@ func TestParseStartArtLimits(t *testing.T) {
 		body string
 	}{
 		{"align", `{"version":1,"start":{"align":"diagonal","art":["x"]}}`},
+		{"fg", `{"version":1,"start":{"fg":"red","art":["x"]}}`},
+		{"bg", `{"version":1,"start":{"bg":"#12","art":["x"]}}`},
 		{"newline", `{"version":1,"start":{"art":["a\nb"]}}`},
 		{"columns", `{"version":1,"start":{"art":["` + long + `"]}}`},
 		{"lines", `{"version":1,"start":{"art":[` + strings.Repeat(`"x",`, len(tooMany)) + `]}}`},
@@ -121,7 +134,7 @@ func TestParseStartArtLimits(t *testing.T) {
 
 func TestMarshalStartArt(t *testing.T) {
 	p := DefaultTheme()
-	p.Start = StartPage{Align: "center", Art: []string{" /\\ ", "<&>"}}
+	p.Start = StartPage{Align: "center", FG: rgb(1, 2, 3), BG: rgb(4, 5, 6), Art: []string{" /\\ ", "<&>"}}
 	data, err := p.Marshal()
 	if err != nil {
 		t.Fatalf("marshal: %v", err)

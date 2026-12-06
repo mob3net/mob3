@@ -2,6 +2,7 @@ package engine
 
 import (
 	"context"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -13,8 +14,12 @@ import (
 func TestStartPageArtUsesTheme(t *testing.T) {
 	defer SetTheme(theme.DefaultTheme())
 	doc := theme.DefaultTheme()
-	doc.Palette.Engine.StartArtFG = protocol.Color{R: 1, G: 2, B: 3, A: 255, Set: true}
-	doc.Start = theme.StartPage{Align: "right", Art: []string{"  /\\  ", "█ <&>"}}
+	doc.Start = theme.StartPage{
+		Align: "right",
+		FG:    protocol.Color{R: 1, G: 2, B: 3, A: 255, Set: true},
+		BG:    protocol.Color{R: 4, G: 5, B: 6, A: 255, Set: true},
+		Art:   []string{"  /\\  ", "█ <&>"},
+	}
 	SetTheme(doc)
 
 	got := startPageHTML()
@@ -22,6 +27,7 @@ func TestStartPageArtUsesTheme(t *testing.T) {
 		`<pre class="start-art">  /\  `,
 		`█ &lt;&amp;&gt;`,
 		`color: #010203`,
+		`background: #040506`,
 		`text-align: right`,
 	} {
 		if !strings.Contains(got, want) {
@@ -51,6 +57,54 @@ func startArtY(t *testing.T, align string, viewportH int) int {
 	}
 	t.Fatalf("art text not found for %q", align)
 	return 0
+}
+
+func TestStartPageArtTransparentBackground(t *testing.T) {
+	defer SetTheme(theme.DefaultTheme())
+	doc := theme.DefaultTheme()
+	doc.Start = theme.StartPage{Align: "center", FG: protocol.Color{R: 1, G: 2, B: 3, A: 255, Set: true}, Art: []string{"ART"}}
+	SetTheme(doc)
+	got := startPageHTML()
+	if !strings.Contains(got, "background: transparent") {
+		t.Fatalf("art background is not transparent:\n%s", got)
+	}
+	if !strings.Contains(got, "background: #ffffff") {
+		t.Fatalf("page background missing:\n%s", got)
+	}
+}
+
+func TestArtOnlyStartPageUsesThemeBackground(t *testing.T) {
+	defer SetTheme(theme.DefaultTheme())
+	doc := theme.DefaultTheme()
+	doc.Palette.Engine.PageBG = protocol.Color{R: 1, G: 2, B: 3, A: 255, Set: true}
+	doc.Start = theme.StartPage{
+		Align: "center",
+		FG:    protocol.Color{R: 4, G: 5, B: 6, A: 255, Set: true},
+		BG:    protocol.Color{R: 7, G: 8, B: 9, A: 255, Set: true},
+		Art:   []string{"ART"},
+	}
+	SetTheme(doc)
+	u, _ := url.Parse("about:home")
+	page := AssembleAboutPage(context.Background(), nil, u, "", nil, 0, false)
+	ly := BuildLayoutViewportDeadline(page.Root, page.Author, 40, 20, false, time.Time{})
+	if ly.PageBG != RGB(1, 2, 3) {
+		t.Fatalf("page background = %+v", ly.PageBG)
+	}
+	found := false
+	for _, f := range ly.Frags {
+		if f.Kind == FragText && strings.Contains(f.Text, "ART") {
+			found = true
+			if f.Style == nil || f.Style.Color != RGB(4, 5, 6) {
+				t.Fatalf("art color = %+v", f.Style)
+			}
+			if f.Style.Background != RGB(7, 8, 9) {
+				t.Fatalf("art background = %+v", f.Style.Background)
+			}
+		}
+	}
+	if !found {
+		t.Fatal("art text was not laid out")
+	}
 }
 
 func TestStartPageArtVerticalPosition(t *testing.T) {

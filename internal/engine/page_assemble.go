@@ -49,9 +49,10 @@ func AssembleAboutPage(ctx context.Context, fetcher PageFetcher, u *url.URL, ver
 	}
 	page := &Page{URL: u, Base: u, Root: root, Title: title, RawHTML: doc, Status: 200}
 	page.Author = CollectStylesheets(ctx, fetcher, root, page.Base)
-	if home {
-		// The start page uses the reader-mode stylesheet exactly, so it gets the
-		// same narrow article column and typography as an extracted article.
+	if home && len(activeTheme.Start.Art) == 0 {
+		// The normal start page uses the reader-mode stylesheet exactly, so it
+		// gets the same narrow article column and typography as an extracted
+		// article. Art-only pages provide their own background and layout.
 		page.Author = append(page.Author, ReaderRules...)
 	}
 	return page

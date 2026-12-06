@@ -36,6 +36,8 @@ and `-png` never load a profile, so they keep the built-in theme.
   },
   "start": {
     "align": "center",
+    "fg": "#7cc4ff",
+    "bg": "#101820",
     "art": ["  /\\  ", " <  > ", "  \\/  "]
   }
 }
@@ -67,9 +69,15 @@ your own HTML, set the Home page to a page you control.
 ```json
 "start": {
   "align": "center",
+  "fg": "#ffd166",
+  "bg": "#1a1320",
   "art": ["  /\\_/\\  ", " ( o.o ) ", "  > ^ <  "]
 }
 ```
+
+`fg` colors the art and defaults to the built-in blue. `bg` sets the art
+background and defaults to transparent, so `page.bg` shows through. The
+`page.bg` token still fills the whole page viewport.
 
 `align` accepts nine positions:
 
@@ -91,7 +99,8 @@ Limits and rules:
 - art is plain text, never ANSI
 - art keeps its Unicode with `-no-unicode`
 - art wider than the terminal is clipped, not wrapped
-- `start.art.fg` sets the art colour
+- `start.fg` sets the art foreground
+- `start.bg` sets the art background; omit it to let `page.bg` show through
 
 ## Chrome tokens
 
@@ -243,7 +252,6 @@ always wins.
 | `control.selected.fg` | Selected option text |
 | `iframe.fg` | Reserved iframe label text |
 | `iframe.bg` | Reserved iframe box and border |
-| `start.art.fg` | Start-page art |
 | `page.white` | Contrast fallback text on dark surfaces |
 
 ## Compatibility

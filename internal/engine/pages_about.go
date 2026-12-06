@@ -440,15 +440,20 @@ func startPageHTML() string {
 	case "bottom":
 		marginTop = fmt.Sprintf("calc(100vh - %dem)", lines)
 	}
+	artFG := hexColor(engineColor(activeTheme.Start.FG))
+	artBG := "transparent"
+	if activeTheme.Start.BG.Set {
+		artBG = hexColor(engineColor(activeTheme.Start.BG))
+	}
 	art := EscapeHTML(strings.Join(activeTheme.Start.Art, "\n"))
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html><head><title>MOB3</title>
 <style>
-html, body { margin: 0; padding: 0; }
-.start-art { color: %s; width: 100%%; margin: 0; margin-top: %s; text-align: %s; line-height: 1; white-space: pre; overflow: hidden; }
+html, body { margin: 0; padding: 0; background: %s; }
+.start-art { color: %s; background: %s; width: 100%%; margin: 0; margin-top: %s; text-align: %s; line-height: 1; white-space: pre; overflow: hidden; }
 </style>
 </head><body><pre class="start-art">%s</pre></body></html>`,
-		hexColor(activePalette.StartArtFG), marginTop, horizontal, art)
+		hexColor(activePalette.PageBG), artFG, artBG, marginTop, horizontal, art)
 }
 
 func BlockedPageHTML(rawURL, reason string, status int) string {

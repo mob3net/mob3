@@ -36,14 +36,15 @@ type enginePalette struct {
 	ControlSelectedBG                Color
 	ControlSelectedFG                Color
 	IFrameFG, IFrameBG               Color
-	StartArtFG                       Color
 	White                            Color
 }
 
+func engineColor(v protocol.Color) Color {
+	return Color{R: v.R, G: v.G, B: v.B, A: v.A, Set: v.Set}
+}
+
 func enginePaletteFrom(p theme.EnginePalette) enginePalette {
-	c := func(v protocol.Color) Color {
-		return Color{R: v.R, G: v.G, B: v.B, A: v.A, Set: v.Set}
-	}
+	c := engineColor
 	return enginePalette{
 		PageBG: c(p.PageBG), PageFG: c(p.PageFG),
 		LinkFG: c(p.LinkFG), MutedFG: c(p.MutedFG),
@@ -70,8 +71,7 @@ func enginePaletteFrom(p theme.EnginePalette) enginePalette {
 		ControlCheckedBG: c(p.ControlCheckedBG), ControlCheckedFG: c(p.ControlCheckedFG),
 		ControlSelectedBG: c(p.ControlSelectedBG), ControlSelectedFG: c(p.ControlSelectedFG),
 		IFrameFG: c(p.IFrameFG), IFrameBG: c(p.IFrameBG),
-		StartArtFG: c(p.StartArtFG),
-		White:      c(p.White),
+		White: c(p.White),
 	}
 }
 

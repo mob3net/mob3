@@ -420,6 +420,8 @@ object replaces the built-in start-page content with plain-text art:
 ```json
 "start": {
   "align": "center",
+  "fg": "#7cc4ff",
+  "bg": "#101820",
   "art": ["  /\\  ", " <  > ", "  \\/  "]
 }
 ```
@@ -429,9 +431,9 @@ object replaces the built-in start-page content with plain-text art:
 `top`, `bottom`, `left` and `right` forms are aliases for the matching centered
 position and are recalculated when the terminal is resized. Art is limited to
 32 lines, 200 runes per line and 8 KiB, with terminal controls and bidi
-characters stripped. The `start.art.fg` token sets its color. When art is
-present, the built-in heading, getting-started list and search form are
-omitted. To show art with your own HTML, set the Home page to a page you
+characters stripped. `start.fg` sets the art color and `start.bg` sets its
+background; omit `bg` to let `page.bg` show through. When art is present, the
+built-in heading, getting-started list and search form are omitted. To show art with your own HTML, set the Home page to a page you
 control. A theme is saved in the profile like the other starred rows. See
 [themes](themes.md) for the complete token reference, art rules and
 compatibility notes.

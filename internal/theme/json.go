@@ -31,7 +31,12 @@ type Theme struct {
 
 // DefaultTheme is the built-in theme with its document metadata.
 func DefaultTheme() Theme {
-	return Theme{Version: Version, Name: "Default", Palette: Default()}
+	return Theme{
+		Version: Version,
+		Name:    "Default",
+		Palette: Default(),
+		Start:   StartPage{FG: rgb(0x2f, 0x6f, 0xbf)},
+	}
 }
 
 type document struct {
@@ -43,6 +48,8 @@ type document struct {
 
 type startDocument struct {
 	Align string   `json:"align,omitempty"`
+	FG    string   `json:"fg,omitempty"`
+	BG    string   `json:"bg,omitempty"`
 	Art   []string `json:"art,omitempty"`
 }
 
@@ -107,6 +114,21 @@ func parseStart(doc startDocument) (StartPage, error) {
 	if !ok {
 		return StartPage{}, fmt.Errorf("theme start align must be one of top-left, top, top-right, left, center, right, bottom-left, bottom, bottom-right")
 	}
+	start := StartPage{Align: align, FG: rgb(0x2f, 0x6f, 0xbf)}
+	if doc.FG != "" {
+		fg, err := parseHex(doc.FG)
+		if err != nil {
+			return StartPage{}, fmt.Errorf("theme start fg: %w", err)
+		}
+		start.FG = fg
+	}
+	if doc.BG != "" {
+		bg, err := parseHex(doc.BG)
+		if err != nil {
+			return StartPage{}, fmt.Errorf("theme start bg: %w", err)
+		}
+		start.BG = bg
+	}
 	if len(doc.Art) > MaxArtLines {
 		return StartPage{}, fmt.Errorf("theme art has %d lines, maximum is %d", len(doc.Art), MaxArtLines)
 	}
@@ -126,7 +148,8 @@ func parseStart(doc startDocument) (StartPage, error) {
 		}
 		lines = append(lines, line)
 	}
-	return StartPage{Align: align, Art: lines}, nil
+	start.Art = lines
+	return start, nil
 }
 
 // normalizeAlign accepts the nine positions and the common side aliases.
@@ -170,14 +193,24 @@ func (t Theme) Marshal() ([]byte, error) {
 		Colors:  make(map[string]string, len(colorTokens)),
 	}
 	for _, token := range colorTokens {
-		doc.Colors[token.name] = themeHex(*token.field(&t.Palette))
+		c := *token.field(&t.Palette)
+		if c.Set {
+			doc.Colors[token.name] = themeHex(c)
+		}
 	}
 	if len(t.Start.Art) > 0 {
 		align := t.Start.Align
 		if align == "" {
 			align = "center"
 		}
-		doc.Start = &startDocument{Align: align, Art: append([]string(nil), t.Start.Art...)}
+		start := &startDocument{Align: align, Art: append([]string(nil), t.Start.Art...)}
+		if t.Start.FG.Set {
+			start.FG = themeHex(t.Start.FG)
+		}
+		if t.Start.BG.Set {
+			start.BG = themeHex(t.Start.BG)
+		}
+		doc.Start = start
 	}
 	return json.MarshalIndent(doc, "", "  ")
 }

@@ -142,7 +142,6 @@ var colorTokens = []colorToken{
 	{"control.selected.fg", func(p *Palette) *protocol.Color { return &p.Engine.ControlSelectedFG }},
 	{"iframe.fg", func(p *Palette) *protocol.Color { return &p.Engine.IFrameFG }},
 	{"iframe.bg", func(p *Palette) *protocol.Color { return &p.Engine.IFrameBG }},
-	{"start.art.fg", func(p *Palette) *protocol.Color { return &p.Engine.StartArtFG }},
 	{"page.white", func(p *Palette) *protocol.Color { return &p.Engine.White }},
 }
 

@@ -5,9 +5,11 @@ package theme
 
 import "github.com/mob3net/mob3/v7/internal/protocol"
 
-// StartPage holds optional art shown above the built-in home page.
+// StartPage holds optional art shown instead of the built-in start page.
 type StartPage struct {
 	Align string
+	FG    protocol.Color
+	BG    protocol.Color
 	Art   []string
 }
 
@@ -123,7 +125,6 @@ type EnginePalette struct {
 	ControlSelectedBG                protocol.Color
 	ControlSelectedFG                protocol.Color
 	IFrameFG, IFrameBG               protocol.Color
-	StartArtFG                       protocol.Color
 	White                            protocol.Color
 }
 
@@ -271,7 +272,6 @@ func Default() Palette {
 			ControlSelectedFG:       rgb(0x1f, 0x23, 0x28),
 			IFrameFG:                rgb(0x9a, 0xa0, 0xa6),
 			IFrameBG:                rgb(0x00, 0x00, 0x00),
-			StartArtFG:              rgb(0x2f, 0x6f, 0xbf),
 			White:                   rgb(0xff, 0xff, 0xff),
 		},
 	}
