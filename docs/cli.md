@@ -28,7 +28,7 @@ falls back to dump mode and prints the rendered page.
 | `-g string` | `none` | Alias for `-graphics` |
 | `-no-js` | off | Disable page script fetching and execution |
 | `-no-pdf` | off | Disable the built-in PDF text viewer and show the download prompt instead |
-| `-no-unicode` | off | Use ASCII glyphs in MOB3 chrome and form controls |
+| `-no-unicode` | off | Use ASCII glyphs in MOB3 chrome, form controls and generated page decoration |
 | `-reader` | off | Start in reader mode |
 | `-dark` | off | Start in dark mode |
 | `-ignore-blocks` | off | Load anti-bot/CAPTCHA pages instead of the blocked page |

@@ -28,7 +28,7 @@ func svgLabel(n *Node) (label string, visible bool) {
 		// An aria-label on an icon-only SVG is an accessibility name, not page
 		// text. Rendering it into a tiny icon slot truncates it into garbage,
 		// so use a compact icon marker instead.
-		return "▣", true
+		return uiGlyph("▣", "#"), true
 	}
 	return "", true
 }
@@ -73,7 +73,7 @@ func (c *inlineCtx) addImage(n *Node, st *Style) {
 			// An explicitly sized broken image gets a small placeholder;
 			// 1-cell decorative images (tracking pixels) stay invisible.
 			if w >= 2 || h >= 2 {
-				c.addLabel("░", st, n)
+				c.addLabel(uiGlyph("░", "#"), st, n)
 			}
 			return
 		}
@@ -125,7 +125,7 @@ func (l *Layouter) blockImage(n *Node, x, y, w int) int {
 		iw, ih := imageSize(n, st, w, l.imageCapWidth())
 		if alt == "" {
 			if iw >= 2 || ih >= 2 {
-				l.addText(x, y, "░", st, n)
+				l.addText(x, y, uiGlyph("░", "#"), st, n)
 				return 1
 			}
 			return 0

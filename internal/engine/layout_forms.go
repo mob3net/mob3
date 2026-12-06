@@ -692,12 +692,13 @@ func inputTextDisplay(n *Node, typ string) (string, int, bool) {
 // value starts, so a click can be mapped back into the value.
 func inputTextWindow(n *Node, typ string) (display string, start, cursorCol int, hasCursor bool) {
 	val := InputValue(n)
+	passwordMask := uiGlyph("•", "*")
 	if !n.InputFocused {
 		if val == "" {
 			val = n.Attr("placeholder")
 		}
 		if typ == "password" {
-			val = strings.Repeat("•", utf8.RuneCountInString(val))
+			val = strings.Repeat(passwordMask, utf8.RuneCountInString(val))
 		}
 		if val == "" {
 			val = strings.Repeat(" ", 10)
@@ -716,8 +717,8 @@ func inputTextWindow(n *Node, typ string) (display string, start, cursorCol int,
 	}
 	if typ == "password" {
 		before := utf8.RuneCountInString(val[:cur])
-		val = strings.Repeat("•", utf8.RuneCountInString(val))
-		cur = len(strings.Repeat("•", before))
+		val = strings.Repeat(passwordMask, utf8.RuneCountInString(val))
+		cur = len(strings.Repeat(passwordMask, before))
 	}
 	runes := []rune(val)
 	curRune := utf8.RuneCountInString(val[:cur])
@@ -1012,7 +1013,7 @@ func FormLabel(n *Node) string {
 		if chosen == "" {
 			chosen = "select"
 		}
-		return "[ " + chosen + " ▾ ]"
+		return "[ " + chosen + " " + uiGlyph("▾", "v") + " ]"
 	case "textarea":
 		txt := textwidth.Truncate(InputValue(n), 80)
 		if txt == "" && !n.InputFocused {

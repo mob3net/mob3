@@ -212,7 +212,11 @@ func EncodeFrame(f protocol.Frame, color, attrs bool) []string {
 					}
 				}
 				if c.Flags&protocol.CellImg != 0 {
-					b.WriteRune('▒')
+					if noUnicodeEnabled() {
+						b.WriteRune('#')
+					} else {
+						b.WriteRune('▒')
+					}
 				} else {
 					b.WriteRune(r)
 				}

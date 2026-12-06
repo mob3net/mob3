@@ -137,6 +137,7 @@ func Run(args []string) int {
 		o.Explicit["graphics"] = true
 	}
 	engine.SetNoUnicode(o.NoUnicode)
+	frontend.SetNoUnicode(o.NoUnicode)
 	if o.PDFFile != "" {
 		if o.Profile != "" {
 			fmt.Fprintln(os.Stderr, "mob3: -pdf-file and -profile are mutually exclusive")

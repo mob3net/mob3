@@ -24,6 +24,7 @@ pre { color: #57606a; white-space: pre-wrap; }
 // extraCSS is appended to AppPageCSS for page-specific rules. title and body
 // are inserted as given; callers escape anything derived from a page or URL.
 func AppPageHTML(title, extraCSS, body string) string {
+	title, body = uiASCII(title), uiASCII(body)
 	var b strings.Builder
 	b.WriteString("<!DOCTYPE html><html><head><title>")
 	b.WriteString(EscapeHTML(title))

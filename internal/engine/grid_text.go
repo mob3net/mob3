@@ -40,7 +40,7 @@ func GridLines(g *Grid) []string {
 				r = ' '
 			}
 			if c.Img {
-				sb.WriteRune('▒')
+				sb.WriteString(uiGlyph("▒", "#"))
 			} else {
 				sb.WriteRune(r)
 			}

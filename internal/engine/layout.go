@@ -558,10 +558,10 @@ func (l *Layouter) addBlockBorder(x, y, w, h, bl, br, bt, bb int, c Color) {
 		return
 	}
 	if left {
-		l.addRule(x, start, 1, end-start+1, "│", c)
+		l.addRule(x, start, 1, end-start+1, uiGlyph("│", "|"), c)
 	}
 	if right {
-		l.addRule(x+w-1, start, 1, end-start+1, "│", c)
+		l.addRule(x+w-1, start, 1, end-start+1, uiGlyph("│", "|"), c)
 	}
 }
 

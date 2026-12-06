@@ -13,9 +13,9 @@ func listMarker(st *Style, n *Node) string {
 	case "none":
 		return ""
 	case "circle":
-		return "◦"
+		return uiGlyph("◦", "-")
 	case "square":
-		return "▪"
+		return uiGlyph("▪", "-")
 	case "decimal", "decimal-leading-zero":
 		return strconv.Itoa(listIndex(n)) + "."
 	case "lower-alpha", "lower-latin":
@@ -27,7 +27,7 @@ func listMarker(st *Style, n *Node) string {
 	case "upper-roman":
 		return strings.ToUpper(roman(listIndex(n))) + "."
 	default:
-		return "•"
+		return uiGlyph("•", "-")
 	}
 }
 

@@ -827,6 +827,33 @@ func TestLayoutChromeNoUnicode(t *testing.T) {
 	}
 }
 
+func TestSelectNoUnicodeMarkers(t *testing.T) {
+	st := chromeState()
+	st.NoUnicode = true
+	view := &SelectView{Options: []string{"One", "Two", "Three"}, Selected: 1, Index: 1}
+	layout := LayoutSelect(st, view)
+	c := newCanvas(st.Width, st.Height)
+	c.noUnicode = true
+	DrawSelect(c, st, view)
+	var text strings.Builder
+	for _, cell := range c.cells {
+		if cell.R != 0 {
+			text.WriteRune(cell.R)
+		}
+	}
+	for _, want := range []string{">", "*"} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("ASCII select %q does not contain %q", text.String(), want)
+		}
+	}
+	if strings.ContainsAny(text.String(), "›✓●↑↓·") {
+		t.Fatalf("ASCII select still has Unicode: %q", text.String())
+	}
+	if layout.BoxW <= 0 {
+		t.Fatal("select layout is empty")
+	}
+}
+
 func TestDownloadHeaderBadge(t *testing.T) {
 	st := chromeState()
 	st.DownloadCount = 2

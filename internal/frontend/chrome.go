@@ -847,9 +847,12 @@ func (c *chromeCanvas) hgradient(x, y, w, h int, from, to protocol.Color) {
 var asciiUIReplacer = strings.NewReplacer(
 	"←", "<", "→", ">", "↑", "^", "↓", "v",
 	"⟳", "R", "⌂", "H", "×", "x", "·", "|",
-	"−", "-", "☑", "[x]", "☐", "[ ]", "◉", "(*)", "○", "( )",
-	"█", "#", "░", ".", "✓", "x", "✗", "x", "⚠", "!",
-	"▶", ">", "◀", "<", "▸", ">", "▾", "v", "…", "...",
+	"−", "-", "–", "-", "—", "-", "…", "...",
+	"☑", "[x]", "☐", "[ ]", "◉", "(*)", "○", "( )",
+	"●", "*", "›", ">", "✓", "*", "▾", "v",
+	"█", "#", "░", ".", "▒", "#", "⚠", "!",
+	"▶", ">", "◀", "<", "▸", ">",
+	"“", "\"", "”", "\"", "‘", "'", "’", "'", "✗", "x",
 )
 
 func asciiUIText(s string) string { return asciiUIReplacer.Replace(s) }
@@ -868,8 +871,12 @@ func asciiUIRune(r rune) rune {
 		return 'R'
 	case '⌂':
 		return 'H'
-	case '×', '✓', '✗':
+	case '×', '✗':
 		return 'x'
+	case '✓', '●':
+		return '*'
+	case '›':
+		return '>'
 	case '·':
 		return '|'
 	case '−':

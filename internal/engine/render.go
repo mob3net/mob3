@@ -611,7 +611,7 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 				if yy < topRow || yy >= bottomRow || yy >= g.H {
 					continue
 				}
-				g.putRule(f.X, yy, '│', f.Color)
+				g.putRule(f.X, yy, uiRune('│', '|'), f.Color)
 			}
 		case FragText:
 			if y < topRow || y >= bottomRow {
@@ -791,7 +791,7 @@ func paintImageFallback(g *Grid, f *Frag, y, topRow, bottomRow int, pageFG Color
 		if labelY := MaxInt(labelY, topRow); labelY < MinInt(y+f.H, bottomRow) && labelY < g.H {
 			fg = ReadableFG(fg, imagePlaceholderBG)
 			if label == "" {
-				g.Put(f.X+1, labelY, '░', nil, fg, Color{})
+				g.Put(f.X+1, labelY, uiRune('░', '#'), nil, fg, Color{})
 			} else {
 				g.Text(f.X+1, labelY, imageAltLabel(label, MaxInt(1, f.W-2)), f.Node.Style, fg)
 			}
@@ -800,7 +800,7 @@ func paintImageFallback(g *Grid, f *Frag, y, topRow, bottomRow int, pageFG Color
 	}
 	if label == "" {
 		if f.W >= 2 || f.H >= 2 {
-			g.Put(f.X, ty, '░', nil, pageFG, Color{})
+			g.Put(f.X, ty, uiRune('░', '#'), nil, pageFG, Color{})
 		}
 		return
 	}
@@ -852,15 +852,15 @@ func PaintImage(g *Grid, img image.Image, crop image.Rectangle, x, y, w, h, rowS
 				cell.FG = topC
 				cell.BG = topC
 			case topA && botA:
-				cell.R = '▀'
+				cell.R = uiRune('▀', '#')
 				cell.FG = topC
 				cell.BG = botC
 			case topA:
-				cell.R = '▀'
+				cell.R = uiRune('▀', '#')
 				cell.FG = topC
 				cell.BG = under
 			default:
-				cell.R = '▄'
+				cell.R = uiRune('▄', '#')
 				cell.FG = botC
 				cell.BG = under
 			}

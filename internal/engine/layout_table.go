@@ -15,6 +15,20 @@ const (
 
 // ruleGlyph returns the light box-drawing glyph for a junction mask.
 func ruleGlyph(mask int) rune {
+	if NoUnicode() {
+		switch mask {
+		case ruleUp | ruleDown:
+			return '|'
+		case ruleLeft | ruleRight:
+			return '-'
+		case ruleUp, ruleDown:
+			return '|'
+		case ruleLeft, ruleRight:
+			return '-'
+		default:
+			return '+'
+		}
+	}
 	switch mask {
 	case ruleUp | ruleDown | ruleLeft | ruleRight:
 		return '┼'
@@ -52,6 +66,12 @@ func ruleGlyph(mask int) rune {
 // junction.
 func ruleMask(r rune) uint8 {
 	switch r {
+	case '|':
+		return ruleUp | ruleDown
+	case '-':
+		return ruleLeft | ruleRight
+	case '+':
+		return ruleUp | ruleDown | ruleLeft | ruleRight
 	case '│':
 		return ruleUp | ruleDown
 	case '─':
@@ -772,7 +792,7 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 			}
 			start := colX[c] - x
 			for p := start; p < start+colW[c] && p < tableW; p++ {
-				glyphs[p] = '─'
+				glyphs[p] = uiRune('─', '-')
 				colors[p] = hr.colors[c]
 			}
 		}
@@ -994,7 +1014,7 @@ func (l *Layouter) table(n *Node, x, y, availW int) int {
 		verts := rowVerts[ri]
 		for b := 0; b <= ncols; b++ {
 			if vUsed[b] && verts[b].Set {
-				l.addRule(boundaryX[b], rowTop[oi], 1, rowH[oi], "│", verts[b])
+				l.addRule(boundaryX[b], rowTop[oi], 1, rowH[oi], uiGlyph("│", "|"), verts[b])
 			}
 		}
 	}
