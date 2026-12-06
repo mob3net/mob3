@@ -1653,3 +1653,15 @@ func TestCycleGraphicsWrapsAvailableModes(t *testing.T) {
 		t.Fatalf("cycle 3 = %v, want sixel", loop.CurrentGraphics)
 	}
 }
+
+func TestPromptPastesAsOneLine(t *testing.T) {
+	s := &recordSession{}
+	loop := &Tab{Session: s}
+	loop.State.Page = protocol.State{URL: "https://old.example/", FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2}
+	loop.promptOverlay.start(loop, false)
+	loop.handleShellKey("paste:https://example.com/a\nb\tc")
+	want := "https://example.com/a b c"
+	if loop.promptText != want || loop.promptCursor != len(want) || loop.promptSelectAll {
+		t.Fatalf("paste = %q cursor=%d select=%v", loop.promptText, loop.promptCursor, loop.promptSelectAll)
+	}
+}
