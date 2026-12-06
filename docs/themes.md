@@ -102,6 +102,36 @@ Limits and rules:
 - `start.fg` sets the art foreground
 - `start.bg` sets the art background; omit it to let `page.bg` show through
 
+## Ready-to-paste example
+
+Open the theme editor, press `Ctrl-A` and paste the complete theme below.
+Press `Esc` twice to return to the page.
+
+### Dark hello example
+
+```json
+{
+  "version": 1,
+  "name": "Night greeting",
+  "colors": {
+    "page.bg": "#0f141a",
+    "canvas.light": "#0f141a",
+    "canvas.dark": "#0f141a",
+    "chrome.footer.bg": "#0f141a",
+    "chrome.footer.fg": "#9aa4b2"
+  },
+  "start": {
+    "align": "center",
+    "fg": "#00ff00",
+    "art": [
+      "╭────────────╮",
+      "│  hello :)  │",
+      "╰────────────╯"
+    ]
+  }
+}
+```
+
 ## Chrome tokens
 
 | Token | Used for |
