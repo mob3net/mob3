@@ -20,6 +20,19 @@ func (l *Loader) LoadInlineSVGs(root *Node) {
 	l.SVGMu.Lock()
 	defer l.SVGMu.Unlock()
 	nodes := root.FindAll(func(n *Node) bool { return n.Tag == "svg" })
+	// Count only rasters still attached to this tree. Scripts that rebuild a
+	// widget replace its SVG nodes, and lifetime counters would eventually
+	// exhaust the budget and make the replacement avatars disappear.
+	l.SVGPixels = 0
+	l.SVGCount = 0
+	for _, n := range nodes {
+		if n.Img == nil {
+			continue
+		}
+		b := n.Img.Bounds()
+		l.SVGPixels += int64(b.Dx()) * int64(b.Dy())
+		l.SVGCount++
+	}
 	for _, n := range nodes {
 		if n.Img != nil || n.ImgFailed {
 			continue

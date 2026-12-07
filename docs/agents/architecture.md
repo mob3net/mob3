@@ -415,7 +415,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/engine/loader_images.go` | Image loading subsystem: task collection, request context, concurrent fetch/decode, fit, viewport ordering and the in-flight byte budget. |
 | `internal/engine/loader_page.go` | `PageFetcher` implementation for page assembly, script/stylesheet collection, body decoding and JavaScript MIME checks. |
 | `internal/engine/loader_pdf.go` | PDF page bridge over `AssemblePDFPage`. |
-| `internal/engine/loader_svg.go` | Per-page inline-SVG rasterization with pixel/count budgets. |
+| `internal/engine/loader_svg.go` | Per-page inline-SVG rasterization with pixel/count budgets, counted against the SVG nodes currently attached so re-rendered widgets regain their raster budget. |
 | `internal/engine/loader_certs.go` | Loader trust-store selection and label. |
 | `internal/engine/loader_decode.go` | Charset decoding, single-byte charset table and JavaScript MIME classification. |
 | `internal/engine/budget_manager.go` | `BudgetManager`: in-process division of the JS, history-cache, image-byte and inline-SVG pools across active sessions; the host resource cache stays shared. One session gets the old percentages, two sessions halve each pool. `Session.applyBudgetShare` installs a share on the runtime, page cache and loader. Per-tab engine children (tabs and MCP) skip the split because each is its own process with its own `-mem-limit`. |

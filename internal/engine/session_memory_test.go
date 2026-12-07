@@ -112,3 +112,25 @@ func TestTakeScavengePendingConsumesOnce(t *testing.T) {
 		t.Fatal("scavenge request survived its use")
 	}
 }
+
+func TestInlineSVGBudgetFollowsLiveTree(t *testing.T) {
+	l := newTestLoader()
+	l.NoImages = false
+	l.SVGBudgetPixels = 10000
+	svg := `<svg viewBox="0 0 100 100"><rect width="100" height="100"/></svg>`
+
+	first := ParseHTML(svg)
+	l.LoadInlineSVGs(first)
+	if n := first.FindFirst("svg"); n == nil || n.Img == nil {
+		t.Fatal("first inline SVG was not rasterized")
+	}
+
+	// Scripts that rebuild a widget replace its SVG nodes. The detached
+	// raster must not keep consuming the page budget, or the replacement
+	// images are marked failed and disappear.
+	second := ParseHTML(svg)
+	l.LoadInlineSVGs(second)
+	if n := second.FindFirst("svg"); n == nil || n.Img == nil {
+		t.Fatal("replacement inline SVG was refused the freed budget")
+	}
+}
