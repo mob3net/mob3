@@ -195,8 +195,7 @@ page_description() {
     install) text="Install MOB³ from a release archive, the Docker image ghcr.io/mob3net/mob3, or a source build of the static Go binary." ;;
     cli) text="Every MOB³ command-line flag with its default and limits, including -graphics, -mcp, -dump, -png, -no-js and -layout-budget." ;;
     keys) text="MOB³ keyboard and mouse reference: vim-style scrolling, link focus, the URL prompt, find, reader mode, dark mode and text selection." ;;
-    themes) text="Customise MOB³ with a JSON theme: the full colour token reference, start-page art, limits, editor workflow and compatibility rules." ;;
-    gallery) text="Ready-to-paste MOB³ themes: Default, Dracula, Green Phosphor, Gruvbox, Nord and Tokyo Night, with previews and copyable JSON." ;;
+    themes) text="Ready-to-paste MOB³ themes and the full JSON theme reference: colours, start-page art, limits, editor workflow and compatibility rules." ;;
     automation) text="Drive MOB³ headlessly with its MCP server: navigation, snapshots, clicking, form filling, screenshots and setup for AI clients." ;;
     security) text="How MOB³ handles cookies, TLS, storage and untrusted pages in memory, and why it is not a secure browser or a sandbox." ;;
     sites) text="Which pages render well in MOB³ and which do not: supported HTML, CSS and JavaScript, plus how blocked or heavy sites appear." ;;
@@ -230,7 +229,7 @@ derive_description() {
   printf '%s' "$text" | awk '{ if (length($0) <= 155) { print; exit } s = substr($0, 1, 155); sub(/ [^ ]*$/, "", s); print s "…" }'
 }
 
-docs_order=(index use-cases architecture install cli keys keymaps themes gallery automation security sites development)
+docs_order=(index use-cases architecture install cli keys keymaps themes automation security sites development)
 
 sidebar_for() {
   local current="$1" name title active

@@ -24,7 +24,7 @@ func TestEveryColorTokenDocumented(t *testing.T) {
 }
 
 func TestGalleryThemesParse(t *testing.T) {
-	data, err := os.ReadFile("../../docs/gallery.md")
+	data, err := os.ReadFile("../../docs/themes.md")
 	if err != nil {
 		t.Fatalf("read theme gallery: %v", err)
 	}

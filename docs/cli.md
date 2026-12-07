@@ -451,5 +451,5 @@ built-in heading, getting-started list and search form are omitted. To show art 
 control. Built-in `about:` pages keep their default colours and do not follow
 the theme, except an art start page. A theme is saved in the profile like the
 other starred rows. See
-[themes](themes.md) for the complete token reference, art rules and
+[themes and gallery](themes.md) for the complete token reference, art rules and
 compatibility notes.

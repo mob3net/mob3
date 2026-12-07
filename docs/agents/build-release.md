@@ -95,7 +95,7 @@ agreement, the non-negotiable constraints and the change protocol.
   source logo if it changes; do not hotlink GitHub, `interactive32.com` or
   attachment URLs from the page head.
   The header is a flexible bar: the brand alone on the left, then a right-hand
-  group with Docs (`/docs/`), GitHub, Releases, Themes (`/docs/gallery.html`),
+  group with Docs (`/docs/`), GitHub, Releases, Themes (`/docs/themes.html`),
   Contact (`mailto:info@mob3.net`), the docs menu button, the compact search box and
   finally the theme toggle pinned to the far edge. The search sits immediately
   before the theme toggle and its results anchor under it. There is
