@@ -58,6 +58,8 @@ type profileState struct {
 	Storage   storedStorage
 	Theme     storedTheme
 	Keys      storedKeys
+	View      storedView
+	ViewSet   bool
 }
 
 type storedTheme struct {
@@ -66,6 +68,40 @@ type storedTheme struct {
 
 type storedKeys struct {
 	JSON string `json:"json,omitempty"`
+}
+
+// storedView keeps inverse defaults so an absent field means shown/enabled.
+type storedView struct {
+	HideFixed       bool `json:"hide_fixed,omitempty"`
+	NoSticky        bool `json:"no_sticky,omitempty"`
+	HideBackgrounds bool `json:"hide_backgrounds,omitempty"`
+	ImagesOverText  bool `json:"images_over_text,omitempty"`
+}
+
+func (v storedView) prefs() protocol.ViewPrefs {
+	prefs := protocol.DefaultViewPrefs
+	if v.HideFixed {
+		prefs &^= protocol.ViewPrefFixed
+	}
+	if v.NoSticky {
+		prefs &^= protocol.ViewPrefSticky
+	}
+	if v.HideBackgrounds {
+		prefs &^= protocol.ViewPrefBackgrounds
+	}
+	if v.ImagesOverText {
+		prefs &^= protocol.ViewPrefDegradeImages
+	}
+	return prefs
+}
+
+func viewFromPrefs(prefs protocol.ViewPrefs) storedView {
+	return storedView{
+		HideFixed:       prefs&protocol.ViewPrefFixed == 0,
+		NoSticky:        prefs&protocol.ViewPrefSticky == 0,
+		HideBackgrounds: prefs&protocol.ViewPrefBackgrounds == 0,
+		ImagesOverText:  prefs&protocol.ViewPrefDegradeImages == 0,
+	}
 }
 
 type storedCookies struct {
@@ -540,6 +576,11 @@ func (c *profileController) applySections(p *profile.Payload, st profileState) e
 			return err
 		}
 	}
+	if st.ViewSet {
+		if err := p.Set("view", 1, st.View); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -764,6 +805,13 @@ func readProfileState(p *profile.Payload) (profileState, error) {
 		}
 		if len(st.Keys.JSON) > keymap.MaxDocumentBytes {
 			st.Keys.JSON = ""
+		}
+	}
+	if !ignored["view"] {
+		if ok, err := p.Decode("view", &st.View); err != nil {
+			return st, err
+		} else if ok {
+			st.ViewSet = true
 		}
 	}
 	st.Settings = normalizeSettings(st.Settings)
@@ -1026,6 +1074,9 @@ func applyProfileState(o *runOptions, st profileState) {
 			o.KeysJSON = st.Keys.JSON
 		}
 	}
+	if st.ViewSet {
+		o.ViewPrefs = st.View.prefs()
+	}
 }
 
 func applyStoredField(o *runOptions, token, value string) {
@@ -1156,6 +1207,8 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 	if st.Keys.JSON == "" {
 		st.Keys.JSON = o.KeysJSON
 	}
+	st.View = viewFromPrefs(loop.CurrentViewPrefs())
+	st.ViewSet = true
 	st.Settings.Dark = snap.Dark
 	st.Settings.Zoom = snap.ZoomPercent
 	if st.Settings.Zoom == 0 {

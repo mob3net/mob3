@@ -96,6 +96,10 @@ type SessionLoop struct {
 	// KeysJSON is the saved user keymap document; empty means the built-in
 	// bindings are active.
 	KeysJSON string
+	// ViewPrefs is the browser-wide set of page-view options. ViewPrefsSet
+	// distinguishes an explicit all-off set from an uninitialized zero value.
+	ViewPrefs    protocol.ViewPrefs
+	ViewPrefsSet bool
 	// Profile is the app-owned controller shown by the header action. Nil
 	// hides the action for -no-profile.
 	Profile ProfileControl
@@ -476,6 +480,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		NewTabURL:         l.newTabURL,
 		OpenTabForeground: l.newTabForeground,
 		OpenTabBackground: l.newTabBackground,
+		SetView:           l.setViewPrefs,
 		Scroll:            l.scrollTabs,
 		SetGraphics:       l.setGraphics,
 		CycleGraphics:     l.cycleGraphics,
@@ -493,6 +498,39 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		}})
 	}
 	l.sendKeymap(tab)
+	l.sendViewPrefs(tab)
+}
+
+// currentViewPrefs returns the browser-wide view preferences, defaulting to the
+// built-in set for callers that never initialized them.
+func (l *SessionLoop) currentViewPrefs() protocol.ViewPrefs {
+	if !l.ViewPrefsSet {
+		return protocol.DefaultViewPrefs
+	}
+	return l.ViewPrefs
+}
+
+// CurrentViewPrefs exposes the effective view preferences to the app profile.
+func (l *SessionLoop) CurrentViewPrefs() protocol.ViewPrefs { return l.currentViewPrefs() }
+
+// setViewPrefs stores one preference set and applies it to every tab.
+func (l *SessionLoop) setViewPrefs(prefs protocol.ViewPrefs) {
+	l.ViewPrefs = prefs
+	l.ViewPrefsSet = true
+	for _, tab := range l.Tabs {
+		if tab != nil {
+			l.sendViewPrefs(tab)
+		}
+	}
+}
+
+func (l *SessionLoop) sendViewPrefs(tab *Tab) {
+	if tab == nil || tab.Session == nil {
+		return
+	}
+	_ = tab.Session.Send(protocol.Command{Body: protocol.App{
+		Action: protocol.AppSetView, Arg: int(l.currentViewPrefs()),
+	}})
 }
 
 // sendKeymap gives one engine the effective page-action bindings.

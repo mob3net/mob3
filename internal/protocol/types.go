@@ -266,6 +266,21 @@ const (
 	ViewFlagImagesOverText
 )
 
+// ViewPrefs is the browser-wide page-view preference set. Its bits are stable
+// across the front end and each engine tab.
+type ViewPrefs uint8
+
+const (
+	ViewPrefFixed ViewPrefs = 1 << iota
+	ViewPrefSticky
+	ViewPrefBackgrounds
+	ViewPrefDegradeImages
+)
+
+// DefaultViewPrefs shows fixed and sticky elements, paints backgrounds and
+// degrades images when page text or chrome would cover them.
+const DefaultViewPrefs = ViewPrefFixed | ViewPrefSticky | ViewPrefBackgrounds | ViewPrefDegradeImages
+
 // FooterLevel classifies the footer status colour.
 type FooterLevel uint8
 

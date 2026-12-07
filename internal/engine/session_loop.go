@@ -128,6 +128,24 @@ func (b *Session) applySelectResult(v protocol.SelectResult) {
 	b.commitSelectOption(m.options[v.Index])
 }
 
+// applyViewPrefs installs the browser-wide view preferences and rebuilds once
+// if anything changed.
+func (b *Session) applyViewPrefs(prefs protocol.ViewPrefs) {
+	hideFixed := prefs&protocol.ViewPrefFixed == 0
+	noSticky := prefs&protocol.ViewPrefSticky == 0
+	hideBackgrounds := prefs&protocol.ViewPrefBackgrounds == 0
+	degrade := prefs&protocol.ViewPrefDegradeImages != 0
+	if b.HideFixed == hideFixed && b.NoSticky == noSticky &&
+		b.HideBackgrounds == hideBackgrounds && b.DegradeImages == degrade {
+		return
+	}
+	b.HideFixed = hideFixed
+	b.NoSticky = noSticky
+	b.HideBackgrounds = hideBackgrounds
+	b.DegradeImages = degrade
+	b.rebuild()
+}
+
 // handleAppAction applies an application-level action from the front end.
 func (b *Session) handleAppAction(a protocol.App) (bool, error) {
 	switch a.Action {
@@ -189,6 +207,8 @@ func (b *Session) handleAppAction(a protocol.App) (bool, error) {
 		} else {
 			b.status = "Images stay over text"
 		}
+	case protocol.AppSetView:
+		b.applyViewPrefs(protocol.ViewPrefs(a.Arg))
 	case protocol.AppZoomSet:
 		if a.Arg >= 25 && a.Arg <= 200 {
 			b.applyZoom(float64(a.Arg) / 100)

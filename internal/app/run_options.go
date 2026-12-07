@@ -55,6 +55,9 @@ type runOptions struct {
 	Keys     *keymap.Map
 	KeysName string
 	KeysJSON string
+
+	// ViewPrefs is the browser-wide page-view preference set.
+	ViewPrefs protocol.ViewPrefs
 }
 
 func onOff(v bool) string {

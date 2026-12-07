@@ -120,8 +120,8 @@ opens the profile window, which creates a profile, saves immediately, clears
 history, cookies or storage, deletes the profile, sets or changes the password,
 and removes it. Every section the profile knows is saved; there are no
 per-section switches. The profile currently stores
-history, bookmarks, open tabs, settings including the download and upload folders,
-a custom theme, key bindings, cookies and
+history, bookmarks, open tabs, settings including view preferences and the
+download and upload folders, a custom theme, key bindings, cookies and
 `localStorage`; restored tabs keep
 their reader-mode and scripting preference, and explicit `-reader` or `-no-js`
 flags override the saved per-tab value. `sessionStorage` and caches remain

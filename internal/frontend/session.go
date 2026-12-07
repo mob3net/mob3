@@ -34,6 +34,7 @@ type TabActions struct {
 	NewTabURL         func(url string)
 	OpenTabForeground func(url string)
 	OpenTabBackground func(url string)
+	SetView           func(protocol.ViewPrefs)
 	Scroll            func(delta int)
 	SetGraphics       func(mode GraphicsMode)
 	CycleGraphics     func()

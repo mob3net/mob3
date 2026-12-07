@@ -245,7 +245,9 @@ agreement, the non-negotiable constraints and the change protocol.
   Degrade images under text (on by default: native images fall back to
   half-block art when page text, fixed chrome or the selection caret would be
   covered; front-end windows and page modals always keep the fallback so their
-  own text stays readable)),
+  own text stays readable). The view switches are browser-wide: a change is
+  broadcast to every tab, new and reopened tabs inherit it, and the set is saved
+  in the profile),
   `x` label every visible fixed or sticky overlay with a red
   generated letter and close the one whose label is typed, for the rest of the
   page load (`Esc` cancels; a reload restores the element), `o`/`Ctrl-L` URL

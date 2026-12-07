@@ -193,6 +193,7 @@ const (
 	AppToggleSticky
 	AppToggleBackgrounds
 	AppToggleDegradeImages
+	AppSetView
 	AppZoomIn
 	AppZoomOut
 	AppZoomReset

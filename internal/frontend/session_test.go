@@ -564,7 +564,8 @@ func TestMenuKeysToggleAndZoom(t *testing.T) {
 	if handled, _ := loop.handleShellKey(" "); !handled {
 		t.Fatal("space not handled")
 	}
-	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.App{Action: protocol.AppToggleSticky}) {
+	wantView := protocol.App{Action: protocol.AppSetView, Arg: int(protocol.ViewPrefSticky | protocol.ViewPrefDegradeImages)}
+	if len(s.cmds) != 1 || s.cmds[0].Body != wantView {
 		t.Fatalf("toggle commands = %#v", s.cmds)
 	}
 	if loop.menuKind != protocol.MenuView {
@@ -656,9 +657,10 @@ func TestMenuMouseRowAndBackdrop(t *testing.T) {
 	if !loop.handleChromeMouse(MouseEvent{X: r.X + 1, Y: r.Y + 1, Press: true}) {
 		t.Fatal("row click not consumed")
 	}
+	wantView := protocol.App{Action: protocol.AppSetView, Arg: int(protocol.ViewPrefSticky | protocol.ViewPrefDegradeImages)}
 	if loop.menuIndex != layout.Top+1 || len(s.cmds) != 2 ||
 		s.cmds[0].Body != (protocol.App{Action: protocol.AppFrontendOverlay, Arg: 1}) ||
-		s.cmds[1].Body != (protocol.App{Action: protocol.AppToggleSticky}) {
+		s.cmds[1].Body != wantView {
 		t.Fatalf("idx=%d cmds=%#v", loop.menuIndex, s.cmds)
 	}
 	loop.handleChromeMouse(MouseEvent{X: 1, Y: 1, Press: true})
@@ -1695,7 +1697,7 @@ func TestViewMenuDegradeImagesToggle(t *testing.T) {
 	}
 	s.cmds = nil
 	loop.handleShellKey(" ")
-	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.App{Action: protocol.AppToggleDegradeImages}) {
+	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.App{Action: protocol.AppSetView, Arg: 0}) {
 		t.Fatalf("toggle commands = %#v", s.cmds)
 	}
 }

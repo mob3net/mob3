@@ -71,3 +71,20 @@ func TestDegradeImagesOption(t *testing.T) {
 		t.Fatal("state still reported images-over-text")
 	}
 }
+
+func TestApplyViewPrefs(t *testing.T) {
+	b := newTestSession(40, 10)
+	prefs := protocol.DefaultViewPrefs &^ (protocol.ViewPrefFixed | protocol.ViewPrefBackgrounds | protocol.ViewPrefDegradeImages)
+	b.applyViewPrefs(prefs)
+	if !b.HideFixed || b.NoSticky || !b.HideBackgrounds || b.DegradeImages {
+		t.Fatalf("view state = fixed=%v sticky=%v backgrounds=%v degrade=%v",
+			b.HideFixed, b.NoSticky, b.HideBackgrounds, b.DegradeImages)
+	}
+	st := b.stateMessage()
+	if st.ViewFlags&protocol.ViewFlagFixed != 0 ||
+		st.ViewFlags&protocol.ViewFlagSticky == 0 ||
+		st.ViewFlags&protocol.ViewFlagBackgrounds != 0 ||
+		st.ViewFlags&protocol.ViewFlagImagesOverText == 0 {
+		t.Fatalf("view flags = %#x", st.ViewFlags)
+	}
+}

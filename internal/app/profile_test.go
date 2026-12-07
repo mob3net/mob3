@@ -899,3 +899,27 @@ func TestMCPProfileSavePreservesOtherSections(t *testing.T) {
 		t.Fatalf("tabs = %+v, want preserved", st.Tabs)
 	}
 }
+
+func TestProfileViewPrefsRoundTrip(t *testing.T) {
+	prefs := protocol.DefaultViewPrefs &^ (protocol.ViewPrefFixed | protocol.ViewPrefDegradeImages)
+	st := profileState{View: viewFromPrefs(prefs), ViewSet: true}
+	o := runOptions{ViewPrefs: protocol.DefaultViewPrefs}
+	applyProfileState(&o, st)
+	if o.ViewPrefs != prefs {
+		t.Fatalf("view prefs = %#x, want %#x", o.ViewPrefs, prefs)
+	}
+
+	loop := &frontend.SessionLoop{ViewPrefs: prefs, ViewPrefsSet: true}
+	got := captureProfileState(runOptions{}, loop)
+	if !got.ViewSet || got.View.prefs() != prefs {
+		t.Fatalf("captured view = %+v set=%v", got.View, got.ViewSet)
+	}
+}
+
+func TestApplyProfileStateWithoutViewKeepsDefaults(t *testing.T) {
+	o := runOptions{ViewPrefs: protocol.DefaultViewPrefs}
+	applyProfileState(&o, profileState{})
+	if o.ViewPrefs != protocol.DefaultViewPrefs {
+		t.Fatalf("view prefs = %#x", o.ViewPrefs)
+	}
+}

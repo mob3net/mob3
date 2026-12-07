@@ -121,15 +121,23 @@ func (w *menuOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 
 func (w *menuOverlay) activate(l *Tab) {
 	if w.menuKind == protocol.MenuView {
+		prefs := viewPrefsFromState(l.State.Page)
 		switch w.menuIndex {
 		case 0:
-			_ = l.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppToggleFixed}})
+			prefs ^= protocol.ViewPrefFixed
 		case 1:
-			_ = l.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppToggleSticky}})
+			prefs ^= protocol.ViewPrefSticky
 		case 2:
-			_ = l.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppToggleBackgrounds}})
+			prefs ^= protocol.ViewPrefBackgrounds
 		case 3:
-			_ = l.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppToggleDegradeImages}})
+			prefs ^= protocol.ViewPrefDegradeImages
+		}
+		if l.Actions.SetView != nil {
+			l.Actions.SetView(prefs)
+		} else if l.Session != nil {
+			_ = l.Session.Send(protocol.Command{Body: protocol.App{
+				Action: protocol.AppSetView, Arg: int(prefs),
+			}})
 		}
 		return
 	}
@@ -294,6 +302,25 @@ type ChoiceView struct {
 	Top         int
 	TopSet      bool
 	MinW        int
+}
+
+// viewPrefsFromState converts the engine's view flags to the browser-wide
+// preference bits.
+func viewPrefsFromState(st protocol.State) protocol.ViewPrefs {
+	var prefs protocol.ViewPrefs
+	if st.ViewFlags&protocol.ViewFlagFixed != 0 {
+		prefs |= protocol.ViewPrefFixed
+	}
+	if st.ViewFlags&protocol.ViewFlagSticky != 0 {
+		prefs |= protocol.ViewPrefSticky
+	}
+	if st.ViewFlags&protocol.ViewFlagBackgrounds != 0 {
+		prefs |= protocol.ViewPrefBackgrounds
+	}
+	if st.ViewFlags&protocol.ViewFlagImagesOverText == 0 {
+		prefs |= protocol.ViewPrefDegradeImages
+	}
+	return prefs
 }
 
 // LayoutMenu computes the view/zoom window geometry without drawing it.
