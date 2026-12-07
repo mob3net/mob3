@@ -211,7 +211,12 @@ func (l *Loader) pageFromFetch(ctx context.Context, res protocol.HostFetch, igno
 	case mediaType != "" && mediaType != "text/html" && mediaType != "application/xhtml+xml" && !strings.HasSuffix(mediaType, "+html"):
 		if finalURL.Scheme == "http" || finalURL.Scheme == "https" {
 			download = true
-			downloadName = downloadNameFromURL(finalURL)
+			// A fixed download endpoint can end in /download while the
+			// response names the real file in Content-Disposition.
+			downloadName = res.DownloadName
+			if downloadName == "" {
+				downloadName = downloadNameFromURL(finalURL)
+			}
 		}
 		text = CannotDisplayPageHTML(mediaType, finalURL)
 	}

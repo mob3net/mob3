@@ -55,3 +55,32 @@ func TestLoaderPDFKeepsContentDispositionName(t *testing.T) {
 		t.Fatalf("title = %q", page.Title)
 	}
 }
+
+func TestLoaderPDFDownloadKeepsDispositionName(t *testing.T) {
+	data := pdfSimpleDoc("BT /F1 12 Tf 20 180 Td (Hello) Tj ET", "")
+	u, err := url.Parse("https://fixture.test/api/files/download")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &fixtureHost{
+		Session: host.NewSession(),
+		docs: map[string]fixtureDoc{
+			u.String(): {
+				data: data, ctype: "application/pdf", status: 200,
+				downloadName: "Quarterly report.pdf",
+			},
+		},
+	}
+	loader := NewLoader(h)
+	loader.NoPDF = true
+	page, err := loader.LoadRequest(context.Background(), "GET", u.String(), nil, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page == nil || !page.Download {
+		t.Fatalf("page = %+v, want a download placeholder", page)
+	}
+	if page.DownloadName != "Quarterly report.pdf" {
+		t.Fatalf("download name = %q", page.DownloadName)
+	}
+}
