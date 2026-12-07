@@ -88,7 +88,8 @@ like any other type. Finished files use normal user/umask permissions. There
 is no overwrite: an existing name is rejected before the download starts and
 leaves the old file untouched.
 
-`D` opens the download manager, which shows active and recent downloads,
+`D` downloads the open PDF, and opens the download manager on other pages.
+The manager shows active and recent downloads,
 progress, and the chosen destination. `j`/`k` select, `x` interrupts the
 selected active download, `d` starts a download of the current PDF, and `Esc`
 closes the window without stopping active downloads. Once a download has

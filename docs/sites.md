@@ -183,8 +183,10 @@ runs clearly larger than the body text use the same 32px headline path (two
 rows, scaled glyphs in kitty) as HTML headings. The result supports find,
 selection, `-dump` and `-png` like any other page.
 
-The footer shows `Page n/N` and a clickable `(D -> Downloads)` hint; `D` opens
-the download manager, where `d` starts the PDF download. `-png` exports one page
+The footer shows `Page n/N` and a clickable `(D -> Download)` hint; `D` saves
+the PDF with the download prompt. The download manager opens from the header
+badge or from a non-PDF page, where `d` also starts the current PDF download.
+`-png` exports one page
 (`-pdf-page=N` or `all` for the whole document).
 
 The viewer never rasterizes a page. Figures, images, charts, annotations and

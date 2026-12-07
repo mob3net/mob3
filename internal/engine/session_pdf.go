@@ -55,7 +55,7 @@ func (b *Session) pdfFooterLine(avail int) (text, hint string, hintCell int, ok 
 		return "", "", 0, false
 	}
 	base := fmt.Sprintf(" Page %d/%d", b.PDFPageNumber(), len(b.Page.PDF.Pages))
-	hint = "(D -> Downloads)"
+	hint = "(D -> Download)"
 	if textwidth.StringWidth(base+" "+hint) <= avail {
 		return base + " " + hint, hint, textwidth.StringWidth(base) + 1, true
 	}

@@ -716,6 +716,12 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 		case keymap.ActionReader:
 			return send(protocol.App{Action: protocol.AppToggleReader})
 		case keymap.ActionDownloads:
+			// On a PDF the shortcut downloads the document itself; the
+			// manager stays reachable from the header badge and from any
+			// non-PDF page.
+			if l.State.Page.Kind == protocol.PagePDF {
+				return send(protocol.App{Action: protocol.AppDownload})
+			}
 			if l.Actions.Downloads != nil && l.Actions.Downloads.Enabled() {
 				l.downloadOverlay.startManager(l)
 				return true, false
@@ -1132,10 +1138,6 @@ func (l *Tab) activateChromeHit(hit ChromeHit) {
 		l.menuOverlay.start(l, protocol.MenuGraphics)
 		return
 	case ChromeHitDownload:
-		if l.Actions.Downloads != nil && l.Actions.Downloads.Enabled() {
-			l.downloadOverlay.startManager(l)
-			return
-		}
 		body = protocol.App{Action: protocol.AppDownload}
 	case ChromeHitDownloads:
 		l.downloadOverlay.startManager(l)

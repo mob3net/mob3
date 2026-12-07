@@ -258,7 +258,8 @@ agreement, the non-negotiable constraints and the change protocol.
   destination (Enter follows, `y` copies), `E` open the full warning or error
   text when the footer had to truncate it (the footer status line is also
   clickable, and the `E` in `Error:` is underlined to advertise the key),
-  `D` open the download manager (`d` inside it starts the current PDF download),
+  `D` download the current PDF or open the download manager on other pages
+  (`d` inside the manager also starts the current PDF download),
   `y` copy selected page text, the current URL when nothing is selected,
   the fallback curl command, or the whole active console section,
   and clear the page highlight, `Y` copy the whole rendered page as plain
@@ -774,9 +775,10 @@ agreement, the non-negotiable constraints and the change protocol.
   Text keeps its column alignment inside `pre-wrap` blocks so tables and
   multi-column pages stay readable; bold and italic come from the font name and
   flags. The footer's left status becomes
-  `Page n/N (D -> Downloads)`, where `n` is the page under the viewport as the
-  user scrolls; the hint is clickable and `D` opens the download manager, where
-  `d` starts the PDF download. On narrow terminals the hint becomes `(D)`, and
+  `Page n/N (D -> Download)`, where `n` is the page under the viewport as the
+  user scrolls; the hint is clickable and `D` saves the PDF. The download
+  manager opens from the header badge or from a non-PDF page, where `d` also
+  starts the current PDF download. On narrow terminals the hint becomes `(D)`, and
   finally only `Page n/N` remains. `-pdf-page auto|all|N` selects the
   page for `-dump`/`-png`: a dump keeps every page, `-png` renders page 1 by
   default, and `-pdf-page=all` restores the whole-document image. Both caps
@@ -808,9 +810,9 @@ agreement, the non-negotiable constraints and the change protocol.
   download starts. There is no size cap and no overwrite; finished files use
   user/umask permissions. A PDF
   reached by normal navigation still opens in the viewer; a `download`
-  attribute saves it like any other type. Its footer hint and `D` open the
-  manager, where `d` starts the PDF download. `D` opens the
-  download manager, `j`/`k` select, `x` interrupts, `Esc` closes without
+  attribute saves it like any other type. Its footer hint and `D` save the
+  PDF. `D` opens the download manager on other pages, where `j`/`k` select,
+  `x` interrupts, `Esc` closes without
   stopping active downloads, and the newest 20 terminal jobs are kept,
   newest first. The
   header keeps the `↓N` badge once a download has started. It is green while a

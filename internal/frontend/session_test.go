@@ -177,6 +177,37 @@ func TestShellKeysSendAppActions(t *testing.T) {
 	}
 }
 
+func TestPDFDownloadShortcutSkipsManager(t *testing.T) {
+	s := &recordSession{}
+	loop := &Tab{Session: s, Actions: TabActions{Downloads: &fakeDownloadControl{}}}
+	loop.State.Page = protocol.State{
+		FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2, Kind: protocol.PagePDF,
+	}
+	if handled, quit := loop.handleShellKey("D"); !handled || quit {
+		t.Fatal("D was not handled on a PDF page")
+	}
+	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.App{Action: protocol.AppDownload}) {
+		t.Fatalf("PDF D commands = %#v, want AppDownload", s.cmds)
+	}
+	if loop.downloadOverlay.downloadActive {
+		t.Fatal("D opened the download manager on a PDF page")
+	}
+
+	s.cmds = nil
+	loop.State.Page.Kind = protocol.PageHTML
+	if handled, quit := loop.handleShellKey("D"); !handled || quit {
+		t.Fatal("D was not handled on an HTML page")
+	}
+	if !loop.downloadOverlay.downloadActive {
+		t.Fatal("D did not open the download manager off a PDF page")
+	}
+	for _, cmd := range s.cmds {
+		if app, ok := cmd.Body.(protocol.App); ok && app.Action == protocol.AppDownload {
+			t.Fatalf("HTML D sent AppDownload: %#v", s.cmds)
+		}
+	}
+}
+
 func TestGraphicsKeysCycleAndOpenMenu(t *testing.T) {
 	s := &recordSession{}
 	tab := &Tab{Session: s}

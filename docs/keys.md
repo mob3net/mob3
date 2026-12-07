@@ -33,7 +33,7 @@ key, mouse and form reference for the running build.
 | `p` | Preview the destination (`Enter` follows, `y` copies, `Esc` cancels) |
 | `v` / `V` | Place a keyboard selection caret and start a range; see [Selection](#selection) |
 | `E` | Open the full warning or error message that the footer truncated (the `E` in `Error:` is underlined) |
-| `D` | Open the download manager; `d` inside it starts a download of the current PDF page |
+| `D` | On a PDF, download the document; elsewhere open the download manager (`d` inside the manager also downloads the current PDF) |
 | `y` | Copy selected text, the current URL when nothing is selected, the download curl command, or the whole active console section |
 | `Y` | Copy the whole rendered page as plain text (no colors or browser chrome) for pasting into a bug report; the first line is a `#` metadata line with URL, sizes, zoom and modes |
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
@@ -244,9 +244,9 @@ folder; click a subfolder to open it or the “Use this folder” row to choose 
 current folder. The chosen folder is saved with the profile.
 Once a download has started, the `↓N` badge stays in the header next to the
 zoom level. It is green while a download is running and shows the active count;
-when idle it is just the arrow. Click it or press `D` to open the manager.
-Active rows show a percentage when the server reports a length.
-`D` opens the download manager at any time.
+when idle it is just the arrow. Click it to open the manager; `D` opens it on
+non-PDF pages. On a PDF, `D` downloads the document instead. Active rows show
+a percentage when the server reports a length.
 
 In the manager, `j`/`k` select a row, `x` interrupts the selected active
 download, `r` refreshes, `d` starts a download of the current PDF page, and
