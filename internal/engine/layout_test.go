@@ -831,3 +831,13 @@ func TestBlockBorderWideSidesKeepFillUnderStroke(t *testing.T) {
 		t.Fatal("wide border outer stroke missing")
 	}
 }
+
+func TestLayeredFillHidesUnderlyingText(t *testing.T) {
+	ly := build(`<div>UNDER</div>`+
+		`<div style="position:absolute;top:0;left:0;width:80px;height:16px;background:#000000;z-index:1"></div>`, 10)
+	g := NewGrid(10, 3, RGB(0x1f, 0x23, 0x28), RGB(255, 255, 255))
+	PaintLayout(g, ly, 0, 0, 3, nil, RGB(0x1f, 0x23, 0x28))
+	if row := strings.TrimSpace(gridLines(g, false)[0]); row != "" {
+		t.Fatalf("layered fill left underlying text visible: %q", row)
+	}
+}

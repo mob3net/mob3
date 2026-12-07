@@ -203,6 +203,15 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 	case hasB:
 		desiredY = cb.y + cbH - bottomOff - mb - rect.H
 	}
+	// translate() moves the box visually without changing flow. Percentages
+	// resolve against the box's own border box, so translateX(-50%) centres an
+	// absolutely positioned dropdown under its anchor.
+	if st.TransformX.Set && !st.TransformX.Auto {
+		desiredX += st.TransformX.ResolveH(rect.W, st.FontSize)
+	}
+	if st.TransformY.Set && !st.TransformY.Auto {
+		desiredY += st.TransformY.ResolveV(rect.H, st.FontSize)
+	}
 	viewportH := 0
 	if a.fixed && l.fixedCB != nil && l.fixedCB.knownH {
 		viewportH = l.fixedCB.h
@@ -231,6 +240,11 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 		for i := range frags {
 			frags[i].X += dx
 			frags[i].Y += dy
+		}
+		if r, ok := l.boxes[n]; ok {
+			r.X += dx
+			r.Y += dy
+			l.boxes[n] = r
 		}
 		// The box shifted after layout, so its containing block and any
 		// auto-placed absolute descendants must move with it.

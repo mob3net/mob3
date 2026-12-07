@@ -284,3 +284,18 @@ func TestInsetLogicalOffsets(t *testing.T) {
 		t.Fatalf("logical inset position = (%d,%d), want (3,2)", mark.X, mark.Y)
 	}
 }
+
+func TestTranslateCentersAbsoluteBox(t *testing.T) {
+	ly := build(`<div style="position:relative;width:400px;height:160px">`+
+		`<div style="position:absolute;left:50%;top:50%;width:200px;height:32px;`+
+		`transform:translate(-50%,-50%)">mid</div></div>`, 60)
+	mid := textFrag(ly, "mid")
+	if mid == nil {
+		t.Fatal("missing translated box")
+	}
+	// 25-cell-wide box at left 50% of 50 cells, shifted by half its width;
+	// 2-row box at top 50% of 10 rows, shifted by half its height.
+	if mid.X != 12 || mid.Y != 4 {
+		t.Fatalf("translated box at (%d,%d), want (12,4)", mid.X, mid.Y)
+	}
+}

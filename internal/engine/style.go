@@ -39,9 +39,14 @@ type Style struct {
 	PointerEvents string
 	// TextOverflow is "clip" or "ellipsis" for a clipped single-line box.
 	// OverflowWrap and WordBreak are inherited line-breaking hints.
-	TextOverflow    string
-	OverflowWrap    string
-	WordBreak       string
+	TextOverflow string
+	OverflowWrap string
+	WordBreak    string
+	// TransformX/Y hold the summed translate() offsets. They are a visual
+	// shift for positioned boxes, not part of flow. Percentages resolve
+	// against the box's own size.
+	TransformX      Length
+	TransformY      Length
 	Color           Color
 	Background      Color
 	BackgroundImage string
@@ -366,6 +371,56 @@ func setInsetSides(st *Style, fields []string, order []int) {
 	setSides(&sides, fields, st.FontSize)
 	for i, side := range order {
 		*st.insetSide(side) = sides[i]
+	}
+}
+
+// parseTransformTranslate records the translate() offsets from a transform
+// list. Each axis takes the last function that sets it, which covers the common
+// centring pattern and avoids adding mismatched units.
+func parseTransformTranslate(v string, fontPx float64, x, y *Length) {
+	for {
+		open := strings.IndexByte(v, '(')
+		if open < 0 {
+			return
+		}
+		name := strings.TrimSpace(v[:open])
+		end := matchingParen(v, open)
+		if end < 0 {
+			return
+		}
+		inner := v[open+1 : end]
+		args := SplitFields(inner)
+		if strings.Contains(inner, ",") {
+			args = SplitTopLevel(inner, ',')
+		}
+		for i := range args {
+			args[i] = strings.TrimSpace(args[i])
+		}
+		switch name {
+		case "translate":
+			if len(args) > 0 {
+				*x = ParseLength(args[0], fontPx)
+			}
+			if len(args) > 1 {
+				*y = ParseLength(args[1], fontPx)
+			}
+		case "translatex":
+			if len(args) > 0 {
+				*x = ParseLength(args[0], fontPx)
+			}
+		case "translatey":
+			if len(args) > 0 {
+				*y = ParseLength(args[0], fontPx)
+			}
+		case "translate3d":
+			if len(args) > 0 {
+				*x = ParseLength(args[0], fontPx)
+			}
+			if len(args) > 1 {
+				*y = ParseLength(args[1], fontPx)
+			}
+		}
+		v = v[end+1:]
 	}
 }
 
@@ -1091,6 +1146,8 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 		// Content moved fully off-screen (common for cloned fixed navs and
 		// closed drawers) should not take part in layout. Centring transforms
 		// such as translate(-50%, -50%) and translateX(-50%) stay visible.
+		st.TransformX, st.TransformY = Length{}, Length{}
+		parseTransformTranslate(lower, st.FontSize, &st.TransformX, &st.TransformY)
 		if transformHidesContent(lower) {
 			st.Hidden = true
 		}

@@ -574,10 +574,10 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 		case FragFill, FragFrame:
 			clippedTop := MaxInt(y, topRow)
 			clippedBot := MinInt(y+f.H, bottomRow)
-			if f.Fixed || f.Sticky != 0 {
-				// Viewport-anchored chrome (fixed or sticky) paints after the
-				// page, so its fills must also erase glyphs from content that
-				// scrolled underneath.
+			if f.Fixed || f.Sticky != 0 || f.Z != 0 {
+				// Layered fills (fixed/sticky chrome and explicit z-index
+				// layers) paint over the page, so they hide arbitrary glyphs
+				// underneath instead of only tinting their background.
 				g.ClearGlyphs(f.X, clippedTop, f.W, clippedBot-clippedTop)
 			}
 			g.Fill(f.X, clippedTop, f.W, clippedBot-clippedTop, f.Color)
