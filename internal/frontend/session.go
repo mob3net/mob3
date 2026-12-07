@@ -78,11 +78,12 @@ type Tab struct {
 	// History is front-end-owned. AttestedURL reports the host's final URL for
 	// a document navigation; the engine's HistoryCommit supplies the title,
 	// scroll and push flag but never the trusted URL.
-	history      []historyEntry
-	historyIndex int
-	historyLog   *historyLog
-	AttestedURL  func(entryID uint64) (string, bool)
-	bookmarks    *bookmarkLog
+	history       []historyEntry
+	historyIndex  int
+	historyLog    *historyLog
+	promptHistory *lineHistory
+	AttestedURL   func(entryID uint64) (string, bool)
+	bookmarks     *bookmarkLog
 
 	// Restored-session state. A lazily restored tab keeps PendingURL until it
 	// becomes active, with PendingTitle shown in its place in the tab bar.
@@ -224,6 +225,15 @@ func isNewTabPage(rawURL string) bool {
 		return true
 	}
 	return false
+}
+
+// ensurePromptHistory returns the tab's shared prompt recall list, creating a
+// local one for direct callers and tests.
+func (l *Tab) ensurePromptHistory() *lineHistory {
+	if l.promptHistory == nil {
+		l.promptHistory = &lineHistory{}
+	}
+	return l.promptHistory
 }
 
 // currentURL is the page the tab is on or was trying to load. A committed

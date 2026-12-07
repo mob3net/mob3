@@ -447,8 +447,12 @@ func TestPromptEditsAndNavigates(t *testing.T) {
 	}
 	loop.promptOverlay.start(loop, false)
 	loop.handleShellKey("up")
+	if loop.promptText != "hi" {
+		t.Fatalf("up recalled %q, want hi", loop.promptText)
+	}
+	loop.handleShellKey("down")
 	if loop.promptText != loop.State.Page.URL {
-		t.Fatalf("up recalled %q instead of keeping the prompt text", loop.promptText)
+		t.Fatalf("down restored %q, want the draft", loop.promptText)
 	}
 }
 

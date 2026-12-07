@@ -179,6 +179,9 @@ func TestPromptEnterOpensSuggestionAndTabCompletes(t *testing.T) {
 	if !ok || nav.URL != "https://shop.example.net/cart" {
 		t.Fatalf("navigate = %#v", s.cmds)
 	}
+	if got, ok := tab.ensurePromptHistory().up(""); !ok || got != "cart" {
+		t.Fatalf("history after suggestion = %q, %v", got, ok)
+	}
 
 	tab.promptOverlay.start(tab, false)
 	typePrompt(t, tab, "guide")
@@ -208,6 +211,9 @@ func TestPromptEnterUsesTypedTextWithoutSelection(t *testing.T) {
 	nav, ok := s.cmds[len(s.cmds)-1].Body.(protocol.Navigate)
 	if !ok || nav.URL != "cart" {
 		t.Fatalf("navigate = %#v", s.cmds[len(s.cmds)-1].Body)
+	}
+	if got, ok := tab.ensurePromptHistory().up(""); !ok || got != "cart" {
+		t.Fatalf("history after typed enter = %q, %v", got, ok)
 	}
 }
 
@@ -243,6 +249,9 @@ func TestPromptMouseOpensSuggestion(t *testing.T) {
 	}
 	if nav, ok := s.cmds[len(s.cmds)-1].Body.(protocol.Navigate); !ok || nav.URL != "https://shop.example.net/cart" {
 		t.Fatalf("navigate = %#v", s.cmds)
+	}
+	if got, ok := tab.ensurePromptHistory().up(""); !ok || got != "cart" {
+		t.Fatalf("history after click = %q, %v", got, ok)
 	}
 }
 
@@ -343,5 +352,82 @@ func TestPromptMouseHoverSelectsSuggestion(t *testing.T) {
 	}
 	if tab.suggestAt != 1 {
 		t.Fatalf("second row hover selected %d", tab.suggestAt)
+	}
+}
+
+func TestPromptHistoryOnlyWhenSuggestionsInactive(t *testing.T) {
+	tab, _ := suggestTestTab()
+	tab.ensurePromptHistory().record("old query")
+	tab.promptOverlay.startValue(tab, "", false, false)
+	tab.handleShellKey("up")
+	if tab.promptText != "old query" {
+		t.Fatalf("empty prompt up = %q", tab.promptText)
+	}
+
+	tab.promptOverlay.close(tab)
+	tab.bookmarks.Add(Bookmark{URL: "https://shop.example.net/cart", Title: "Shopping Cart"})
+	tab.promptOverlay.start(tab, false)
+	typePrompt(t, tab, "cart")
+	if len(tab.suggestions) == 0 {
+		t.Fatal("no suggestions")
+	}
+	tab.handleShellKey("up")
+	if tab.promptText != "cart" {
+		t.Fatalf("up changed text to %q instead of moving a suggestion", tab.promptText)
+	}
+	if tab.suggestAt < 0 {
+		t.Fatal("up did not select a suggestion")
+	}
+}
+
+func TestPromptHistoryKeepsSuggestionsHidden(t *testing.T) {
+	tab, _ := suggestTestTab()
+	tab.bookmarks.Add(Bookmark{URL: "https://alpha.example/", Title: "alpha"})
+	tab.bookmarks.Add(Bookmark{URL: "https://beta.example/", Title: "beta"})
+	tab.bookmarks.Add(Bookmark{URL: "https://betax.example/", Title: "betax"})
+	tab.ensurePromptHistory().record("alpha")
+	tab.ensurePromptHistory().record("beta")
+	tab.promptOverlay.startValue(tab, "", false, false)
+
+	tab.handleShellKey("up")
+	if tab.promptText != "beta" || len(tab.suggestions) != 0 {
+		t.Fatalf("first up text=%q suggestions=%d", tab.promptText, len(tab.suggestions))
+	}
+	tab.handleShellKey("up")
+	if tab.promptText != "alpha" || len(tab.suggestions) != 0 {
+		t.Fatalf("second up text=%q suggestions=%d", tab.promptText, len(tab.suggestions))
+	}
+	tab.handleShellKey("down")
+	if tab.promptText != "beta" || len(tab.suggestions) != 0 {
+		t.Fatalf("down text=%q suggestions=%d", tab.promptText, len(tab.suggestions))
+	}
+
+	// Editing the recalled text resumes suggestions.
+	tab.handleShellKey("x")
+	if len(tab.suggestions) == 0 {
+		t.Fatalf("typing did not restore suggestions: text=%q", tab.promptText)
+	}
+}
+
+func TestPromptHistorySharedAcrossTabs(t *testing.T) {
+	first := multiTab(1, "one")
+	second := multiTab(2, "two")
+	loop := &SessionLoop{Tabs: []*Tab{first, second}, Active: first}
+	loop.installTabActions(first)
+	loop.installTabActions(second)
+	first.State.Page.URL = "https://example.com/"
+	second.State.Page.URL = "https://example.com/"
+
+	first.promptOverlay.start(first, false)
+	typePrompt(t, first, "cross-tab query")
+	first.handleShellKey("enter")
+	if first.promptActive {
+		t.Fatal("prompt stayed open")
+	}
+
+	second.promptOverlay.start(second, false)
+	second.handleShellKey("up")
+	if second.promptText != "cross-tab query" {
+		t.Fatalf("second tab recalled %q", second.promptText)
 	}
 }

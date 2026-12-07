@@ -16,6 +16,7 @@ type Context string
 const (
 	ContextBrowser          Context = "browser"
 	ContextPromptSuggestion Context = "prompt.suggestion"
+	ContextPromptHistory    Context = "prompt.history"
 	ContextList             Context = "list"
 	ContextPage             Context = "page"
 	ContextSelection        Context = "selection"
@@ -38,6 +39,8 @@ const (
 	ActionPromptVim            Action = "browser.prompt.vim"
 	ActionPromptSuggestionNext Action = "prompt.suggestion.next"
 	ActionPromptSuggestionPrev Action = "prompt.suggestion.prev"
+	ActionPromptHistoryNext    Action = "prompt.history.next"
+	ActionPromptHistoryPrev    Action = "prompt.history.previous"
 
 	// Front-end list selection, shared by history, bookmarks, Config, menus,
 	// downloads and uploads.
@@ -167,6 +170,10 @@ func promptSuggestion(action Action, keys ...string) Binding {
 	return Binding{Context: ContextPromptSuggestion, Action: action, Keys: keys}
 }
 
+func promptHistory(action Action, keys ...string) Binding {
+	return Binding{Context: ContextPromptHistory, Action: action, Keys: keys}
+}
+
 func list(action Action, keys ...string) Binding {
 	return Binding{Context: ContextList, Action: action, Keys: keys}
 }
@@ -235,6 +242,8 @@ var Defaults = []Binding{
 
 	promptSuggestion(ActionPromptSuggestionNext, "down", "ctrl-n"),
 	promptSuggestion(ActionPromptSuggestionPrev, "up", "ctrl-p"),
+	promptHistory(ActionPromptHistoryNext, "down", "ctrl-n"),
+	promptHistory(ActionPromptHistoryPrev, "up", "ctrl-p"),
 
 	list(ActionListUp, "k", "up", "ctrl-p"),
 	list(ActionListDown, "j", "down", "ctrl-n"),

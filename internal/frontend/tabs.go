@@ -80,6 +80,7 @@ type SessionLoop struct {
 	zoomPercent   int
 	history       *historyLog
 	bookmarks     *bookmarkLog
+	promptHistory *lineHistory
 	tabHistory    []*Tab // previously active tabs, most recent first
 	closedTabs    []closedTab
 
@@ -124,6 +125,7 @@ func (l *SessionLoop) Run() error {
 	}
 	log := l.ensureHistory()
 	bookmarks := l.ensureBookmarks()
+	promptHistory := l.ensurePromptHistory()
 	for _, tab := range l.Tabs {
 		if tab != nil && tab.Stderr == nil {
 			tab.Stderr = os.Stderr
@@ -131,6 +133,7 @@ func (l *SessionLoop) Run() error {
 		if tab != nil {
 			tab.historyLog = log
 			tab.bookmarks = bookmarks
+			tab.promptHistory = promptHistory
 		}
 		l.installTabActions(tab)
 		l.sendGraphics(tab)
@@ -462,6 +465,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 	tab.ThemeChanged = l.noteTheme
 	tab.KeysChanged = l.noteKeys
 	tab.KeysJSON = l.KeysJSON
+	tab.promptHistory = l.ensurePromptHistory()
 	tab.Profile = l.Profile
 	tab.Actions = TabActions{
 		Select:            l.selectTab,
@@ -572,6 +576,14 @@ func (l *SessionLoop) sendDark(tab *Tab) {
 		arg = 1
 	}
 	_ = tab.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppSetDark, Arg: arg}})
+}
+
+// ensurePromptHistory returns the browser-wide prompt recall list.
+func (l *SessionLoop) ensurePromptHistory() *lineHistory {
+	if l.promptHistory == nil {
+		l.promptHistory = &lineHistory{}
+	}
+	return l.promptHistory
 }
 
 func (l *SessionLoop) ensureHistory() *historyLog {

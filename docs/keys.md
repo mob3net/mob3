@@ -99,12 +99,16 @@ without the confirmation that `q` asks for. As you type, a dropdown under the
 URL row suggests matching bookmarks and visited pages; matching is fuzzy and
 case-insensitive, bookmarks carry their titles, and the newest history ranks
 first. Nothing is highlighted until you press `Up` or `Down`, so `Enter` opens
-exactly what you typed even when fuzzy matches exist.
+exactly what you typed even when fuzzy matches exist. When the dropdown has no
+matches, or the prompt is empty or freshly opened, `Up`/`Down` recall previously
+submitted prompt inputs instead. The list is shared across open tabs. The
+dropdown stays hidden while recalling history; typing or pasting resumes
+suggestions.
 
 | Key | Action |
 | --- | --- |
-| `Up` / `Ctrl-P` | Move the suggestion selection up |
-| `Down` / `Ctrl-N` | Move the suggestion selection down |
+| `Up` / `Ctrl-P` | Move the suggestion selection up, or recall the previous prompt input when no suggestions are shown |
+| `Down` / `Ctrl-N` | Move the suggestion selection down, or return toward the draft input when no suggestions are shown |
 | `Tab` | Complete the selected suggestion, or the first match when none is selected |
 | `Enter` | Open the selected suggestion, or the typed text when none is selected |
 | `Esc` | Close the prompt |
@@ -394,11 +398,15 @@ are never remapped.
 | --- | --- |
 | `prompt.suggestion.next` | `Down`, `Ctrl-N` |
 | `prompt.suggestion.prev` | `Up`, `Ctrl-P` |
+| `prompt.history.next` | `Down`, `Ctrl-N` |
+| `prompt.history.previous` | `Up`, `Ctrl-P` |
 
-Contexts are separate from the browser map, so `prompt.suggestion.next` may use
-a key that also has a browser action. Only the focused surface sees its own
-context. Typing, Backspace, undo and caret movement in the prompt stay fixed;
-only these suggestion-navigation actions are configurable.
+The suggestion actions apply only while the dropdown has matches. The history
+actions apply when it does not, including an empty or freshly opened prompt, and
+recall the text submitted with `Enter` or by choosing a suggestion. Suggestions remain hidden while cycling
+history and return when the text is edited or pasted. Contexts are separate from the browser
+map, so the same keys may appear in more than one prompt context. Typing,
+Backspace, undo and caret movement in the prompt stay fixed.
 
 ### List actions
 

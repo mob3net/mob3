@@ -25,6 +25,9 @@ type promptOverlay struct {
 	suggestAt    int
 	suggestQuery string
 	suggestShown bool
+	// suppressSuggestions keeps the dropdown hidden while the user cycles
+	// recalled prompt history. Editing the text turns it back off.
+	suppressSuggestions bool
 }
 
 func (w *promptOverlay) isOpen() bool       { return w.promptActive }
@@ -67,9 +70,11 @@ func (w *promptOverlay) startValue(l *Tab, text string, vim, selectAll bool) {
 	w.promptText = text
 	w.promptCursor = len(w.promptText)
 	w.promptSelectAll = selectAll
+	l.ensurePromptHistory().reset()
 	w.suggestions = nil
 	w.suggestAt = -1
 	w.suggestQuery = text
+	w.suppressSuggestions = false
 	w.sync(l)
 }
 
@@ -123,14 +128,37 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		w.paste(l, strings.TrimPrefix(k, "paste:"))
 		return true, false
 	}
-	if action, ok := currentKeymap().LookupIn(keymap.ContextPromptSuggestion, k); ok {
+	if len(w.suggestions) > 0 {
+		if action, ok := currentKeymap().LookupIn(keymap.ContextPromptSuggestion, k); ok {
+			switch action {
+			case keymap.ActionPromptSuggestionNext:
+				w.moveSuggestion(1)
+				w.sync(l)
+				return true, false
+			case keymap.ActionPromptSuggestionPrev:
+				w.moveSuggestion(-1)
+				w.sync(l)
+				return true, false
+			}
+		}
+	} else if action, ok := currentKeymap().LookupIn(keymap.ContextPromptHistory, k); ok {
 		switch action {
-		case keymap.ActionPromptSuggestionNext:
-			w.moveSuggestion(1)
+		case keymap.ActionPromptHistoryNext:
+			if next, ok := l.ensurePromptHistory().down(w.promptText); ok {
+				w.promptText = next
+				w.promptCursor = len(next)
+			}
+			w.promptSelectAll = false
+			w.suppressSuggestions = true
 			w.sync(l)
 			return true, false
-		case keymap.ActionPromptSuggestionPrev:
-			w.moveSuggestion(-1)
+		case keymap.ActionPromptHistoryPrev:
+			if prev, ok := l.ensurePromptHistory().up(w.promptText); ok {
+				w.promptText = prev
+				w.promptCursor = len(prev)
+			}
+			w.promptSelectAll = false
+			w.suppressSuggestions = true
 			w.sync(l)
 			return true, false
 		}
@@ -142,6 +170,9 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		target := text
 		if w.suggestAt >= 0 && w.suggestAt < len(w.suggestions) {
 			target = w.suggestions[w.suggestAt].url
+		}
+		if !q && text != "" {
+			l.ensurePromptHistory().record(text)
 		}
 		w.close(l)
 		if q {
@@ -175,6 +206,9 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		SelAll:            &w.promptSelectAll,
 		CollapseSelection: true,
 	})
+	if text != w.promptText {
+		w.suppressSuggestions = false
+	}
 	w.promptText = text
 	if cur > len(text) {
 		cur = len(text)
@@ -195,7 +229,7 @@ func (w *promptOverlay) refreshSuggestions(l *Tab) {
 	w.suggestQuery = w.promptText
 	w.suggestions = nil
 	w.suggestAt = -1
-	if w.promptSelectAll {
+	if w.promptSelectAll || w.suppressSuggestions {
 		return
 	}
 	query := strings.TrimSpace(w.promptText)
@@ -273,6 +307,7 @@ func (w *promptOverlay) paste(l *Tab, text string) {
 	if text == "" {
 		return
 	}
+	w.suppressSuggestions = false
 	w.promptText, w.promptCursor = insertPasteText(
 		w.promptText, w.promptCursor, &w.promptSelectAll, text, maxPromptPasteRunes,
 	)
@@ -295,6 +330,9 @@ func (w *promptOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 		}
 		if ev.Press {
 			url := w.suggestions[idx].url
+			if text := strings.TrimSpace(w.promptText); text != "" {
+				l.ensurePromptHistory().record(text)
+			}
 			w.close(l)
 			l.navigate(url)
 			return true
