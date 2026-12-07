@@ -114,6 +114,23 @@ func TestInsetShorthands(t *testing.T) {
 	}
 }
 
+func TestTextOverflowProperties(t *testing.T) {
+	doc := ParseHTML(`<div style="text-overflow:ellipsis;overflow-wrap:anywhere;word-break:break-all">` +
+		`<span>child</span></div>`)
+	styles := newStyleEngine(nil, 0).computeAll(doc)
+	div := styles[doc.FindFirst("div")]
+	if div.TextOverflow != "ellipsis" || div.OverflowWrap != "anywhere" || div.WordBreak != "break-all" {
+		t.Fatalf("div text properties = %q/%q/%q", div.TextOverflow, div.OverflowWrap, div.WordBreak)
+	}
+	child := styles[doc.FindFirst("span")]
+	if child.TextOverflow != "clip" {
+		t.Fatalf("text-overflow inherited unexpectedly: %q", child.TextOverflow)
+	}
+	if child.OverflowWrap != "anywhere" || child.WordBreak != "break-all" {
+		t.Fatalf("line-breaking hints did not inherit: %q/%q", child.OverflowWrap, child.WordBreak)
+	}
+}
+
 func TestPointerEventsInheritance(t *testing.T) {
 	doc := ParseHTML(`<div style="pointer-events:none"><span>inherited</span>` +
 		`<b style="pointer-events:auto">restored</b></div>`)

@@ -591,6 +591,13 @@ agreement, the non-negotiable constraints and the change protocol.
   the block width and falls back to the default height when auto. Children
   (the frame's fallback content) are not laid out, and content-driven resizing
   never reaches the parent page.
+- **Text breaking and overflow:** a single-line box with `white-space:nowrap`
+  and hidden overflow honours `text-overflow:ellipsis`, replacing the cut tail
+  with `…`; without it the text is trimmed silently. `word-break:break-all`
+  fills the current line before moving the rest of a word down. A token wider
+  than the line always breaks between characters as a last resort, so
+  `overflow-wrap` values do not change line breaking. `hyphens` and
+  `word-break:keep-all` are ignored.
 - **Colour values:** hex, named, `rgb()`/`rgba()` and `hsl()`/`hsla()` are
   joined by the CSS Color 4 functions `oklab()`, `oklch()`, `lab()`, `lch()`,
   `hwb()`, `color-mix()` in `srgb`, `srgb-linear`, `oklab` or `oklch`, and

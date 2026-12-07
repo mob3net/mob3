@@ -442,3 +442,44 @@ func TestInlineSpacePrecedesCodeEdge(t *testing.T) {
 		t.Fatalf("text after code = %+v, want b at column 6", c)
 	}
 }
+
+func rowText(ly *Layout, y int) string {
+	var b strings.Builder
+	for i := range ly.Frags {
+		if f := &ly.Frags[i]; f.Kind == FragText && f.Y == y {
+			b.WriteString(f.Text)
+		}
+	}
+	return b.String()
+}
+
+func TestWordBreakBreakAllFillsLine(t *testing.T) {
+	normal := build(`<div style="width:80px">ab abcdefghij</div>`, 10)
+	if got := strings.TrimRight(rowText(normal, 0), " "); got != "ab" {
+		t.Fatalf("normal first row = %q, want the word moved to the next line", got)
+	}
+	if got := rowText(normal, 1); got != "abcdefghij" {
+		t.Fatalf("normal second row = %q, want the whole word", got)
+	}
+
+	broken := build(`<div style="width:80px;word-break:break-all">ab abcdefghij</div>`, 10)
+	if got := rowText(broken, 0); got != "ab abcdefg" {
+		t.Fatalf("break-all first row = %q, want the line filled", got)
+	}
+	if got := rowText(broken, 1); got != "hij" {
+		t.Fatalf("break-all second row = %q, want the remainder", got)
+	}
+}
+
+func TestTextOverflowEllipsis(t *testing.T) {
+	ly := build(`<div style="width:80px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">abcdefghijkl</div>`, 10)
+	text := rowText(ly, 0)
+	if text != "abcdefghi…" {
+		t.Fatalf("ellipsis row = %q, want ten cells ending in an ellipsis", text)
+	}
+
+	plain := build(`<div style="width:80px;overflow:hidden;white-space:nowrap">abcdefghijkl</div>`, 10)
+	if got := rowText(plain, 0); got != "abcdefghij" {
+		t.Fatalf("clipped row = %q, want a silent cut", got)
+	}
+}

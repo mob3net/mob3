@@ -3087,8 +3087,8 @@ func TestCSSSupportsReflectsEngine(t *testing.T) {
 	}
 	check(`CSS.supports("display", "grid")`, "true")
 	check(`CSS.supports("display: grid")`, "true")
-	check(`CSS.supports("text-overflow", "ellipsis")`, "false")
-	check(`CSS.supports("(display: grid) and (not (text-overflow: ellipsis))")`, "true")
+	check(`CSS.supports("hyphens", "auto")`, "false")
+	check(`CSS.supports("(display: grid) and (not (hyphens: auto))")`, "true")
 	check(`CSS.supports("selector(a:hover)")`, "true")
 	check(`CSS.supports("--brand", "red")`, "true")
 }

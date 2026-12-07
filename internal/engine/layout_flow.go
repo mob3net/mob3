@@ -415,7 +415,9 @@ func (l *Layouter) trimFrags(limit, start int) {
 // clipFragments drops or trims fragments from start onward to the clip rect.
 // Text and images that only partially fit vertically are dropped; fills and
 // link boxes are trimmed so panels do not paint over their own boundaries.
-func (l *Layouter) clipFragments(start int, r Rect) {
+// With ellipsis set, a text run cut at the right edge ends in an ellipsis
+// instead of stopping silently.
+func (l *Layouter) clipFragments(start int, r Rect, ellipsis bool) {
 	if start < 0 || start > len(l.frags) || r.W <= 0 || r.H <= 0 {
 		return
 	}
@@ -443,7 +445,12 @@ func (l *Layouter) clipFragments(start int, r Rect) {
 			}
 			if f.X+f.W > right {
 				f.W = right - f.X
-				f.Text = textwidth.Truncate(f.Text, f.W)
+				if ellipsis && f.W > 0 {
+					f.Text = textwidth.Truncate(f.Text, f.W-1) + "…"
+					f.W = textwidth.StringWidth(f.Text)
+				} else {
+					f.Text = textwidth.Truncate(f.Text, f.W)
+				}
 			}
 		} else if f.Kind == FragImage {
 			// An image inside an overflow box is clipped, not discarded: keep

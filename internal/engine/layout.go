@@ -1164,7 +1164,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 			Y: top + bt,
 			W: pl + contentW + pr,
 			H: pt + contentH + pb,
-		})
+		}, st.TextOverflow == "ellipsis")
 	}
 	if newCB != nil {
 		newCB.h = pt + contentH + pb

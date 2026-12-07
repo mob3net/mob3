@@ -36,7 +36,12 @@ type Style struct {
 	HiddenExplicit bool
 	// PointerEvents is "auto" or "none". It inherits, so a child can restore
 	// pointer targeting with an explicit auto.
-	PointerEvents   string
+	PointerEvents string
+	// TextOverflow is "clip" or "ellipsis" for a clipped single-line box.
+	// OverflowWrap and WordBreak are inherited line-breaking hints.
+	TextOverflow    string
+	OverflowWrap    string
+	WordBreak       string
 	Color           Color
 	Background      Color
 	BackgroundImage string
@@ -252,6 +257,9 @@ func defaultStyle() *Style {
 		BackgroundPosX: 0.5,
 		BackgroundPosY: 0.5,
 		PointerEvents:  "auto",
+		TextOverflow:   "clip",
+		OverflowWrap:   "normal",
+		WordBreak:      "normal",
 	}
 }
 
@@ -271,6 +279,8 @@ func inheritStyle(parent *Style) *Style {
 		st.ListStyle = parent.ListStyle
 		st.Hidden = parent.Hidden
 		st.PointerEvents = parent.PointerEvents
+		st.OverflowWrap = parent.OverflowWrap
+		st.WordBreak = parent.WordBreak
 		st.BorderColor = parent.BorderColor
 		// Custom properties are inherited by sharing the parent's map; a
 		// declaration on this element replaces it with a private copy (see
@@ -1098,6 +1108,28 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 		st.Left = ParseLength(val, st.FontSize)
 	case "inset-inline-end":
 		st.Right = ParseLength(val, st.FontSize)
+	case "text-overflow":
+		if lower == "ellipsis" {
+			st.TextOverflow = "ellipsis"
+		} else {
+			st.TextOverflow = "clip"
+		}
+	case "overflow-wrap", "word-wrap":
+		switch lower {
+		case "break-word", "anywhere":
+			st.OverflowWrap = lower
+		default:
+			st.OverflowWrap = "normal"
+		}
+	case "word-break":
+		switch lower {
+		case "break-all":
+			st.WordBreak = "break-all"
+		case "keep-all":
+			st.WordBreak = "keep-all"
+		default:
+			st.WordBreak = "normal"
+		}
 	case "pointer-events":
 		if lower == "none" {
 			st.PointerEvents = "none"

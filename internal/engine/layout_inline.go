@@ -456,10 +456,14 @@ func (c *inlineCtx) addWord(w string, st *Style, node *Node) {
 			spaceStyle = st
 		}
 		if c.hasContent {
-			if !nowrap && c.curW+spaceW+width > c.lineMaxW() {
+			breakAll := st.WordBreak == "break-all" && !nowrap
+			switch {
+			case !nowrap && !breakAll && c.curW+spaceW+width > c.lineMaxW():
 				c.wrapSpace = true
 				c.flush(false)
-			} else if !c.lastSpace {
+			case breakAll && c.curW+spaceW > c.lineMaxW():
+				c.flush(false)
+			case !c.lastSpace:
 				c.items = append(c.items, inlineItem{kind: itemSpace, w: spaceW, style: spaceStyle, node: spaceNode})
 				c.curW += spaceW
 				c.lastSpace = true
@@ -469,18 +473,13 @@ func (c *inlineCtx) addWord(w string, st *Style, node *Node) {
 		c.spaceStyle, c.spaceNode = nil, nil
 	}
 	if width > c.lineMaxW() && (c.base == nil || c.base.WhiteSpace != "nowrap") {
-		for _, r := range w {
-			rw := c.charW(r, st)
-			if rw == 0 {
-				continue
-			}
-			if c.curW+rw > c.lineMaxW() && c.curW > 0 {
-				c.flush(false)
-			}
-			c.appendRune(r, st, node)
-			c.curW += rw
-			c.hasContent = true
-		}
+		c.emitRunes(w, st, node)
+		return
+	}
+	// word-break:break-all fills the current line instead of moving the
+	// whole word to the next one.
+	if st.WordBreak == "break-all" && !nowrap && c.curW > 0 && c.curW+width > c.lineMaxW() {
+		c.emitRunes(w, st, node)
 		return
 	}
 	if !nowrap && c.curW > 0 && c.curW+width > c.lineMaxW() {
@@ -490,6 +489,23 @@ func (c *inlineCtx) addWord(w string, st *Style, node *Node) {
 	c.curW += width
 	c.hasContent = true
 	c.lastSpace = false
+}
+
+// emitRunes breaks a word between graphemes, flushing at the line edge. It is
+// the fallback for a token wider than the line and for word-break:break-all.
+func (c *inlineCtx) emitRunes(w string, st *Style, node *Node) {
+	for _, r := range w {
+		rw := c.charW(r, st)
+		if rw == 0 {
+			continue
+		}
+		if c.curW+rw > c.lineMaxW() && c.curW > 0 {
+			c.flush(false)
+		}
+		c.appendRune(r, st, node)
+		c.curW += rw
+		c.hasContent = true
+	}
 }
 
 // addInlineFlex reserves an atomic inline-level box and lays out its flex
