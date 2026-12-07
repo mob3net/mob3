@@ -181,8 +181,11 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 	frags := make([]Frag, len(l.frags)-start)
 	copy(frags, l.frags[start:])
 	l.frags = l.frags[:start]
+	if len(frags) > 0 {
+		l.hasAbsolute = true
+	}
 	if n.Tag == "a" && n.HasAttr("href") && rect.W > 0 && rect.H > 0 && noContentFrags(frags) {
-		frags = append(frags, Frag{Kind: FragLink, X: rect.X, Y: rect.Y, W: rect.W, H: rect.H, Node: n})
+		frags = append(frags, Frag{Kind: FragLink, X: rect.X, Y: rect.Y, W: rect.W, H: rect.H, Node: n, Paint: n})
 	}
 	l.cb = prevCB
 	l.curFixed = prevFixed

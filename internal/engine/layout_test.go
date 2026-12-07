@@ -700,6 +700,29 @@ func TestNestedZIndexHitTesting(t *testing.T) {
 	}
 }
 
+func TestPositionedPaintKeepsTreeOrder(t *testing.T) {
+	root := ParseHTML(`<html><head><style>
+	body { margin: 0; }
+	.shell { position: absolute; top: 0; left: 0; width: 200px; height: 80px; }
+	.scrim { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: #000000; }
+	.panel { position: relative; background: #ffffff; }
+	</style></head><body>
+	<div class="shell">
+	  <div class="scrim"></div>
+	  <div class="panel">VISIBLE</div>
+	</div>
+	</body></html>`)
+	ly := BuildLayout(root, fixtureAuthorRules(root), 30)
+	g := NewGrid(30, 6, RGB(0x1f, 0x23, 0x28), RGB(255, 255, 255))
+	PaintLayout(g, ly, 0, 0, 6, nil, RGB(0x1f, 0x23, 0x28))
+	if top := gridLines(g, false)[0]; !strings.HasPrefix(top, "VISIBLE") {
+		t.Fatalf("painted top row = %q, want the relative panel text", top)
+	}
+	if bg := g.Cells[0].BG; bg.R != 0xff || bg.G != 0xff || bg.B != 0xff {
+		t.Fatalf("panel background under the text = %+v, want the relative panel above the absolute scrim", bg)
+	}
+}
+
 func TestZIndexPaintOrder(t *testing.T) {
 	root := ParseHTML(`<html><head><style>
 	body { margin: 0; }

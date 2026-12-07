@@ -63,9 +63,10 @@ agreement, the non-negotiable constraints and the change protocol.
   overlay to the padding box. Layout is left-to-right, so block-start is top,
   block-end is bottom, inline-start is left and inline-end is right.
   `auto` width shrinks to fit, left+right stretches width, and top+bottom with
-  auto height stretch vertically. Absolute boxes paint above in-flow content in
-  tree order, and their fragments feed link rectangles, find and dark mode
-  normally. Relative offsets shift a block and its painted subtree without
+  auto height stretch vertically. Positioned boxes paint above plain in-flow
+  content, and among themselves they paint in tree order within their z-index
+  layer, so an absolute backdrop that precedes a relative dialog stays below
+  it. Their fragments feed link rectangles, find and dark mode normally. Relative offsets shift a block and its painted subtree without
   moving siblings, and the containing block it establishes moves with it.
   The same applies to an absolute box placed by `right`/`bottom`: when its
   final position is applied after layout, the containing block it establishes

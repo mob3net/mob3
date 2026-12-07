@@ -71,6 +71,11 @@ type Frag struct {
 	// Z is the paint layer inherited from the nearest positioned box with a
 	// z-index. 0 keeps tree order.
 	Z int
+	// Paint names the nearest positioned ancestor the fragment belongs to, or
+	// nil for plain in-flow content. Positioned boxes paint in tree order
+	// within a z-index layer, so an absolute background that comes before a
+	// relative sibling must not cover it.
+	Paint *Node
 	// SoftWrap marks the last text fragment of a visual line that continues in
 	// the same block on the next row. Copy joins the next line instead of
 	// inserting a paragraph break. WrapSpace records that the break replaced a
@@ -106,8 +111,13 @@ type Layout struct {
 	// target, in layout order. Rectangles are pre-scroll; dismissTargets
 	// applies the scroll offset and sticky shift.
 	dismisses []dismissBox
-	// paintOrder is the fragment paint sequence when any z-index applies.
+	// paintOrder is the fragment paint sequence when z-index applies or a
+	// positioned fragment must keep tree order against an absolute one.
 	paintOrder []int
+	// hasAbsolute and hasRelative record that the page mixes those positioning
+	// modes, which is the only case where the flow-order paint sequence puts
+	// an absolute box above a later relative sibling.
+	hasAbsolute, hasRelative bool
 
 	// Truncated reports that a resource or time limit stopped layout early.
 	Truncated bool
@@ -202,6 +212,12 @@ type Layouter struct {
 	stickyNodes []*Node
 	// paintZ is the z-index inherited by the box currently being laid out.
 	paintZ int
+	// paintNode is the nearest positioned ancestor of the box currently being
+	// laid out, stamped on its fragments for tree-order painting.
+	paintNode *Node
+	// hasAbsolute and hasRelative record that an absolute and a relative box
+	// both produced fragments for this layout.
+	hasAbsolute, hasRelative bool
 	// imagesOff lays decoded images out as alt labels without clearing them,
 	// so graphics mode changes can hide images without reloading the page.
 	imagesOff bool
@@ -453,6 +469,7 @@ func buildLayout(root *Node, author []Rule, width, viewportH int, bigText, dark,
 		PageBG: pageBG, Body: body, HTML: html, Truncated: l.truncated, Stopped: l.stopped,
 		Cursor: l.cursor, HasCursor: l.hasCursor, Boxes: l.boxes,
 		engine: engine, stickies: stickies, dismisses: l.dismisses,
+		hasAbsolute: l.hasAbsolute, hasRelative: l.hasRelative,
 	}
 	out.buildPaintOrder()
 	out.buildLinks()
@@ -920,8 +937,12 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	fragStart := len(l.frags)
 	absStart := len(l.abs)
 	prevPaintZ := l.paintZ
-	if st.ZIndex != 0 && IsPositionedStyle(st) {
-		l.paintZ = st.ZIndex
+	prevPaintNode := l.paintNode
+	if IsPositionedStyle(st) {
+		l.paintNode = n
+		if st.ZIndex != 0 {
+			l.paintZ = st.ZIndex
+		}
 	}
 	stickyGroup := 0
 	if !l.noSticky && st.Position == "sticky" && offsetSet(st.Top) && !l.nestedSticky(n) {
@@ -1228,7 +1249,20 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 			}
 		}
 	}
+	if IsPositionedStyle(st) {
+		// Nested positioned boxes stamped their own fragments already, so
+		// only the plain content of this subtree takes this box's layer.
+		for i := fragStart; i < len(l.frags); i++ {
+			if l.frags[i].Paint == nil {
+				l.frags[i].Paint = n
+			}
+		}
+		if st.Position == "relative" && len(l.frags) > fragStart {
+			l.hasRelative = true
+		}
+	}
 	l.paintZ = prevPaintZ
+	l.paintNode = prevPaintNode
 	return mt + totalH + mb, Rect{X: boxX, Y: top, W: boxW, H: totalH}
 }
 
@@ -1336,26 +1370,30 @@ func paintPass(f *Frag) int {
 	return 0
 }
 
-// buildPaintOrder precomputes the paint sequence when a page uses z-index.
-// Within one phase fragments sort by z-index, and stable ties keep tree order.
+// buildPaintOrder precomputes the paint sequence when a page uses z-index or
+// mixes absolute and relative boxes. Within one phase fragments sort by
+// z-index, then by the tree position of their positioned ancestor, and stable
+// ties keep flow order.
 func (ly *Layout) buildPaintOrder() {
-	any := false
+	anyZ := false
 	for i := range ly.Frags {
 		if ly.Frags[i].Z != 0 {
-			any = true
+			anyZ = true
 			break
 		}
 	}
-	if !any {
+	if !anyZ && !(ly.hasAbsolute && ly.hasRelative) {
 		ly.paintOrder = nil
 		return
 	}
+	seq := ly.positionedPaintSeq()
 	order := make([]int, len(ly.Frags))
 	for i := range order {
 		order[i] = i
 	}
 	sort.SliceStable(order, func(a, b int) bool {
-		fa, fb := &ly.Frags[order[a]], &ly.Frags[order[b]]
+		ia, ib := order[a], order[b]
+		fa, fb := &ly.Frags[ia], &ly.Frags[ib]
 		pa, pb := paintPass(fa), paintPass(fb)
 		if pa != pb {
 			return pa < pb
@@ -1367,9 +1405,46 @@ func (ly *Layout) buildPaintOrder() {
 		if pa == 1 {
 			return false
 		}
-		return fa.Z < fb.Z
+		if fa.Z != fb.Z {
+			return fa.Z < fb.Z
+		}
+		return seq[ia] < seq[ib]
 	})
 	ly.paintOrder = order
+}
+
+// positionedPaintSeq numbers positioned elements in document order so the
+// paint sequence can follow the CSS positioned layer. Plain in-flow fragments
+// get -1 and stay in flow order below every positioned box.
+func (ly *Layout) positionedPaintSeq() []int {
+	root := ly.HTML
+	if root == nil {
+		root = ly.Body
+	}
+	order := map[*Node]int{}
+	next := 1
+	var walk func(*Node)
+	walk = func(n *Node) {
+		if n.Style != nil && IsPositionedStyle(n.Style) {
+			order[n] = next
+			next++
+		}
+		for _, c := range n.Children {
+			walk(c)
+		}
+	}
+	if root != nil {
+		walk(root)
+	}
+	seq := make([]int, len(ly.Frags))
+	for i := range ly.Frags {
+		if v, ok := order[ly.Frags[i].Paint]; ok {
+			seq[i] = v
+		} else {
+			seq[i] = -1
+		}
+	}
+	return seq
 }
 
 // ComputeNode computes the style of a script-created node on demand.
