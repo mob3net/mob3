@@ -393,5 +393,19 @@ a key that also has a browser action. Only the focused surface sees its own
 context. Typing, Backspace, undo and caret movement in the prompt stay fixed;
 only these suggestion-navigation actions are configurable.
 
+### List actions
+
+| Action | Default keys |
+| --- | --- |
+| `list.up` | `k`, `Up`, `Ctrl-P` |
+| `list.down` | `j`, `Down`, `Ctrl-N` |
+| `list.top` | `g`, `Home` |
+| `list.bottom` | `G`, `End` |
+
+One list context covers every front-end list: history, bookmarks, Config rows,
+the view/graphics/zoom menus, the download manager, the download-folder picker
+and the upload picker. Half-page and page keys stay local so `Space` can keep
+its choose/toggle meaning in those windows.
+
 Page scrolling, link hints, selection and find next/previous are engine actions
 and are not user-configurable yet. Their keys are listed in the tables above.

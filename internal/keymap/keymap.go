@@ -16,6 +16,7 @@ type Context string
 const (
 	ContextBrowser          Context = "browser"
 	ContextPromptSuggestion Context = "prompt.suggestion"
+	ContextList             Context = "list"
 )
 
 const (
@@ -33,13 +34,20 @@ const (
 	ActionPromptVim            Action = "browser.prompt.vim"
 	ActionPromptSuggestionNext Action = "prompt.suggestion.next"
 	ActionPromptSuggestionPrev Action = "prompt.suggestion.prev"
-	ActionFind                 Action = "browser.find"
-	ActionHistory              Action = "browser.history"
-	ActionBookmarks            Action = "browser.bookmarks"
-	ActionConfig               Action = "browser.config"
-	ActionProfile              Action = "browser.profile"
-	ActionHelp                 Action = "browser.help"
-	ActionConsole              Action = "browser.console"
+
+	// Front-end list selection, shared by history, bookmarks, Config, menus,
+	// downloads and uploads.
+	ActionListUp     Action = "list.up"
+	ActionListDown   Action = "list.down"
+	ActionListTop    Action = "list.top"
+	ActionListBottom Action = "list.bottom"
+	ActionFind       Action = "browser.find"
+	ActionHistory    Action = "browser.history"
+	ActionBookmarks  Action = "browser.bookmarks"
+	ActionConfig     Action = "browser.config"
+	ActionProfile    Action = "browser.profile"
+	ActionHelp       Action = "browser.help"
+	ActionConsole    Action = "browser.console"
 
 	// Display controls.
 	ActionZoomIn        Action = "browser.zoom.in"
@@ -82,6 +90,10 @@ func browser(action Action, keys ...string) Binding {
 
 func promptSuggestion(action Action, keys ...string) Binding {
 	return Binding{Context: ContextPromptSuggestion, Action: action, Keys: keys}
+}
+
+func list(action Action, keys ...string) Binding {
+	return Binding{Context: ContextList, Action: action, Keys: keys}
 }
 
 // Defaults holds every browser-level action in catalog order. Keys use the
@@ -132,6 +144,11 @@ var Defaults = []Binding{
 
 	promptSuggestion(ActionPromptSuggestionNext, "down", "ctrl-n"),
 	promptSuggestion(ActionPromptSuggestionPrev, "up", "ctrl-p"),
+
+	list(ActionListUp, "k", "up", "ctrl-p"),
+	list(ActionListDown, "j", "down", "ctrl-n"),
+	list(ActionListTop, "g", "home"),
+	list(ActionListBottom, "G", "end"),
 }
 
 // Map is an immutable per-context key-to-action lookup with the original key

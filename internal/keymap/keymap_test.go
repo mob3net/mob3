@@ -81,6 +81,12 @@ func TestDefaultLookup(t *testing.T) {
 	if _, ok := Default().Lookup("down"); ok {
 		t.Fatal("prompt key leaked into the browser context")
 	}
+	if action, ok := Default().LookupIn(ContextList, "j"); !ok || action != ActionListDown {
+		t.Fatalf("list j = %q, %v", action, ok)
+	}
+	if action, ok := Default().LookupIn(ContextList, "G"); !ok || action != ActionListBottom {
+		t.Fatalf("list G = %q, %v", action, ok)
+	}
 }
 
 func TestKeysAreCopied(t *testing.T) {

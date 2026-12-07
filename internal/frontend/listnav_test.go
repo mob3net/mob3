@@ -3,6 +3,7 @@ package frontend
 import (
 	"testing"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
@@ -44,6 +45,21 @@ func TestMoveListKeys(t *testing.T) {
 			t.Errorf("moveList(%q, %d, %d) = %d, %v; want %d, %v",
 				c.key, c.index, c.count, got, handled, c.want, c.handled)
 		}
+	}
+}
+
+func TestMoveListUsesActiveKeymap(t *testing.T) {
+	parsed, err := keymap.Parse([]byte(`{"bindings":{"list.down":"alt-j"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	SetKeymap(parsed.Map, "")
+	defer SetKeymap(nil, "")
+	if got, ok := moveList("alt-j", 0, 3); !ok || got != 1 {
+		t.Fatalf("alt-j = %d, %v", got, ok)
+	}
+	if _, ok := moveList("j", 0, 3); ok {
+		t.Fatal("old list key still handled")
 	}
 }
 

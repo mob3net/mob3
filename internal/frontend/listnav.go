@@ -1,26 +1,26 @@
 package frontend
 
 import (
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/movekeys"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
-// moveList applies the line and top/bottom subset of the shared movement keys
-// to a list index. Half-page and page keys stay unhandled so overlays can keep
-// Space as choose/toggle.
+// moveList applies the shared list context to a selection index. Half-page and
+// page keys stay unhandled so overlays can keep Space as choose/toggle.
 func moveList(key string, index, count int) (int, bool) {
-	m, ok := movekeys.Lookup(key)
+	action, ok := currentKeymap().LookupIn(keymap.ContextList, key)
 	if !ok {
 		return index, false
 	}
-	switch m {
-	case movekeys.LineUp:
+	switch action {
+	case keymap.ActionListUp:
 		return moveChoice(index, -1, count), true
-	case movekeys.LineDown:
+	case keymap.ActionListDown:
 		return moveChoice(index, 1, count), true
-	case movekeys.Top:
+	case keymap.ActionListTop:
 		return moveChoice(index, -index, count), true
-	case movekeys.Bottom:
+	case keymap.ActionListBottom:
 		return moveChoice(index, count-1-index, count), true
 	}
 	return index, false

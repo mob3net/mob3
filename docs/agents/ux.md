@@ -123,8 +123,11 @@ agreement, the non-negotiable constraints and the change protocol.
   looks up actions through it. Text inputs, prompts, overlays and dialogs keep
   their own keys, so typing and undo are never remapped. The prompt exposes only
   its suggestion-navigation actions (`prompt.suggestion.next`/`prev`); the rest
-  of its editing keys stay fixed. Page scrolling, hints, selection and find
-  next/previous remain engine-owned and are not configurable yet.
+  of its editing keys stay fixed. A shared `list` context exposes line, top and
+  bottom movement for history, bookmarks, Config rows, menus, downloads and
+  uploads; half/page and choose keys stay local. Page scrolling, hints,
+  selection and find next/previous remain engine-owned and are not configurable
+  yet.
   Rows are chosen with `↑`/`↓` (or the mouse), `Enter`/`Space` toggles a
   checkbox or cycles a choice, `Enter` edits a text value, and `Esc` closes the
   window. Toggles and choices apply immediately; a text value applies when the
