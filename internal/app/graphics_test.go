@@ -73,6 +73,14 @@ func TestProfileRestoreValidatesGraphicsMode(t *testing.T) {
 }
 
 func TestSixelGraphicsWiring(t *testing.T) {
+	for _, k := range []string{
+		"TERM", "TERM_PROGRAM", "KITTY_WINDOW_ID", "WEZTERM_PANE",
+		"GHOSTTY_RESOURCES_DIR", "TMUX", "ZELLIJ", "STY", "LC_TERMINAL",
+		"KONSOLE_VERSION", "WT_SESSION", "MSYSTEM", "MINGW_PREFIX",
+	} {
+		t.Setenv(k, "")
+	}
+	t.Setenv("TERM", "xterm-256color")
 	if got := normalizeGraphics("sixel"); got != "sixel" {
 		t.Fatalf("normalizeGraphics(sixel) = %q", got)
 	}
