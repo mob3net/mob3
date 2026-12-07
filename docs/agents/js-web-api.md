@@ -187,8 +187,9 @@ Known unsupported families (do not present these as available):
   but delivers nothing),
   full History API (`pushState`/`replaceState` are no-ops, `back`/`forward`
   are stubs).
-- CSS/layout: full flexbox (column `justify-content`/`align-items` are not
-  applied), grid `align-content`/`place-content`, implicit
+- CSS/layout: full flexbox (column `justify-content` supports start, center
+  and end; `space-*` values and `align-items` are not applied), grid
+  `align-content`/`place-content`, implicit
   `grid-auto-rows`/`grid-auto-columns` sizing and `subgrid`, floats inside
   inline wrappers and across nested blocks, float edge cases that cross nested
   formatting contexts, sticky offsets other than `top`, nested `z-index`

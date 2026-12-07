@@ -1078,7 +1078,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 		// stack every cell vertically.
 		contentH = l.table(n, contentX, contentY, contentW)
 	case (st.Display == "flex" || st.Display == "inline-flex") && st.FlexDir == "column":
-		contentH = l.flexColumn(n, contentX, contentY, contentW)
+		contentH = l.flexColumn(n, contentX, contentY, contentW, defContentH)
 	case st.Display == "grid":
 		contentH = l.grid(n, contentX, contentY, contentW)
 	case st.Display == "flex" || st.Display == "inline-flex":

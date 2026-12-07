@@ -793,3 +793,29 @@ func TestFlexPrefixedDisplayAndUnknownFallback(t *testing.T) {
 		}
 	}
 }
+
+func TestFlexColumnJustifyCenterAndEnd(t *testing.T) {
+	center := build(`<div style="display:flex;flex-direction:column;justify-content:center;height:160px;margin:0">`+
+		`<div style="margin:0">first</div><div style="margin:0">second</div></div>`, 40)
+	first, second := textFrag(center, "first"), textFrag(center, "second")
+	if first == nil || second == nil {
+		t.Fatalf("missing column items: first=%v second=%v", first, second)
+	}
+	// Two one-row items centred in ten rows leave four rows above.
+	if first.Y != 4 || second.Y != 5 {
+		t.Fatalf("centred column at y=%d,%d, want 4,5", first.Y, second.Y)
+	}
+	if box := center.Boxes[first.Node.Parent]; box.Y != 4 {
+		t.Fatalf("centred item box y = %d, want 4", box.Y)
+	}
+
+	end := build(`<div style="display:flex;flex-direction:column;justify-content:flex-end;height:160px;margin:0">`+
+		`<div style="margin:0">first</div><div style="margin:0">second</div></div>`, 40)
+	first, second = textFrag(end, "first"), textFrag(end, "second")
+	if first == nil || second == nil {
+		t.Fatalf("missing column items: first=%v second=%v", first, second)
+	}
+	if first.Y != 8 || second.Y != 9 {
+		t.Fatalf("end-aligned column at y=%d,%d, want 8,9", first.Y, second.Y)
+	}
+}

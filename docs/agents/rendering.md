@@ -167,8 +167,9 @@ agreement, the non-negotiable constraints and the change protocol.
   beside an absolutely positioned image) gives its box a height. Column flex
   stacks blockified children with a vertical gap: an inline `<picture>` with
   `width`/`aspect-ratio` becomes a full-width block with a height instead of an
-  inline box with none; column gaps use the row cell height and column
-  `justify-content`/`align-items` are not applied.
+  inline box with none; column gaps use the row cell height. Column
+  `justify-content` start/center/end moves the stack inside a container with a
+  definite height; `space-*` values and `align-items` are not applied.
   `flex-wrap:wrap` starts a new row when the next item's base width would
   overflow; each wrapped row is sized independently and wrapped rows stack
   without an extra gap. Each length rounds to whole cells on its own, so a row

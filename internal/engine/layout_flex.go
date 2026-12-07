@@ -71,15 +71,17 @@ func (l *Layouter) flexRow(n *Node, x, y, availW int) int {
 }
 
 // flexColumn stacks blockified children for a column flex container. Column
-// flex is approximated as full-width block stacking with a vertical gap;
-// justify-content and align-items are not applied. Blockifying matters even
-// for this subset: a responsive <picture> inside a column flex media box is a
-// flex item, so its width/aspect-ratio must produce a block box instead of an
-// inline one with no height.
-func (l *Layouter) flexColumn(n *Node, x, y, availW int) int {
+// flex is approximated as full-width block stacking with a vertical gap.
+// justify-content start/center/end moves the stack inside a definite-height
+// container; space-* values and align-items are not applied. Blockifying
+// matters even for this subset: a responsive <picture> inside a column flex
+// media box is a flex item, so its width/aspect-ratio must produce a block box
+// instead of an inline one with no height.
+func (l *Layouter) flexColumn(n *Node, x, y, availW, availH int) int {
 	if l.outOfTime() {
 		return 0
 	}
+	fragStart := len(l.frags)
 	var items []*Node
 	for _, c := range layoutChildrenWithPseudo(n) {
 		if c.Type == TextNode {
@@ -100,6 +102,9 @@ func (l *Layouter) flexColumn(n *Node, x, y, availW int) int {
 	if len(items) == 0 {
 		return 0
 	}
+	// Out-of-flow children are anchored to the container, so only boxes
+	// discovered while laying out the items move with the stack.
+	absContentStart := len(l.abs)
 	sort.SliceStable(items, func(i, j int) bool { return flexOrder(items[i]) < flexOrder(items[j]) })
 	gap := 0
 	if n.Style != nil {
@@ -119,10 +124,68 @@ func (l *Layouter) flexColumn(n *Node, x, y, availW int) int {
 		}
 		cur += l.block(it, x, cur, availW)
 	}
-	if cur < y {
+	natural := cur - y
+	if natural < 0 {
 		return 0
 	}
-	return cur - y
+	l.justifyFlexColumn(n.Style, y, availH, natural, fragStart, absContentStart, items)
+	return natural
+}
+
+// justifyFlexColumn moves a column's items inside a definite-height container
+// for justify-content. Only start, center and end apply; space-between,
+// space-around and space-evenly stay at the start instead of guessing at the
+// distribution. The whole stack moves by one offset, so boxes, deferred
+// absolute positions and sticky baselines move with their fragments.
+func (l *Layouter) justifyFlexColumn(st *Style, y, availH, natural, fragStart, absStart int, items []*Node) {
+	if st == nil || natural <= 0 || availH <= natural {
+		return
+	}
+	delta := 0
+	switch st.JustifyContent {
+	case "center":
+		delta = (availH - natural) / 2
+	case "end":
+		delta = availH - natural
+	}
+	if delta <= 0 {
+		return
+	}
+	for i := fragStart; i < len(l.frags); i++ {
+		f := &l.frags[i]
+		if f.Fixed {
+			// Viewport-anchored chrome keeps its own position.
+			continue
+		}
+		f.Y += delta
+		if f.Sticky != 0 {
+			f.StickyBaseY += delta
+		}
+	}
+	for i := absStart; i < len(l.abs); i++ {
+		if !l.abs[i].fixed {
+			l.abs[i].staticY += delta
+		}
+	}
+	for _, it := range items {
+		if it.Type == ElementNode {
+			l.shiftNodeBoxes(it, delta)
+		}
+	}
+	if l.hasCursor && l.cursor.Y >= y && l.cursor.Y < y+natural {
+		l.cursor.Y += delta
+	}
+}
+
+// shiftNodeBoxes moves the laid-out boxes of a node subtree by dy rows.
+func (l *Layouter) shiftNodeBoxes(n *Node, dy int) {
+	if r, ok := l.boxes[n]; ok {
+		r.Y += dy
+		l.boxes[n] = r
+	}
+	for _, c := range n.Children {
+		l.shiftNodeBoxes(c, dy)
+	}
 }
 
 // flexTextItem reports whether a direct text run becomes an anonymous flex
