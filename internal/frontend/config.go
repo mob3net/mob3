@@ -35,6 +35,9 @@ type configDefinition struct {
 	options []configOption
 	invert  bool
 	saved   bool
+	// frontendOnly settings are applied and stored by the front end without a
+	// ConfigSet round-trip to the engine.
+	frontendOnly bool
 }
 
 func zoomOptions() []configOption {
@@ -59,6 +62,9 @@ var configDefinitions = []configDefinition{
 	{field: protocol.ConfigNoUnicode, label: "Unicode", kind: configToggle, invert: true, saved: true},
 	{field: protocol.ConfigDark, label: "Dark mode", kind: configToggle, saved: true},
 	{field: protocol.ConfigTheme, label: "Theme", kind: configAction, saved: true},
+	{field: protocol.ConfigToolbar, label: "Toolbar", kind: configChoice, options: []configOption{
+		{value: "full", label: "full"}, {value: "minimal", label: "minimal"},
+	}, saved: true, frontendOnly: true},
 	{field: protocol.ConfigIgnoreBlocks, label: "Blocklist override", kind: configToggle},
 	{field: protocol.ConfigMemLimit, label: "Memory limit (MB)", kind: configText},
 	{field: protocol.ConfigLayoutBudget, label: "Layout budget", kind: configChoice, options: []configOption{
@@ -303,6 +309,12 @@ func (w *configOverlay) displayValue(def configDefinition) string {
 }
 
 func (w *configOverlay) currentValue(def configDefinition) string {
+	if def.field == protocol.ConfigToolbar {
+		if minimalToolbarEnabled() {
+			return "minimal"
+		}
+		return "full"
+	}
 	if w.configValues == nil {
 		return ""
 	}
@@ -336,11 +348,13 @@ func (w *configOverlay) commitEdit(l *Tab) {
 	old := w.currentValue(def)
 	w.configValues[def.field] = value
 	w.configErr = ""
-	w.sync(l)
-	if value != old && l.Session != nil {
-		_ = l.Session.Send(protocol.Command{Body: protocol.Config{Action: protocol.ConfigSet, Field: def.field, Value: value}})
+	if value != old {
 		l.noteSetting(def.field, value)
+		if !def.frontendOnly && l.Session != nil {
+			_ = l.Session.Send(protocol.Command{Body: protocol.Config{Action: protocol.ConfigSet, Field: def.field, Value: value}})
+		}
 	}
+	w.sync(l)
 }
 
 func (w *configOverlay) cancelEdit(l *Tab) {
@@ -383,11 +397,11 @@ func (w *configOverlay) change(l *Tab, delta int) {
 	}
 	w.configValues[def.field] = next
 	w.configErr = ""
-	w.sync(l)
-	if l.Session != nil {
+	l.noteSetting(def.field, next)
+	if !def.frontendOnly && l.Session != nil {
 		_ = l.Session.Send(protocol.Command{Body: protocol.Config{Action: protocol.ConfigSet, Field: def.field, Value: next}})
-		l.noteSetting(def.field, next)
 	}
+	w.sync(l)
 }
 
 func toggleValue(raw string) string {

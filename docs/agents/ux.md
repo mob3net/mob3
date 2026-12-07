@@ -109,9 +109,13 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Config:** the `Config` toolbar action (C underlined) or `C` opens a
   front-end Config window over the current page. It lists only the mutable
   options (no-js, no-pdf, ignore-blocks, home, mem-limit, layout-budget, zoom,
-  text-scale, ua, search, certs, Unicode, dark mode, theme); startup and
-  dump-only options are not shown. Rows marked `*` are saved with the profile;
-  unmarked rows apply to the session only.
+  text-scale, ua, search, certs, Unicode, dark mode, theme, toolbar); startup
+  and dump-only options are not shown. Rows marked `*` are saved with the
+  profile; unmarked rows apply to the session only. The `Toolbar` row switches
+  between `full` and `minimal`; minimal hides back, forward, reload and home,
+  the help/config/profile actions, and the zoom/download badges, leaving the
+  tab strip and URL row. The shortcuts (`Alt-Left`/`Alt-Right`, `r`, `?`, `C`,
+  `P`, `Z`, `D`) still work, and the home page is reachable by typing its URL.
   Rows are chosen with `↑`/`↓` (or the mouse), `Enter`/`Space` toggles a
   checkbox or cycles a choice, `Enter` edits a text value, and `Esc` closes the
   window. Toggles and choices apply immediately; a text value applies when the

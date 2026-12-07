@@ -289,3 +289,15 @@ func TestRunCertsFlag(t *testing.T) {
 		t.Fatalf("certificate file exit code = %d, want 2", code)
 	}
 }
+
+func TestRunChromeFlag(t *testing.T) {
+	page := fixturePage(t, "<p>toolbar ok</p>")
+	code, out := runCaptured(t, []string{"-toolbar", "minimal", "-dump", "-no-color", page})
+	if code != 0 || !strings.Contains(string(out), "toolbar ok") {
+		t.Fatalf("minimal toolbar dump: code=%d out=%q", code, out)
+	}
+	code, _ = runCaptured(t, []string{"-toolbar", "tiny", "-dump", page})
+	if code != 2 {
+		t.Fatalf("invalid -toolbar exit code = %d, want 2", code)
+	}
+}

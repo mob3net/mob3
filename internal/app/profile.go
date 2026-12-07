@@ -130,6 +130,7 @@ var configFieldToken = map[protocol.ConfigField]string{
 	protocol.ConfigSearch:    "search",
 	protocol.ConfigNoUnicode: "no-unicode",
 	protocol.ConfigZoom:      "zoom",
+	protocol.ConfigToolbar:   "toolbar",
 }
 
 var tokenFlag = map[string]string{
@@ -141,6 +142,7 @@ var tokenFlag = map[string]string{
 	"search":     "search",
 	"no-unicode": "no-unicode",
 	"zoom":       "zoom",
+	"toolbar":    "toolbar",
 }
 
 // prepareProfile probes, locks and loads the profile before the terminal
@@ -1033,6 +1035,10 @@ func applyStoredField(o *runOptions, token, value string) {
 	case "zoom":
 		if pct, err := strconv.Atoi(strings.TrimSpace(value)); err == nil && pct >= 25 && pct <= 200 {
 			o.Zoom = strconv.Itoa(pct)
+		}
+	case "toolbar":
+		if mode := strings.ToLower(strings.TrimSpace(value)); mode == "full" || mode == "minimal" {
+			o.Toolbar = mode
 		}
 	}
 }

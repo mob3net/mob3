@@ -278,6 +278,9 @@ by `-no-file-transfer`.
 - Click the zoom badge at the right end of the URL row to open the zoom window
   and choose a preset.
 - Click `←`, `→`, `⟳`, `⌂`, History, Help, `Profile` or `Config` in the toolbar.
+- The Config window's `Toolbar` row can switch to `minimal`, which hides the
+  navigation, help, config, profile, zoom and download controls and leaves the
+  tab strip and URL row. Their shortcut keys keep working.
 - Right click a link to preview its URL; `Enter` follows, `y` copies it through
   OSC 52, and `Esc` cancels. Elsewhere it does nothing.
 - Any click dismisses the quit confirmation, like `Esc`.

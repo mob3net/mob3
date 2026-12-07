@@ -38,6 +38,7 @@ explicitly opened with <b>-pdf-file</b>.</p>
 <tr><td><b>-mem-limit</b> int</td><td>soft memory limit in MB per process; in per-tab mode each tab or MCP engine child and the parent have their own; also sets the 25% JS, 12% image, 3% SVG, 3% cache and 12% history budgets, 0 leaves it unlimited and honors GOMEMLIMIT (default 0)</td></tr>
 <tr><td><b>-layout-budget</b> string</td><td>style/layout safety limits: low, standard, high or none (default "standard")</td></tr>
 <tr><td><b>-zoom</b> string</td><td>layout zoom percent from 25 to 200, with or without % (default "100")</td></tr>
+<tr><td><b>-toolbar</b> string</td><td>toolbar layout: full or minimal (minimal hides navigation, help, config, profile, zoom and download controls) (default "full")</td></tr>
 <tr><td><b>-text-scale</b> string</td><td>kitty scaled text: auto or off (default "auto")</td></tr>
 <tr><td><b>-color</b></td><td>force ANSI color when dumping</td></tr>
 <tr><td><b>-no-color</b></td><td>disable ANSI colors in dump mode</td></tr>
@@ -219,7 +220,10 @@ separately. Startup and dump-only options are not shown. The <b>Theme</b> row
 opens a multiline JSON editor: <b>Esc</b> validates and applies it, <b>Ctrl-C</b>
 cancels, <b>Ctrl-A</b> selects all for replace-on-paste, <b>Ctrl-R</b> restores
 the default, <b>Ctrl-Y</b> copies the document, and clicking in the text places
-the caret.
+the caret. The <b>Toolbar</b> row switches between <b>full</b> and
+<b>minimal</b>: minimal hides the navigation, help, config, profile, zoom and
+download controls, leaving the tab strip and URL row. Their keyboard
+shortcuts still work, and the home page remains reachable by typing its URL.
 A theme may also replace the start-page content with plain-text art using an
 optional <b>start</b> object; set Home to your own page if you want HTML too.</p>
 

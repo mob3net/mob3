@@ -36,6 +36,7 @@ falls back to dump mode and prints the rendered page.
 | `-mem-limit int` | 0 | Soft memory limit per process in MB; in `single` mode one process is shared by all tabs and the MCP engine, while `-process=per-tab` gives each tab child, each MCP engine child and the parent its own limit; derives the JS (25%), image (12%), SVG (3%), resource-cache (3%) and history-cache (12%) budgets; `0` leaves it unlimited and honors `GOMEMLIMIT` |
 | `-layout-budget string` | `standard` | Layout limits: `low`, `standard`, `high`, `none` |
 | `-zoom string` | `100` | Layout zoom percent from 25 to 200; `%` is optional |
+| `-toolbar string` | `full` | Toolbar layout: `full` or `minimal`. Minimal hides the navigation, help, config, profile, zoom and download controls, leaving the tab strip and URL row |
 | `-text-scale string` | `auto` | Kitty scaled text: `auto` or `off` |
 | `-color` | off | Force ANSI colors when dumping |
 | `-no-color` | off | Disable ANSI colors in dump mode |
@@ -397,11 +398,18 @@ The `Config` toolbar action (C underlined) or `C` opens the Config window
 over the current page. It lists only the options that can change at runtime:
 JavaScript, the PDF viewer, blocklist overrides, the home page, the memory
 limit, the layout budget, zoom, text scaling, the user agent, the search URL,
-the certificate store, Unicode, dark mode and the theme. Startup and dump-only
-options are not shown. Rows marked `*` are saved with the profile: home, search
-URL, user agent, PDF viewer, text scaling, JavaScript, zoom, Unicode, dark mode
-and the theme. The certificate store, blocklist override, memory limit and
-layout budget apply to the session only. Graphics mode is saved separately.
+the certificate store, Unicode, dark mode, the theme and the toolbar. Startup
+and dump-only options are not shown. Rows marked `*` are saved with the profile:
+home, search URL, user agent, PDF viewer, text scaling, JavaScript, zoom,
+Unicode, dark mode, the theme and the toolbar. The certificate store, blocklist
+override, memory limit and layout budget apply to the session only. Graphics
+mode is saved separately.
+
+The `Toolbar` row switches between `full` and `minimal`. Minimal hides the back,
+forward, reload and home buttons, the help, config and profile actions, and the
+zoom and download badges, leaving the tab strip and URL row. The keyboard
+shortcuts still work: `Alt-Left`/`Alt-Right`, `r`, `?`, `C`, `P`, `Z` and `D`.
+The home page remains reachable by typing its URL.
 
 Use `↑`/`↓` to choose a row, `Enter` or `Space` to toggle a checkbox or cycle a
 choice, `Enter` to edit a text value, and `Esc` to close. Toggles and choices

@@ -51,6 +51,7 @@ func Run(args []string) int {
 	memLimit := fs.Int("mem-limit", 0, "soft memory limit per process in MB; in single mode all tabs share that one process, while per-tab mode gives each tab child its own limit; also sets the 25% JS, 12% image, 3% SVG, 3% cache and 12% history budgets (0 leaves it unlimited and honors GOMEMLIMIT)")
 	layoutBudget := fs.String("layout-budget", "standard", "layout limits: low, standard, high or none")
 	zoomFlag := fs.String("zoom", "100", "layout zoom percent from 25 to 200 (e.g. 150 or 150%)")
+	toolbar := fs.String("toolbar", "full", "toolbar layout: full or minimal (minimal hides navigation, help, config, profile, zoom and downloads)")
 	processMode := fs.String("process", "per-tab", "engine process placement: per-tab (one child engine process per interactive tab or MCP session) or single (one process; lowest memory and constrained hosts)")
 	profilePath := fs.String("profile", "", "load an existing profile file (default: the standard location when a profile exists)")
 	noProfile := fs.Bool("no-profile", false, "do not load or save a profile for this run")
@@ -99,6 +100,11 @@ func Run(args []string) int {
 		fmt.Fprintln(os.Stderr, "mob3: -process must be single or per-tab")
 		return 2
 	}
+	toolbarMode := strings.ToLower(strings.TrimSpace(*toolbar))
+	if toolbarMode != "full" && toolbarMode != "minimal" {
+		fmt.Fprintln(os.Stderr, "mob3: -toolbar must be full or minimal")
+		return 2
+	}
 	// 0 keeps every page for a dump and page 1 for a PNG; -1 means all pages.
 	pdfPageSel := 0
 	switch strings.ToLower(strings.TrimSpace(*pdfPage)) {
@@ -129,6 +135,7 @@ func Run(args []string) int {
 		Reader: *reader, Dark: *dark, IgnoreBlocks: *ignoreBlocks,
 		Home: *home, TextScale: *textScale, MemLimit: *memLimit,
 		LayoutBudget: *layoutBudget, Zoom: *zoomFlag, MCP: *mcpMode,
+		Toolbar: toolbarMode,
 		Process: placement, Target: start, Profile: *profilePath,
 		NoProfile: *noProfile, TargetSet: fs.NArg() > 0, NoUnicode: *noUnicode,
 		Theme: theme.DefaultTheme(),
@@ -189,5 +196,6 @@ func Run(args []string) int {
 	frontend.SetNoUnicode(o.NoUnicode)
 	engine.SetTheme(o.Theme)
 	frontend.SetTheme(o.Theme, o.ThemeJSON)
+	frontend.SetMinimalToolbar(o.Toolbar == "minimal")
 	return execute(o, ctrl)
 }

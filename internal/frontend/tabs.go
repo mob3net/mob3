@@ -597,6 +597,11 @@ func (l *SessionLoop) noteSetting(field protocol.ConfigField, value string) {
 			tab.State.Page = st
 			l.sendDark(tab)
 		}
+	case protocol.ConfigToolbar:
+		SetMinimalToolbar(value == "minimal")
+		if l.Presenter != nil {
+			l.Presenter.Reset()
+		}
 	}
 }
 

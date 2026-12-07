@@ -202,6 +202,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 		profileLabel = " P "
 		profileMnemonic = false
 	}
+	minimal := minimalToolbarEnabled()
 	fieldBG := colURLBG
 	if st.PromptActive {
 		fieldBG = colPromptBG
@@ -305,7 +306,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 
 	if rows >= 2 {
 		x := 0
-		if w >= 24 {
+		if !minimal && w >= 24 {
 			x = drawButton(x, 0, backLabel, ChromeHitBack, colButtonBG, colHeaderFG)
 			x = drawButton(x, 0, forwardLabel, ChromeHitForward, colButtonBG, colHeaderFG)
 			if st.Loading {
@@ -314,11 +315,11 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 				x = drawButton(x, 0, reloadLabel, ChromeHitReload, colButtonBG, colHeaderFG)
 			}
 			x = drawButton(x, 0, homeLabel, ChromeHitHome, colButtonBG, colHeaderFG)
-		} else if w >= 12 {
+		} else if !minimal && w >= 12 {
 			x = drawButton(x, 0, homeLabel, ChromeHitHome, colButtonBG, colHeaderFG)
 		}
 		helpW, configW, profileW := 0, 0, 0
-		if w >= 6 {
+		if !minimal && w >= 6 {
 			helpW = textwidth.StringWidth(helpLabel)
 			configW = textwidth.StringWidth(configLabel)
 			if showProfile {
@@ -350,11 +351,16 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 			drawConfigButton(configX, 0)
 		}
 		download := ""
-		if st.DownloadVisible {
+		if !minimal && st.DownloadVisible {
 			download = downloadBadge(st.DownloadCount)
 		}
 		downloadW := textwidth.StringWidth(download)
-		zoomW := textwidth.StringWidth(zoom)
+		zoomW := 0
+		if minimal {
+			zoom = ""
+		} else {
+			zoomW = textwidth.StringWidth(zoom)
+		}
 		if zoomW >= w {
 			zoom, zoomW = "", 0
 		}
@@ -380,7 +386,7 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 		}
 	} else {
 		x := 0
-		if w >= 24 {
+		if !minimal && w >= 24 {
 			x = drawButton(x, 0, backLabel, ChromeHitBack, colButtonBG, colHeaderFG)
 			x = drawButton(x, 0, forwardLabel, ChromeHitForward, colButtonBG, colHeaderFG)
 			if st.Loading {
@@ -389,11 +395,11 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 				x = drawButton(x, 0, reloadLabel, ChromeHitReload, colButtonBG, colHeaderFG)
 			}
 			x = drawButton(x, 0, homeLabel, ChromeHitHome, colButtonBG, colHeaderFG)
-		} else if w >= 12 {
+		} else if !minimal && w >= 12 {
 			x = drawButton(x, 0, homeLabel, ChromeHitHome, colButtonBG, colHeaderFG)
 		}
 		helpW, configW, profileW := 0, 0, 0
-		if w >= 6 {
+		if !minimal && w >= 6 {
 			helpW = textwidth.StringWidth(helpLabel)
 			configW = textwidth.StringWidth(configLabel)
 			if showProfile {
@@ -423,11 +429,16 @@ func layoutChromeWithTabs(st protocol.State, tabs []TabView, offset int, showPro
 			urlW = w - x
 		}
 		download := ""
-		if st.DownloadVisible {
+		if !minimal && st.DownloadVisible {
 			download = downloadBadge(st.DownloadCount)
 		}
 		downloadW := textwidth.StringWidth(download)
-		zoomW := textwidth.StringWidth(zoom)
+		zoomW := 0
+		if minimal {
+			zoom = ""
+		} else {
+			zoomW = textwidth.StringWidth(zoom)
+		}
 		if zoomW >= urlW {
 			zoom, zoomW = "", 0
 		}

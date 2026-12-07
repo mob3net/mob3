@@ -44,7 +44,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 		s.cmds[1].Body != (protocol.Config{Action: protocol.ConfigGet}) {
 		t.Fatalf("open commands = %#v", s.cmds)
 	}
-	if !loop.configView.Loading || len(loop.configView.Rows) != 14 {
+	if !loop.configView.Loading || len(loop.configView.Rows) != len(configDefinitions) {
 		t.Fatalf("initial view = %+v", loop.configView)
 	}
 
@@ -52,7 +52,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if loop.configView.Loading || loop.configView.Rows[0].Value != "off" {
 		t.Fatalf("loaded view = %+v", loop.configView)
 	}
-	if got := loop.configView.Rows[12].Value; got != "standard" {
+	if got := loop.configView.Rows[13].Value; got != "standard" {
 		t.Fatalf("layout budget row = %q", got)
 	}
 	if got := loop.configView.Rows[1].Value; got != "on" {
@@ -67,7 +67,10 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if got := loop.configView.Rows[0].Label; got != "JavaScript*" {
 		t.Fatalf("saved label = %q", got)
 	}
-	if got := loop.configView.Rows[12].Label; got != "Layout budget" {
+	if got := loop.configView.Rows[10].Label; got != "Toolbar*" {
+		t.Fatalf("toolbar label = %q", got)
+	}
+	if got := loop.configView.Rows[13].Label; got != "Layout budget" {
 		t.Fatalf("session-only label = %q", got)
 	}
 
@@ -80,7 +83,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 		t.Fatalf("javascript row = %q", got)
 	}
 
-	for i := 0; i < 12; i++ {
+	for i := 0; i < 13; i++ {
 		loop.handleShellKey("down")
 	}
 	s.cmds = nil
@@ -88,7 +91,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.Config{Action: protocol.ConfigSet, Field: protocol.ConfigLayoutBudget, Value: "high"}) {
 		t.Fatalf("layout change = %#v", s.cmds)
 	}
-	if got := loop.configView.Rows[12].Value; got != "high" {
+	if got := loop.configView.Rows[13].Value; got != "high" {
 		t.Fatalf("layout row = %q", got)
 	}
 }
@@ -295,7 +298,7 @@ func TestConfigOverlayMouseRowsAndClose(t *testing.T) {
 	loop.configOverlay.start(loop)
 	loop.applyEvent(protocol.Event{Body: configTestState()})
 	layout := LayoutConfig(loop.State.Page, &loop.configView)
-	if layout.BoxW <= 0 || len(layout.Rects) != 14 {
+	if layout.BoxW <= 0 || len(layout.Rects) != len(configDefinitions) {
 		t.Fatalf("layout = %+v", layout)
 	}
 	s.cmds = nil

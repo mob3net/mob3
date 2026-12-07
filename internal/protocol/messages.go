@@ -283,6 +283,7 @@ const (
 	ConfigNoUnicode
 	ConfigDark
 	ConfigTheme
+	ConfigToolbar
 )
 
 // ConfigAction selects a config read or write.

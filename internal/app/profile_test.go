@@ -36,6 +36,7 @@ func TestApplyProfileState(t *testing.T) {
 			"mem-limit":     "256",
 			"layout-budget": "high",
 			"certs":         "embedded",
+			"toolbar":       "minimal",
 		},
 		Dark: true, Zoom: 150, Graphics: "blocks",
 	}}
@@ -54,6 +55,9 @@ func TestApplyProfileState(t *testing.T) {
 	}
 	if o.TextScale != "off" || o.UA != "Test/1.0" || o.Search != "https://search.example/?q=%s" {
 		t.Fatalf("text=%q ua=%q search=%q", o.TextScale, o.UA, o.Search)
+	}
+	if o.Toolbar != "minimal" {
+		t.Fatalf("toolbar=%q", o.Toolbar)
 	}
 	// Policy and environment settings are no longer persisted.
 	if o.IgnoreBlocks || o.MemLimit != 0 || o.LayoutBudget != "standard" || o.Certs != "system" {
@@ -165,6 +169,7 @@ func TestCaptureProfileConfigFields(t *testing.T) {
 			protocol.ConfigNoUnicode: "on",
 			protocol.ConfigNoJS:      "off",
 			protocol.ConfigZoom:      "150",
+			protocol.ConfigToolbar:   "minimal",
 		},
 	}
 	st := captureProfileState(runOptions{Zoom: "100", ThemeJSON: `{"version":1}`}, loop)
@@ -174,12 +179,15 @@ func TestCaptureProfileConfigFields(t *testing.T) {
 	if st.Settings.Fields["no-pdf"] != "on" || st.Settings.Fields["no-unicode"] != "on" || st.Settings.Fields["no-js"] != "off" {
 		t.Fatalf("fields = %+v", st.Settings.Fields)
 	}
+	if st.Settings.Fields["toolbar"] != "minimal" {
+		t.Fatalf("toolbar field = %+v", st.Settings.Fields)
+	}
 	if st.Settings.Zoom != 150 {
 		t.Fatalf("zoom = %d", st.Settings.Zoom)
 	}
 	o := runOptions{Zoom: "100", Explicit: map[string]bool{}}
 	applyProfileState(&o, st)
-	if !o.NoPDF || !o.NoUnicode || o.NoJS || o.Zoom != "150" {
+	if !o.NoPDF || !o.NoUnicode || o.NoJS || o.Zoom != "150" || o.Toolbar != "minimal" {
 		t.Fatalf("restored = %+v", o)
 	}
 }

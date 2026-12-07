@@ -31,6 +31,7 @@ type runOptions struct {
 	MemLimit       int
 	LayoutBudget   string
 	Zoom           string
+	Toolbar        string
 	Process        string
 	MCP            bool
 	Target         string
