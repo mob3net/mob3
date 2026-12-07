@@ -19,8 +19,8 @@ GitHub: [github.com/mob3net/mob3](https://github.com/mob3net/mob3)
 - [Architecture](https://mob3.net/docs/architecture.html) — process model, package boundaries and design tradeoffs
 - [Install](https://mob3.net/docs/install.html) — releases, Docker and source builds
 - [Command line](https://mob3.net/docs/cli.html) — every flag, default and limit
-- [Keyboard, mouse and key bindings](https://mob3.net/docs/keys.html) — defaults and JSON overrides
-- [Themes and gallery](https://mob3.net/docs/themes.html) — ready-to-paste themes and the full theme document reference
+- [Keyboard and mouse](https://mob3.net/docs/keys.html) — defaults and JSON overrides
+- [Themes](https://mob3.net/docs/themes.html) — ready-to-paste themes and the full theme document reference
 - [Automation with MCP](https://mob3.net/docs/automation.html) — headless control for scripts and AI tools
 - [Site support](https://mob3.net/docs/sites.html) — what works well, the rough edges and what is not supported
 - [Security and privacy](https://mob3.net/docs/security.html) and [development](https://mob3.net/docs/development.html)

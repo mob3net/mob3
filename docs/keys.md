@@ -1,4 +1,4 @@
-# Keyboard, mouse and key bindings
+# Keyboard and mouse
 
 Press `?` inside MOB3 for the built-in `about:help` page, which is the canonical
 key, mouse and form reference for the running build.
