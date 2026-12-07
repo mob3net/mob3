@@ -99,7 +99,7 @@ func (h *dumpHandler) run(ctx context.Context, out protocol.EventSink) error {
 	var page *Page
 	if len(o.LocalPDF) > 0 {
 		u, _ := url.Parse("about:local-pdf")
-		page = o.Loader.LoadPDFPage(ctx, o.LocalPDF, u, 200, false)
+		page = o.Loader.LoadPDFPage(ctx, o.LocalPDF, u, 200, false, o.PDFName)
 		if page != nil && o.PDFName != "" && (page.Title == "" || page.Title == "PDF document") {
 			page.Title = o.PDFName
 		}

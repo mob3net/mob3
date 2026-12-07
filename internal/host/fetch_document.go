@@ -23,20 +23,21 @@ type fetchInfo struct {
 // reports that the type is ambiguous and the caller must read a small prefix
 // before deciding.
 func classifyDocumentHeaders(contentType, disposition string) (download bool, name string, sniff bool) {
-	if attachment, name := attachmentDisposition(disposition); attachment {
+	attachment, name := dispositionName(disposition)
+	if attachment {
 		return true, name, false
 	}
 	mediaType := documentMediaType(contentType)
 	switch mediaType {
 	case "", "application/octet-stream", "binary/octet-stream":
-		return false, "", true
+		return false, name, true
 	case "text/html", "application/xhtml+xml", "text/plain", "application/pdf":
-		return false, "", false
+		return false, name, false
 	default:
 		if strings.HasSuffix(mediaType, "+html") {
-			return false, "", false
+			return false, name, false
 		}
-		return true, "", false
+		return true, name, false
 	}
 }
 
@@ -50,10 +51,11 @@ func documentMediaType(contentType string) string {
 	return strings.ToLower(mediaType)
 }
 
-// attachmentDisposition reports a Content-Disposition attachment and its
-// filename. A malformed attachment header still counts as a download, without
-// a name.
-func attachmentDisposition(header string) (attachment bool, name string) {
+// dispositionName reports the Content-Disposition filename for both inline and
+// attachment responses. The name is useful either way: an inline PDF served
+// from a fixed endpoint still carries its real file name. A malformed
+// attachment header still counts as a download, without a name.
+func dispositionName(header string) (attachment bool, name string) {
 	header = strings.TrimSpace(header)
 	if header == "" {
 		return false, ""
@@ -62,10 +64,7 @@ func attachmentDisposition(header string) (attachment bool, name string) {
 	if err != nil {
 		return strings.HasPrefix(strings.ToLower(header), "attachment"), ""
 	}
-	if !strings.EqualFold(kind, "attachment") {
-		return false, ""
-	}
-	return true, params["filename"]
+	return strings.EqualFold(kind, "attachment"), params["filename"]
 }
 
 // documentPrefix reports whether an ambiguous response body starts like a

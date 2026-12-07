@@ -563,6 +563,22 @@ func TestPDFDownloadKey(t *testing.T) {
 	}
 }
 
+func TestPDFDownloadUsesServerFilename(t *testing.T) {
+	u := mustParse(t, "https://example.com/api/files/download?path=%2Freport.pdf")
+	b := newTestSession(100, 20)
+	b.Page = &Page{
+		URL: u, Base: u, Root: ParseHTML(`<html><body></body></html>`),
+		PDF: &PDFDocument{}, DownloadName: "Quarterly report.pdf",
+	}
+	b.downloadCurrentPDF()
+	if b.download == nil {
+		t.Fatal("d did not open the download dialog")
+	}
+	if b.download.name != "Quarterly report.pdf" {
+		t.Fatalf("suggested name = %q, want the Content-Disposition name", b.download.name)
+	}
+}
+
 func TestPDFDownloadKeyOnlyWorksInViewer(t *testing.T) {
 	b := newTestSession(100, 20)
 	b.Page = &Page{URL: mustParse(t, "https://example.com/page"), Root: ParseHTML(`<html><body>text</body></html>`)}

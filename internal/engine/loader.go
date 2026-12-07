@@ -190,7 +190,7 @@ func (l *Loader) pageFromFetch(ctx context.Context, res protocol.HostFetch, igno
 	// PDFs are decoded by their own reader, so they skip charset decoding and
 	// the anti-bot heuristics that only make sense for HTML.
 	if !l.NoPDF && LooksLikePDF(mediaType, data) {
-		page := l.LoadPDFPage(ctx, data, finalURL, status, pageLocal)
+		page := l.LoadPDFPage(ctx, data, finalURL, status, pageLocal, res.DownloadName)
 		if page != nil {
 			page.Local = pageLocal
 		}

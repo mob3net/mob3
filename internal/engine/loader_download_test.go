@@ -2,7 +2,10 @@ package engine
 
 import (
 	"context"
+	"net/url"
 	"testing"
+
+	"github.com/mob3net/mob3/v7/internal/host"
 )
 
 func TestLoaderReturnsHostClassifiedDownload(t *testing.T) {
@@ -19,5 +22,36 @@ func TestLoaderReturnsHostClassifiedDownload(t *testing.T) {
 	}
 	if page.URL == nil || page.URL.String() != target {
 		t.Fatalf("download URL = %v, want %s", page.URL, target)
+	}
+}
+
+func TestLoaderPDFKeepsContentDispositionName(t *testing.T) {
+	data := pdfSimpleDoc("BT /F1 12 Tf 20 180 Td (Hello) Tj ET", "")
+	u, err := url.Parse("https://fixture.test/api/files/download")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := &fixtureHost{
+		Session: host.NewSession(),
+		docs: map[string]fixtureDoc{
+			u.String(): {
+				data: data, ctype: "application/pdf", status: 200,
+				downloadName: "Quarterly report.pdf",
+			},
+		},
+	}
+	loader := NewLoader(h)
+	page, err := loader.LoadRequest(context.Background(), "GET", u.String(), nil, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if page == nil || page.PDF == nil {
+		t.Fatalf("page = %+v, want a PDF document", page)
+	}
+	if page.DownloadName != "Quarterly report.pdf" {
+		t.Fatalf("download name = %q", page.DownloadName)
+	}
+	if page.Title != "Quarterly report.pdf" {
+		t.Fatalf("title = %q", page.Title)
 	}
 }

@@ -36,7 +36,7 @@ func (b *Session) LoadPDF(v protocol.LoadPDF) {
 
 	name := strings.TrimSpace(v.Name)
 	load := func(ctx context.Context, method, target string, body []byte, contentType string) (*Page, error) {
-		page := b.loader.LoadPDFPage(ctx, v.Data, u, 200, false)
+		page := b.loader.LoadPDFPage(ctx, v.Data, u, 200, false, name)
 		if page != nil && name != "" && (page.Title == "" || page.Title == "PDF document") {
 			page.Title = name
 		}

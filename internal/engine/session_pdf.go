@@ -6,6 +6,7 @@ package engine
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
@@ -39,7 +40,10 @@ func (b *Session) downloadCurrentPDF() {
 		b.status = "This PDF has no download URL"
 		return
 	}
-	name := PDFDisplayName(u)
+	name := strings.TrimSpace(b.Page.DownloadName)
+	if name == "" {
+		name = PDFDisplayName(u)
+	}
 	if name == "" {
 		name = "document.pdf"
 	}

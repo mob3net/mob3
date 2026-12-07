@@ -76,7 +76,7 @@ func AssembleBlockedPage(ctx context.Context, fetcher PageFetcher, finalURL *url
 
 // AssemblePDFPage parses a PDF response, applies the optional one-page export
 // limit and builds the extracted-text page model.
-func AssemblePDFPage(ctx context.Context, fetcher PageFetcher, data []byte, finalURL *url.URL, status, pdfPage int, local bool) *Page {
+func AssemblePDFPage(ctx context.Context, fetcher PageFetcher, data []byte, finalURL *url.URL, status, pdfPage int, local bool, downloadName string) *Page {
 	doc := BuildPDFDocumentContext(ctx, data)
 	doc.TotalPages = len(doc.Pages)
 	if pdfPage > 0 && len(doc.Pages) > 0 {
@@ -93,14 +93,18 @@ func AssemblePDFPage(ctx context.Context, fetcher PageFetcher, data []byte, fina
 	root := ParseHTMLContext(ctx, html)
 	doc.PageNodes = root.FindAll(func(n *Node) bool { return n.Attr("class") == "pdf-page" })
 	page := &Page{
-		URL:     finalURL,
-		Base:    finalURL,
-		Root:    root,
-		Title:   doc.Title,
-		Status:  status,
-		PDF:     doc,
-		Local:   local,
-		RawHTML: "[PDF document — text extracted; the original bytes are not HTML]",
+		URL:          finalURL,
+		Base:         finalURL,
+		Root:         root,
+		Title:        doc.Title,
+		Status:       status,
+		PDF:          doc,
+		Local:        local,
+		DownloadName: downloadName,
+		RawHTML:      "[PDF document — text extracted; the original bytes are not HTML]",
+	}
+	if page.Title == "" {
+		page.Title = downloadName
 	}
 	if page.Title == "" {
 		page.Title = PDFDisplayName(finalURL)

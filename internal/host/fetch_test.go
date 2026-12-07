@@ -215,6 +215,15 @@ func TestDocumentFetchClassifiesBeforeReadingBody(t *testing.T) {
 			body: "<html>saved</html>", download: true, downloadName: "report.csv", maxRead: 0,
 		},
 		{
+			name: "inline pdf name",
+			header: http.Header{
+				"Content-Type":        {"application/pdf"},
+				"Content-Disposition": {`inline; filename="report.pdf"`},
+			},
+			body: "%PDF-1.7 body", wantData: "%PDF-1.7 body",
+			downloadName: "report.pdf", maxRead: len("%PDF-1.7 body"),
+		},
+		{
 			name: "html", header: http.Header{"Content-Type": {"text/html; charset=utf-8"}},
 			body: "<html><body>ok</body></html>", wantData: "<html><body>ok</body></html>",
 			maxRead: len("<html><body>ok</body></html>"),
