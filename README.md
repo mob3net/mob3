@@ -37,7 +37,7 @@ The container starts with `-graphics blocks` because `docker run` does not pass 
 
 [Download the latest release](https://github.com/mob3net/mob3/releases/latest) from GitHub Releases.
 
-Release archives cover Linux (`386`, `amd64`, `armv6`, `armv7`, `arm64`) and macOS (`amd64`, `arm64`). Choose the archive for your OS and architecture, for example `mob3_vX.Y.Z_linux_amd64.tar.gz`. Each archive contains the static `mob3` binary.
+Release archives cover Linux (`386`, `amd64`, `armv6`, `armv7`, `arm64`) and macOS (`amd64`, `arm64`). Choose the archive for your OS and architecture, for example `mob3_vX.Y.Z_linux_amd64.tar.gz`. Each archive contains the static `mob3` binary. macOS archives are unsigned: on first launch, allow the binary in System Settings → Privacy & Security, or right-click it and choose Open.
 
 Example:
 

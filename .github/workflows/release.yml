@@ -18,10 +18,10 @@
 # a slash is not allowed in an asset name. Windows is not a build target; use
 # WSL.
 #
-# macOS signing is optional and only runs when the corresponding repository
-# secrets are configured. Without them the archives are published unsigned.
-# See docs/agents/build-release.md for the secret names and README.md for the
-# user-facing install instructions.
+# All targets, including macOS, build on Ubuntu. CGO is disabled, so Go
+# cross-compiles darwin binaries without a macOS runner; nothing in the release
+# needs Apple's codesign or notarytool. macOS archives are unsigned, and
+# Gatekeeper asks for the usual first-launch confirmation.
 
 name: Release binaries
 
@@ -99,24 +99,16 @@ jobs:
             goos: linux
             goarch: arm64
             platform: arm64
-          - runner: macos-latest
+          - runner: ubuntu-latest
             goos: darwin
             goarch: amd64
             platform: amd64
-          - runner: macos-latest
+          - runner: ubuntu-latest
             goos: darwin
             goarch: arm64
             platform: arm64
 
     runs-on: ${{ matrix.runner }}
-    env:
-      MACOS_CERT_P12_BASE64: ${{ secrets.MACOS_CERT_P12_BASE64 }}
-      MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
-      MACOS_KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}
-      MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
-      MACOS_NOTARY_APPLE_ID: ${{ secrets.MACOS_NOTARY_APPLE_ID }}
-      MACOS_NOTARY_TEAM_ID: ${{ secrets.MACOS_NOTARY_TEAM_ID }}
-      MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
 
     steps:
       - uses: actions/checkout@v4
@@ -140,38 +132,6 @@ jobs:
             -ldflags "-s -w -X github.com/mob3net/mob3/v7/internal/app.Version=${VERSION}" \
             -o dist/stage/mob3 ./cmd/mob3
 
-      - name: Sign macOS binary (optional)
-        if: matrix.goos == 'darwin' && env.MACOS_CERT_P12_BASE64 != ''
-        shell: bash
-        run: |
-          set -euo pipefail
-          keychain="$RUNNER_TEMP/build.keychain-db"
-          cert="$RUNNER_TEMP/cert.p12"
-          trap 'security delete-keychain "$keychain" 2>/dev/null || true; rm -f "$cert"' EXIT
-
-          printf '%s' "$MACOS_CERT_P12_BASE64" | base64 --decode > "$cert"
-          security create-keychain -p "$MACOS_KEYCHAIN_PASSWORD" "$keychain"
-          security set-keychain-settings -lut 21600 "$keychain"
-          security unlock-keychain -p "$MACOS_KEYCHAIN_PASSWORD" "$keychain"
-          security import "$cert" -k "$keychain" -P "$MACOS_CERT_PASSWORD" \
-            -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple:,codesign: \
-            -s -k "$MACOS_KEYCHAIN_PASSWORD" "$keychain"
-          security list-keychains -d user -s "$keychain"
-
-          identity="${MACOS_SIGNING_IDENTITY:-}"
-          if [ -z "$identity" ]; then
-            identity="$(security find-identity -v -p codesigning "$keychain" | awk '/^[[:space:]]*[0-9]+\)/ {print $2; exit}')"
-          fi
-          if [ -z "$identity" ]; then
-            echo "No code-signing identity found in the imported certificate." >&2
-            exit 1
-          fi
-
-          codesign --force --options runtime --timestamp \
-            --keychain "$keychain" --sign "$identity" dist/stage/mob3
-          codesign --verify --strict --verbose=2 dist/stage/mob3
-
       - name: Package archive
         shell: bash
         env:
@@ -182,23 +142,6 @@ jobs:
           set -euo pipefail
           archive="$PWD/dist/mob3_${VERSION}_${GOOS}_${PLATFORM}.tar.gz"
           tar -C dist/stage -czf "$archive" mob3
-
-      - name: Notarize macOS binary (optional)
-        # notarytool accepts a zip, dmg or pkg, not the tar.gz we distribute.
-        # The ticket for a bare executable cannot be stapled, so submit a
-        # temporary zip holding the signed binary and ship the tar.gz.
-        if: matrix.goos == 'darwin' && env.MACOS_CERT_P12_BASE64 != '' && env.MACOS_NOTARY_APPLE_ID != '' && env.MACOS_NOTARY_TEAM_ID != '' && env.MACOS_NOTARY_PASSWORD != ''
-        shell: bash
-        run: |
-          set -euo pipefail
-          tmpzip="$RUNNER_TEMP/mob3.zip"
-          trap 'rm -f "$tmpzip"' EXIT
-          ditto -c -k --keepParent dist/stage/mob3 "$tmpzip"
-          xcrun notarytool submit "$tmpzip" \
-            --apple-id "$MACOS_NOTARY_APPLE_ID" \
-            --team-id "$MACOS_NOTARY_TEAM_ID" \
-            --password "$MACOS_NOTARY_PASSWORD" \
-            --wait
 
       - uses: actions/upload-artifact@v4
         with:

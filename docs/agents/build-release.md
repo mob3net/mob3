@@ -151,11 +151,10 @@ agreement, the non-negotiable constraints and the change protocol.
   It resolves the tag from the triggering run and uses `GITHUB_TOKEN` with
   `packages: write`. The first GHCR package is private by default; making it
   public is a manual repository setting.
-- Release jobs use native runners (Ubuntu, macOS) so signing tools are
-  available. Signing is optional and driven by repository secrets; missing
-  secrets publish unsigned archives rather than failing the release. macOS uses
-  a Developer ID certificate plus `codesign` and optional `notarytool`
-  notarization from `MACOS_CERT_P12_BASE64`, `MACOS_CERT_PASSWORD`,
-  `MACOS_KEYCHAIN_PASSWORD`, `MACOS_SIGNING_IDENTITY` (first valid identity when
-  unset), `MACOS_NOTARY_APPLE_ID`, `MACOS_NOTARY_TEAM_ID` and
-  `MACOS_NOTARY_PASSWORD`.
+- Release jobs all run on Ubuntu. With `CGO_ENABLED=0`, Go cross-compiles the
+  darwin amd64/arm64 binaries on Linux; no macOS SDK or native library is
+  needed. Nothing in the release signs or notarizes the binaries, so the macOS
+  archives are unsigned: Gatekeeper asks for the usual first-launch
+  confirmation and users can approve the binary once. Reintroducing signing
+  would need a macOS signing job (or a new dependency), not a macOS build
+  runner.

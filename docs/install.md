@@ -26,6 +26,10 @@ mob3 -version
 Windows users run the Linux binary under WSL. Interactive mode needs a real
 Linux or macOS terminal.
 
+The macOS archives are unsigned, so Gatekeeper may block the first launch.
+Allow the binary in System Settings → Privacy & Security, or right-click it in
+Finder and choose Open; subsequent launches are not blocked.
+
 ## Old or unsupported systems
 
 The binary is static, so it needs no runtime libraries. A system with no CA
