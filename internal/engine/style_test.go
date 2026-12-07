@@ -114,6 +114,21 @@ func TestInsetShorthands(t *testing.T) {
 	}
 }
 
+func TestPointerEventsInheritance(t *testing.T) {
+	doc := ParseHTML(`<div style="pointer-events:none"><span>inherited</span>` +
+		`<b style="pointer-events:auto">restored</b></div>`)
+	styles := newStyleEngine(nil, 0).computeAll(doc)
+	if st := styles[doc.FindFirst("div")]; st.PointerEvents != "none" {
+		t.Fatalf("div pointer-events = %q, want none", st.PointerEvents)
+	}
+	if st := styles[doc.FindFirst("span")]; st.PointerEvents != "none" {
+		t.Fatalf("inherited pointer-events = %q, want none", st.PointerEvents)
+	}
+	if st := styles[doc.FindFirst("b")]; st.PointerEvents != "auto" {
+		t.Fatalf("restored pointer-events = %q, want auto", st.PointerEvents)
+	}
+}
+
 func TestCSSVariables(t *testing.T) {
 	doc := ParseHTML(`<html><body>
 <div id="a" class="a"></div>

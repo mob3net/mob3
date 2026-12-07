@@ -29,11 +29,14 @@ type Style struct {
 	// shared with the parent style and replaced with a private copy on the
 	// first custom property an element declares itself, so a page that defines
 	// thousands of properties on :root does not copy them into every element.
-	Vars            map[string]string
-	varsOwned       bool
-	Display         string
-	Hidden          bool
-	HiddenExplicit  bool
+	Vars           map[string]string
+	varsOwned      bool
+	Display        string
+	Hidden         bool
+	HiddenExplicit bool
+	// PointerEvents is "auto" or "none". It inherits, so a child can restore
+	// pointer targeting with an explicit auto.
+	PointerEvents   string
 	Color           Color
 	Background      Color
 	BackgroundImage string
@@ -248,6 +251,7 @@ func defaultStyle() *Style {
 		ObjectPosY:     0.5,
 		BackgroundPosX: 0.5,
 		BackgroundPosY: 0.5,
+		PointerEvents:  "auto",
 	}
 }
 
@@ -266,6 +270,7 @@ func inheritStyle(parent *Style) *Style {
 		st.LineHeight = parent.LineHeight
 		st.ListStyle = parent.ListStyle
 		st.Hidden = parent.Hidden
+		st.PointerEvents = parent.PointerEvents
 		st.BorderColor = parent.BorderColor
 		// Custom properties are inherited by sharing the parent's map; a
 		// declaration on this element replaces it with a private copy (see
@@ -1091,6 +1096,13 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 		st.Left = ParseLength(val, st.FontSize)
 	case "inset-inline-end":
 		st.Right = ParseLength(val, st.FontSize)
+	case "pointer-events":
+		if lower == "none" {
+			st.PointerEvents = "none"
+		} else {
+			// SVG hit-test keywords behave like auto for HTML elements.
+			st.PointerEvents = "auto"
+		}
 	case "clip", "clip-path":
 		st.Clip = lower
 	}

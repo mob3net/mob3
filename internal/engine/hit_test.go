@@ -37,3 +37,43 @@ func TestSessionHitTestingAndScroll(t *testing.T) {
 		t.Fatalf("bad href = %q", got)
 	}
 }
+
+func TestPointerEventsNonePassesHitsThrough(t *testing.T) {
+	page := func(pointer string) (*Node, *Layout) {
+		doc := ParseHTML(`<div style="position:relative;height:48px">` +
+			`<a id="under" href="/x" style="position:absolute;top:0;left:0">under</a>` +
+			`<div id="scrim" style="position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:` + pointer + `"></div>` +
+			`</div>`)
+		return doc, BuildLayout(doc, nil, 40)
+	}
+
+	doc, passive := page("none")
+	s := NewEmptySession()
+	s.Layout = passive
+	under := nodeByID(doc, "under")
+	scrim := nodeByID(doc, "scrim")
+	if under == nil || scrim == nil {
+		t.Fatal("missing hit test nodes")
+	}
+	if got := s.LinkAt(0, 0); got != 0 {
+		t.Fatalf("LinkAt over a click-through overlay = %d, want 0", got)
+	}
+	if got := s.NodeAt(0, 0); got != under {
+		t.Fatalf("NodeAt on the link text = %v, want the link", got)
+	}
+	if got := s.NodeAt(20, 1); got == scrim {
+		t.Fatal("pointer-events:none overlay received the hit")
+	}
+
+	blockDoc, blocking := page("auto")
+	s.Layout = blocking
+	if got := s.NodeAt(20, 1); got != nodeByID(blockDoc, "scrim") {
+		t.Fatalf("NodeAt on an auto overlay = %v, want the overlay", got)
+	}
+
+	linkDoc := ParseHTML(`<a href="/x" style="pointer-events:none">gone</a>`)
+	s.Layout = BuildLayout(linkDoc, nil, 40)
+	if got := s.LinkAt(0, 0); got != -1 {
+		t.Fatalf("LinkAt on a pointer-events:none link = %d, want -1", got)
+	}
+}

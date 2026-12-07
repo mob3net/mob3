@@ -28,7 +28,6 @@ Basic CSS multi-column (`columns`, `column-count`, `column-width` with
 | P1 | `animation` and `transition` | Not rendered; base declarations remain. | Content whose base state is `opacity:0` and is revealed by an entrance animation stays invisible. |
 | P2 | `direction` and `writing-mode` | Ignored; layout stays left-to-right and horizontal. | RTL and vertical-writing pages lay out from the wrong edge or in the wrong axis. |
 | P2 | `@media (hover)`, `(pointer)`, `(orientation)`, `(prefers-reduced-motion)`, `(resolution)` | Unsupported media features do not match. | Mobile, hover-capable, portrait and reduced-motion variants never activate. |
-| P2 | `pointer-events` | Ignored by hit testing. | Click-through overlays, disabled cards and modal backdrops receive clicks they should not. |
 | P2 | `align-content` and `place-content` | Ignored; only `align-items`, `justify-content` and `place-items`/`place-self` apply. | Flex and grid rows and packed tracks lose their vertical or cross-axis spacing. |
 | P2 | `grid-auto-rows` and `grid-auto-columns` | Ignored; implicit tracks use their default sizing. | News and card grids with implicit rows get the wrong row height or track width. |
 | P2 | `background-repeat`, `background-clip`/`origin`/`attachment`, multiple layers and sprite `background-position` | One background image is painted once with cover/stretch sizing. | Tiled textures, clipped or attached backgrounds and sprite-sheet icons render wrong. |

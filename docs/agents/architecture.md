@@ -481,7 +481,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/engine/load.go` | Load lifecycle: `LoadFunc`/`LoadResult`, history entry ID allocation, background request start/cancel, loading progress and the result channel. |
 | `internal/engine/url_input.go` | Typed-URL resolution: absolute/relative input, scheme rejection, host:port handling, data/about URLs and search-template fallback. |
 | `internal/engine/layout_rebuild.go` | Engine-side rebuild: dynamic styles, image refresh, layout pass, scaled-text fallback, PDF page starts, hover-rule detection, build timing, fixed scroll and deferred-image scheduling. |
-| `internal/engine/hit.go` | Page hit testing (`LinkAt`, `NodeAt`), overlay layering, scroll stepping and href resolution. |
+| `internal/engine/hit.go` | Page hit testing (`LinkAt`, `NodeAt`), `pointer-events` targeting, overlay layering, scroll stepping and href resolution. |
 | `internal/engine/history_cache.go` | Back/forward cache glue: cache limit and page cap, cache/suspend the current page, entry removal, drop-all and the one-shot scavenge request. |
 | `internal/engine/session_apply.go` | Load-result application and cached-page restore, driven through the `SessionHooks` trusted-shell effects (JS, console, modals, rebuild, status, download and history commit). |
 | `internal/engine/session_upload.go` | File-picker request/selection state, selected-file token lifecycle and upload-browser handoff. |

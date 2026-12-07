@@ -7,6 +7,9 @@ func (s *Session) LinkAt(x, y int) int {
 	}
 	best, bestLayer := -1, -1
 	for i, li := range s.Layout.Links {
+		if pointerEventsNone(li.Node) {
+			continue
+		}
 		for _, r := range li.Rects {
 			if x < r.X || x >= r.X+r.W || y < r.Y || y >= r.Y+r.H {
 				continue
@@ -55,7 +58,9 @@ func (f *Frame) NodeAt(x, y int) *Node {
 		}
 		for p := frag.Node; p != nil; p = p.Parent {
 			if p.Type == ElementNode {
-				consider(p, OverlayLayer(p), -1, nodeDepth(p))
+				if !pointerEventsNone(p) {
+					consider(p, OverlayLayer(p), -1, nodeDepth(p))
+				}
 				break
 			}
 		}
@@ -66,9 +71,25 @@ func (f *Frame) NodeAt(x, y int) *Node {
 		if r.W <= 0 || r.H <= 0 || x < r.X || x >= r.X+r.W || y < r.Y || y >= r.Y+r.H {
 			continue
 		}
+		if pointerEventsNone(n) {
+			continue
+		}
 		consider(n, OverlayLayer(n), r.W*r.H, nodeDepth(n))
 	}
 	return best
+}
+
+// pointerEventsNone reports whether the nearest element at or above n has
+// pointer-events:none. The computed style already carries inheritance, so an
+// explicit auto on a descendant re-enables targeting.
+func pointerEventsNone(n *Node) bool {
+	for p := n; p != nil; p = p.Parent {
+		if p.Type != ElementNode {
+			continue
+		}
+		return p.Style != nil && p.Style.PointerEvents == "none"
+	}
+	return false
 }
 
 // ScrollBy moves the viewport by n rows and clamps it to the page.
