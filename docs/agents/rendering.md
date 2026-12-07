@@ -136,7 +136,9 @@ agreement, the non-negotiable constraints and the change protocol.
   which can freeze the UI on hostile pages). A zero limit disables that
   individual check.
 - **Flexbox:** `display:flex` with row direction lays children
-  side by side, honouring explicit widths, `flex`/`flex-grow`/`flex-basis`,
+  side by side; `-webkit-flex` and `-webkit-inline-flex` are treated as their
+  standard forms, and an unknown display value is ignored instead of overriding
+  an earlier valid declaration. It honours explicit widths, `flex`/`flex-grow`/`flex-basis`,
   `flex-shrink` (items shrink in proportion to their factor and their slack
   above min-content; `flex-shrink:0` items keep their size and overflow, so
   carousel slides and fixed toolbars do not collapse), shrink-to-fit items and

@@ -769,3 +769,27 @@ func TestFlexWhitespaceOnlyTextIsNotAnItem(t *testing.T) {
 		t.Fatalf("pre whitespace item width: got B at %d, want %d", preSpace, preGap+3)
 	}
 }
+
+func TestFlexPrefixedDisplayAndUnknownFallback(t *testing.T) {
+	for _, display := range []string{
+		`display:flex;display:-webkit-flex`,
+		`display:flex;display:not-a-real-display`,
+	} {
+		ly := build(`<div style="`+display+`"><span>one</span><span>two</span></div>`, 40)
+		var one, two *Frag
+		for i := range ly.Frags {
+			switch ly.Frags[i].Text {
+			case "one":
+				one = &ly.Frags[i]
+			case "two":
+				two = &ly.Frags[i]
+			}
+		}
+		if one == nil || two == nil {
+			t.Fatalf("%s: missing flex items", display)
+		}
+		if one.Y != two.Y || two.X <= one.X {
+			t.Fatalf("%s: items are not side by side: one=%+v two=%+v", display, *one, *two)
+		}
+	}
+}

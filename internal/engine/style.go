@@ -399,18 +399,18 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 		switch lower {
 		case "none":
 			st.Display = "none"
-		case "block", "flow-root", "-webkit-box", "flex", "grid", "list-item", "table",
+		case "block", "flow-root", "-webkit-box", "flex", "-webkit-flex", "grid", "list-item", "table",
 			"table-row", "table-cell", "table-caption", "table-row-group",
 			"table-header-group", "table-footer-group", "inline-block",
-			"inline-flex", "inline-grid", "inline-table", "contents":
+			"inline-flex", "-webkit-inline-flex", "inline-grid", "inline-table", "contents":
 			switch lower {
 			case "flow-root", "-webkit-box":
 				st.Display = "block"
 			case "grid":
 				st.Display = "grid"
-			case "flex":
+			case "flex", "-webkit-flex":
 				st.Display = "flex"
-			case "inline-flex":
+			case "inline-flex", "-webkit-inline-flex":
 				// Atomic inline-level flex container: it stays in the line but
 				// gets its own flex layout instead of being flattened inline.
 				st.Display = "inline-flex"
@@ -428,7 +428,8 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 		case "inline":
 			st.Display = "inline"
 		default:
-			st.Display = "inline"
+			// Unknown display values are ignored. A later invalid declaration
+			// must not override an earlier valid one.
 		}
 	case "visibility":
 		st.Hidden = lower == "hidden" || lower == "collapse"

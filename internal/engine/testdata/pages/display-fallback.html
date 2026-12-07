@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { font-size: 16px; margin: 0; padding: 8px; }
+.row { display: flex; display: -webkit-flex; flex-wrap: wrap; width: 24em; margin-bottom: 8px; }
+.cell { width: 8em; box-sizing: border-box; border: 1px solid #888; padding: 2px; }
+.unknown { display: flex; display: not-a-display; width: 24em; }
+.unknown span { width: 8em; border: 1px solid #888; }
+</style>
+</head>
+<body>
+<div class="row">
+  <div class="cell">one</div>
+  <div class="cell">two</div>
+  <div class="cell">three</div>
+</div>
+<div class="unknown"><span>alpha</span><span>beta</span><span>gamma</span></div>
+</body>
+</html>
