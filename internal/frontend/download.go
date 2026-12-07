@@ -530,7 +530,10 @@ func downloadLayout(st protocol.State, v *DownloadView) MenuLayout {
 	switch v.Mode {
 	case downloadViewPrompt:
 		title = "Save " + protocol.StripControls(v.Name)
-		boxH = 10
+		// One row for the error status above the footer hint; at 10 rows the
+		// hint was drawn over the status, so a refused overwrite looked like
+		// Enter doing nothing.
+		boxH = 11
 	case downloadViewManager:
 		title = "Downloads"
 		boxH = len(v.Items) + 5

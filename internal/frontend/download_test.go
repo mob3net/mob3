@@ -332,3 +332,26 @@ func TestDownloadManagerHintOmitsPDFAction(t *testing.T) {
 		t.Fatalf("manager hint missing stop action: %q", text.String())
 	}
 }
+
+func TestDownloadPromptShowsStatusAboveFooter(t *testing.T) {
+	st := chromeState()
+	v := &DownloadView{
+		Mode: downloadViewPrompt, Name: "report.pdf", Path: "report.pdf",
+		Directory: "/tmp", Status: "destination already exists",
+	}
+	c := newCanvas(st.Width, st.Height)
+	DrawDownload(c, st, v)
+	var text strings.Builder
+	for _, cell := range c.cells {
+		if cell.R != 0 {
+			text.WriteRune(cell.R)
+		}
+	}
+	got := text.String()
+	if !strings.Contains(got, "destination already exists") {
+		t.Fatalf("download prompt did not show the error status: %q", got)
+	}
+	if !strings.Contains(got, "Enter: save") {
+		t.Fatalf("download prompt footer missing: %q", got)
+	}
+}
