@@ -202,7 +202,391 @@ func ParseColor(v string, current Color) (Color, bool) {
 			}
 		}
 	}
+	if name, inner, ok := splitColorFunction(v); ok {
+		switch name {
+		case "oklch":
+			return parseOKLCHColor(inner)
+		case "oklab":
+			return parseOKLabColor(inner)
+		case "lab":
+			return parseLabColor(inner)
+		case "lch":
+			return parseLCHColor(inner)
+		case "hwb":
+			return parseHWBColor(inner)
+		case "color-mix":
+			return parseColorMixColor(inner, current)
+		case "light-dark":
+			return parseLightDarkColor(inner, current)
+		}
+	}
 	return Color{}, false
+}
+
+// splitColorFunction returns a lowercase function name and the text between
+// its parentheses.
+func splitColorFunction(v string) (string, string, bool) {
+	i := strings.IndexByte(v, '(')
+	if i <= 0 || !strings.HasSuffix(v, ")") {
+		return "", "", false
+	}
+	return strings.TrimSpace(v[:i]), v[i+1 : len(v)-1], true
+}
+
+// splitColorArgs splits a modern colour function body on the optional alpha
+// slash and accepts either comma-separated or space-separated components.
+func splitColorArgs(inner string) ([]string, string) {
+	parts := SplitTopLevel(inner, '/')
+	body := strings.TrimSpace(parts[0])
+	alpha := ""
+	if len(parts) > 1 {
+		alpha = strings.TrimSpace(parts[1])
+	}
+	var comps []string
+	if strings.Contains(body, ",") {
+		comps = SplitTopLevel(body, ',')
+	} else {
+		comps = SplitFields(body)
+	}
+	for i := range comps {
+		comps[i] = strings.TrimSpace(comps[i])
+	}
+	return comps, alpha
+}
+
+// parseColorNumber parses a plain number, or a percentage scaled so 100%
+// equals pctScale. L, chroma and alpha have different percentage ranges.
+func parseColorNumber(s string, pctScale float64) (float64, bool) {
+	s = strings.TrimSpace(s)
+	if strings.HasSuffix(s, "%") {
+		f, err := strconv.ParseFloat(strings.TrimSuffix(s, "%"), 64)
+		if err != nil || !FiniteNumber(f) {
+			return 0, false
+		}
+		return f / 100 * pctScale, true
+	}
+	f, err := strconv.ParseFloat(s, 64)
+	if err != nil || !FiniteNumber(f) {
+		return 0, false
+	}
+	return f, true
+}
+
+// parseHueValue parses an hue with the CSS angle units. Unitless values are
+// degrees.
+func parseHueValue(s string) (float64, bool) {
+	s = strings.TrimSpace(s)
+	scale := 1.0
+	switch {
+	case strings.HasSuffix(s, "grad"):
+		s, scale = strings.TrimSuffix(s, "grad"), 0.9
+	case strings.HasSuffix(s, "rad"):
+		s, scale = strings.TrimSuffix(s, "rad"), 180/math.Pi
+	case strings.HasSuffix(s, "turn"):
+		s, scale = strings.TrimSuffix(s, "turn"), 360
+	case strings.HasSuffix(s, "deg"):
+		s = strings.TrimSuffix(s, "deg")
+	}
+	f, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
+	if err != nil || !FiniteNumber(f) {
+		return 0, false
+	}
+	return f * scale, true
+}
+
+// parseAlphaComponent parses the optional slash alpha, defaulting to opaque.
+func parseAlphaComponent(s string) (uint8, bool) {
+	if strings.TrimSpace(s) == "" {
+		return 255, true
+	}
+	f, ok := parseColorNumber(s, 1)
+	if !ok {
+		return 0, false
+	}
+	return uint8(math.Round(Clamp(f, 0, 1) * 255)), true
+}
+
+func parseOKLabColor(inner string) (Color, bool) {
+	comps, alphaStr := splitColorArgs(inner)
+	if len(comps) != 3 {
+		return Color{}, false
+	}
+	L, ok1 := parseColorNumber(comps[0], 1)
+	a, ok2 := parseColorNumber(comps[1], 0.4)
+	b, ok3 := parseColorNumber(comps[2], 0.4)
+	alpha, ok4 := parseAlphaComponent(alphaStr)
+	if !ok1 || !ok2 || !ok3 || !ok4 {
+		return Color{}, false
+	}
+	r, g, bl := oklabToSRGB(L, a, b)
+	return Color{R: r, G: g, B: bl, A: alpha, Set: true}, true
+}
+
+func parseOKLCHColor(inner string) (Color, bool) {
+	comps, alphaStr := splitColorArgs(inner)
+	if len(comps) != 3 {
+		return Color{}, false
+	}
+	L, ok1 := parseColorNumber(comps[0], 1)
+	c, ok2 := parseColorNumber(comps[1], 0.4)
+	h, ok3 := parseHueValue(comps[2])
+	alpha, ok4 := parseAlphaComponent(alphaStr)
+	if !ok1 || !ok2 || !ok3 || !ok4 {
+		return Color{}, false
+	}
+	rad := h * math.Pi / 180
+	r, g, bl := oklabToSRGB(L, c*math.Cos(rad), c*math.Sin(rad))
+	return Color{R: r, G: g, B: bl, A: alpha, Set: true}, true
+}
+
+func parseLabColor(inner string) (Color, bool) {
+	comps, alphaStr := splitColorArgs(inner)
+	if len(comps) != 3 {
+		return Color{}, false
+	}
+	L, ok1 := parseColorNumber(comps[0], 100)
+	a, ok2 := parseColorNumber(comps[1], 125)
+	b, ok3 := parseColorNumber(comps[2], 125)
+	alpha, ok4 := parseAlphaComponent(alphaStr)
+	if !ok1 || !ok2 || !ok3 || !ok4 {
+		return Color{}, false
+	}
+	r, g, bl := labToSRGB(L, a, b)
+	return Color{R: r, G: g, B: bl, A: alpha, Set: true}, true
+}
+
+func parseLCHColor(inner string) (Color, bool) {
+	comps, alphaStr := splitColorArgs(inner)
+	if len(comps) != 3 {
+		return Color{}, false
+	}
+	L, ok1 := parseColorNumber(comps[0], 100)
+	c, ok2 := parseColorNumber(comps[1], 150)
+	h, ok3 := parseHueValue(comps[2])
+	alpha, ok4 := parseAlphaComponent(alphaStr)
+	if !ok1 || !ok2 || !ok3 || !ok4 {
+		return Color{}, false
+	}
+	rad := h * math.Pi / 180
+	r, g, bl := labToSRGB(L, c*math.Cos(rad), c*math.Sin(rad))
+	return Color{R: r, G: g, B: bl, A: alpha, Set: true}, true
+}
+
+func parseHWBColor(inner string) (Color, bool) {
+	comps, alphaStr := splitColorArgs(inner)
+	if len(comps) != 3 {
+		return Color{}, false
+	}
+	h, ok1 := parseHueValue(comps[0])
+	w, ok2 := parseColorNumber(comps[1], 1)
+	b, ok3 := parseColorNumber(comps[2], 1)
+	alpha, ok4 := parseAlphaComponent(alphaStr)
+	if !ok1 || !ok2 || !ok3 || !ok4 {
+		return Color{}, false
+	}
+	w, b = Clamp(w, 0, 1), Clamp(b, 0, 1)
+	if w+b >= 1 {
+		g := uint8(math.Round(w / (w + b) * 255))
+		return Color{R: g, G: g, B: g, A: alpha, Set: true}, true
+	}
+	r0, g0, b0 := hslToRGB(h, 1, 0.5)
+	f := 1 - w - b
+	channel := func(v uint8) uint8 {
+		return uint8(math.Round((float64(v)/255*f + w) * 255))
+	}
+	return Color{R: channel(r0), G: channel(g0), B: channel(b0), A: alpha, Set: true}, true
+}
+
+func parseLightDarkColor(inner string, current Color) (Color, bool) {
+	parts := SplitTopLevel(inner, ',')
+	if len(parts) != 2 {
+		return Color{}, false
+	}
+	// color-scheme is not tracked, so the light argument is the page's scheme.
+	return ParseColor(strings.TrimSpace(parts[0]), current)
+}
+
+func parseColorMixColor(inner string, current Color) (Color, bool) {
+	parts := SplitTopLevel(inner, ',')
+	if len(parts) != 3 {
+		return Color{}, false
+	}
+	spec := strings.Fields(strings.ToLower(strings.TrimSpace(parts[0])))
+	if len(spec) != 2 || spec[0] != "in" {
+		return Color{}, false
+	}
+	space := spec[1]
+	switch space {
+	case "srgb", "srgb-linear", "oklab", "oklch":
+	default:
+		return Color{}, false
+	}
+	c1, p1, has1, ok1 := parseMixColor(parts[1], current)
+	c2, p2, has2, ok2 := parseMixColor(parts[2], current)
+	if !ok1 || !ok2 {
+		return Color{}, false
+	}
+	switch {
+	case !has1 && !has2:
+		p1, p2 = 0.5, 0.5
+	case !has1:
+		p1 = 1 - p2
+	case !has2:
+		p2 = 1 - p1
+	}
+	p1, p2 = Clamp(p1, 0, 1), Clamp(p2, 0, 1)
+	if sum := p1 + p2; sum > 1 {
+		p1, p2 = p1/sum, p2/sum
+	}
+	a1 := float64(c1.A) / 255
+	a2 := float64(c2.A) / 255
+	outA := a1*p1 + a2*p2
+	if outA <= 0 {
+		return Transparent(), true
+	}
+	alpha := uint8(math.Round(Clamp(outA, 0, 1) * 255))
+	premix := func(x, y float64) float64 {
+		return (x*a1*p1 + y*a2*p2) / outA
+	}
+	switch space {
+	case "oklab":
+		l1, oa1, ob1 := srgbToOKLab(c1)
+		l2, oa2, ob2 := srgbToOKLab(c2)
+		r, g, b := oklabToSRGB(premix(l1, l2), premix(oa1, oa2), premix(ob1, ob2))
+		return Color{R: r, G: g, B: b, A: alpha, Set: true}, true
+	case "oklch":
+		l1, ch1, h1 := srgbToOKLCH(c1)
+		l2, ch2, h2 := srgbToOKLCH(c2)
+		if ch1 < 1e-6 {
+			h1 = h2
+		}
+		if ch2 < 1e-6 {
+			h2 = h1
+		}
+		// Interpolate hue over the shorter arc. The weights are the colour
+		// percentages, as CSS interpolation uses them for angles.
+		share := 0.5
+		if sum := p1 + p2; sum > 0 {
+			share = p2 / sum
+		}
+		delta := math.Mod(h2-h1+540, 360) - 180
+		h := math.Mod(h1+delta*share+360, 360)
+		rad := h * math.Pi / 180
+		L, c := premix(l1, l2), premix(ch1, ch2)
+		r, g, b := oklabToSRGB(L, c*math.Cos(rad), c*math.Sin(rad))
+		return Color{R: r, G: g, B: b, A: alpha, Set: true}, true
+	case "srgb-linear":
+		channel := func(x, y uint8) uint8 {
+			return linearToSRGBByte(premix(srgbToLinear(float64(x)/255), srgbToLinear(float64(y)/255)))
+		}
+		return Color{R: channel(c1.R, c2.R), G: channel(c1.G, c2.G), B: channel(c1.B, c2.B), A: alpha, Set: true}, true
+	default:
+		channel := func(x, y uint8) uint8 {
+			return uint8(math.Round(Clamp(premix(float64(x), float64(y)), 0, 255)))
+		}
+		return Color{R: channel(c1.R, c2.R), G: channel(c1.G, c2.G), B: channel(c1.B, c2.B), A: alpha, Set: true}, true
+	}
+}
+
+// srgbToOKLab converts an sRGB colour to OKLab coordinates.
+func srgbToOKLab(c Color) (float64, float64, float64) {
+	r := srgbToLinear(float64(c.R) / 255)
+	g := srgbToLinear(float64(c.G) / 255)
+	b := srgbToLinear(float64(c.B) / 255)
+	l := 0.4122214708*r + 0.5363325363*g + 0.0514459929*b
+	m := 0.2119034982*r + 0.6806995451*g + 0.1073969566*b
+	s := 0.0883024619*r + 0.2817188376*g + 0.6299787005*b
+	l, m, s = math.Cbrt(l), math.Cbrt(m), math.Cbrt(s)
+	return 0.2104542553*l + 0.7936177850*m - 0.0040720468*s,
+		1.9779984951*l - 2.4285922050*m + 0.4505937099*s,
+		0.0259040371*l + 0.7827717662*m - 0.8086757660*s
+}
+
+// srgbToOKLCH converts an sRGB colour to OKLCH with hue in degrees.
+func srgbToOKLCH(c Color) (float64, float64, float64) {
+	L, a, b := srgbToOKLab(c)
+	h := math.Atan2(b, a) * 180 / math.Pi
+	if h < 0 {
+		h += 360
+	}
+	return L, math.Hypot(a, b), h
+}
+
+// parseMixColor reads one color-mix operand and its optional trailing
+// percentage.
+func parseMixColor(s string, current Color) (Color, float64, bool, bool) {
+	s = strings.TrimSpace(s)
+	fields := SplitFields(s)
+	if len(fields) > 1 && strings.HasSuffix(fields[len(fields)-1], "%") {
+		if f, err := strconv.ParseFloat(strings.TrimSuffix(fields[len(fields)-1], "%"), 64); err == nil && FiniteNumber(f) {
+			c, ok := ParseColor(strings.Join(fields[:len(fields)-1], " "), current)
+			return c, Clamp(f, 0, 100) / 100, true, ok
+		}
+	}
+	c, ok := ParseColor(s, current)
+	return c, 0, false, ok
+}
+
+// srgbToLinear converts a gamma-encoded sRGB channel in 0..1 to linear light.
+func srgbToLinear(c float64) float64 {
+	if c <= 0.04045 {
+		return c / 12.92
+	}
+	return math.Pow((c+0.055)/1.055, 2.4)
+}
+
+// linearToSRGBByte gamma-encodes a linear-light channel and clamps it to 8
+// bits. Out-of-gamut components clamp to black or white.
+func linearToSRGBByte(x float64) uint8 {
+	if math.IsNaN(x) || x <= 0 {
+		return 0
+	}
+	if x >= 1 {
+		return 255
+	}
+	g := 12.92 * x
+	if x > 0.0031308 {
+		g = 1.055*math.Pow(x, 1/2.4) - 0.055
+	}
+	return uint8(math.Round(Clamp(g, 0, 1) * 255))
+}
+
+// oklabToSRGB converts OKLab coordinates to a gamma-encoded sRGB triple using
+// the Ottosson matrices.
+func oklabToSRGB(L, a, b float64) (uint8, uint8, uint8) {
+	l := L + 0.3963377774*a + 0.2158037573*b
+	m := L - 0.1055613458*a - 0.0638541728*b
+	s := L - 0.0894841775*a - 1.2914855480*b
+	l, m, s = l*l*l, m*m*m, s*s*s
+	r := 4.0767416621*l - 3.3077115913*m + 0.2309699292*s
+	g := -1.2684380046*l + 2.6097574011*m - 0.3413193965*s
+	bl := -0.0041960863*l - 0.7034186147*m + 1.7076147010*s
+	return linearToSRGBByte(r), linearToSRGBByte(g), linearToSRGBByte(bl)
+}
+
+// labToSRGB converts CIE Lab (D50, as CSS defines it) to sRGB through XYZ with
+// the Bradford D50-to-D65 adaptation.
+func labToSRGB(L, a, b float64) (uint8, uint8, uint8) {
+	fy := (L + 16) / 116
+	fx := fy + a/500
+	fz := fy - b/200
+	f := func(t float64) float64 {
+		if t3 := t * t * t; t3 > 0.008856 {
+			return t3
+		}
+		return (116*t - 16) / 903.3
+	}
+	x := 0.96422 * f(fx)
+	y := f(fy)
+	z := 0.82521 * f(fz)
+	// D50 to D65, then XYZ to linear sRGB.
+	xd := 0.9554734*x - 0.0230985*y + 0.0632593*z
+	yd := -0.0283697*x + 1.0099955*y + 0.0210414*z
+	zd := 0.0123140*x - 0.0205077*y + 1.3303659*z
+	r := 3.2404542*xd - 1.5371385*yd - 0.4985314*zd
+	g := -0.9692660*xd + 1.8760108*yd + 0.0415560*zd
+	bl := 0.0556434*xd - 0.2040259*yd + 1.0572252*zd
+	return linearToSRGBByte(r), linearToSRGBByte(g), linearToSRGBByte(bl)
 }
 
 func Clamp(v, lo, hi float64) float64 {

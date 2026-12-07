@@ -585,6 +585,17 @@ agreement, the non-negotiable constraints and the change protocol.
   the block width and falls back to the default height when auto. Children
   (the frame's fallback content) are not laid out, and content-driven resizing
   never reaches the parent page.
+- **Colour values:** hex, named, `rgb()`/`rgba()` and `hsl()`/`hsla()` are
+  joined by the CSS Color 4 functions `oklab()`, `oklch()`, `lab()`, `lch()`,
+  `hwb()`, `color-mix()` in `srgb`, `srgb-linear`, `oklab` or `oklch`, and
+  `light-dark()`. Lab values
+  use the D50 white point and out-of-gamut components clamp to the sRGB cube.
+  A `color-mix()` whose percentages leave part of the result unspecified
+  becomes translucent, and `oklch` mixes interpolate hue over the shorter arc,
+  matching the CSS result. `light-dark()` resolves to its
+  light argument because `color-scheme` is not tracked, and `color()` profiles
+  are not parsed. Gradients use the same parser, so modern colour stops work
+  there too.
 - **Background images:** `background-image:url(...)` is fetched through the
   same image cache and painted behind the box's content, so text, links and
   form controls stay above it. Only block-level boxes are painted (`block`,

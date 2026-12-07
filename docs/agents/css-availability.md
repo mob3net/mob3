@@ -31,7 +31,9 @@ Basic CSS multi-column (`columns`, `column-count`, `column-width` with
 | P2 | `align-content` and `place-content` | Ignored; only `align-items`, `justify-content` and `place-items`/`place-self` apply. | Flex and grid rows and packed tracks lose their vertical or cross-axis spacing. |
 | P2 | `grid-auto-rows` and `grid-auto-columns` | Ignored; implicit tracks use their default sizing. | News and card grids with implicit rows get the wrong row height or track width. |
 | P2 | `background-repeat`, `background-clip`/`origin`/`attachment`, multiple layers and sprite `background-position` | One background image is painted once with cover/stretch sizing. | Tiled textures, clipped or attached backgrounds and sprite-sheet icons render wrong. |
-| P2 | `oklch()`, `lab()`, `lch()`, `hwb()`, `color()`, `color-mix()` and `light-dark()` | Not parsed; the declaration is dropped. | Modern palette tokens fall back to inherited colours, flattening themes and contrast. |
+| P3 | `color()` with `display-p3`, `a98-rgb`, `prophoto-rgb` or `rec2020` | Not parsed; the declaration is dropped. | Wide-gamut values fall back to inherited colours, and the terminal output is sRGB anyway. |
+| P3 | `color-mix()` in `lab`, `lch`, `xyz` or a custom space | Only `srgb`, `srgb-linear`, `oklab` and `oklch` are parsed. | A mix computed in an unsupported space falls back to the inherited colour. |
+| P3 | `light-dark()` | Resolves to its light argument because `color-scheme` is not tracked. | Pages choosing a dark-scheme colour keep the light value, which dark mode remaps afterwards. |
 | P3 | `letter-spacing` and `word-spacing` | Ignored. | Wide tracking on headings, labels and small caps is not reflected in cell widths. |
 | P3 | `text-wrap: balance` and `text-wrap: pretty` | Ignored. | Headings and captions wrap unevenly instead of balancing lines. |
 | P3 | `border-radius` | Ignored; boxes stay square. | Cards, buttons and pills lose their rounded shape. |
