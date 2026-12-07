@@ -531,11 +531,15 @@ agreement, the non-negotiable constraints and the change protocol.
   `data-src`/`data-srcset` lazy placeholders are used when no standard source is
   present. After page scripts and timer rebuilds, images whose `src`/`srcset`
   changed are loaded again. SVG is rasterized with oksvg +
-  rasterx (partial SVG2), capped to 1024 px. External SVG is decoded from the
-  response; inline `<svg>` is serialized back to XML with SVG camelCase names
-  restored and rasterized before layout. If inline SVG decoding fails it falls
-  back to a `<title>` or visible text; an icon-only SVG with only an
-  `aria-label` renders a one-cell `▣` marker instead of its accessibility name.
+  rasterx (partial SVG2), capped to 1024 px. Root `width`/`height` attributes
+  that are percentages or units are dropped before decoding, because oksvg
+  rejects them and silently returns an empty raster; the viewBox then drives
+  the size. External SVG is decoded from the response; inline `<svg>` is
+  serialized back to XML with SVG camelCase names restored and rasterized
+  before layout. If inline SVG decoding fails it falls back to a `<title>` or
+  the text of rendered `<text>` elements; SVG metadata, defs and accessibility
+  nodes are not used as labels. An icon-only SVG with only an `aria-label`
+  renders a one-cell `▣` marker instead of its accessibility name.
   `aria-hidden` SVGs are skipped. An inline SVG that becomes a block box — a
   flex or grid item, `display:block`, or an absolutely positioned box — goes
   through the same image path and keeps that fallback instead of being treated

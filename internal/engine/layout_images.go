@@ -21,7 +21,7 @@ func svgLabel(n *Node) (label string, visible bool) {
 			return label, true
 		}
 	}
-	if label := strings.TrimSpace(VisibleText(n)); label != "" {
+	if label := svgTextLabel(n); label != "" {
 		return label, true
 	}
 	if strings.TrimSpace(n.Attr("aria-label")) != "" {
@@ -31,6 +31,22 @@ func svgLabel(n *Node) (label string, visible bool) {
 		return uiGlyph("▣", "#"), true
 	}
 	return "", true
+}
+
+// svgTextLabel joins the text of rendered <text> elements. SVG metadata, defs
+// and accessibility nodes are not page text; using VisibleText here surfaced
+// RDF metadata such as "image/svg+xml" as a label instead of the picture.
+func svgTextLabel(n *Node) string {
+	var parts []string
+	n.FindAll(func(c *Node) bool {
+		if c.Type == ElementNode && c.Tag == "text" {
+			if t := strings.TrimSpace(c.TextContent()); t != "" {
+				parts = append(parts, t)
+			}
+		}
+		return false
+	})
+	return strings.Join(parts, " ")
 }
 
 // imageFallbackLabel returns the text that stands in for an image that is not

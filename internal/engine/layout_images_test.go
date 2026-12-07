@@ -471,3 +471,14 @@ func TestOverflowClipKeepsImageSlice(t *testing.T) {
 	}
 	t.Fatal("overflow clip dropped the image fragment")
 }
+
+func TestSVGMetadataIsNotFallbackLabel(t *testing.T) {
+	doc := ParseHTML(`<svg><metadata><format>image/svg+xml</format></metadata><text>Hello</text></svg>`)
+	if label, visible := svgLabel(doc.FindFirst("svg")); !visible || label != "Hello" {
+		t.Fatalf("SVG label = %q (visible=%v), want rendered text only", label, visible)
+	}
+	bare := ParseHTML(`<svg><metadata><format>image/svg+xml</format></metadata></svg>`)
+	if label, _ := svgLabel(bare.FindFirst("svg")); label != "" {
+		t.Fatalf("metadata leaked into the fallback label: %q", label)
+	}
+}

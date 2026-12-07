@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/draw"
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/srwiley/oksvg"
@@ -1054,6 +1055,7 @@ func renderSVGWithin(data []byte, maxPixels int64) (image.Image, error) {
 	if len(data) == 0 {
 		return nil, ErrBadSVG
 	}
+	data = normalizeSVGRootSize(data)
 	icon, err := oksvg.ReadIconStream(bytes.NewReader(data), oksvg.IgnoreErrorMode)
 	if err != nil {
 		return nil, err
@@ -1083,4 +1085,103 @@ func renderSVGWithin(data []byte, maxPixels int64) (image.Image, error) {
 	icon.SetTarget(0, 0, w, h)
 	icon.Draw(raster, 1.0)
 	return rgba, nil
+}
+
+// normalizeSVGRootSize drops root width/height attributes that are relative or
+// unit-bearing. oksvg parses them as plain floats and silently returns an empty
+// icon for width="100%", so illustrations sized that way would rasterize blank.
+// The viewBox then drives the raster size. Remove this workaround once the
+// vendored oksvg accepts percentage root dimensions; it has no other purpose.
+func normalizeSVGRootSize(data []byte) []byte {
+	start := bytes.Index(data, []byte("<svg"))
+	if start < 0 {
+		return data
+	}
+	end := start + 4
+	quote := byte(0)
+	for end < len(data) {
+		c := data[end]
+		if quote != 0 {
+			if c == quote {
+				quote = 0
+			}
+		} else if c == '"' || c == '\'' {
+			quote = c
+		} else if c == '>' {
+			break
+		}
+		end++
+	}
+	if end >= len(data) {
+		return data
+	}
+	tag := data[start : end+1]
+	if len(tag) >= 2 && tag[len(tag)-2] == '/' {
+		return data
+	}
+	out := make([]byte, 0, len(tag))
+	out = append(out, tag[:4]...)
+	i := 4
+	for i < len(tag) {
+		sp := i
+		for i < len(tag) && isSpaceByte(tag[i]) {
+			i++
+		}
+		if i >= len(tag) || tag[i] == '>' || tag[i] == '/' {
+			out = append(out, tag[sp:]...)
+			break
+		}
+		nameStart := i
+		for i < len(tag) && !isSpaceByte(tag[i]) && tag[i] != '=' && tag[i] != '/' && tag[i] != '>' {
+			i++
+		}
+		name := strings.ToLower(string(tag[nameStart:i]))
+		j := i
+		for j < len(tag) && isSpaceByte(tag[j]) {
+			j++
+		}
+		value := ""
+		if j < len(tag) && tag[j] == '=' {
+			j++
+			for j < len(tag) && isSpaceByte(tag[j]) {
+				j++
+			}
+			if j < len(tag) && (tag[j] == '"' || tag[j] == '\'') {
+				q := tag[j]
+				j++
+				vs := j
+				for j < len(tag) && tag[j] != q {
+					j++
+				}
+				value = string(tag[vs:j])
+				if j < len(tag) {
+					j++
+				}
+			} else {
+				vs := j
+				for j < len(tag) && !isSpaceByte(tag[j]) && tag[j] != '>' {
+					j++
+				}
+				value = string(tag[vs:j])
+			}
+		} else {
+			j = i
+		}
+		drop := false
+		if name == "width" || name == "height" {
+			if _, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err != nil {
+				drop = true
+			}
+		}
+		if !drop {
+			out = append(out, tag[sp:j]...)
+		}
+		i = j
+	}
+	out = append(out, '>')
+	res := make([]byte, 0, len(data))
+	res = append(res, data[:start]...)
+	res = append(res, out...)
+	res = append(res, data[end+1:]...)
+	return res
 }

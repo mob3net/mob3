@@ -713,3 +713,27 @@ func TestVerticalRuleClipsWhenTopIsScrolledAway(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGRootPercentageSizeRasterizes(t *testing.T) {
+	img, err := DecodeSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 40 40">` +
+		`<rect width="40" height="40" fill="#ff0000"/></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := img.Bounds(); b.Dx() != 40 || b.Dy() != 40 {
+		t.Fatalf("raster = %dx%d, want 40x40 from the viewBox", b.Dx(), b.Dy())
+	}
+	if _, _, _, a := img.At(20, 20).RGBA(); a == 0 {
+		t.Fatal("percentage-sized SVG rasterized blank")
+	}
+}
+
+func TestNormalizeSVGRootSizeKeepsAbsoluteDimensions(t *testing.T) {
+	out := string(normalizeSVGRootSize([]byte(`<svg width="100%" height="24" viewBox="0 0 10 10"></svg>`)))
+	if strings.Contains(out, "100%") {
+		t.Fatalf("relative width survived: %s", out)
+	}
+	if !strings.Contains(out, `height="24"`) {
+		t.Fatalf("absolute height was dropped: %s", out)
+	}
+}
