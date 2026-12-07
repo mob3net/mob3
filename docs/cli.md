@@ -391,10 +391,10 @@ mob3 -mcp -width 100 about:home
 See [Automation with MCP](automation.md) for the client configuration, protocol
 and tools.
 
-## `about:config`
+## Config window
 
-The `Config` toolbar action (C underlined), `C`, or typing `about:config`,
-opens the Config window over the current page. It lists only the options that can change at runtime:
+The `Config` toolbar action (C underlined) or `C` opens the Config window
+over the current page. It lists only the options that can change at runtime:
 JavaScript, the PDF viewer, blocklist overrides, the home page, the memory
 limit, the layout budget, zoom, text scaling, the user agent, the search URL,
 the certificate store, Unicode, dark mode and the theme. Startup and dump-only
@@ -407,8 +407,7 @@ Use `↑`/`↓` to choose a row, `Enter` or `Space` to toggle a checkbox or cycl
 choice, `Enter` to edit a text value, and `Esc` to close. Toggles and choices
 apply immediately; a text value applies when the edit is committed. A rejected
 value keeps the current setting and shows the reason in the window. The window
-works over any page, including reader mode; a page link to `about:config`
-opens the same window.
+works over any page, including reader mode.
 
 Choose `Theme` and press `Enter` to open the theme editor. It is a multiline
 JSON editor: press `Esc` to validate and apply it, or `Ctrl-C` to cancel without

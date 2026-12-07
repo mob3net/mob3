@@ -206,8 +206,7 @@ the URL and title fields, <b>Enter</b> saves, and <b>Esc</b> cancels. Without a
 profile bookmarks last for the session; a profile saves them.</p>
 
 <h2>Config</h2>
-<p>The <b>Config</b> action (C underlined), <b>C</b>, or <b>about:config</b>
-opens the Config window over the current page. Use <b>↑</b>/<b>↓</b> to choose a row, <b>Enter</b> or
+<p>The <b>Config</b> action (C underlined) or <b>C</b> opens the Config window over the current page. Use <b>↑</b>/<b>↓</b> to choose a row, <b>Enter</b> or
 <b>Space</b> to toggle a checkbox or cycle a choice, <b>Enter</b> to edit a
 text value, and <b>Esc</b> to close. Rows marked <b>*</b> are saved with the
 profile; unmarked rows apply to this session only. Graphics mode is saved

@@ -277,12 +277,6 @@ func (b *Session) navigateRequestEntry(method, input string, body []byte, conten
 	}
 	restoreScroll, hasRestoreScroll := b.NextScroll, b.NextScrollSet
 	b.NextScrollSet = false
-	if isAboutConfigURL(u) {
-		b.clearInputFocus()
-		b.clearControlFocus()
-		b.emitOpenConfig()
-		return
-	}
 	b.clearInputFocus()
 	b.suspendCurrentPage()
 	b.cancelDeferredImageLoad()

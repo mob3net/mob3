@@ -149,16 +149,12 @@ func TestConfigAppliesZoom(t *testing.T) {
 }
 
 type configSink struct {
-	state  protocol.ConfigState
-	opened bool
+	state protocol.ConfigState
 }
 
 func (s *configSink) Send(ev protocol.Event) error {
-	switch v := ev.Body.(type) {
-	case protocol.ConfigState:
+	if v, ok := ev.Body.(protocol.ConfigState); ok {
 		s.state = v
-	case protocol.OpenConfig:
-		s.opened = true
 	}
 	return nil
 }
@@ -191,23 +187,5 @@ func TestConfigCommandAnswersWithSnapshot(t *testing.T) {
 	}
 	if got := configValue(t, sink.state.Values, protocol.ConfigZoom); got != "100" {
 		t.Fatalf("zoom = %q, want the retained value", got)
-	}
-}
-
-func TestAboutConfigAsksFrontendToOpenSettings(t *testing.T) {
-	b := newTestSession(80, 10)
-	b.setLoader(newTestLoader())
-	sink := &configSink{}
-	b.sessionOut = sink
-	oldPage := b.Page
-	b.Navigate("about:config?home=https%3A%2F%2Fexample.com%2F", true)
-	if !sink.opened {
-		t.Fatal("about:config did not ask the front end to open settings")
-	}
-	if b.Page != oldPage {
-		t.Fatal("about:config replaced the page in the engine")
-	}
-	if b.home != "about:home" {
-		t.Fatalf("about:config query changed home to %q", b.home)
 	}
 }

@@ -419,8 +419,6 @@ func AppendEvent(dst []byte, ev Event, lim Limits) ([]byte, error) {
 			e.str(item.Value)
 		}
 		e.str(v.Err)
-	case OpenConfig:
-		kind = EvOpenConfig
 	case AutomationResult:
 		kind = EvAutomationResult
 		e.u8(uint8(v.Op))
@@ -768,8 +766,6 @@ func DecodeEvent(src []byte, lim Limits) (Event, []byte, error) {
 			values[i] = ConfigValue{Field: ConfigField(d.u8()), Value: d.str()}
 		}
 		body = ConfigState{Values: values, Err: d.str()}
-	case EvOpenConfig:
-		body = OpenConfig{}
 	case EvAutomationResult:
 		body = AutomationResult{
 			Op:   AutomationOp(d.u8()),

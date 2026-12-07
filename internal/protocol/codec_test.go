@@ -101,7 +101,6 @@ func testEvents() []Event {
 		{Session: 11, Seq: 11, Body: Ready{}},
 		{Session: 12, Seq: 12, Body: AutomationResult{Op: AutomationSnapshot, Text: "page"}},
 		{Session: 18, Seq: 18, Body: ConfigState{Values: []ConfigValue{{Field: ConfigNoJS, Value: "on"}, {Field: ConfigZoom, Value: "150"}}, Err: "rejected"}},
-		{Session: 19, Seq: 19, Body: OpenConfig{}},
 	}
 }
 

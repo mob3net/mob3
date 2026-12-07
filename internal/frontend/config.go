@@ -1,7 +1,6 @@
 package frontend
 
 import (
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -1169,18 +1168,4 @@ func DrawConfig(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout 
 		BoxX: layout.BoxX, BoxY: layout.BoxY, BoxW: layout.BoxW, BoxH: layout.BoxH,
 	}, pal)
 	return layout
-}
-
-// isAboutConfigTarget reports whether a typed or followed URL asks for the
-// front-end settings window.
-func isAboutConfigTarget(target string) bool {
-	u, err := url.Parse(strings.TrimSpace(target))
-	if err != nil || !strings.EqualFold(u.Scheme, "about") {
-		return false
-	}
-	name := u.Opaque
-	if name == "" {
-		name = strings.TrimPrefix(u.Path, "/")
-	}
-	return strings.EqualFold(name, "config")
 }

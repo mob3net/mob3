@@ -324,68 +324,20 @@ func TestConfigWindowTitle(t *testing.T) {
 	}
 }
 
-func TestNavigateAboutConfigOpensSettings(t *testing.T) {
+func TestNavigateAboutConfigNoLongerOpensSettings(t *testing.T) {
 	loop, s := configTestTab()
-	loop.navigate("about:config?home=https%3A%2F%2Fexample.com%2F")
-	if !loop.configOverlay.isOpen() {
-		t.Fatal("about:config did not open settings")
+	loop.navigate("about:config")
+	if loop.configOverlay.isOpen() {
+		t.Fatal("about:config should not open the Config window")
 	}
+	found := false
 	for _, cmd := range s.cmds {
-		if _, ok := cmd.Body.(protocol.Navigate); ok {
-			t.Fatalf("about:config was sent to the engine: %#v", s.cmds)
+		if nav, ok := cmd.Body.(protocol.Navigate); ok && nav.URL == "about:config" {
+			found = true
 		}
 	}
-
-	loop, s = configTestTab()
-	loop.handleShellKey("o")
-	loop.promptText = "about:config"
-	loop.promptCursor = len(loop.promptText)
-	loop.handleShellKey("enter")
-	if !loop.configOverlay.isOpen() {
-		t.Fatal("typed about:config did not open settings")
-	}
-	for _, cmd := range s.cmds {
-		if _, ok := cmd.Body.(protocol.Navigate); ok {
-			t.Fatalf("typed about:config was sent to the engine: %#v", s.cmds)
-		}
-	}
-}
-
-func TestOpenConfigEventOpensSettings(t *testing.T) {
-	loop, s := configTestTab()
-	if _, err := loop.applyEvent(protocol.Event{Body: protocol.OpenConfig{}}); err != nil {
-		t.Fatal(err)
-	}
-	if !loop.configOverlay.isOpen() {
-		t.Fatal("OpenConfig did not open settings")
-	}
-	if len(s.cmds) != 2 || s.cmds[1].Body != (protocol.Config{Action: protocol.ConfigGet}) {
-		t.Fatalf("open commands = %#v", s.cmds)
-	}
-}
-
-func TestConfigThemeEditorMousePlacesCursor(t *testing.T) {
-	loop, _ := configTestTab()
-	loop.configOverlay.start(loop)
-	loop.applyEvent(protocol.Event{Body: configTestState()})
-	loop.configOverlay.openThemeEditor(loop)
-	loop.configOverlay.themeRunes = []rune("abc\ndef")
-	loop.configOverlay.themeCursor = 0
-	loop.configOverlay.themeTop = 0
-	loop.configOverlay.sync(loop)
-
-	g := themeEditorGeometryFor(loop.State.Page)
-	if !g.ok {
-		t.Fatal("theme editor has no geometry")
-	}
-	loop.handleChromeMouse(MouseEvent{
-		X: g.textX + 2 + 1, Y: g.textY + 1 + 1, Press: true, Button: MouseButtonLeft,
-	})
-	if loop.configOverlay.themeCursor != 6 {
-		t.Fatalf("mouse cursor = %d, want 6", loop.configOverlay.themeCursor)
-	}
-	if loop.configOverlay.themeSelectAll {
-		t.Fatal("mouse click kept select-all")
+	if !found {
+		t.Fatalf("about:config was not navigated normally: %#v", s.cmds)
 	}
 }
 

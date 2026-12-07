@@ -2,7 +2,6 @@ package engine
 
 import (
 	"math"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -176,15 +175,6 @@ func (b *Session) applyConfigCommand(v protocol.Config) {
 	}
 }
 
-// emitOpenConfig tells the front end to open its settings window for a
-// navigation that started inside the engine.
-func (b *Session) emitOpenConfig() {
-	if b.sessionOut == nil {
-		return
-	}
-	_ = b.sessionOut.Send(protocol.Event{Body: protocol.OpenConfig{}})
-}
-
 func parseOnOff(s string) (bool, bool) {
 	switch strings.ToLower(strings.TrimSpace(s)) {
 	case "on", "true", "1", "yes", "enabled":
@@ -207,15 +197,4 @@ func textScaleValue(off bool) string {
 		return "off"
 	}
 	return "auto"
-}
-
-func isAboutConfigURL(u *url.URL) bool {
-	if u == nil || !strings.EqualFold(u.Scheme, "about") {
-		return false
-	}
-	name := u.Opaque
-	if name == "" {
-		name = strings.TrimPrefix(u.Path, "/")
-	}
-	return strings.EqualFold(name, "config")
 }

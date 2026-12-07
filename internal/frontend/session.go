@@ -556,8 +556,6 @@ func (l *Tab) applyEvent(ev protocol.Event) (bool, error) {
 		l.selectOverlay.start(l, v)
 	case protocol.ConfigState:
 		l.configOverlay.applyConfigState(l, v)
-	case protocol.OpenConfig:
-		l.configOverlay.start(l)
 	case protocol.Dialog:
 		l.dialogOverlay.start(l, v)
 	case protocol.FileRequest:

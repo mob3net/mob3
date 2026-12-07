@@ -288,13 +288,8 @@ func (l *Tab) sendHistorySnapshot() {
 }
 
 // navigate starts a top-level load. A typed about:history carries a fresh
-// snapshot so the page reflects the current list, and about:config opens the
-// front-end settings window instead of a page.
+// snapshot so the page reflects the current list.
 func (l *Tab) navigate(target string) {
-	if isAboutConfigTarget(target) {
-		l.configOverlay.start(l)
-		return
-	}
 	l.PendingTitle = ""
 	l.PendingURL = ""
 	l.RestoreScroll = 0

@@ -328,12 +328,6 @@ type ConfigState struct {
 
 func (ConfigState) eventKind() Kind { return EvConfigState }
 
-// OpenConfig asks the front end to open its settings window. It backs an
-// about:config navigation that starts inside the engine, such as a page link.
-type OpenConfig struct{}
-
-func (OpenConfig) eventKind() Kind { return EvOpenConfig }
-
 // Pong is the response to one Ping.
 type Pong struct {
 	ID uint64

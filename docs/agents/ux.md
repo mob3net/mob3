@@ -103,8 +103,8 @@ agreement, the non-negotiable constraints and the change protocol.
   the whole browser process in `-process=single`, or the active tab's child
   engine in `-process=per-tab`. It is not the sum of the parent and all
   children.
-- **Config:** the `Config` toolbar action (C underlined), `C`, or a typed
-  `about:config` opens a front-end Config window over the current page. It lists only the mutable
+- **Config:** the `Config` toolbar action (C underlined) or `C` opens a
+  front-end Config window over the current page. It lists only the mutable
   options (no-js, no-pdf, ignore-blocks, home, mem-limit, layout-budget, zoom,
   text-scale, ua, search, certs, Unicode, dark mode, theme); startup and
   dump-only options are not shown. Rows marked `*` are saved with the profile;
@@ -137,9 +137,7 @@ agreement, the non-negotiable constraints and the change protocol.
   (view, graphics, Config, Profile, Zoom, select and history) puts `›` in the
   left padding of the active row, so the cursor stays visible with colors off.
   The window
-  works over any page, including reader mode, and `about:config?...` queries
-  carry no settings. Page links to `about:config` ask the front end to open the
-  same window.
+  works over any page, including reader mode.
 - **MCP automation:** `-mcp` starts a headless `Automation` session and serves
   MCP over stdin/stdout instead of entering the terminal UI. It accepts an
   optional start URL, `-width` and `-height` (default 30); `-no-js`,
