@@ -3,6 +3,9 @@ package engine
 import (
 	"strings"
 	"testing"
+
+	"github.com/mob3net/mob3/v7/internal/keymap"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func selectionTestSession(t *testing.T, html string, width, height int) *Session {
@@ -526,5 +529,33 @@ func TestKeyboardSelectionVerticalStaysInColumn(t *testing.T) {
 	b.HandleKey("j")
 	if b.Selection.Caret.X < main.X {
 		t.Fatalf("vertical move left the article column: %+v", b.Selection.Caret)
+	}
+}
+
+func TestSelectionKeysUseActiveKeymap(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">hello world</p>`, 40, 12)
+	b.HandleKey("v")
+	parsed, err := keymap.Parse([]byte(`{"bindings":{"selection.move.right":"x"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bindings []protocol.KeyBinding
+	for _, ctx := range []keymap.Context{keymap.ContextPage, keymap.ContextSelection, keymap.ContextHintConfirm} {
+		for _, binding := range parsed.Map.ContextBindings(ctx) {
+			bindings = append(bindings, protocol.KeyBinding{
+				Action: string(binding.Action), Keys: binding.Keys,
+			})
+		}
+	}
+	b.ApplyKeymap(protocol.Keymap{Bindings: bindings})
+	before := b.Selection.Caret
+	b.HandleKey("x")
+	if b.Selection.Caret.X != before.X+1 {
+		t.Fatalf("x moved caret to %+v, want %+v", b.Selection.Caret, CellPos{X: before.X + 1, Y: before.Y})
+	}
+	before = b.Selection.Caret
+	b.HandleKey("l")
+	if b.Selection.Caret != before {
+		t.Fatalf("old l still moved caret to %+v", b.Selection.Caret)
 	}
 }

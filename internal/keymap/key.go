@@ -79,8 +79,23 @@ func singlePrintable(s string) bool {
 	return r >= 32 && r != 127 && !unicode.IsControl(r)
 }
 
-// reservedKey reports a key that a user keymap may not assign. Esc is the
-// context escape hatch and Ctrl-C stays the abort/quit binding.
+// reservedKey reports a key that a user keymap may not assign to an arbitrary
+// action. Esc is the context escape hatch and Ctrl-C stays the abort/quit
+// binding. An action that already owns the key by default may keep it.
 func reservedKey(key string) bool {
 	return key == "esc" || key == "ctrl-c"
+}
+
+func defaultUsesKey(action Action, key string) bool {
+	for _, binding := range Defaults {
+		if binding.Action != action {
+			continue
+		}
+		for _, defaultKey := range binding.Keys {
+			if defaultKey == key {
+				return true
+			}
+		}
+	}
+	return false
 }

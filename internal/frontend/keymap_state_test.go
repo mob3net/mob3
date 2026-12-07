@@ -81,18 +81,23 @@ func TestInstallAndUpdateSendPageKeymap(t *testing.T) {
 	session := tab.Session.(*eventSession)
 	loop := &SessionLoop{Tabs: []*Tab{tab}, Active: tab}
 	loop.installTabActions(tab)
-	found := false
+	pageFound, selectionFound, hintFound := false, false, false
 	for _, cmd := range session.cmds {
 		if km, ok := cmd.Body.(protocol.Keymap); ok {
 			for _, binding := range km.Bindings {
-				if binding.Action == string(keymap.ActionPageScrollLineDown) && len(binding.Keys) > 0 && binding.Keys[0] == "j" {
-					found = true
+				switch binding.Action {
+				case string(keymap.ActionPageScrollLineDown):
+					pageFound = len(binding.Keys) > 0 && binding.Keys[0] == "j"
+				case string(keymap.ActionSelectionLeft):
+					selectionFound = len(binding.Keys) > 0 && binding.Keys[0] == "h"
+				case string(keymap.ActionHintConfirmOpen):
+					hintFound = len(binding.Keys) > 0 && binding.Keys[0] == "enter"
 				}
 			}
 		}
 	}
-	if !found {
-		t.Fatalf("install did not send page bindings: %#v", session.cmds)
+	if !pageFound || !selectionFound || !hintFound {
+		t.Fatalf("install bindings: page=%v selection=%v hint=%v %#v", pageFound, selectionFound, hintFound, session.cmds)
 	}
 
 	parsed, err := keymap.Parse([]byte(`{"bindings":{"page.scroll.lineDown":"alt-j"}}`))
@@ -101,17 +106,17 @@ func TestInstallAndUpdateSendPageKeymap(t *testing.T) {
 	}
 	session.cmds = nil
 	loop.noteKeys(parsed, `{"bindings":{"page.scroll.lineDown":"alt-j"}}`)
-	found = false
+	updated := false
 	for _, cmd := range session.cmds {
 		if km, ok := cmd.Body.(protocol.Keymap); ok {
 			for _, binding := range km.Bindings {
 				if binding.Action == string(keymap.ActionPageScrollLineDown) && len(binding.Keys) == 1 && binding.Keys[0] == "alt-j" {
-					found = true
+					updated = true
 				}
 			}
 		}
 	}
-	if !found {
+	if !updated {
 		t.Fatalf("update did not send the new page binding: %#v", session.cmds)
 	}
 }

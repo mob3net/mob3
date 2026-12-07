@@ -287,10 +287,10 @@ published by the Pages build.
   scrolling and the line/top/bottom subset of list selection: key lookup, line,
   half-page and page step deltas, and the wheel-step direction. Standard library
   only.
-- `internal/keymap/` — stable browser and context action names, the built-in key-binding
-  table, key-to-action lookup, and the versioned user-keymap document parser
-  with partial overrides, key validation and collision/safety checks. Standard
-  library only.
+- `internal/keymap/` — stable browser, context and engine action names, the
+  built-in key-binding table, per-context lookup, and the versioned user-keymap
+  document parser with partial overrides, key validation and collision/safety
+  checks. Standard library only.
 - `internal/theme/` — the browser UI colour palette: grouped chrome, overlay,
   console, hint, scrollbar, status, blank-canvas and engine colours. It owns
   the versioned JSON schema, stable token names, default merging, colour

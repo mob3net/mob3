@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
@@ -385,18 +386,21 @@ func (b *Session) clearHintConfirm() {
 // any other key cancels the confirmation; the key is then processed normally.
 func (b *Session) handleHintConfirmKey(k string) bool {
 	link := b.HintConfirmLink
-	switch k {
-	case "enter", "y", "Y":
-		b.clearHintConfirm()
-		if link >= 0 {
-			b.Focus = link
-			b.followFocused()
+	action, ok := b.hintConfirmAction(k)
+	if ok {
+		switch action {
+		case keymap.ActionHintConfirmOpen:
+			b.clearHintConfirm()
+			if link >= 0 {
+				b.Focus = link
+				b.followFocused()
+			}
+			return false
+		case keymap.ActionHintConfirmCancel:
+			b.clearHintConfirm()
+			b.status = exitHint
+			return false
 		}
-		return false
-	case "esc", "n", "N", "ctrl-c":
-		b.clearHintConfirm()
-		b.status = exitHint
-		return false
 	}
 	b.clearHintConfirm()
 	if k == "F" {

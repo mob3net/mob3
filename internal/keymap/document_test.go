@@ -155,6 +155,12 @@ func TestMarshalRoundTrip(t *testing.T) {
 	}
 }
 
+func TestParseLetsContextCancelsKeepReservedKeys(t *testing.T) {
+	parse(t, `{"bindings":{"selection.cancel":["esc","q"]}}`)
+	parse(t, `{"bindings":{"page.escape":["esc","q"]}}`)
+	parse(t, `{"bindings":{"hint.confirm.cancel":["esc","n","ctrl-c"]}}`)
+}
+
 func TestParseAllowsKeysSharedAcrossContexts(t *testing.T) {
 	got := parse(t, `{"bindings":{"prompt.suggestion.next":"ctrl-n"}}`)
 	if action, ok := got.Map.LookupIn(ContextPromptSuggestion, "ctrl-n"); !ok || action != ActionPromptSuggestionNext {

@@ -36,9 +36,9 @@ type Session struct {
 	statusState
 	configState
 
-	// pageKeys is the front-end-supplied effective page action map. Nil means
-	// the built-in defaults apply.
-	pageKeys map[string]keymap.Action
+	// engineKeys is the front-end-supplied effective action map for each
+	// engine context. Nil means the built-in defaults apply.
+	engineKeys map[keymap.Context]map[string]keymap.Action
 
 	// Interaction state.
 	Forms     FormState

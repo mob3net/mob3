@@ -34,6 +34,20 @@ func TestApplyKeymapReplacesPageActions(t *testing.T) {
 	}
 }
 
+func TestApplyKeymapEngineContexts(t *testing.T) {
+	b := newTestSession(80, 10)
+	b.ApplyKeymap(protocol.Keymap{Bindings: []protocol.KeyBinding{
+		{Action: "selection.move.left", Keys: []string{"x"}},
+		{Action: "hint.confirm.open", Keys: []string{"z"}},
+	}})
+	if action, ok := b.selectionAction("x"); !ok || action != keymap.ActionSelectionLeft {
+		t.Fatalf("selection x = %q, %v", action, ok)
+	}
+	if action, ok := b.hintConfirmAction("z"); !ok || action != keymap.ActionHintConfirmOpen {
+		t.Fatalf("hint z = %q, %v", action, ok)
+	}
+}
+
 func TestApplyEmptyKeymapUnbindsPageActions(t *testing.T) {
 	b := newTestSession(80, 10)
 	b.ApplyKeymap(protocol.Keymap{})

@@ -496,13 +496,16 @@ func (l *SessionLoop) sendKeymap(tab *Tab) {
 	if tab == nil || tab.Session == nil {
 		return
 	}
-	bindings := currentKeymap().ContextBindings(keymap.ContextPage)
-	out := make([]protocol.KeyBinding, 0, len(bindings))
-	for _, binding := range bindings {
-		out = append(out, protocol.KeyBinding{
-			Action: string(binding.Action),
-			Keys:   append([]string(nil), binding.Keys...),
-		})
+	out := make([]protocol.KeyBinding, 0, 64)
+	for _, ctx := range []keymap.Context{
+		keymap.ContextPage, keymap.ContextSelection, keymap.ContextHintConfirm,
+	} {
+		for _, binding := range currentKeymap().ContextBindings(ctx) {
+			out = append(out, protocol.KeyBinding{
+				Action: string(binding.Action),
+				Keys:   append([]string(nil), binding.Keys...),
+			})
+		}
 	}
 	_ = tab.Session.Send(protocol.Command{Body: protocol.Keymap{Bindings: out}})
 }

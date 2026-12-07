@@ -4,6 +4,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/textwidth"
 )
 
@@ -36,72 +37,61 @@ func (b *Session) startKeyboardSelection() {
 }
 
 func (b *Session) handleSelectionKey(k string) bool {
-	switch k {
-	case "esc":
+	action, ok := b.selectionAction(k)
+	if !ok {
+		return false
+	}
+	switch action {
+	case keymap.ActionSelectionCancel:
 		b.escapeSelection()
-		return false
-	case "v", "V":
+	case keymap.ActionSelectionToggle:
 		b.toggleSelectionRange()
-		return false
-	case "y":
+	case keymap.ActionSelectionCopy:
 		if b.Selection.Mode == SelectionSelect && b.Selection.Has() {
 			b.copySelection()
 		} else {
 			b.status = "Nothing selected"
 		}
-		return false
-	case "f", "F":
+	case keymap.ActionSelectionHintFollow:
 		if b.Selection.Mode == SelectionCaret {
-			b.followCaretLink(k == "F")
+			b.followCaretLink(false)
 		}
-		return false
-	case "enter":
+	case keymap.ActionSelectionHintBackground:
+		if b.Selection.Mode == SelectionCaret {
+			b.followCaretLink(true)
+		}
+	case keymap.ActionSelectionOpen:
 		if b.Selection.Mode == SelectionCaret {
 			b.activateCaretCell()
 		}
-		return false
-	case "h", "left", "ctrl-b":
+	case keymap.ActionSelectionLeft:
 		b.moveSelectionCaret(-1, 0)
-		return false
-	case "l", "right", "ctrl-f":
+	case keymap.ActionSelectionRight:
 		b.moveSelectionCaret(1, 0)
-		return false
-	case "j", "down", "ctrl-n":
-		b.moveSelectionCaret(0, 1)
-		return false
-	case "k", "up", "ctrl-p":
+	case keymap.ActionSelectionUp:
 		b.moveSelectionCaret(0, -1)
-		return false
-	case "w":
-		b.moveSelectionWord(1)
-		return false
-	case "b":
+	case keymap.ActionSelectionDown:
+		b.moveSelectionCaret(0, 1)
+	case keymap.ActionSelectionWordLeft:
 		b.moveSelectionWord(-1)
-		return false
-	case "0", "home":
+	case keymap.ActionSelectionWordRight:
+		b.moveSelectionWord(1)
+	case keymap.ActionSelectionLineStart:
 		b.moveSelectionLineStart()
-		return false
-	case "$", "end":
+	case keymap.ActionSelectionLineEnd:
 		b.moveSelectionLineEnd()
-		return false
-	case "g":
+	case keymap.ActionSelectionDocStart:
 		b.moveSelectionDocStart()
-		return false
-	case "G":
+	case keymap.ActionSelectionDocEnd:
 		b.moveSelectionDocEnd()
-		return false
-	case "d", "ctrl-d":
-		b.moveSelectionCaret(0, b.viewportHeight()/2)
-		return false
-	case "u", "ctrl-u":
+	case keymap.ActionSelectionHalfUp:
 		b.moveSelectionCaret(0, -b.viewportHeight()/2)
-		return false
-	case " ", "space", "pgdn", "ctrl-v":
-		b.moveSelectionCaret(0, b.pageSelectionStep())
-		return false
-	case "pgup":
+	case keymap.ActionSelectionHalfDown:
+		b.moveSelectionCaret(0, b.viewportHeight()/2)
+	case keymap.ActionSelectionPageUp:
 		b.moveSelectionCaret(0, -b.pageSelectionStep())
-		return false
+	case keymap.ActionSelectionPageDown:
+		b.moveSelectionCaret(0, b.pageSelectionStep())
 	}
 	return false
 }

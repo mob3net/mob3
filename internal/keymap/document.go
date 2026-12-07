@@ -157,7 +157,7 @@ func decodeKeys(action Action, raw json.RawMessage) ([]string, error) {
 }
 
 func validateKey(action Action, key string) error {
-	if reservedKey(key) {
+	if reservedKey(key) && !defaultUsesKey(action, key) {
 		return fmt.Errorf("%s is reserved and cannot be bound to %s", key, action)
 	}
 	if !ValidKey(key) {

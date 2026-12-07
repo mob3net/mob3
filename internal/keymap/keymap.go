@@ -18,6 +18,8 @@ const (
 	ContextPromptSuggestion Context = "prompt.suggestion"
 	ContextList             Context = "list"
 	ContextPage             Context = "page"
+	ContextSelection        Context = "selection"
+	ContextHintConfirm      Context = "hint.confirm"
 )
 
 const (
@@ -66,13 +68,39 @@ const (
 	ActionPageCopyPage       Action = "page.copy.page"
 	ActionPageCopyViewport   Action = "page.copy.viewport"
 	ActionPageEscape         Action = "page.escape"
-	ActionFind               Action = "browser.find"
-	ActionHistory            Action = "browser.history"
-	ActionBookmarks          Action = "browser.bookmarks"
-	ActionConfig             Action = "browser.config"
-	ActionProfile            Action = "browser.profile"
-	ActionHelp               Action = "browser.help"
-	ActionConsole            Action = "browser.console"
+
+	// Keyboard selection mode.
+	ActionSelectionCancel         Action = "selection.cancel"
+	ActionSelectionToggle         Action = "selection.toggle"
+	ActionSelectionCopy           Action = "selection.copy"
+	ActionSelectionHintFollow     Action = "selection.hint.follow"
+	ActionSelectionHintBackground Action = "selection.hint.background"
+	ActionSelectionOpen           Action = "selection.open"
+	ActionSelectionLeft           Action = "selection.move.left"
+	ActionSelectionRight          Action = "selection.move.right"
+	ActionSelectionUp             Action = "selection.move.up"
+	ActionSelectionDown           Action = "selection.move.down"
+	ActionSelectionWordLeft       Action = "selection.word.left"
+	ActionSelectionWordRight      Action = "selection.word.right"
+	ActionSelectionLineStart      Action = "selection.line.start"
+	ActionSelectionLineEnd        Action = "selection.line.end"
+	ActionSelectionDocStart       Action = "selection.doc.start"
+	ActionSelectionDocEnd         Action = "selection.doc.end"
+	ActionSelectionHalfUp         Action = "selection.half.up"
+	ActionSelectionHalfDown       Action = "selection.half.down"
+	ActionSelectionPageUp         Action = "selection.page.up"
+	ActionSelectionPageDown       Action = "selection.page.down"
+
+	// Hint destination confirmation.
+	ActionHintConfirmOpen   Action = "hint.confirm.open"
+	ActionHintConfirmCancel Action = "hint.confirm.cancel"
+	ActionFind              Action = "browser.find"
+	ActionHistory           Action = "browser.history"
+	ActionBookmarks         Action = "browser.bookmarks"
+	ActionConfig            Action = "browser.config"
+	ActionProfile           Action = "browser.profile"
+	ActionHelp              Action = "browser.help"
+	ActionConsole           Action = "browser.console"
 
 	// Display controls.
 	ActionZoomIn        Action = "browser.zoom.in"
@@ -123,6 +151,14 @@ func list(action Action, keys ...string) Binding {
 
 func page(action Action, keys ...string) Binding {
 	return Binding{Context: ContextPage, Action: action, Keys: keys}
+}
+
+func selection(action Action, keys ...string) Binding {
+	return Binding{Context: ContextSelection, Action: action, Keys: keys}
+}
+
+func hintConfirm(action Action, keys ...string) Binding {
+	return Binding{Context: ContextHintConfirm, Action: action, Keys: keys}
 }
 
 // Defaults holds every browser-level action in catalog order. Keys use the
@@ -201,6 +237,30 @@ var Defaults = []Binding{
 	page(ActionPageCopyPage, "Y"),
 	page(ActionPageCopyViewport, "ctrl-y"),
 	page(ActionPageEscape, "esc"),
+
+	selection(ActionSelectionCancel, "esc"),
+	selection(ActionSelectionToggle, "v", "V"),
+	selection(ActionSelectionCopy, "y"),
+	selection(ActionSelectionHintFollow, "f"),
+	selection(ActionSelectionHintBackground, "F"),
+	selection(ActionSelectionOpen, "enter"),
+	selection(ActionSelectionLeft, "h", "left", "ctrl-b"),
+	selection(ActionSelectionRight, "l", "right", "ctrl-f"),
+	selection(ActionSelectionUp, "k", "up", "ctrl-p"),
+	selection(ActionSelectionDown, "j", "down", "ctrl-n"),
+	selection(ActionSelectionWordLeft, "b"),
+	selection(ActionSelectionWordRight, "w"),
+	selection(ActionSelectionLineStart, "0", "home"),
+	selection(ActionSelectionLineEnd, "$", "end"),
+	selection(ActionSelectionDocStart, "g"),
+	selection(ActionSelectionDocEnd, "G"),
+	selection(ActionSelectionHalfUp, "u", "ctrl-u"),
+	selection(ActionSelectionHalfDown, "d", "ctrl-d"),
+	selection(ActionSelectionPageUp, "pgup"),
+	selection(ActionSelectionPageDown, " ", "space", "pgdn", "ctrl-v"),
+
+	hintConfirm(ActionHintConfirmOpen, "enter", "y", "Y"),
+	hintConfirm(ActionHintConfirmCancel, "esc", "n", "N", "ctrl-c"),
 }
 
 // Map is an immutable per-context key-to-action lookup with the original key
@@ -323,5 +383,14 @@ var actionContext = func() map[Action]Context {
 	return m
 }()
 
-// IsPageAction reports whether action belongs to the engine page context.
-func IsPageAction(action Action) bool { return actionContext[action] == ContextPage }
+// ContextOf returns the catalog context for an action.
+func ContextOf(action Action) Context { return actionContext[action] }
+
+// IsEngineContext reports a context whose bindings the engine dispatches.
+func IsEngineContext(ctx Context) bool {
+	switch ctx {
+	case ContextPage, ContextSelection, ContextHintConfirm:
+		return true
+	}
+	return false
+}

@@ -302,8 +302,8 @@ type KeyBinding struct {
 	Keys   []string
 }
 
-// Keymap replaces the engine's page-action bindings with the front end's
-// effective map. An empty list unbinds every page action.
+// Keymap replaces the engine's context bindings with the front end's effective
+// map. An empty list unbinds every engine action.
 type Keymap struct {
 	Bindings []KeyBinding
 }

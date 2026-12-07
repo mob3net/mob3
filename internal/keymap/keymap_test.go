@@ -87,6 +87,12 @@ func TestDefaultLookup(t *testing.T) {
 	if action, ok := Default().LookupIn(ContextList, "G"); !ok || action != ActionListBottom {
 		t.Fatalf("list G = %q, %v", action, ok)
 	}
+	if action, ok := Default().LookupIn(ContextSelection, "h"); !ok || action != ActionSelectionLeft {
+		t.Fatalf("selection h = %q, %v", action, ok)
+	}
+	if action, ok := Default().LookupIn(ContextHintConfirm, "y"); !ok || action != ActionHintConfirmOpen {
+		t.Fatalf("hint confirm y = %q, %v", action, ok)
+	}
 }
 
 func TestKeysAreCopied(t *testing.T) {

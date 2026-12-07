@@ -339,8 +339,9 @@ The document is a partial override over the built-in browser bindings:
 - A keymap with an invalid known action or key is rejected as a whole; the
   previous bindings stay active.
 - `browser.abort` is fixed at `Ctrl-C`, and `Esc` is reserved for closing
-  contexts. The document must leave at least one key for `browser.config`, so
-  the settings window cannot be locked away.
+  contexts. An action that already owns `Esc` or `Ctrl-C` by default may keep it
+  when remapped; other actions cannot take it. The document must leave at least
+  one key for `browser.config`, so the settings window cannot be locked away.
 
 Bindings apply only while the page surface has focus. Text inputs, the URL
 prompt, find bar, console and dialogs keep their own keys, so typing and undo
@@ -435,7 +436,38 @@ its choose/toggle meaning in those windows.
 | `page.copy.viewport` | `Ctrl-Y` |
 | `page.escape` | `Esc` |
 
-The front end sends the effective page context to each engine, so page actions
-apply immediately and to tabs opened later. Movement inside keyboard selection
-and hint letter entry remain local to those modes for now; `page.selection.start`
-only chooses when to enter selection mode.
+### Selection actions
+
+| Action | Default keys |
+| --- | --- |
+| `selection.cancel` | `Esc` |
+| `selection.toggle` | `v`, `V` |
+| `selection.copy` | `y` |
+| `selection.hint.follow` | `f` |
+| `selection.hint.background` | `F` |
+| `selection.open` | `Enter` |
+| `selection.move.left` | `h`, `Left`, `Ctrl-B` |
+| `selection.move.right` | `l`, `Right`, `Ctrl-F` |
+| `selection.move.up` | `k`, `Up`, `Ctrl-P` |
+| `selection.move.down` | `j`, `Down`, `Ctrl-N` |
+| `selection.word.left` | `b` |
+| `selection.word.right` | `w` |
+| `selection.line.start` | `0`, `Home` |
+| `selection.line.end` | `$`, `End` |
+| `selection.doc.start` | `g` |
+| `selection.doc.end` | `G` |
+| `selection.half.up` | `u`, `Ctrl-U` |
+| `selection.half.down` | `d`, `Ctrl-D` |
+| `selection.page.up` | `PgUp` |
+| `selection.page.down` | `Space`, `PgDn`, `Ctrl-V` |
+
+### Hint confirmation
+
+| Action | Default keys |
+| --- | --- |
+| `hint.confirm.open` | `Enter`, `y`, `Y` |
+| `hint.confirm.cancel` | `Esc`, `n`, `N`, `Ctrl-C` |
+
+The front end sends the effective page, selection and hint-confirmation contexts
+to each engine, so changes apply immediately and to tabs opened later. Hint
+letter entry stays local to hint mode because the letters come from the page.
