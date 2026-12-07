@@ -4,7 +4,19 @@ package engine
 // sites and tests stable during the migration.
 
 func (b *Session) currentTabNode() *Node { return b.CurrentTabNode() }
-func (b *Session) tabStep(delta int)     { b.TabStep(delta, b) }
+
+// focusedNode returns the element carrying keyboard focus, for :focus and
+// :focus-within. Form controls take precedence over the highlighted link.
+func (b *Session) focusedNode() *Node {
+	if n := b.Forms.Current(); n != nil {
+		return n
+	}
+	if b.Focus >= 0 && b.Layout != nil && b.Focus < len(b.Layout.Links) {
+		return b.Layout.Links[b.Focus].Node
+	}
+	return nil
+}
+func (b *Session) tabStep(delta int) { b.TabStep(delta, b) }
 func (b *Session) setTabFocus(t TabTarget, index, total int) {
 	b.SetTabFocus(t, index, total, b)
 }

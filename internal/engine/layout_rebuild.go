@@ -9,6 +9,9 @@ func (s *Session) RebuildLayout(viewH int, bigText bool) {
 	if s.Page == nil {
 		return
 	}
+	// :focus and :focus-within come from the form or link focus, which every
+	// focus change records before asking for this rebuild.
+	s.Forms.SyncFocusMarks(s.focusedNode())
 	// Frameworks inject their component CSS as <style> elements after load;
 	// collect new or changed ones before this layout pass.
 	if s.JS != nil && !s.Reader {

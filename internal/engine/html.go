@@ -65,6 +65,10 @@ type Node struct {
 	DefaultSelected bool
 	// Hovered marks the pointer's element chain for CSS :hover matching.
 	Hovered bool
+	// Focused marks the element the user is focused on for :focus and
+	// :focus-visible; FocusWithin marks it and its ancestors for :focus-within.
+	Focused     bool
+	FocusWithin bool
 
 	// HTMLDialogElement state.
 	DialogReturnValue string

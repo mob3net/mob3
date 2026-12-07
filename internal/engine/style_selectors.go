@@ -983,7 +983,11 @@ func matchPseudo(ps string, n *Node) bool {
 		return !n.HasAttr("disabled")
 	case "hover":
 		return n.Hovered
-	case "never", "focus", "focus-visible", "focus-within", "active", "visited", "target":
+	case "focus", "focus-visible":
+		return n.Focused
+	case "focus-within":
+		return n.FocusWithin
+	case "never", "active", "visited", "target":
 		return false
 	}
 	return false

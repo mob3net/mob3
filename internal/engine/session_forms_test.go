@@ -97,6 +97,82 @@ func TestClickOutsideInputClearsFocus(t *testing.T) {
 	}
 }
 
+func TestFocusPseudoClasses(t *testing.T) {
+	u := mustParse(t, "https://example.com/form")
+	b := newTestSession(60, 12)
+	b.Page = &Page{URL: u, Base: u, Root: ParseHTML(`<html><body>
+	<a href="#main">skip</a>
+	<div class="panel"><input name="q"><input name="r"></div>
+	</body></html>`), Author: ParseStylesheet(`
+		.panel:focus-within { background: #112233; }
+		input:focus { background: #445566; }
+		input:focus-visible { color: #778899; }
+		a:focus { color: #aabbcc; }
+	`)}
+	b.URL = u
+	b.rebuild()
+	doc := b.Page.Root
+	q := inputByName(doc, "q")
+	r := inputByName(doc, "r")
+	panel := doc.FindFirst("div")
+	if q == nil || r == nil || panel == nil {
+		t.Fatal("missing focus test nodes")
+	}
+
+	unfocused := b.Layout.Styles[q]
+	if unfocused.Background.Set && unfocused.Background.R == 0x44 && unfocused.Background.G == 0x55 {
+		t.Fatalf("input matched :focus before focus: %+v", unfocused.Background)
+	}
+	if bg := b.Layout.Styles[panel].Background; bg.Set && bg.R == 0x11 && bg.G == 0x22 {
+		t.Fatal("panel matched :focus-within before focus")
+	}
+
+	b.setInputFocus(q)
+	focused := b.Layout.Styles[q]
+	if bg := focused.Background; !bg.Set || bg.R != 0x44 || bg.G != 0x55 || bg.B != 0x66 {
+		t.Fatalf("input :focus background = %+v, want #445566", bg)
+	}
+	if focused.Color.R != 0x77 || focused.Color.G != 0x88 || focused.Color.B != 0x99 {
+		t.Fatalf("input :focus-visible color = %+v, want #778899", focused.Color)
+	}
+	if bg := b.Layout.Styles[panel].Background; !bg.Set || bg.R != 0x11 || bg.G != 0x22 || bg.B != 0x33 {
+		t.Fatalf("panel :focus-within background = %+v, want #112233", bg)
+	}
+
+	// Moving focus clears the old markers in the same rebuild.
+	b.setInputFocus(r)
+	if bg := b.Layout.Styles[q].Background; bg.Set && bg.R == 0x44 && bg.G == 0x55 && bg.B == 0x66 {
+		t.Fatal("previous input kept its :focus style after focus moved")
+	}
+	if bg := b.Layout.Styles[r].Background; !bg.Set || bg.R != 0x44 || bg.G != 0x55 || bg.B != 0x66 {
+		t.Fatalf("new input :focus background = %+v, want #445566", bg)
+	}
+
+	b.Forms.ClearInputFocus()
+	b.rebuild()
+	if bg := b.Layout.Styles[r].Background; bg.Set && bg.R == 0x44 && bg.G == 0x55 && bg.B == 0x66 {
+		t.Fatal("input kept its :focus style after focus cleared")
+	}
+	if bg := b.Layout.Styles[panel].Background; bg.Set && bg.R == 0x11 && bg.G == 0x22 && bg.B == 0x33 {
+		t.Fatal("panel kept its :focus-within style after focus cleared")
+	}
+
+	link := doc.FindFirst("a")
+	if link == nil || len(b.Layout.Links) == 0 {
+		t.Fatal("missing link focus target")
+	}
+	b.Focus = 0
+	b.rebuild()
+	if c := b.Layout.Styles[link].Color; c.R != 0xaa || c.G != 0xbb || c.B != 0xcc {
+		t.Fatalf("focused link colour = %+v, want #aabbcc", c)
+	}
+	b.Focus = -1
+	b.rebuild()
+	if c := b.Layout.Styles[link].Color; c.R == 0xaa && c.G == 0xbb && c.B == 0xcc {
+		t.Fatal("link kept its :focus style after focus cleared")
+	}
+}
+
 func TestInputTypingAndSubmit(t *testing.T) {
 	doc := ParseHTML(`<html><body><form action="/search" method="get">
 		<input type="hidden" name="hl" value="en">

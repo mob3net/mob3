@@ -27,7 +27,6 @@ Basic CSS multi-column (`columns`, `column-count`, `column-width` with
 | P1 | `text-overflow`, `overflow-wrap`, `word-break`, `hyphens` | Ignored; overflow clipping only trims whole fragments. | Long titles, URLs and unbroken words overflow, clip without an ellipsis, or widen narrow cards. |
 | P1 | `animation` and `transition` | Not rendered; base declarations remain. | Content whose base state is `opacity:0` and is revealed by an entrance animation stays invisible. |
 | P2 | `direction` and `writing-mode` | Ignored; layout stays left-to-right and horizontal. | RTL and vertical-writing pages lay out from the wrong edge or in the wrong axis. |
-| P2 | `:focus-visible`, `:focus-within` (and `:focus`) | Never match; MOB3 paints its own focus rectangle. | Menus and search fields that open on focus do not appear, and focus-only styling is lost. |
 | P2 | `@media (hover)`, `(pointer)`, `(orientation)`, `(prefers-reduced-motion)`, `(resolution)` | Unsupported media features do not match. | Mobile, hover-capable, portrait and reduced-motion variants never activate. |
 | P2 | `pointer-events` | Ignored by hit testing. | Click-through overlays, disabled cards and modal backdrops receive clicks they should not. |
 | P2 | `align-content` and `place-content` | Ignored; only `align-items`, `justify-content` and `place-items`/`place-self` apply. | Flex and grid rows and packed tracks lose their vertical or cross-axis spacing. |

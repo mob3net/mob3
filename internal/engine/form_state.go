@@ -16,6 +16,30 @@ type FormState struct {
 	// keyed by node. It is cleared when the page changes.
 	inputEdits map[*Node]*inputEditHistory
 	inputOrder []*Node
+	// markedFocus holds the nodes carrying the CSS :focus and :focus-within
+	// flags, so the next sync can clear them.
+	markedFocus []*Node
+}
+
+// SyncFocusMarks updates the CSS focus markers for the focused node. Layout
+// calls it before each style pass; every focus change rebuilds.
+func (s *FormState) SyncFocusMarks(n *Node) {
+	for _, marked := range s.markedFocus {
+		marked.Focused = false
+		marked.FocusWithin = false
+	}
+	s.markedFocus = s.markedFocus[:0]
+	if n == nil {
+		return
+	}
+	n.Focused = true
+	for p := n; p != nil; p = p.Parent {
+		if p.Type != ElementNode {
+			continue
+		}
+		p.FocusWithin = true
+		s.markedFocus = append(s.markedFocus, p)
+	}
 }
 
 // Current returns the focused node in input-then-control order.
