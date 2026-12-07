@@ -12,6 +12,7 @@ import (
 
 	"github.com/mob3net/mob3/v7/internal/engine"
 	"github.com/mob3net/mob3/v7/internal/frontend"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/theme"
 )
 
@@ -135,8 +136,9 @@ func Run(args []string) int {
 		Reader: *reader, Dark: *dark, IgnoreBlocks: *ignoreBlocks,
 		Home: *home, TextScale: *textScale, MemLimit: *memLimit,
 		LayoutBudget: *layoutBudget, Zoom: *zoomFlag, MCP: *mcpMode,
-		Toolbar: toolbarMode,
-		Process: placement, Target: start, Profile: *profilePath,
+		Toolbar:   toolbarMode,
+		ViewPrefs: protocol.DefaultViewPrefs,
+		Process:   placement, Target: start, Profile: *profilePath,
 		NoProfile: *noProfile, TargetSet: fs.NArg() > 0, NoUnicode: *noUnicode,
 		Theme: theme.DefaultTheme(),
 	}

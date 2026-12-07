@@ -43,3 +43,10 @@ func TestViewPrefsApplyToEveryTab(t *testing.T) {
 		t.Fatal("new tab did not inherit the view prefs")
 	}
 }
+
+func TestSessionLoopDefaultsViewPrefs(t *testing.T) {
+	loop := &SessionLoop{}
+	if loop.CurrentViewPrefs() != protocol.DefaultViewPrefs {
+		t.Fatalf("defaults = %#x, want %#x", loop.CurrentViewPrefs(), protocol.DefaultViewPrefs)
+	}
+}
