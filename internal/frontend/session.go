@@ -28,6 +28,7 @@ type TabActions struct {
 	Select            func(index int)
 	Cycle             func(delta int)
 	Close             func(index int) (quit bool)
+	ReopenClosed      func()
 	New               func()
 	NewTabURL         func(url string)
 	OpenTabForeground func(url string)
@@ -758,6 +759,13 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 // page-form paths so typing in a prompt or control keeps its own keys.
 func (l *Tab) handleTabKey(k string) (handled, quit bool) {
 	switch k {
+	case "ctrl-z":
+		// In a page form the engine owns Ctrl-Z for undo; this shell path only
+		// runs when no editable control has focus.
+		if l.Actions.ReopenClosed != nil {
+			l.Actions.ReopenClosed()
+		}
+		return true, false
 	case "t", "ctrl-t":
 		if l.Actions.New != nil {
 			l.Actions.New()

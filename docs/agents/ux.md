@@ -97,7 +97,10 @@ agreement, the non-negotiable constraints and the change protocol.
   loading; history, tab position and chrome stay in place. New tabs from
   `t`/`Ctrl-T`, the `+` button and help open at the end with an empty
   focused URL prompt when no target is given; config opens the Config window on
-  the current tab instead. A link opened in a background tab
+  the current tab instead. `Ctrl-Z` reopens the most recently closed tab at its
+  old strip position with its front-end history and scroll. The closed-tab
+  stack keeps the last 20 tabs; page forms keep `Ctrl-Z` for undo. A link
+  opened in a background tab
   is inserted directly after the active tab. Graphics mode, zoom and terminal
   cell size are browser-wide. The `MEM` readout is the active engine process:
   the whole browser process in `-process=single`, or the active tab's child
@@ -199,8 +202,9 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Keys (vim-first):** Vim-style bindings are the preferred convention and
   take priority over browser-style alternatives. `f` follows links; `Tab` and
   `Enter` remain fallbacks. Tabs use `t`/`Ctrl-T` to open, `W`/`Ctrl-W` to
-  close, `Ctrl-N`/`Ctrl-P` (or `Alt-Right`/`Alt-Left`, `l`/`h`) to move
-  next/previous without wrapping, and `1`-`9`/`Alt-1`-`Alt-9` to select.
+  close, `Ctrl-Z` to reopen the last closed tab, `Ctrl-N`/`Ctrl-P` (or
+  `Alt-Right`/`Alt-Left`, `l`/`h`) to move next/previous without wrapping, and
+  `1`-`9`/`Alt-1`-`Alt-9` to select.
   The console and focused page controls keep `h`/`l` for their own movement.
   `j/k` line scroll, `Space/b`
   page scroll, `d/u` or `Ctrl-D/U` half page, `g/G` top/bottom, `Tab/Shift-Tab`

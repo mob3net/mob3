@@ -44,6 +44,7 @@ key, mouse and form reference for the running build.
 | `C` | Open the config window |
 | `t` / `Ctrl-T` | Open a new tab at the end with an empty URL prompt |
 | `W` / `Ctrl-W` | Close the active tab and return to the previously used tab; closing the last tab exits without confirmation |
+| `Ctrl-Z` | Reopen the most recently closed tab at its old position |
 | `Ctrl-N` / `Ctrl-P` (or `Alt-Right` / `Alt-Left`, `l` / `h`) | Next / previous tab without wrapping |
 | `1`-`9` / `Alt-1`-`Alt-9` | Select a tab by its number in the tab strip |
 | `?` | Help page (the toolbar help button is an underlined `?`) |

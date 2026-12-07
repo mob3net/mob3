@@ -19,6 +19,13 @@ type TabFailure struct {
 	Message string
 }
 
+const closedTabLimit = 20
+
+type closedTab struct {
+	tab   *Tab
+	index int
+}
+
 type SessionLoop struct {
 	Tabs   []*Tab
 	Active *Tab
@@ -73,6 +80,7 @@ type SessionLoop struct {
 	history       *historyLog
 	bookmarks     *bookmarkLog
 	tabHistory    []*Tab // previously active tabs, most recent first
+	closedTabs    []closedTab
 
 	// Settings records config-window changes made in this run, so the app can
 	// persist them. Values are the engine's own strings ("on", "off", ...).
@@ -359,6 +367,7 @@ func (l *SessionLoop) removeTabWith(tab *Tab) {
 	}
 	l.Tabs = append(l.Tabs[:index], l.Tabs[index+1:]...)
 	l.forgetTabHistory(tab)
+	l.rememberClosedTab(tab, index)
 	l.releaseTab(tab)
 	if active && len(l.Tabs) > 0 {
 		if next := l.previousTab(); next != nil {
@@ -452,6 +461,7 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 		Select:            l.selectTab,
 		Cycle:             l.cycleTab,
 		Close:             l.closeTab,
+		ReopenClosed:      l.reopenClosedTab,
 		New:               l.newTab,
 		NewTabURL:         l.newTabURL,
 		OpenTabForeground: l.newTabForeground,
@@ -877,6 +887,7 @@ func (l *SessionLoop) closeTab(index int) bool {
 	}
 	l.Tabs = append(l.Tabs[:index], l.Tabs[index+1:]...)
 	l.forgetTabHistory(tab)
+	l.rememberClosedTab(tab, index)
 	l.releaseTab(tab)
 	if active {
 		if next := l.previousTab(); next != nil {
@@ -892,6 +903,76 @@ func (l *SessionLoop) closeTab(index int) bool {
 	}
 	l.syncTabBar()
 	return false
+}
+
+// rememberClosedTab keeps one bounded, fully detached tab for Ctrl-Z. The tab
+// object retains its front-end history and scroll; its transport is released.
+func (l *SessionLoop) rememberClosedTab(tab *Tab, index int) {
+	if tab == nil {
+		return
+	}
+	tab.clearOverlaysAfterCrash()
+	l.closedTabs = append([]closedTab{{tab: tab, index: index}}, l.closedTabs...)
+	if len(l.closedTabs) > closedTabLimit {
+		l.closedTabs = l.closedTabs[:closedTabLimit]
+	}
+}
+
+// reopenClosedTab restores the most recently closed tab at its old strip
+// position with a fresh engine session. Front-end history and scroll stay.
+func (l *SessionLoop) reopenClosedTab() {
+	for len(l.closedTabs) > 0 {
+		closed := l.closedTabs[0]
+		l.closedTabs = l.closedTabs[1:]
+		tab := closed.tab
+		if tab == nil {
+			continue
+		}
+		if l.ReopenTab == nil {
+			l.showStatusError("Reopen unavailable")
+			return
+		}
+		target := tab.currentURL()
+		if target == "" {
+			target = tab.TargetURL
+		}
+		if target == "" {
+			target = "about:blank"
+		}
+		w, h := l.currentSize()
+		top, contentH := ContentBounds(h)
+		id := l.allocateSessionID()
+		if err := l.ReopenTab(tab, id, w, h, top, contentH, target); err != nil {
+			l.showStatusError("Reopen failed: " + err.Error())
+			continue
+		}
+		tab.SessionID = id
+		tab.TargetURL = target
+		tab.PendingURL = ""
+		tab.PendingTitle = ""
+		tab.PendingScroll = 0
+		tab.RestoreScroll = 0
+		tab.scrollArmed = false
+		tab.historyLog = l.ensureHistory()
+		tab.bookmarks = l.ensureBookmarks()
+		tab.Revive()
+		l.installTabActions(tab)
+		l.sendGraphics(tab)
+		l.sendDark(tab)
+		insert := closed.index
+		if insert < 0 {
+			insert = 0
+		}
+		if insert > len(l.Tabs) {
+			insert = len(l.Tabs)
+		}
+		l.Tabs = append(l.Tabs, nil)
+		copy(l.Tabs[insert+1:], l.Tabs[insert:])
+		l.Tabs[insert] = tab
+		l.activateTab(insert)
+		return
+	}
+	l.showStatusError("No closed tab to reopen")
 }
 
 // scrollTabs moves the visible window of a tab strip that cannot fit every

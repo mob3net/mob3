@@ -1148,3 +1148,40 @@ func TestOpenTabEventOpensForegroundTab(t *testing.T) {
 		t.Fatalf("unsafe URL opened: %q", opened)
 	}
 }
+
+func TestReopenClosedTabRestoresPositionAndHistory(t *testing.T) {
+	first := multiTab(1, "one")
+	first.State.Page.URL = "https://example.test/one"
+	first.TargetURL = "https://example.test/one"
+	second := multiTab(2, "two")
+	loop := &SessionLoop{
+		Tabs: []*Tab{first, second}, Active: second,
+		Presenter: NewPresenter(io.Discard, true),
+	}
+	second.Actions.ReopenClosed = loop.reopenClosedTab
+	reopened := false
+	loop.ReopenTab = func(tab *Tab, id protocol.SessionID, w, h, top, contentH int, target string) error {
+		if tab != first || target != "https://example.test/one" {
+			t.Fatalf("reopen tab=%p target=%q", tab, target)
+		}
+		tab.Session = newEventSession()
+		reopened = true
+		return nil
+	}
+	loop.closeTab(0)
+	if len(loop.Tabs) != 1 || len(loop.closedTabs) != 1 {
+		t.Fatalf("after close tabs=%d closed=%d", len(loop.Tabs), len(loop.closedTabs))
+	}
+	if handled, quit := second.handleShellKey("ctrl-z"); !handled || quit {
+		t.Fatalf("ctrl-z: handled=%v quit=%v", handled, quit)
+	}
+	if !reopened || len(loop.Tabs) != 2 || loop.Tabs[0] != first {
+		t.Fatalf("reopen tabs=%d first=%v", len(loop.Tabs), loop.Tabs[0])
+	}
+	if loop.Active != first || first.Session == nil || first.SessionID == 0 {
+		t.Fatalf("reopened tab was not activated: active=%v session=%v id=%d", loop.Active, first.Session, first.SessionID)
+	}
+	if len(loop.closedTabs) != 0 {
+		t.Fatalf("closed stack = %d", len(loop.closedTabs))
+	}
+}

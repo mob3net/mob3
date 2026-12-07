@@ -96,6 +96,7 @@ The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
 <tr><td><b>C</b></td><td>open the config window</td></tr>
 <tr><td><b>t</b> / <b>Ctrl-T</b></td><td>open a new tab at the end; the URL prompt is focused and empty</td></tr>
 <tr><td><b>W</b> / <b>Ctrl-W</b></td><td>close the active tab and return to the previously used tab; closing the last tab exits without confirmation, and the URL prompt keeps Ctrl-W for word delete</td></tr>
+<tr><td><b>Ctrl-Z</b></td><td>reopen the most recently closed tab at its old position</td></tr>
 <tr><td><b>Ctrl-N</b> / <b>Ctrl-P</b></td><td>next / previous tab, stopping at the first and last; <b>Alt-Right</b> / <b>Alt-Left</b> and <b>l</b> / <b>h</b> work too</td></tr>
 <tr><td><b>1</b>-<b>9</b> / <b>Alt-1</b>-<b>Alt-9</b></td><td>select a tab by its number in the tab bar</td></tr>
 <tr><td><b>E</b></td><td>open the full warning or error message that the footer truncated; the E in Error: is underlined</td></tr>
@@ -113,7 +114,10 @@ opened in a background tab (<b>F</b> or middle click) is inserted directly after
 the current tab.
 <b>W</b>/<b>Ctrl-W</b>
 closes the active tab and returns to the tab used before it; closing the last
-tab exits without the quit
+tab exits without the quit. <b>Ctrl-Z</b> reopens the most recently closed tab
+at its old position with its history and scroll; page forms keep Ctrl-Z for
+undo. The last 20 closed tabs are kept for reopening.
+
 confirmation. <b>Ctrl-N</b>/<b>Ctrl-P</b>, <b>Alt-Right</b>/<b>Alt-Left</b> or
 <b>l</b>/<b>h</b> move next and previous without wrapping, and
 <b>1</b>-<b>9</b> or <b>Alt-1</b>-<b>Alt-9</b> select a number from the bar.
