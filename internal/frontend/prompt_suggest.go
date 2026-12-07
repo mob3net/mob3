@@ -62,12 +62,13 @@ func DrawPromptSuggestions(c *chromeCanvas, st protocol.State, v *promptSuggesti
 	if rows > len(v.entries) {
 		rows = len(v.entries)
 	}
+	pal := modalPaletteFor(st)
 	for i := 0; i < rows; i++ {
 		entry := v.entries[i]
-		bg, fg := colModalBG, colHeaderFG
+		bg, fg := pal.bg, pal.fg
 		var attrs uint8
 		if i == v.selected {
-			bg, fg = colSelectedBG, colWhite
+			bg, fg = pal.activeBG, pal.activeFG
 			attrs = protocol.AttrBold
 		}
 		c.fill(0, top+i, c.w, 1, bg)

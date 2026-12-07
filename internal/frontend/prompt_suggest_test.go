@@ -246,14 +246,23 @@ func TestDrawPromptSuggestionsMarksSelection(t *testing.T) {
 	if got := row(top); !strings.Contains(got, "Cart") || !strings.Contains(got, "cart") {
 		t.Fatalf("first row = %q", got)
 	}
-	if c.cells[top*st.Width].BG != colModalBG {
-		t.Fatalf("unselected background = %+v", c.cells[top*st.Width].BG)
+	pal := modalPaletteFor(st)
+	if c.cells[top*st.Width].BG != pal.bg || c.cells[top*st.Width].FG != pal.fg {
+		t.Fatalf("unselected colours = %+v / %+v", c.cells[top*st.Width].BG, c.cells[top*st.Width].FG)
 	}
-	if c.cells[(top+1)*st.Width].BG != colSelectedBG {
-		t.Fatalf("selected background = %+v", c.cells[(top+1)*st.Width].BG)
+	if c.cells[(top+1)*st.Width].BG != pal.activeBG || c.cells[(top+1)*st.Width].FG != pal.activeFG {
+		t.Fatalf("selected colours = %+v / %+v", c.cells[(top+1)*st.Width].BG, c.cells[(top+1)*st.Width].FG)
 	}
 	if !strings.Contains(row(top+1), "guide") {
 		t.Fatalf("second row = %q", row(top+1))
+	}
+
+	st.Flags |= protocol.StateDark
+	dark := newCanvas(st.Width, st.Height)
+	DrawPromptSuggestions(dark, st, view)
+	darkPal := modalPaletteFor(st)
+	if dark.cells[top*st.Width].BG != darkPal.bg || dark.cells[top*st.Width].FG != darkPal.fg {
+		t.Fatalf("dark colours = %+v / %+v", dark.cells[top*st.Width].BG, dark.cells[top*st.Width].FG)
 	}
 }
 
