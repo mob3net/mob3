@@ -11,7 +11,7 @@ a fraction of the CPU and memory of a mainstream browser. See
 [architecture](architecture.md) for the process model, package boundaries and
 the tradeoffs behind the design. See [themes and gallery](themes.md) to
 customise the palette and start-page art with JSON, with ready-to-paste
-examples. See [key bindings](keymaps.md) to remap browser,
+examples. See [key bindings](keys.md#custom-key-bindings) to remap browser,
 page, selection and console actions with a JSON document.
 
 ## Quick start

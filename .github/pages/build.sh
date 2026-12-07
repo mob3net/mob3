@@ -194,7 +194,7 @@ page_description() {
     architecture) text="How MOB3 is built: per-tab engine processes, the protocol boundary, rendering and JavaScript, memory-only networking, and the design tradeoffs." ;;
     install) text="Install MOB³ from a release archive, the Docker image ghcr.io/mob3net/mob3, or a source build of the static Go binary." ;;
     cli) text="Every MOB³ command-line flag with its default and limits, including -graphics, -mcp, -dump, -png, -no-js and -layout-budget." ;;
-    keys) text="MOB³ keyboard and mouse reference: vim-style scrolling, link focus, the URL prompt, find, reader mode, dark mode and text selection." ;;
+    keys) text="MOB³ keyboard, mouse and key-binding reference: defaults, vim-style navigation, the URL prompt, find, selection, the console and JSON overrides." ;;
     themes) text="Ready-to-paste MOB³ themes and the full JSON theme reference: colours, start-page art, limits, editor workflow and compatibility rules." ;;
     automation) text="Drive MOB³ headlessly with its MCP server: navigation, snapshots, clicking, form filling, screenshots and setup for AI clients." ;;
     security) text="How MOB³ handles cookies, TLS, storage and untrusted pages in memory, and why it is not a secure browser or a sandbox." ;;
@@ -229,7 +229,7 @@ derive_description() {
   printf '%s' "$text" | awk '{ if (length($0) <= 155) { print; exit } s = substr($0, 1, 155); sub(/ [^ ]*$/, "", s); print s "…" }'
 }
 
-docs_order=(index use-cases architecture install cli keys keymaps themes automation security sites development)
+docs_order=(index use-cases architecture install cli keys themes automation security sites development)
 
 sidebar_for() {
   local current="$1" name title active

@@ -226,8 +226,8 @@ the caret. The <b>Toolbar</b> row switches between <b>full</b> and
 download controls, leaving the tab strip and URL row. Their keyboard
 shortcuts still work, and the home page remains reachable by typing its URL.
 The <b>Keys</b> row opens a JSON editor for user key bindings, saved in the
-profile; see the key bindings page in the user docs for the document shape and
-the complete action list.
+profile; see the key bindings section of the keyboard, mouse and key bindings
+page in the user docs for the document shape and the complete action list.
 A theme may also replace the start-page content with plain-text art using an
 optional <b>start</b> object; set Home to your own page if you want HTML too.</p>
 

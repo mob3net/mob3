@@ -80,7 +80,7 @@ debugging recipe in `docs/agents/debugging.md`; delete it afterwards.
   to expect.
 - `docs/` holds long-form documentation.
 - `mob3 -h` and the in-app `about:help` page are canonical for flags and keys.
-  `docs/cli.md`, `docs/keys.md` and `docs/keymaps.md` must stay in sync.
+  `docs/cli.md` and `docs/keys.md` must stay in sync.
 - `docs/automation.md` documents the MCP tools. Tool names come from
   `mcpToolDefinitions()` in `internal/app/mcp.go`.
 - `AGENTS.md` is the agent entry point; domain-specific engine, UI, network,
