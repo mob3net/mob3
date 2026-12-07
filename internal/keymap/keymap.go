@@ -20,6 +20,7 @@ const (
 	ContextPage             Context = "page"
 	ContextSelection        Context = "selection"
 	ContextHintConfirm      Context = "hint.confirm"
+	ContextConsole          Context = "console"
 )
 
 const (
@@ -94,13 +95,34 @@ const (
 	// Hint destination confirmation.
 	ActionHintConfirmOpen   Action = "hint.confirm.open"
 	ActionHintConfirmCancel Action = "hint.confirm.cancel"
-	ActionFind              Action = "browser.find"
-	ActionHistory           Action = "browser.history"
-	ActionBookmarks         Action = "browser.bookmarks"
-	ActionConfig            Action = "browser.config"
-	ActionProfile           Action = "browser.profile"
-	ActionHelp              Action = "browser.help"
-	ActionConsole           Action = "browser.console"
+
+	// JS console navigation.
+	ActionConsoleClose          Action = "console.close"
+	ActionConsoleQuit           Action = "console.quit"
+	ActionConsoleNext           Action = "console.next"
+	ActionConsolePrevious       Action = "console.previous"
+	ActionConsoleOpen           Action = "console.open"
+	ActionConsoleInput          Action = "console.input"
+	ActionConsoleCopy           Action = "console.copy"
+	ActionConsoleClear          Action = "console.clear"
+	ActionConsoleFind           Action = "console.find"
+	ActionConsoleFindNext       Action = "console.find.next"
+	ActionConsoleFindPrevious   Action = "console.find.previous"
+	ActionConsoleScrollLineUp   Action = "console.scroll.lineUp"
+	ActionConsoleScrollLineDown Action = "console.scroll.lineDown"
+	ActionConsoleScrollHalfUp   Action = "console.scroll.halfUp"
+	ActionConsoleScrollHalfDown Action = "console.scroll.halfDown"
+	ActionConsoleScrollPageUp   Action = "console.scroll.pageUp"
+	ActionConsoleScrollPageDown Action = "console.scroll.pageDown"
+	ActionConsoleScrollTop      Action = "console.scroll.top"
+	ActionConsoleScrollBottom   Action = "console.scroll.bottom"
+	ActionFind                  Action = "browser.find"
+	ActionHistory               Action = "browser.history"
+	ActionBookmarks             Action = "browser.bookmarks"
+	ActionConfig                Action = "browser.config"
+	ActionProfile               Action = "browser.profile"
+	ActionHelp                  Action = "browser.help"
+	ActionConsole               Action = "browser.console"
 
 	// Display controls.
 	ActionZoomIn        Action = "browser.zoom.in"
@@ -159,6 +181,10 @@ func selection(action Action, keys ...string) Binding {
 
 func hintConfirm(action Action, keys ...string) Binding {
 	return Binding{Context: ContextHintConfirm, Action: action, Keys: keys}
+}
+
+func console(action Action, keys ...string) Binding {
+	return Binding{Context: ContextConsole, Action: action, Keys: keys}
 }
 
 // Defaults holds every browser-level action in catalog order. Keys use the
@@ -261,6 +287,26 @@ var Defaults = []Binding{
 
 	hintConfirm(ActionHintConfirmOpen, "enter", "y", "Y"),
 	hintConfirm(ActionHintConfirmCancel, "esc", "n", "N", "ctrl-c"),
+
+	console(ActionConsoleClose, "esc", "!"),
+	console(ActionConsoleQuit, "q", "ctrl-c"),
+	console(ActionConsoleNext, "tab", "l", "right"),
+	console(ActionConsolePrevious, "backtab", "h", "left"),
+	console(ActionConsoleOpen, "enter"),
+	console(ActionConsoleInput, ":"),
+	console(ActionConsoleCopy, "y"),
+	console(ActionConsoleClear, "X"),
+	console(ActionConsoleFind, "/", "ctrl-f"),
+	console(ActionConsoleFindNext, "n"),
+	console(ActionConsoleFindPrevious, "N"),
+	console(ActionConsoleScrollLineUp, "k", "up", "ctrl-p"),
+	console(ActionConsoleScrollLineDown, "j", "down", "ctrl-n"),
+	console(ActionConsoleScrollHalfUp, "u", "ctrl-u"),
+	console(ActionConsoleScrollHalfDown, "d", "ctrl-d"),
+	console(ActionConsoleScrollPageUp, "b", "pgup"),
+	console(ActionConsoleScrollPageDown, " ", "space", "pgdn", "ctrl-v"),
+	console(ActionConsoleScrollTop, "g", "home"),
+	console(ActionConsoleScrollBottom, "G", "end"),
 }
 
 // Map is an immutable per-context key-to-action lookup with the original key

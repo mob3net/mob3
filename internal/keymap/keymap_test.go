@@ -93,6 +93,12 @@ func TestDefaultLookup(t *testing.T) {
 	if action, ok := Default().LookupIn(ContextHintConfirm, "y"); !ok || action != ActionHintConfirmOpen {
 		t.Fatalf("hint confirm y = %q, %v", action, ok)
 	}
+	if action, ok := Default().LookupIn(ContextConsole, "tab"); !ok || action != ActionConsoleNext {
+		t.Fatalf("console tab = %q, %v", action, ok)
+	}
+	if action, ok := Default().LookupIn(ContextConsole, "j"); !ok || action != ActionConsoleScrollLineDown {
+		t.Fatalf("console j = %q, %v", action, ok)
+	}
 }
 
 func TestKeysAreCopied(t *testing.T) {

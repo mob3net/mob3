@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
@@ -218,5 +219,30 @@ func TestConsoleStatusRowLeadingSpace(t *testing.T) {
 		if !strings.HasPrefix(got, tc.want) {
 			t.Fatalf("pane %d status row = %q, want prefix %q", tc.pane, got, tc.want)
 		}
+	}
+}
+
+func TestConsoleNavigationUsesActiveKeymap(t *testing.T) {
+	parsed, err := keymap.Parse([]byte(`{"bindings":{"console.next":"alt-j"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	SetKeymap(parsed.Map, "")
+	defer SetKeymap(nil, "")
+	tab := &Tab{Session: &recordSession{}}
+	tab.consoleOverlay.consoleActive = true
+	tab.consoleOverlay.consolePane = consolePaneLogs
+	tab.consoleOverlay.consoleView = protocol.ConsoleView{
+		Width: 80, Height: 24, Pane: consolePaneLogs,
+		Tabs: []string{" JS logs ", " Requests ", " Storage ", " HTML ", " Tools "},
+	}
+	tab.consoleOverlay.handleKey(tab, "alt-j")
+	if tab.consoleOverlay.consolePane != consolePaneRequests {
+		t.Fatalf("alt-j pane = %d", tab.consoleOverlay.consolePane)
+	}
+	tab.consoleOverlay.consolePane = consolePaneLogs
+	tab.consoleOverlay.handleKey(tab, "tab")
+	if tab.consoleOverlay.consolePane != consolePaneLogs {
+		t.Fatalf("old tab key still cycled to %d", tab.consoleOverlay.consolePane)
 	}
 }

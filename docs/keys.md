@@ -468,6 +468,33 @@ its choose/toggle meaning in those windows.
 | `hint.confirm.open` | `Enter`, `y`, `Y` |
 | `hint.confirm.cancel` | `Esc`, `n`, `N`, `Ctrl-C` |
 
+### Console actions
+
+| Action | Default keys |
+| --- | --- |
+| `console.close` | `Esc`, `!` |
+| `console.quit` | `q`, `Ctrl-C` |
+| `console.next` | `Tab`, `l`, `Right` |
+| `console.previous` | `Shift-Tab`, `h`, `Left` |
+| `console.open` | `Enter` |
+| `console.input` | `:` |
+| `console.copy` | `y` |
+| `console.clear` | `X` |
+| `console.find` | `/`, `Ctrl-F` |
+| `console.find.next` | `n` |
+| `console.find.previous` | `N` |
+| `console.scroll.lineUp` | `k`, `Up`, `Ctrl-P` |
+| `console.scroll.lineDown` | `j`, `Down`, `Ctrl-N` |
+| `console.scroll.halfUp` | `u`, `Ctrl-U` |
+| `console.scroll.halfDown` | `d`, `Ctrl-D` |
+| `console.scroll.pageUp` | `b`, `PgUp` |
+| `console.scroll.pageDown` | `Space`, `PgDn`, `Ctrl-V` |
+| `console.scroll.top` | `g`, `Home` |
+| `console.scroll.bottom` | `G`, `End` |
+
+Console text entry, the console find field and clear/quit confirmations keep
+their local keys. Only the navigation actions above are configurable.
+
 The front end sends the effective page, selection and hint-confirmation contexts
 to each engine, so changes apply immediately and to tabs opened later. Hint
 letter entry stays local to hint mode because the letters come from the page.

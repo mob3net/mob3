@@ -130,7 +130,9 @@ agreement, the non-negotiable constraints and the change protocol.
   and escape. Selection mode exposes `selection.*` movement, copy, toggle and
   link actions; the hint destination prompt exposes `hint.confirm.*`. The front
   end sends these engine contexts to each tab. Hint letter entry stays local
-  because the letters are page-generated.
+  because the letters are page-generated. A `console` context covers pane
+  switching, scrolling, open/input, copy, clear and console find; console text
+  entry, find text and confirmations stay local.
   Rows are chosen with `↑`/`↓` (or the mouse), `Enter`/`Space` toggles a
   checkbox or cycles a choice, `Enter` edits a text value, and `Esc` closes the
   window. Toggles and choices apply immediately; a text value applies when the

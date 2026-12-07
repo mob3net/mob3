@@ -3,6 +3,7 @@ package frontend
 import (
 	"strings"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/movekeys"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/textedit"
@@ -566,21 +567,37 @@ func (w *consoleOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		w.present(l)
 		return true, false
 	}
-	if m, ok := movekeys.Lookup(k); ok {
-		w.move(l, m)
+	action, ok := currentKeymap().LookupIn(keymap.ContextConsole, k)
+	if !ok {
 		return true, false
 	}
-	switch k {
-	case "esc", "!":
+	switch action {
+	case keymap.ActionConsoleScrollLineUp:
+		w.move(l, movekeys.LineUp)
+	case keymap.ActionConsoleScrollLineDown:
+		w.move(l, movekeys.LineDown)
+	case keymap.ActionConsoleScrollHalfUp:
+		w.move(l, movekeys.HalfUp)
+	case keymap.ActionConsoleScrollHalfDown:
+		w.move(l, movekeys.HalfDown)
+	case keymap.ActionConsoleScrollPageUp:
+		w.move(l, movekeys.PageUp)
+	case keymap.ActionConsoleScrollPageDown:
+		w.move(l, movekeys.PageDown)
+	case keymap.ActionConsoleScrollTop:
+		w.move(l, movekeys.Top)
+	case keymap.ActionConsoleScrollBottom:
+		w.move(l, movekeys.Bottom)
+	case keymap.ActionConsoleClose:
 		w.close(l)
-	case "q", "ctrl-c":
+	case keymap.ActionConsoleQuit:
 		w.consoleQuit = true
 		w.present(l)
-	case "tab", "l", "right":
+	case keymap.ActionConsoleNext:
 		w.cycle(l, 1)
-	case "backtab", "h", "left":
+	case keymap.ActionConsolePrevious:
 		w.cycle(l, -1)
-	case "enter":
+	case keymap.ActionConsoleOpen:
 		if w.consolePane == consolePaneRequests {
 			w.consoleRequestDetail = !w.consoleRequestDetail
 			w.consoleStart[w.consolePane] = -1
@@ -590,30 +607,30 @@ func (w *consoleOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 			return true, false
 		}
 		w.focusInput(l)
-	case ":":
+	case keymap.ActionConsoleInput:
 		w.focusInput(l)
-	case "y":
+	case keymap.ActionConsoleCopy:
 		l.expectClipboard()
 		_ = l.Session.Send(protocol.Command{Body: protocol.ConsoleAction{Op: protocol.ConsoleCopy, Pane: w.consolePane}})
-	case "X":
+	case keymap.ActionConsoleClear:
 		switch w.consolePane {
 		case consolePaneRequests:
 			w.confirmClear(l, protocol.ConsoleClearCache, clearCacheText)
 		case consolePaneStorage:
 			w.confirmClear(l, protocol.ConsoleClearSiteData, clearStorageText)
 		}
-	case "/", "ctrl-f":
+	case keymap.ActionConsoleFind:
 		if w.consolePane == consolePaneHTML {
 			w.consoleFindActive = true
 			w.consoleFindSet = false
 			w.consoleFind.open(l, protocol.FindHTML)
 			w.present(l)
 		}
-	case "n":
+	case keymap.ActionConsoleFindNext:
 		if w.consolePane == consolePaneHTML && w.consoleFind.text != "" {
 			w.consoleFind.step(l, protocol.FindHTML, true)
 		}
-	case "N":
+	case keymap.ActionConsoleFindPrevious:
 		if w.consolePane == consolePaneHTML && w.consoleFind.text != "" {
 			w.consoleFind.step(l, protocol.FindHTML, false)
 		}
