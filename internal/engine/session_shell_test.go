@@ -723,6 +723,29 @@ func TestNextJSTimerDelayTracksPendingTimers(t *testing.T) {
 	}
 }
 
+func TestNextJSTimerDelayWakesForDirtyDOM(t *testing.T) {
+	page := newJSPage(`<html><body><p id="out">before</p></body></html>`, `
+		document.getElementById("out").textContent = "after";
+	`)
+	b := newTestSession(60, 15)
+	b.Page = page
+	withQuietStdout(t, func() { b.startJS(page) })
+	if b.JS == nil || !b.JS.Dirty() {
+		t.Fatal("script did not dirty the DOM")
+	}
+	d, ok := b.nextJSTimerDelay()
+	if !ok || d != 0 {
+		t.Fatalf("delay = %v (ok=%v), want an immediate redraw", d, ok)
+	}
+	b.runJSTimers()
+	if b.JS.Dirty() {
+		t.Fatal("dirty flag was not consumed by the rebuild")
+	}
+	if _, ok := b.nextJSTimerDelay(); ok {
+		t.Fatal("an idle page still reports a pending redraw")
+	}
+}
+
 func TestPageContentCannotInjectTerminalControls(t *testing.T) {
 	u := mustParse(t, "https://example.com/")
 	root := ParseHTML("<html><head><title>evil\x1b]52;c;x\x07</title></head><body><p>hi\x1b[2Jthere</p></body></html>")

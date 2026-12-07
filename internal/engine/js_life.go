@@ -92,6 +92,12 @@ func (f *Frame) nextJSTimerDelay(h SessionHooks) (time.Duration, bool) {
 	if f.JS != nil && f.JS.LoadPending() {
 		return 0, true
 	}
+	// A script can change the DOM and mark it dirty without leaving a timer,
+	// import or observer behind. Without an immediate wake the event loop
+	// sleeps on the stale layout until the next input.
+	if f.JS != nil && f.JS.Dirty() {
+		return 0, true
+	}
 	var next time.Time
 	if pending, at := h.HoverRebuild(); pending {
 		next = at
