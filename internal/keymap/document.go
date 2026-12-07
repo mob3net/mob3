@@ -172,7 +172,7 @@ func merge(doc Document) (*Map, error) {
 		unbound[action] = true
 	}
 	effective := make([]Binding, 0, len(Defaults))
-	byKey := make(map[string]Action)
+	byContext := make(map[Context]map[string]Action)
 	for _, def := range Defaults {
 		keys := def.Keys
 		if Locked(def.Action) {
@@ -182,13 +182,16 @@ func merge(doc Document) (*Map, error) {
 		} else if unbound[def.Action] {
 			keys = nil
 		}
+		if byContext[def.Context] == nil {
+			byContext[def.Context] = make(map[string]Action)
+		}
 		for _, key := range keys {
-			if other, ok := byKey[key]; ok {
+			if other, ok := byContext[def.Context][key]; ok {
 				return nil, fmt.Errorf("key %q is bound to both %s and %s", key, other, def.Action)
 			}
-			byKey[key] = def.Action
+			byContext[def.Context][key] = def.Action
 		}
-		effective = append(effective, Binding{Action: def.Action, Keys: keys})
+		effective = append(effective, Binding{Context: def.Context, Action: def.Action, Keys: keys})
 	}
 	return New(effective), nil
 }

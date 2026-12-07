@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-func TestDefaultsHaveUniqueKeys(t *testing.T) {
-	seen := make(map[string]Action)
+func TestDefaultsHaveUniqueKeysPerContext(t *testing.T) {
+	seen := make(map[Context]map[string]Action)
 	actions := make(map[Action]bool)
 	for _, binding := range Defaults {
 		if binding.Action == "" {
@@ -23,10 +23,13 @@ func TestDefaultsHaveUniqueKeys(t *testing.T) {
 			if key == "" {
 				t.Fatalf("action %q has an empty key", binding.Action)
 			}
-			if other, ok := seen[key]; ok {
-				t.Fatalf("key %q is bound to %q and %q", key, other, binding.Action)
+			if seen[binding.Context] == nil {
+				seen[binding.Context] = make(map[string]Action)
 			}
-			seen[key] = binding.Action
+			if other, ok := seen[binding.Context][key]; ok {
+				t.Fatalf("key %q in %q is bound to %q and %q", key, binding.Context, other, binding.Action)
+			}
+			seen[binding.Context][key] = binding.Action
 		}
 	}
 	m := Default()
@@ -72,6 +75,12 @@ func TestDefaultLookup(t *testing.T) {
 	if _, ok := Default().Lookup("not-a-key"); ok {
 		t.Fatal("unknown key matched")
 	}
+	if action, ok := Default().LookupIn(ContextPromptSuggestion, "down"); !ok || action != ActionPromptSuggestionNext {
+		t.Fatalf("prompt down = %q, %v", action, ok)
+	}
+	if _, ok := Default().Lookup("down"); ok {
+		t.Fatal("prompt key leaked into the browser context")
+	}
 }
 
 func TestKeysAreCopied(t *testing.T) {
@@ -100,8 +109,8 @@ func TestActionNamesAreStable(t *testing.T) {
 
 func TestNewFromBindings(t *testing.T) {
 	m := New([]Binding{
-		{ActionConfig, []string{"c"}},
-		{ActionHelp, []string{"?", "h"}},
+		{Context: ContextBrowser, Action: ActionConfig, Keys: []string{"c"}},
+		{Context: ContextBrowser, Action: ActionHelp, Keys: []string{"?", "h"}},
 	})
 	if got, ok := m.Lookup("h"); !ok || got != ActionHelp {
 		t.Fatalf("lookup = %q, %v", got, ok)
@@ -111,5 +120,18 @@ func TestNewFromBindings(t *testing.T) {
 	}
 	if got := m.Actions(); !reflect.DeepEqual(got, []Action{ActionConfig, ActionHelp}) {
 		t.Fatalf("actions = %#v", got)
+	}
+}
+
+func TestContextsAllowSharedKeys(t *testing.T) {
+	m := New([]Binding{
+		{Context: ContextBrowser, Action: ActionTabNext, Keys: []string{"j"}},
+		{Context: ContextPromptSuggestion, Action: ActionPromptSuggestionNext, Keys: []string{"j"}},
+	})
+	if action, ok := m.LookupIn(ContextBrowser, "j"); !ok || action != ActionTabNext {
+		t.Fatalf("browser j = %q, %v", action, ok)
+	}
+	if action, ok := m.LookupIn(ContextPromptSuggestion, "j"); !ok || action != ActionPromptSuggestionNext {
+		t.Fatalf("prompt j = %q, %v", action, ok)
 	}
 }

@@ -381,5 +381,17 @@ are never remapped.
 | `tab.previous` | `Ctrl-P`, `Alt-Left`, `Ctrl-Backtab`, `h` |
 | `tab.select.1` … `tab.select.9` | `1`…`9`, `Alt-1`…`Alt-9` |
 
+### Prompt actions
+
+| Action | Default keys |
+| --- | --- |
+| `prompt.suggestion.next` | `Down`, `Ctrl-N` |
+| `prompt.suggestion.prev` | `Up`, `Ctrl-P` |
+
+Contexts are separate from the browser map, so `prompt.suggestion.next` may use
+a key that also has a browser action. Only the focused surface sees its own
+context. Typing, Backspace, undo and caret movement in the prompt stay fixed;
+only these suggestion-navigation actions are configurable.
+
 Page scrolling, link hints, selection and find next/previous are engine actions
 and are not user-configurable yet. Their keys are listed in the tables above.

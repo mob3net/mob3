@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
@@ -253,5 +254,33 @@ func TestDrawPromptSuggestionsMarksSelection(t *testing.T) {
 	}
 	if !strings.Contains(row(top+1), "guide") {
 		t.Fatalf("second row = %q", row(top+1))
+	}
+}
+
+func TestPromptSuggestionKeysAreConfigurable(t *testing.T) {
+	tab, _ := suggestTestTab()
+	tab.bookmarks.Add(Bookmark{URL: "https://shop.example.net/cart/checkout", Title: "Cart Checkout"})
+	parsed, err := keymap.Parse([]byte(`{"bindings":{"prompt.suggestion.next":"alt-j","prompt.suggestion.prev":"alt-k"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	SetKeymap(parsed.Map, "")
+	defer SetKeymap(nil, "")
+	tab.promptOverlay.start(tab, false)
+	typePrompt(t, tab, "cart")
+	if len(tab.suggestions) < 2 {
+		t.Fatalf("need two suggestions: %+v", tab.suggestions)
+	}
+	tab.handleShellKey("down")
+	if tab.suggestAt != 0 {
+		t.Fatalf("old down moved to %d", tab.suggestAt)
+	}
+	tab.handleShellKey("alt-j")
+	if tab.suggestAt != 1 {
+		t.Fatalf("alt-j selected %d", tab.suggestAt)
+	}
+	tab.handleShellKey("alt-k")
+	if tab.suggestAt != 0 {
+		t.Fatalf("alt-k selected %d", tab.suggestAt)
 	}
 }

@@ -8,6 +8,16 @@ package keymap
 // numeric positions.
 type Action string
 
+// Context names an input surface. Keys are unique within one context, so the
+// same key may move a list and scroll a page when those surfaces never own
+// input at the same time.
+type Context string
+
+const (
+	ContextBrowser          Context = "browser"
+	ContextPromptSuggestion Context = "prompt.suggestion"
+)
+
 const (
 	// Browser navigation and page state.
 	ActionBack       Action = "browser.back"
@@ -19,15 +29,17 @@ const (
 	ActionJavascript Action = "browser.javascript"
 
 	// Browser UI windows and prompts.
-	ActionPrompt    Action = "browser.prompt"
-	ActionPromptVim Action = "browser.prompt.vim"
-	ActionFind      Action = "browser.find"
-	ActionHistory   Action = "browser.history"
-	ActionBookmarks Action = "browser.bookmarks"
-	ActionConfig    Action = "browser.config"
-	ActionProfile   Action = "browser.profile"
-	ActionHelp      Action = "browser.help"
-	ActionConsole   Action = "browser.console"
+	ActionPrompt               Action = "browser.prompt"
+	ActionPromptVim            Action = "browser.prompt.vim"
+	ActionPromptSuggestionNext Action = "prompt.suggestion.next"
+	ActionPromptSuggestionPrev Action = "prompt.suggestion.prev"
+	ActionFind                 Action = "browser.find"
+	ActionHistory              Action = "browser.history"
+	ActionBookmarks            Action = "browser.bookmarks"
+	ActionConfig               Action = "browser.config"
+	ActionProfile              Action = "browser.profile"
+	ActionHelp                 Action = "browser.help"
+	ActionConsole              Action = "browser.console"
 
 	// Display controls.
 	ActionZoomIn        Action = "browser.zoom.in"
@@ -57,80 +69,100 @@ const (
 	ActionTabSelect9  Action = "tab.select.9"
 )
 
-// Binding is one action and its default keys.
+// Binding is one action, its context and its default keys.
 type Binding struct {
-	Action Action
-	Keys   []string
+	Context Context
+	Action  Action
+	Keys    []string
+}
+
+func browser(action Action, keys ...string) Binding {
+	return Binding{Context: ContextBrowser, Action: action, Keys: keys}
+}
+
+func promptSuggestion(action Action, keys ...string) Binding {
+	return Binding{Context: ContextPromptSuggestion, Action: action, Keys: keys}
 }
 
 // Defaults holds every browser-level action in catalog order. Keys use the
 // token names produced by the terminal reader.
 var Defaults = []Binding{
-	{ActionBack, []string{"ctrl-o", "["}},
-	{ActionForward, []string{"ctrl-i", "]"}},
-	{ActionReload, []string{"r", "ctrl-r"}},
-	{ActionQuit, []string{"q"}},
-	{ActionAbort, []string{"ctrl-c"}},
-	{ActionReader, []string{"R"}},
-	{ActionJavascript, []string{"J"}},
+	browser(ActionBack, "ctrl-o", "["),
+	browser(ActionForward, "ctrl-i", "]"),
+	browser(ActionReload, "r", "ctrl-r"),
+	browser(ActionQuit, "q"),
+	browser(ActionAbort, "ctrl-c"),
+	browser(ActionReader, "R"),
+	browser(ActionJavascript, "J"),
 
-	{ActionPrompt, []string{"o", "ctrl-l"}},
-	{ActionPromptVim, []string{":"}},
-	{ActionFind, []string{"/", "ctrl-f"}},
-	{ActionHistory, []string{"H", "ctrl-h"}},
-	{ActionBookmarks, []string{"B"}},
-	{ActionConfig, []string{"C"}},
-	{ActionProfile, []string{"P"}},
-	{ActionHelp, []string{"?"}},
-	{ActionConsole, []string{"!"}},
+	browser(ActionPrompt, "o", "ctrl-l"),
+	browser(ActionPromptVim, ":"),
+	browser(ActionFind, "/", "ctrl-f"),
+	browser(ActionHistory, "H", "ctrl-h"),
+	browser(ActionBookmarks, "B"),
+	browser(ActionConfig, "C"),
+	browser(ActionProfile, "P"),
+	browser(ActionHelp, "?"),
+	browser(ActionConsole, "!"),
 
-	{ActionZoomIn, []string{"+"}},
-	{ActionZoomOut, []string{"-"}},
-	{ActionZoomReset, []string{"0"}},
-	{ActionZoomMenu, []string{"Z"}},
-	{ActionViewMenu, []string{"X"}},
-	{ActionGraphicsCycle, []string{"i"}},
-	{ActionGraphicsMenu, []string{"I"}},
-	{ActionDownloads, []string{"D"}},
-	{ActionStatusDetails, []string{"E"}},
+	browser(ActionZoomIn, "+"),
+	browser(ActionZoomOut, "-"),
+	browser(ActionZoomReset, "0"),
+	browser(ActionZoomMenu, "Z"),
+	browser(ActionViewMenu, "X"),
+	browser(ActionGraphicsCycle, "i"),
+	browser(ActionGraphicsMenu, "I"),
+	browser(ActionDownloads, "D"),
+	browser(ActionStatusDetails, "E"),
 
-	{ActionTabReopen, []string{"ctrl-z"}},
-	{ActionTabNew, []string{"t", "ctrl-t"}},
-	{ActionTabClose, []string{"W", "ctrl-w"}},
-	{ActionTabNext, []string{"ctrl-n", "alt-right", "ctrl-tab", "l"}},
-	{ActionTabPrevious, []string{"ctrl-p", "alt-left", "ctrl-backtab", "h"}},
-	{ActionTabSelect1, []string{"1", "alt-1"}},
-	{ActionTabSelect2, []string{"2", "alt-2"}},
-	{ActionTabSelect3, []string{"3", "alt-3"}},
-	{ActionTabSelect4, []string{"4", "alt-4"}},
-	{ActionTabSelect5, []string{"5", "alt-5"}},
-	{ActionTabSelect6, []string{"6", "alt-6"}},
-	{ActionTabSelect7, []string{"7", "alt-7"}},
-	{ActionTabSelect8, []string{"8", "alt-8"}},
-	{ActionTabSelect9, []string{"9", "alt-9"}},
+	browser(ActionTabReopen, "ctrl-z"),
+	browser(ActionTabNew, "t", "ctrl-t"),
+	browser(ActionTabClose, "W", "ctrl-w"),
+	browser(ActionTabNext, "ctrl-n", "alt-right", "ctrl-tab", "l"),
+	browser(ActionTabPrevious, "ctrl-p", "alt-left", "ctrl-backtab", "h"),
+	browser(ActionTabSelect1, "1", "alt-1"),
+	browser(ActionTabSelect2, "2", "alt-2"),
+	browser(ActionTabSelect3, "3", "alt-3"),
+	browser(ActionTabSelect4, "4", "alt-4"),
+	browser(ActionTabSelect5, "5", "alt-5"),
+	browser(ActionTabSelect6, "6", "alt-6"),
+	browser(ActionTabSelect7, "7", "alt-7"),
+	browser(ActionTabSelect8, "8", "alt-8"),
+	browser(ActionTabSelect9, "9", "alt-9"),
+
+	promptSuggestion(ActionPromptSuggestionNext, "down", "ctrl-n"),
+	promptSuggestion(ActionPromptSuggestionPrev, "up", "ctrl-p"),
 }
 
-// Map is an immutable key-to-action lookup with the original key lists.
+// Map is an immutable per-context key-to-action lookup with the original key
+// lists.
 type Map struct {
-	byKey    map[string]Action
-	byAction map[Action][]string
-	order    []Action
+	byContext map[Context]map[string]Action
+	byAction  map[Action][]string
+	order     []Action
 }
 
 // New builds a map from bindings. A key that repeats in one map keeps the last
 // binding; the document loader validates duplicates before calling New.
 func New(bindings []Binding) *Map {
 	m := &Map{
-		byKey:    make(map[string]Action, len(bindings)*2),
-		byAction: make(map[Action][]string, len(bindings)),
-		order:    make([]Action, 0, len(bindings)),
+		byContext: make(map[Context]map[string]Action),
+		byAction:  make(map[Action][]string, len(bindings)),
+		order:     make([]Action, 0, len(bindings)),
 	}
 	for _, b := range bindings {
+		ctx := b.Context
+		if ctx == "" {
+			ctx = ContextBrowser
+		}
 		keys := append([]string(nil), b.Keys...)
 		m.byAction[b.Action] = keys
 		m.order = append(m.order, b.Action)
+		if m.byContext[ctx] == nil {
+			m.byContext[ctx] = make(map[string]Action)
+		}
 		for _, key := range keys {
-			m.byKey[key] = b.Action
+			m.byContext[ctx][key] = b.Action
 		}
 	}
 	return m
@@ -161,12 +193,21 @@ func IsAction(id string) bool { return knownActions[Action(id)] }
 // Locked reports whether an action's keys cannot be changed by a user keymap.
 func Locked(action Action) bool { return lockedActions[action] }
 
-// Lookup returns the action bound to a key token.
+// Lookup returns the action bound to a key token in the browser context.
 func (m *Map) Lookup(key string) (Action, bool) {
+	return m.LookupIn(ContextBrowser, key)
+}
+
+// LookupIn returns the action bound to a key token in one context.
+func (m *Map) LookupIn(ctx Context, key string) (Action, bool) {
 	if m == nil {
 		return "", false
 	}
-	action, ok := m.byKey[key]
+	actions := m.byContext[ctx]
+	if actions == nil {
+		return "", false
+	}
+	action, ok := actions[key]
 	return action, ok
 }
 

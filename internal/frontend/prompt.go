@@ -4,6 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/textedit"
 	"github.com/mob3net/mob3/v7/internal/textwidth"
@@ -122,6 +123,18 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		w.paste(l, strings.TrimPrefix(k, "paste:"))
 		return true, false
 	}
+	if action, ok := currentKeymap().LookupIn(keymap.ContextPromptSuggestion, k); ok {
+		switch action {
+		case keymap.ActionPromptSuggestionNext:
+			w.moveSuggestion(1)
+			w.sync(l)
+			return true, false
+		case keymap.ActionPromptSuggestionPrev:
+			w.moveSuggestion(-1)
+			w.sync(l)
+			return true, false
+		}
+	}
 	switch k {
 	case "enter":
 		text := strings.TrimSpace(w.promptText)
@@ -152,14 +165,6 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 			w.promptSelectAll = false
 			w.sync(l)
 		}
-		return true, false
-	case "up", "ctrl-p":
-		w.moveSuggestion(-1)
-		w.sync(l)
-		return true, false
-	case "down", "ctrl-n":
-		w.moveSuggestion(1)
-		w.sync(l)
 		return true, false
 	}
 	text, cur, _ := textedit.EditLineKey(w.promptText, w.promptCursor, k, textedit.EditConfig{

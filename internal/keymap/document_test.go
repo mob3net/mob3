@@ -154,3 +154,20 @@ func TestMarshalRoundTrip(t *testing.T) {
 		t.Fatal("round-trip lost the unbind")
 	}
 }
+
+func TestParseAllowsKeysSharedAcrossContexts(t *testing.T) {
+	got := parse(t, `{"bindings":{"prompt.suggestion.next":"ctrl-n"}}`)
+	if action, ok := got.Map.LookupIn(ContextPromptSuggestion, "ctrl-n"); !ok || action != ActionPromptSuggestionNext {
+		t.Fatalf("prompt ctrl-n = %q, %v", action, ok)
+	}
+	if action, ok := got.Map.LookupIn(ContextBrowser, "ctrl-n"); !ok || action != ActionTabNext {
+		t.Fatalf("browser ctrl-n = %q, %v", action, ok)
+	}
+}
+
+func TestParseRejectsCollisionWithinOneContext(t *testing.T) {
+	_, err := Parse([]byte(`{"bindings":{"prompt.suggestion.prev":"down"}}`))
+	if err == nil || !strings.Contains(err.Error(), "bound to both") {
+		t.Fatalf("error = %v", err)
+	}
+}
