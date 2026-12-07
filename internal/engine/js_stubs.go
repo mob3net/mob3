@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"strings"
+
 	"github.com/grafana/sobek"
 )
 
@@ -89,7 +91,8 @@ func (j *jsRuntime) installPlatformStubs() {
 	ctor("NamedNodeMap");
 
 	// CSS escape/supports are used by selector-building libraries and by
-	// feature detection. supports() is permissive: layout support is separate.
+	// feature detection. supports() is installed by the runtime afterwards so
+	// it reports the engine's own property support.
 	var css = define("CSS", {});
 	css.escape = css.escape || function (value) {
 		var s = String(value), out = "";
@@ -559,6 +562,7 @@ func (j *jsRuntime) installPlatformStubs() {
 		j.ReportError(err)
 		return
 	}
+	j.installCSSSupports()
 	protoOf := func(name string) *sobek.Object {
 		v := j.vm.Get(name)
 		o, ok := v.(*sobek.Object)
@@ -580,4 +584,28 @@ func (j *jsRuntime) installPlatformStubs() {
 	j.mediaQueryProto = protoOf("MediaQueryList")
 	j.treeWalkerProto = protoOf("TreeWalker")
 	j.nodeIteratorProto = protoOf("NodeIterator")
+}
+
+// installCSSSupports replaces the permissive bootstrap stub with the engine's
+// own feature test, so scripts branch on what MOB3 can actually parse.
+func (j *jsRuntime) installCSSSupports() {
+	css, ok := j.vm.Get("CSS").(*sobek.Object)
+	if !ok {
+		return
+	}
+	_ = css.Set("supports", func(call sobek.FunctionCall) sobek.Value {
+		if len(call.Arguments) == 0 {
+			return j.vm.ToValue(false)
+		}
+		if len(call.Arguments) == 1 {
+			text := strings.TrimSpace(call.Arguments[0].String())
+			return j.vm.ToValue(supportsDeclaration(text) || supportsCondition(text))
+		}
+		prop := strings.TrimSpace(call.Arguments[0].String())
+		val := strings.TrimSpace(call.Arguments[1].String())
+		if prop == "" || val == "" {
+			return j.vm.ToValue(false)
+		}
+		return j.vm.ToValue(supportsDeclaration(prop + ": " + val))
+	})
 }

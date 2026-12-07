@@ -131,6 +131,12 @@ agreement, the non-negotiable constraints and the change protocol.
   desktop/mobile duplicates from rendering at the same time. Media-query
   results and element class lists are cached for a style pass, so repeated
   rebuilds do not re-parse them for every rule and element.
+- **Feature queries:** `@supports` conditions are evaluated when a sheet is
+  parsed. Declaration tests check the engine's supported property set,
+  `selector(...)` runs the selector parser, and `not`/`and`/`or` follow CSS
+  precedence. Unsupported or malformed syntax evaluates false, so a page's
+  `@supports not (...)` fallback only applies when the feature is genuinely
+  missing. Support is decided by property name, not the full value grammar.
 - **Frame budget:** style computation and layout share a cooperative deadline
   per rebuild. Rule matching and the block/inline/table/flex/grid layout entry
   points check it; expiry produces a partial layout with `Layout.Truncated`

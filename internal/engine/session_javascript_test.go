@@ -3067,3 +3067,28 @@ func TestWindowOpenSelfNeedsNoUserActivation(t *testing.T) {
 		t.Fatalf("_self opened a tab: %q", sink.url)
 	}
 }
+
+func TestCSSSupportsReflectsEngine(t *testing.T) {
+	page := newJSPage(`<html><body><p>x</p></body></html>`, ``)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if b.JS == nil {
+		t.Fatal("runtime not created")
+	}
+	check := func(expr, want string) {
+		t.Helper()
+		v, err := b.JS.RunCode("supports check", expr)
+		if err != nil {
+			t.Fatalf("%s: %v", expr, err)
+		}
+		if got := v.String(); got != want {
+			t.Fatalf("%s = %q, want %q", expr, got, want)
+		}
+	}
+	check(`CSS.supports("display", "grid")`, "true")
+	check(`CSS.supports("display: grid")`, "true")
+	check(`CSS.supports("text-overflow", "ellipsis")`, "false")
+	check(`CSS.supports("(display: grid) and (not (text-overflow: ellipsis))")`, "true")
+	check(`CSS.supports("selector(a:hover)")`, "true")
+	check(`CSS.supports("--brand", "red")`, "true")
+}

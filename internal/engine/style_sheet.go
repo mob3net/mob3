@@ -581,7 +581,10 @@ func parseRules(src string, st *parseState, media string) []Rule {
 					}
 					rules = append(rules, parseRules(body, st, inner)...)
 				case "supports":
-					rules = append(rules, parseRules(body, st, inner)...)
+					cond := stripCSSComments(strings.TrimSpace(src[preludeStart:j]))
+					if supportsCondition(cond) {
+						rules = append(rules, parseRules(body, st, inner)...)
+					}
 				}
 				i = next
 			}

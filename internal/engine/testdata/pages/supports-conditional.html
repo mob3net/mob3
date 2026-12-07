@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { font-size: 16px; margin: 0; padding: 8px; }
+.grid { display: flex; border: 1px solid #999999; }
+.grid p { margin: 0; padding: 4px; }
+@supports (display: grid) {
+  .grid { display: grid; grid-template-columns: 1fr 2fr; }
+}
+@supports not (display: grid) {
+  .grid { display: block; }
+  .grid p { border-bottom: 1px solid #999999; }
+}
+@supports (text-overflow: ellipsis) {
+  .never { display: block; }
+}
+.never { display: none; }
+</style>
+</head>
+<body>
+<div class="grid"><p>Left cell</p><p>Right cell</p></div>
+<p class="never">Fallback branch</p>
+</body>
+</html>

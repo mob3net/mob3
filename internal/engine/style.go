@@ -440,6 +440,8 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 		}
 	}
 	lower := strings.ToLower(val)
+	// The property cases below are mirrored by supportsProperties in
+	// style_supports.go, which @supports and CSS.supports() consult.
 	switch prop {
 	case "display":
 		switch lower {

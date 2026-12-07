@@ -58,7 +58,8 @@ Works well:
   `AbortSignal`, `btoa`/`atob`, `Blob`/`File`/`FileList`/`FileReader`, `FormData`,
   `URL.createObjectURL` and `queueMicrotask`.
 - Platform stubs (`js_stubs.go`): `EventTarget`, `NodeList`/`HTMLCollection`,
-  `DOMStringMap`, `CSS` (`escape`/`supports`), `ShadowRoot` and
+  `DOMStringMap`, `CSS` (`escape`, and a `supports` that reflects the engine's
+  supported properties and @supports conditions), `ShadowRoot` and
   `attachShadow`, a `customElements` registry that upgrades defined elements,
   `IntersectionObserver`/`ResizeObserver` (one synthetic entry),
   `PerformanceObserver` (inert), `Path2D`, an in-memory `ReadableStream`,

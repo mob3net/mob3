@@ -22,7 +22,6 @@ Basic CSS multi-column (`columns`, `column-count`, `column-width` with
 | Priority | Feature | Current behaviour | Impact |
 | --- | --- | --- | --- |
 | P1 | `@container` size queries | Containers are not evaluated and their blocks are dropped. | Component layouts that switch at a container width stay in their base state and can overflow or stack wrongly. |
-| P1 | `@supports` | The condition is not evaluated; the block is always applied. | A page's `@supports not (...)` fallback can override its modern layout, undoing the feature it is guarding. |
 | P1 | `transform` (`translate`, `scale`, `rotate`) | Only a transform that moves content fully off-screen marks it hidden; transforms do not move or scale boxes. | Absolutely centred overlays (`translate(-50%,-50%)`), carousels and badges are offset by half their size. |
 | P1 | `text-overflow`, `overflow-wrap`, `word-break`, `hyphens` | Ignored; overflow clipping only trims whole fragments. | Long titles, URLs and unbroken words overflow, clip without an ellipsis, or widen narrow cards. |
 | P1 | `animation` and `transition` | Not rendered; base declarations remain. | Content whose base state is `opacity:0` and is revealed by an entrance animation stays invisible. |
