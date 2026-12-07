@@ -295,6 +295,24 @@ const (
 	ConfigSet
 )
 
+// KeyBinding is one effective action binding carried to the engine. Action is
+// a stable keymap action ID and Keys are the terminal key tokens.
+type KeyBinding struct {
+	Action string
+	Keys   []string
+}
+
+// Keymap replaces the engine's page-action bindings with the front end's
+// effective map. An empty list unbinds every page action.
+type Keymap struct {
+	Bindings []KeyBinding
+}
+
+func (Keymap) commandKind() Kind { return CmdKeymap }
+
+const maxKeymapBindings = 256
+const maxKeymapKeys = 64
+
 // Config reads or changes one runtime setting. Values are plain text: the
 // engine validates them and keeps the previous value when a write is rejected.
 type Config struct {

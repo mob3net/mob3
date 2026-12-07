@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/movekeys"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"strings"
@@ -430,53 +431,66 @@ func (b *Session) handlePageKey(k string) bool {
 		b.stopLoading()
 		return false
 	}
-	if m, ok := movekeys.Lookup(k); ok {
-		b.applyMove(m)
-		return false
-	}
-
-	switch k {
-	case "tab":
-		b.tabStep(1)
-	case "backtab":
-		b.tabStep(-1)
-	case "enter":
-		b.followFocused()
-	case "v", "V":
-		b.startKeyboardSelection()
-	case "f":
-		b.openLinkHints(protocol.HintFollow)
-	case "F":
-		b.openLinkHints(protocol.HintNewTab)
-	case "p":
-		b.openLinkHints(protocol.HintPreview)
-	case "n":
-		if b.FindText != "" && b.FindScope == findScopePage {
-			b.findNext(1)
-		}
-	case "N":
-		if b.FindText != "" && b.FindScope == findScopePage {
-			b.findNext(-1)
-		}
-	case "x":
-		b.openDismissHints()
-	case "y":
-		b.copySelection()
-	case "Y":
-		b.copyPageText()
-	case "ctrl-y":
-		b.copyViewportText()
-	case "esc":
-		if b.FindText != "" {
-			b.clearFind()
-		}
-		b.Focus = -1
-		b.clearControlFocus()
-		b.clearSelection()
-		if b.pageStopped {
-			b.status = "Page stopped"
-		} else {
-			b.status = exitHint
+	if action, ok := b.pageAction(k); ok {
+		switch action {
+		case keymap.ActionPageScrollLineUp:
+			b.applyMove(movekeys.LineUp)
+		case keymap.ActionPageScrollLineDown:
+			b.applyMove(movekeys.LineDown)
+		case keymap.ActionPageScrollHalfUp:
+			b.applyMove(movekeys.HalfUp)
+		case keymap.ActionPageScrollHalfDown:
+			b.applyMove(movekeys.HalfDown)
+		case keymap.ActionPageScrollPageUp:
+			b.applyMove(movekeys.PageUp)
+		case keymap.ActionPageScrollPageDown:
+			b.applyMove(movekeys.PageDown)
+		case keymap.ActionPageScrollTop:
+			b.applyMove(movekeys.Top)
+		case keymap.ActionPageScrollBottom:
+			b.applyMove(movekeys.Bottom)
+		case keymap.ActionPageFocusNext:
+			b.tabStep(1)
+		case keymap.ActionPageFocusPrevious:
+			b.tabStep(-1)
+		case keymap.ActionPageFocusFollow:
+			b.followFocused()
+		case keymap.ActionPageSelectionStart:
+			b.startKeyboardSelection()
+		case keymap.ActionPageHintFollow:
+			b.openLinkHints(protocol.HintFollow)
+		case keymap.ActionPageHintBackground:
+			b.openLinkHints(protocol.HintNewTab)
+		case keymap.ActionPageHintPreview:
+			b.openLinkHints(protocol.HintPreview)
+		case keymap.ActionPageHintDismiss:
+			b.openDismissHints()
+		case keymap.ActionPageFindNext:
+			if b.FindText != "" && b.FindScope == findScopePage {
+				b.findNext(1)
+			}
+		case keymap.ActionPageFindPrevious:
+			if b.FindText != "" && b.FindScope == findScopePage {
+				b.findNext(-1)
+			}
+		case keymap.ActionPageCopySelection:
+			b.copySelection()
+		case keymap.ActionPageCopyPage:
+			b.copyPageText()
+		case keymap.ActionPageCopyViewport:
+			b.copyViewportText()
+		case keymap.ActionPageEscape:
+			if b.FindText != "" {
+				b.clearFind()
+			}
+			b.Focus = -1
+			b.clearControlFocus()
+			b.clearSelection()
+			if b.pageStopped {
+				b.status = "Page stopped"
+			} else {
+				b.status = exitHint
+			}
 		}
 	}
 	return false

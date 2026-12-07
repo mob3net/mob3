@@ -407,5 +407,34 @@ the view/graphics/zoom menus, the download manager, the download-folder picker
 and the upload picker. Half-page and page keys stay local so `Space` can keep
 its choose/toggle meaning in those windows.
 
-Page scrolling, link hints, selection and find next/previous are engine actions
-and are not user-configurable yet. Their keys are listed in the tables above.
+### Page actions
+
+| Action | Default keys |
+| --- | --- |
+| `page.scroll.lineUp` | `k`, `Up`, `Ctrl-P` |
+| `page.scroll.lineDown` | `j`, `Down`, `Ctrl-N` |
+| `page.scroll.halfUp` | `u`, `Ctrl-U` |
+| `page.scroll.halfDown` | `d`, `Ctrl-D` |
+| `page.scroll.pageUp` | `b`, `PgUp` |
+| `page.scroll.pageDown` | `Space`, `PgDn`, `Ctrl-V` |
+| `page.scroll.top` | `g`, `Home` |
+| `page.scroll.bottom` | `G`, `End` |
+| `page.hint.follow` | `f` |
+| `page.hint.background` | `F` |
+| `page.hint.preview` | `p` |
+| `page.hint.dismiss` | `x` |
+| `page.selection.start` | `v`, `V` |
+| `page.find.next` | `n` |
+| `page.find.previous` | `N` |
+| `page.focus.next` | `Tab` |
+| `page.focus.previous` | `Shift-Tab` |
+| `page.focus.follow` | `Enter` |
+| `page.copy.selection` | `y` |
+| `page.copy.page` | `Y` |
+| `page.copy.viewport` | `Ctrl-Y` |
+| `page.escape` | `Esc` |
+
+The front end sends the effective page context to each engine, so page actions
+apply immediately and to tabs opened later. Movement inside keyboard selection
+and hint letter entry remain local to those modes for now; `page.selection.start`
+only chooses when to enter selection mode.

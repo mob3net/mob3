@@ -488,6 +488,23 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 			Action: protocol.ConfigSet, Field: protocol.ConfigNoUnicode, Value: value,
 		}})
 	}
+	l.sendKeymap(tab)
+}
+
+// sendKeymap gives one engine the effective page-action bindings.
+func (l *SessionLoop) sendKeymap(tab *Tab) {
+	if tab == nil || tab.Session == nil {
+		return
+	}
+	bindings := currentKeymap().ContextBindings(keymap.ContextPage)
+	out := make([]protocol.KeyBinding, 0, len(bindings))
+	for _, binding := range bindings {
+		out = append(out, protocol.KeyBinding{
+			Action: string(binding.Action),
+			Keys:   append([]string(nil), binding.Keys...),
+		})
+	}
+	_ = tab.Session.Send(protocol.Command{Body: protocol.Keymap{Bindings: out}})
 }
 
 // reloadDead restarts a crashed tab in place at its current URL. The app
@@ -619,6 +636,7 @@ func (l *SessionLoop) noteKeys(parsed keymap.Parsed, raw string) {
 	for _, tab := range l.Tabs {
 		if tab != nil {
 			tab.KeysJSON = raw
+			l.sendKeymap(tab)
 		}
 	}
 }

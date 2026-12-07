@@ -30,6 +30,7 @@ type CommandHooks interface {
 	ApplyHint(protocol.HintResult)
 	ApplyConsole(protocol.ConsoleAction)
 	ApplyConfig(protocol.Config)
+	ApplyKeymap(protocol.Keymap)
 	LogClientError(string)
 	Abort()
 }
@@ -94,6 +95,8 @@ func (s *Session) HandleCommand(cmd protocol.Command, h CommandHooks) (bool, err
 		h.ApplyConsole(v)
 	case protocol.Config:
 		h.ApplyConfig(v)
+	case protocol.Keymap:
+		h.ApplyKeymap(v)
 	case protocol.ClientError:
 		h.LogClientError(v.Message)
 	case protocol.Shutdown:

@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
@@ -34,6 +35,10 @@ type Session struct {
 	transportState
 	statusState
 	configState
+
+	// pageKeys is the front-end-supplied effective page action map. Nil means
+	// the built-in defaults apply.
+	pageKeys map[string]keymap.Action
 
 	// Interaction state.
 	Forms     FormState

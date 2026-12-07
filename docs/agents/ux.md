@@ -125,9 +125,10 @@ agreement, the non-negotiable constraints and the change protocol.
   its suggestion-navigation actions (`prompt.suggestion.next`/`prev`); the rest
   of its editing keys stay fixed. A shared `list` context exposes line, top and
   bottom movement for history, bookmarks, Config rows, menus, downloads and
-  uploads; half/page and choose keys stay local. Page scrolling, hints,
-  selection and find next/previous remain engine-owned and are not configurable
-  yet.
+  uploads; half/page and choose keys stay local. Engine page actions are
+  configurable too: scrolling, hints, find next/previous, focus traversal, copy
+  and escape. The front end sends the effective page context to each engine.
+  Movement inside keyboard selection and hint letter entry remain local.
   Rows are chosen with `↑`/`↓` (or the mouse), `Enter`/`Space` toggles a
   checkbox or cycles a choice, `Enter` edits a text value, and `Esc` closes the
   window. Toggles and choices apply immediately; a text value applies when the

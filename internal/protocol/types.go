@@ -66,6 +66,7 @@ const (
 	CmdLoadPDF
 	CmdFileSelection
 	CmdPaste
+	CmdKeymap
 )
 
 const (

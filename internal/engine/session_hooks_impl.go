@@ -128,6 +128,7 @@ func (b *Session) ApplyModal(v protocol.ModalClose)            { b.applyModalClo
 func (b *Session) ApplyHint(v protocol.HintResult)             { b.applyHintResult(v) }
 func (b *Session) ApplyConsole(v protocol.ConsoleAction)       { b.applyConsoleAction(v) }
 func (b *Session) ApplyConfig(v protocol.Config)               { b.applyConfigCommand(v) }
+func (b *Session) ApplyKeymap(v protocol.Keymap)               { b.applyKeymap(v) }
 func (b *Session) LogClientError(msg string)                   { b.logEngineError(msg) }
 func (b *Session) Abort()                                      { b.AbortSession() }
 func (b *Session) ApplyBudgetShare(s protocol.BudgetShare) {

@@ -31,7 +31,7 @@ Allowed imports:
 ```
 app         -> engine, host, frontend, protocol, profile, fileaccess, theme, keymap
 frontend    -> protocol, textedit, textwidth, movekeys, theme, keymap
-engine      -> protocol, textedit, textwidth, movekeys, theme
+engine      -> protocol, textedit, textwidth, movekeys, theme, keymap
 host        -> protocol
 theme       -> protocol
 protocol    -> standard library only
@@ -250,8 +250,9 @@ child of the MCP server; `-process=single` keeps them in one process.
   path, `State.KeysEngine` stays true for key routing, but `State.FrontendChrome`
   stays true and the front end composes the header, footer and scrollbar.
 - The engine imports only `internal/protocol`, `internal/textedit`,
-  `internal/textwidth`, `internal/movekeys` and `internal/theme` (plus
-  approved vendored modules), and the dependency test enforces that. It does
+  `internal/textwidth`, `internal/movekeys`, `internal/keymap` and
+  `internal/theme` (plus approved vendored modules), and the dependency test
+  enforces that. It does
   not import
   `internal/frontend`, `internal/host`, `net/http` or `os`: encoders and the
   graphics renderer are injected by the app, and host state arrives through
@@ -465,7 +466,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/textedit/textedit.go` | Shared single-line editor: caret and word motion, deletion, selection replacement, insertion and length caps, used by page form fields and the front-end URL, dialog, find and console inputs. |
 | `internal/textwidth/textwidth.go` | Shared terminal-cell text arithmetic: rune/string widths and the wide-rune table, truncation, padding, tail windows, wrapping and hanging indent, used by engine layout/paint and front-end chrome, dialogs and console. |
 | `internal/movekeys/movekeys.go` | Shared movement: key-token lookup, line/half/page step deltas and the wheel-step direction, used by page scrolling and the front-end console; list overlays reuse the line/top/bottom subset. |
-| `internal/keymap/keymap.go` | Stable browser and context action IDs, the built-in key-binding table, per-context key-to-action lookup and locked-action metadata. The front end dispatches shell and prompt-suggestion keys through it; page actions are added later. |
+| `internal/keymap/keymap.go` | Stable browser, context and engine page action IDs, the built-in key-binding table, per-context key-to-action lookup and locked-action metadata. The front end dispatches shell and prompt-suggestion keys through it and sends the effective page context to each engine. |
 | `internal/keymap/document.go` | User-keymap JSON: versioned partial overrides, string-or-array bindings, unbind, unknown-action skip, merge over defaults, duplicate/collision checks, Config-access safety and canonical output. |
 | `internal/keymap/key.go` | Key-token validation against the terminal reader's named, modifier and printable forms, plus reserved-key checks. |
 | `internal/theme/theme.go` | The built-in UI palette: grouped chrome, overlay (light/dark), console, hint, scrollbar, status, blank-canvas and engine colours. |

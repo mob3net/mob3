@@ -17,6 +17,7 @@ const (
 	ContextBrowser          Context = "browser"
 	ContextPromptSuggestion Context = "prompt.suggestion"
 	ContextList             Context = "list"
+	ContextPage             Context = "page"
 )
 
 const (
@@ -41,13 +42,37 @@ const (
 	ActionListDown   Action = "list.down"
 	ActionListTop    Action = "list.top"
 	ActionListBottom Action = "list.bottom"
-	ActionFind       Action = "browser.find"
-	ActionHistory    Action = "browser.history"
-	ActionBookmarks  Action = "browser.bookmarks"
-	ActionConfig     Action = "browser.config"
-	ActionProfile    Action = "browser.profile"
-	ActionHelp       Action = "browser.help"
-	ActionConsole    Action = "browser.console"
+
+	// Engine page actions.
+	ActionPageScrollLineUp   Action = "page.scroll.lineUp"
+	ActionPageScrollLineDown Action = "page.scroll.lineDown"
+	ActionPageScrollHalfUp   Action = "page.scroll.halfUp"
+	ActionPageScrollHalfDown Action = "page.scroll.halfDown"
+	ActionPageScrollPageUp   Action = "page.scroll.pageUp"
+	ActionPageScrollPageDown Action = "page.scroll.pageDown"
+	ActionPageScrollTop      Action = "page.scroll.top"
+	ActionPageScrollBottom   Action = "page.scroll.bottom"
+	ActionPageHintFollow     Action = "page.hint.follow"
+	ActionPageHintBackground Action = "page.hint.background"
+	ActionPageHintPreview    Action = "page.hint.preview"
+	ActionPageHintDismiss    Action = "page.hint.dismiss"
+	ActionPageSelectionStart Action = "page.selection.start"
+	ActionPageFindNext       Action = "page.find.next"
+	ActionPageFindPrevious   Action = "page.find.previous"
+	ActionPageFocusNext      Action = "page.focus.next"
+	ActionPageFocusPrevious  Action = "page.focus.previous"
+	ActionPageFocusFollow    Action = "page.focus.follow"
+	ActionPageCopySelection  Action = "page.copy.selection"
+	ActionPageCopyPage       Action = "page.copy.page"
+	ActionPageCopyViewport   Action = "page.copy.viewport"
+	ActionPageEscape         Action = "page.escape"
+	ActionFind               Action = "browser.find"
+	ActionHistory            Action = "browser.history"
+	ActionBookmarks          Action = "browser.bookmarks"
+	ActionConfig             Action = "browser.config"
+	ActionProfile            Action = "browser.profile"
+	ActionHelp               Action = "browser.help"
+	ActionConsole            Action = "browser.console"
 
 	// Display controls.
 	ActionZoomIn        Action = "browser.zoom.in"
@@ -94,6 +119,10 @@ func promptSuggestion(action Action, keys ...string) Binding {
 
 func list(action Action, keys ...string) Binding {
 	return Binding{Context: ContextList, Action: action, Keys: keys}
+}
+
+func page(action Action, keys ...string) Binding {
+	return Binding{Context: ContextPage, Action: action, Keys: keys}
 }
 
 // Defaults holds every browser-level action in catalog order. Keys use the
@@ -149,6 +178,29 @@ var Defaults = []Binding{
 	list(ActionListDown, "j", "down", "ctrl-n"),
 	list(ActionListTop, "g", "home"),
 	list(ActionListBottom, "G", "end"),
+
+	page(ActionPageScrollLineUp, "k", "up", "ctrl-p"),
+	page(ActionPageScrollLineDown, "j", "down", "ctrl-n"),
+	page(ActionPageScrollHalfUp, "u", "ctrl-u"),
+	page(ActionPageScrollHalfDown, "d", "ctrl-d"),
+	page(ActionPageScrollPageUp, "b", "pgup"),
+	page(ActionPageScrollPageDown, " ", "space", "pgdn", "ctrl-v"),
+	page(ActionPageScrollTop, "g", "home"),
+	page(ActionPageScrollBottom, "G", "end"),
+	page(ActionPageHintFollow, "f"),
+	page(ActionPageHintBackground, "F"),
+	page(ActionPageHintPreview, "p"),
+	page(ActionPageHintDismiss, "x"),
+	page(ActionPageSelectionStart, "v", "V"),
+	page(ActionPageFindNext, "n"),
+	page(ActionPageFindPrevious, "N"),
+	page(ActionPageFocusNext, "tab"),
+	page(ActionPageFocusPrevious, "backtab"),
+	page(ActionPageFocusFollow, "enter"),
+	page(ActionPageCopySelection, "y"),
+	page(ActionPageCopyPage, "Y"),
+	page(ActionPageCopyViewport, "ctrl-y"),
+	page(ActionPageEscape, "esc"),
 }
 
 // Map is an immutable per-context key-to-action lookup with the original key
@@ -156,6 +208,7 @@ var Defaults = []Binding{
 type Map struct {
 	byContext map[Context]map[string]Action
 	byAction  map[Action][]string
+	context   map[Action]Context
 	order     []Action
 }
 
@@ -165,6 +218,7 @@ func New(bindings []Binding) *Map {
 	m := &Map{
 		byContext: make(map[Context]map[string]Action),
 		byAction:  make(map[Action][]string, len(bindings)),
+		context:   make(map[Action]Context, len(bindings)),
 		order:     make([]Action, 0, len(bindings)),
 	}
 	for _, b := range bindings {
@@ -174,6 +228,7 @@ func New(bindings []Binding) *Map {
 		}
 		keys := append([]string(nil), b.Keys...)
 		m.byAction[b.Action] = keys
+		m.context[b.Action] = ctx
 		m.order = append(m.order, b.Action)
 		if m.byContext[ctx] == nil {
 			m.byContext[ctx] = make(map[string]Action)
@@ -243,3 +298,30 @@ func (m *Map) Actions() []Action {
 	}
 	return append([]Action(nil), m.order...)
 }
+
+// ContextBindings returns one context's actions and keys in catalog order.
+func (m *Map) ContextBindings(ctx Context) []Binding {
+	if m == nil {
+		return nil
+	}
+	out := make([]Binding, 0, 8)
+	for _, action := range m.order {
+		if m.context[action] != ctx {
+			continue
+		}
+		out = append(out, Binding{Context: ctx, Action: action, Keys: m.Keys(action)})
+	}
+	return out
+}
+
+// actionContext records the catalog context for each known action.
+var actionContext = func() map[Action]Context {
+	m := make(map[Action]Context, len(Defaults))
+	for _, b := range Defaults {
+		m[b.Action] = b.Context
+	}
+	return m
+}()
+
+// IsPageAction reports whether action belongs to the engine page context.
+func IsPageAction(action Action) bool { return actionContext[action] == ContextPage }

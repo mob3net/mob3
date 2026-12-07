@@ -53,6 +53,10 @@ func testCommands() []Command {
 		{Session: 21, Seq: 21, Body: Config{Action: ConfigSet, Field: ConfigHome, Value: "about:home"}},
 		{Session: 22, Seq: 22, Body: ImageData{All: true, Keys: []string{"1", "42"}}},
 		{Session: 23, Seq: 23, Body: LoadPDF{Data: []byte("%PDF-1.7"), Name: "sample.pdf", Push: true}},
+		{Session: 25, Seq: 25, Body: Keymap{Bindings: []KeyBinding{
+			{Action: "page.scroll.lineDown", Keys: []string{"j", "down"}},
+			{Action: "page.scroll.lineUp"},
+		}}},
 	}
 }
 

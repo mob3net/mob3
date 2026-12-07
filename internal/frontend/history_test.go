@@ -131,18 +131,22 @@ func TestMouseSideButtonsUseHistory(t *testing.T) {
 	if err := loop.Run(); err != nil {
 		t.Fatal(err)
 	}
+	var got []protocol.CommandBody
+	for _, cmd := range s.cmds {
+		if _, ok := cmd.Body.(protocol.Restore); ok {
+			got = append(got, cmd.Body)
+		}
+	}
 	want := []protocol.CommandBody{
-		protocol.Config{Action: protocol.ConfigSet, Field: protocol.ConfigNoUnicode, Value: "off"},
-		protocol.App{Action: protocol.AppSetDark, Arg: 0},
 		protocol.Restore{EntryID: 2, URL: "https://example.com/b"},
 		protocol.Restore{EntryID: 3, URL: "https://example.com/c"},
 	}
-	if len(s.cmds) != len(want) {
-		t.Fatalf("commands = %#v", s.cmds)
+	if len(got) != len(want) {
+		t.Fatalf("restore commands = %#v", s.cmds)
 	}
 	for i := range want {
-		if s.cmds[i].Body != want[i] {
-			t.Fatalf("command %d = %#v, want %#v", i, s.cmds[i].Body, want[i])
+		if got[i] != want[i] {
+			t.Fatalf("restore %d = %#v, want %#v", i, got[i], want[i])
 		}
 	}
 }

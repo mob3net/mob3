@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/mob3net/mob3/v7/internal/keymap"
+	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
 func TestActiveKeymapDrivesShellDispatch(t *testing.T) {
@@ -70,5 +71,47 @@ func TestCustomKeymapDoesNotStealFormKeys(t *testing.T) {
 	}
 	if len(s.cmds) != 0 {
 		t.Fatalf("commands = %#v", s.cmds)
+	}
+}
+
+func TestInstallAndUpdateSendPageKeymap(t *testing.T) {
+	SetKeymap(nil, "")
+	defer SetKeymap(nil, "")
+	tab := multiTab(1, "one")
+	session := tab.Session.(*eventSession)
+	loop := &SessionLoop{Tabs: []*Tab{tab}, Active: tab}
+	loop.installTabActions(tab)
+	found := false
+	for _, cmd := range session.cmds {
+		if km, ok := cmd.Body.(protocol.Keymap); ok {
+			for _, binding := range km.Bindings {
+				if binding.Action == string(keymap.ActionPageScrollLineDown) && len(binding.Keys) > 0 && binding.Keys[0] == "j" {
+					found = true
+				}
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("install did not send page bindings: %#v", session.cmds)
+	}
+
+	parsed, err := keymap.Parse([]byte(`{"bindings":{"page.scroll.lineDown":"alt-j"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	session.cmds = nil
+	loop.noteKeys(parsed, `{"bindings":{"page.scroll.lineDown":"alt-j"}}`)
+	found = false
+	for _, cmd := range session.cmds {
+		if km, ok := cmd.Body.(protocol.Keymap); ok {
+			for _, binding := range km.Bindings {
+				if binding.Action == string(keymap.ActionPageScrollLineDown) && len(binding.Keys) == 1 && binding.Keys[0] == "alt-j" {
+					found = true
+				}
+			}
+		}
+	}
+	if !found {
+		t.Fatalf("update did not send the new page binding: %#v", session.cmds)
 	}
 }

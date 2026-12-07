@@ -150,6 +150,16 @@ func AppendCommand(dst []byte, c Command, lim Limits) ([]byte, error) {
 		e.u8(uint8(v.Action))
 		e.u8(uint8(v.Field))
 		e.str(v.Value)
+	case Keymap:
+		kind = CmdKeymap
+		e.count(len(v.Bindings))
+		for _, binding := range v.Bindings {
+			e.str(binding.Action)
+			e.count(len(binding.Keys))
+			for _, key := range binding.Keys {
+				e.str(key)
+			}
+		}
 	case ImageData:
 		kind = CmdImageData
 		e.bool(v.All)
@@ -516,6 +526,22 @@ func DecodeCommand(src []byte, lim Limits) (Command, []byte, error) {
 		body = Ping{ID: d.u64()}
 	case CmdConfig:
 		body = Config{Action: ConfigAction(d.u8()), Field: ConfigField(d.u8()), Value: d.str()}
+	case CmdKeymap:
+		v := Keymap{}
+		if n := d.count(maxKeymapBindings); n > 0 {
+			v.Bindings = make([]KeyBinding, n)
+			for i := range v.Bindings {
+				binding := KeyBinding{Action: d.str()}
+				if m := d.count(maxKeymapKeys); m > 0 {
+					binding.Keys = make([]string, m)
+					for j := range binding.Keys {
+						binding.Keys[j] = d.str()
+					}
+				}
+				v.Bindings[i] = binding
+			}
+		}
+		body = v
 	case CmdImageData:
 		v := ImageData{All: d.bool()}
 		if n := d.count(maxHostList); n > 0 {
