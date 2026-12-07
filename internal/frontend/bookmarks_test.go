@@ -136,3 +136,18 @@ func TestBookmarkOverlayPastesIntoEditField(t *testing.T) {
 		t.Fatalf("pasted URL = %q", got)
 	}
 }
+
+func TestBookmarkOverlayDowngradesScaledText(t *testing.T) {
+	s := &recordSession{}
+	tab := &Tab{Session: s, Presenter: NewPresenter(io.Discard, true)}
+	tab.State.Page = protocol.State{Width: 80, Height: 24, HeaderRows: 2, FrontendChrome: true}
+	tab.bookmarkOverlay.start(tab)
+	if !hasFrontendOverlayCommand(s, true) {
+		t.Fatal("opening bookmarks did not tell the engine to downgrade scaled text")
+	}
+	s.cmds = nil
+	tab.bookmarkOverlay.close(tab)
+	if !hasFrontendOverlayCommand(s, false) {
+		t.Fatal("closing bookmarks did not restore scaled text")
+	}
+}

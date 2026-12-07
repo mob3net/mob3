@@ -222,8 +222,8 @@ func TestShellKeyHistory(t *testing.T) {
 	if !loop.historyActive || len(loop.historyView.entries) != 2 {
 		t.Fatalf("history overlay active=%v rows=%d", loop.historyActive, len(loop.historyView.entries))
 	}
-	if len(s.cmds) != 0 {
-		t.Fatalf("H sent commands = %#v", s.cmds)
+	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.App{Action: protocol.AppFrontendOverlay, Arg: 1}) {
+		t.Fatalf("H commands = %#v", s.cmds)
 	}
 	if handled, quit := loop.handleShellKey("esc"); !handled || quit || loop.historyActive {
 		t.Fatal("Esc did not close the history overlay")

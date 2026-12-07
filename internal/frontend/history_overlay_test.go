@@ -133,3 +133,35 @@ func TestHistoryOverlayOpensAndChoosesEntry(t *testing.T) {
 		t.Fatalf("history navigation missing: %#v", s.cmds)
 	}
 }
+
+func hasFrontendOverlayCommand(s *recordSession, open bool) bool {
+	arg := 0
+	if open {
+		arg = 1
+	}
+	want := protocol.App{Action: protocol.AppFrontendOverlay, Arg: arg}
+	for _, cmd := range s.cmds {
+		if cmd.Body == want {
+			return true
+		}
+	}
+	return false
+}
+
+func TestHistoryOverlayDowngradesScaledText(t *testing.T) {
+	s := &recordSession{}
+	tab := &Tab{
+		Session: s, Presenter: NewPresenter(io.Discard, true),
+		history: []historyEntry{{id: 1, url: "https://example.test/a"}},
+	}
+	tab.State.Page = protocol.State{Width: 80, Height: 24, HeaderRows: 2, FrontendChrome: true}
+	tab.historyOverlay.start(tab)
+	if !hasFrontendOverlayCommand(s, true) {
+		t.Fatal("opening history did not tell the engine to downgrade scaled text")
+	}
+	s.cmds = nil
+	tab.historyOverlay.close(tab)
+	if !hasFrontendOverlayCommand(s, false) {
+		t.Fatal("closing history did not restore scaled text")
+	}
+}

@@ -32,6 +32,7 @@ func (w *historyOverlay) close(l *Tab) {
 	}
 	w.historyActive = false
 	l.State.Page = w.historyBase
+	l.setFrontendOverlay(false)
 	if l.Presenter != nil {
 		l.Presenter.SetHistory(nil)
 		l.Presenter.SetState(w.historyBase)
@@ -175,6 +176,7 @@ func (w *historyOverlay) start(l *Tab) {
 	w.historyActive = true
 	w.historyView = view
 	w.historyBase = l.State.Page
+	l.setFrontendOverlay(true)
 	w.sync(l)
 }
 

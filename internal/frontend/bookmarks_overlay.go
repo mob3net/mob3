@@ -53,6 +53,7 @@ func (w *bookmarkOverlay) start(l *Tab) {
 	if current := l.bookmarks.IndexOf(l.State.Page.URL); current >= 0 {
 		w.bookmarkView.Index = current
 	}
+	l.setFrontendOverlay(true)
 	w.sync(l)
 }
 
@@ -62,6 +63,7 @@ func (w *bookmarkOverlay) close(l *Tab) {
 	}
 	w.bookmarkActive = false
 	l.State.Page = w.bookmarkBase
+	l.setFrontendOverlay(false)
 	if l.Presenter != nil {
 		l.Presenter.SetBookmarks(nil)
 		l.Presenter.SetState(w.bookmarkBase)
