@@ -394,3 +394,26 @@ func TestParseContentValue(t *testing.T) {
 		}
 	}
 }
+
+func TestTransformCenteringIsNotHidden(t *testing.T) {
+	cases := []struct {
+		value  string
+		hidden bool
+	}{
+		{"translateX(-50%)", false},
+		{"translateY(-50%)", false},
+		{"translate(-50%, -50%)", false},
+		{"translateY(-100%)", true},
+		{"translateX(-100%)", true},
+		{"translate3d(-120%, 0, 0)", true},
+		{"scale(0)", true},
+		{"scale(0.5)", false},
+	}
+	for _, tc := range cases {
+		st := defaultStyle()
+		applyDecl(st, "transform", tc.value, nil)
+		if st.Hidden != tc.hidden {
+			t.Errorf("transform %q hidden = %v, want %v", tc.value, st.Hidden, tc.hidden)
+		}
+	}
+}

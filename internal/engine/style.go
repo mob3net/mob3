@@ -369,6 +369,62 @@ func setInsetSides(st *Style, fields []string, order []int) {
 	}
 }
 
+// transformHidesContent reports whether a transform moves a box fully
+// off-screen or collapses it. A negative translate below 100% is usually
+// centring (translateX(-50%)), so it must not hide the element.
+func transformHidesContent(v string) bool {
+	for {
+		open := strings.IndexByte(v, '(')
+		if open < 0 {
+			return false
+		}
+		name := strings.TrimSpace(v[:open])
+		end := matchingParen(v, open)
+		if end < 0 {
+			return false
+		}
+		inner := v[open+1 : end]
+		args := SplitFields(inner)
+		if strings.Contains(inner, ",") {
+			args = SplitTopLevel(inner, ',')
+		}
+		for i := range args {
+			args[i] = strings.TrimSpace(args[i])
+		}
+		switch name {
+		case "translate", "translatex", "translatey", "translate3d":
+			for _, arg := range args {
+				if arg == "" {
+					continue
+				}
+				if strings.HasSuffix(arg, "%") {
+					if n, err := strconv.ParseFloat(strings.TrimSuffix(arg, "%"), 64); err == nil && n <= -100 {
+						return true
+					}
+					continue
+				}
+				num := arg
+				for _, unit := range []string{"vmin", "vmax", "rem", "px", "em", "vh", "vw", "pt", "cm", "mm"} {
+					if strings.HasSuffix(num, unit) {
+						num = strings.TrimSuffix(num, unit)
+						break
+					}
+				}
+				if n, err := strconv.ParseFloat(strings.TrimSpace(num), 64); err == nil && n <= -1000 {
+					return true
+				}
+			}
+		case "scale", "scalex", "scaley":
+			if len(args) > 0 {
+				if n, err := strconv.ParseFloat(args[0], 64); err == nil && n == 0 {
+					return true
+				}
+			}
+		}
+		v = v[end+1:]
+	}
+}
+
 func isBorderStyle(s string) bool {
 	switch strings.ToLower(s) {
 	case "none", "hidden", "solid", "dashed", "dotted", "double",
@@ -1033,9 +1089,9 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 		}
 	case "transform":
 		// Content moved fully off-screen (common for cloned fixed navs and
-		// closed drawers) should not take part in layout.
-		if strings.Contains(lower, "translatey(-") || strings.Contains(lower, "translatex(-") ||
-			strings.Contains(lower, "scale(0") {
+		// closed drawers) should not take part in layout. Centring transforms
+		// such as translate(-50%, -50%) and translateX(-50%) stay visible.
+		if transformHidesContent(lower) {
 			st.Hidden = true
 		}
 	case "opacity":
