@@ -49,8 +49,9 @@ agreement, the non-negotiable constraints and the change protocol.
   inflating it.
 - **Overflow clipping:** a box with `overflow:hidden`, `clip`, `auto` or
   `scroll` (including the `hidden auto` shorthand) clips descendant fragments
-  to its content box. Text and images that only partially fit are dropped;
-  fills and link boxes are trimmed. Absolutely positioned descendants are
+  to its content box. Text that only partially fits is dropped; images are
+  trimmed to the visible slice so cropped tiles keep their bitmap and click
+  target; fills and link boxes are trimmed. Absolutely positioned descendants are
   laid out in the later pass and are not clipped. This keeps scrollable panels
   with `max-height` from painting over following content.
 - **Positioning:** `position:relative` and `position:absolute` are supported.

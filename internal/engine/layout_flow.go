@@ -429,27 +429,40 @@ func (l *Layouter) clipFragments(start int, r Rect) {
 		if f.Y+f.H <= r.Y || f.Y >= bottom || f.X+f.W <= r.X || f.X >= right {
 			continue
 		}
-		if f.Kind == FragText || f.Kind == FragImage {
-			// Glyphs and bitmaps cannot be cut cleanly; keep only the parts
-			// that fit entirely inside the clip box.
+		if f.Kind == FragText {
+			// Glyphs cannot be cut cleanly; keep only the lines that fit
+			// entirely inside the clip box.
 			if f.Y < r.Y || f.Y+f.H > bottom {
 				continue
 			}
 			if f.X < r.X {
-				if f.Kind == FragImage {
-					continue
-				}
 				cut := r.X - f.X
 				f.Text = trimTextLeft(f.Text, cut)
 				f.X = r.X
 				f.W -= cut
 			}
 			if f.X+f.W > right {
-				if f.Kind == FragImage {
-					continue
-				}
 				f.W = right - f.X
 				f.Text = textwidth.Truncate(f.Text, f.W)
+			}
+		} else if f.Kind == FragImage {
+			// An image inside an overflow box is clipped, not discarded: keep
+			// the visible slice so a fixed-size tile can crop its bitmap.
+			if f.Y < r.Y {
+				cut := r.Y - f.Y
+				f.Y = r.Y
+				f.H -= cut
+			}
+			if f.Y+f.H > bottom {
+				f.H = bottom - f.Y
+			}
+			if f.X < r.X {
+				cut := r.X - f.X
+				f.X = r.X
+				f.W -= cut
+			}
+			if f.X+f.W > right {
+				f.W = right - f.X
 			}
 		} else {
 			if f.Y < r.Y {

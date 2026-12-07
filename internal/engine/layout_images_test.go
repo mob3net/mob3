@@ -437,3 +437,37 @@ func TestMissingLinkedImageUsesWholePlaceholderAsLink(t *testing.T) {
 	}
 	t.Fatalf("link rects = %+v, want the full placeholder box", ly.Links[0].Rects)
 }
+
+func TestOverflowClipKeepsImageSlice(t *testing.T) {
+	root := ParseHTML(`<html><body>
+<div style="width:10em;height:4em;overflow:hidden"><img style="width:100%;height:auto" src="x"></div>
+</body></html>`)
+	img := image.NewRGBA(image.Rect(0, 0, 16, 32))
+	for y := 0; y < 32; y++ {
+		for x := 0; x < 16; x++ {
+			img.Set(x, y, color.RGBA{R: uint8(x * 16), G: uint8(y * 8), B: 120, A: 255})
+		}
+	}
+	root.FindAll(func(n *Node) bool {
+		if n.Tag == "img" {
+			n.Img = img
+			n.ImgSrc = "x"
+		}
+		return false
+	})
+	ly := BuildLayoutViewportDeadline(root, ParseStylesheet(`body{margin:0}`), 40, 10, false, time.Time{})
+	for i := range ly.Frags {
+		f := &ly.Frags[i]
+		if f.Kind != FragImage {
+			continue
+		}
+		if f.H < 1 || f.H > 4 {
+			t.Fatalf("clipped image height = %d, want 1..4 rows", f.H)
+		}
+		if f.W < 1 {
+			t.Fatalf("clipped image width = %d", f.W)
+		}
+		return
+	}
+	t.Fatal("overflow clip dropped the image fragment")
+}
