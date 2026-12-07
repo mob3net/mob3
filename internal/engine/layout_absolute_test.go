@@ -257,3 +257,30 @@ func TestAbsoluteChildOfShiftedAbsoluteBox(t *testing.T) {
 	}
 	t.Fatal("absolute child text missing")
 }
+
+func TestInsetStretchesBetweenOffsets(t *testing.T) {
+	ly := build(`<div style="position:relative;height:80px;background:#eee">`+
+		`<div style="position:absolute;inset:0;background:#ff0000"></div></div>`, 30)
+	red := RGB(0xff, 0, 0)
+	for _, f := range ly.Frags {
+		if f.Kind == FragFill && f.Color == red {
+			if f.X != 0 || f.Y != 0 || f.W != 30 || f.H != 5 {
+				t.Fatalf("inset:0 box = %+v, want x=0 y=0 w=30 h=5", f)
+			}
+			return
+		}
+	}
+	t.Fatal("no inset:0 background fragment")
+}
+
+func TestInsetLogicalOffsets(t *testing.T) {
+	ly := build(`<div style="position:relative;height:80px">`+
+		`<div style="position:absolute;inset-block-start:32px;inset-inline-start:24px">mark</div></div>`, 40)
+	mark := textFrag(ly, "mark")
+	if mark == nil {
+		t.Fatal("missing absolute fragment")
+	}
+	if mark.X != 3 || mark.Y != 2 {
+		t.Fatalf("logical inset position = (%d,%d), want (3,2)", mark.X, mark.Y)
+	}
+}

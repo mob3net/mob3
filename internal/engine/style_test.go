@@ -81,6 +81,39 @@ func TestLogicalBoxProperties(t *testing.T) {
 	}
 }
 
+func TestInsetShorthands(t *testing.T) {
+	doc := ParseHTML(`<p id="a" style="inset: 4px 8px 12px 16px">a</p>` +
+		`<p id="b" style="inset: 2px 3px">b</p>` +
+		`<p id="c" style="inset-block: 5px 6px; inset-inline: 7px 8px">c</p>` +
+		`<p id="d" style="inset-block-start: 9px; inset-inline-end: 10px">d</p>` +
+		`<p id="e" style="inset: 1px; left: 11px">e</p>` +
+		`<p id="f" style="inset: auto">f</p>`)
+	styles := newStyleEngine(nil, 0).computeAll(doc)
+	byID := map[string]*Style{}
+	for _, n := range doc.FindAll(func(n *Node) bool { return n.HasAttr("id") }) {
+		byID[n.Attr("id")] = styles[n]
+	}
+	get := func(id string) *Style { return byID[id] }
+	if st := get("a"); st.Top.V != 4 || st.Right.V != 8 || st.Bottom.V != 12 || st.Left.V != 16 {
+		t.Fatalf("inset four values = %+v", st)
+	}
+	if st := get("b"); st.Top.V != 2 || st.Right.V != 3 || st.Bottom.V != 2 || st.Left.V != 3 {
+		t.Fatalf("inset two values = %+v", st)
+	}
+	if st := get("c"); st.Top.V != 5 || st.Right.V != 8 || st.Bottom.V != 6 || st.Left.V != 7 {
+		t.Fatalf("logical inset shorthands = %+v", st)
+	}
+	if st := get("d"); st.Top.V != 9 || st.Right.V != 10 {
+		t.Fatalf("logical inset longhands = %+v", st)
+	}
+	if st := get("e"); st.Left.V != 11 || st.Top.V != 1 {
+		t.Fatalf("longhand did not override inset shorthand = %+v", st)
+	}
+	if st := get("f"); !st.Top.Auto || st.Top.Set {
+		t.Fatalf("inset auto = %+v", st.Top)
+	}
+}
+
 func TestCSSVariables(t *testing.T) {
 	doc := ParseHTML(`<html><body>
 <div id="a" class="a"></div>

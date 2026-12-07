@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+body { font-size: 16px; margin: 0; padding: 8px; }
+.frame { position: relative; height: 64px; border: 1px solid #999; margin-bottom: 8px; }
+.fill { position: absolute; inset: 8px; border: 1px solid #333; }
+.two-value { position: absolute; inset: 8px 32px; border: 1px solid #333; }
+.logical { position: absolute; inset-block-start: 16px; inset-inline-start: 24px; }
+.corner { position: absolute; inset-block-end: 0; inset-inline-end: 0; }
+</style>
+</head>
+<body>
+<div class="frame"><div class="fill">fill</div></div>
+<div class="frame"><div class="two-value">two value inset</div></div>
+<div class="frame"><div class="logical">logical start</div></div>
+<div class="frame"><div class="corner">corner</div></div>
+</body>
+</html>

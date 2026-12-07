@@ -57,8 +57,12 @@ agreement, the non-negotiable constraints and the change protocol.
 - **Positioning:** `position:relative` and `position:absolute` are supported.
   Absolute boxes are taken out of flow and resolved against the nearest
   positioned ancestor's padding box, falling back to the page for root-level
-  elements. `top`/`right`/`bottom`/`left` (including percentages) are honoured;
-  auto width shrinks to fit, left+right stretches width, and top+bottom with
+  elements. `top`/`right`/`bottom`/`left` (including percentages) are honoured,
+  and the `inset` shorthand plus `inset-block`/`inset-inline` and their
+  start/end longhands write the same four offsets, so `inset:0` stretches an
+  overlay to the padding box. Layout is left-to-right, so block-start is top,
+  block-end is bottom, inline-start is left and inline-end is right.
+  `auto` width shrinks to fit, left+right stretches width, and top+bottom with
   auto height stretch vertically. Absolute boxes paint above in-flow content in
   tree order, and their fragments feed link rectangles, find and dark mode
   normally. Relative offsets shift a block and its painted subtree without

@@ -313,6 +313,47 @@ func setSides(dst *[4]Length, fields []string, fontPx float64) {
 	}
 }
 
+// insetSide returns the offset field for a side index in top, right, bottom,
+// left order.
+func (st *Style) insetSide(i int) *Length {
+	switch i {
+	case 0:
+		return &st.Top
+	case 1:
+		return &st.Right
+	case 2:
+		return &st.Bottom
+	default:
+		return &st.Left
+	}
+}
+
+// setInsetSides applies the inset, inset-block and inset-inline shorthands.
+// The order names the sides the shorthand writes in value order: all four for
+// inset (top, right, bottom, left) and the start/end pair for the logical
+// forms. Layout stays left-to-right, so inline-start is left and block-start
+// is top.
+func setInsetSides(st *Style, fields []string, order []int) {
+	if len(fields) == 0 {
+		return
+	}
+	if len(order) == 2 {
+		first := ParseLength(fields[0], st.FontSize)
+		second := first
+		if len(fields) > 1 {
+			second = ParseLength(fields[1], st.FontSize)
+		}
+		*st.insetSide(order[0]) = first
+		*st.insetSide(order[1]) = second
+		return
+	}
+	var sides [4]Length
+	setSides(&sides, fields, st.FontSize)
+	for i, side := range order {
+		*st.insetSide(side) = sides[i]
+	}
+}
+
 func isBorderStyle(s string) bool {
 	switch strings.ToLower(s) {
 	case "none", "hidden", "solid", "dashed", "dotted", "double",
@@ -1036,6 +1077,20 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 		case "left":
 			st.Left = l
 		}
+	case "inset":
+		setInsetSides(st, SplitFields(val), []int{0, 1, 2, 3})
+	case "inset-block":
+		setInsetSides(st, SplitFields(val), []int{0, 2})
+	case "inset-inline":
+		setInsetSides(st, SplitFields(val), []int{3, 1})
+	case "inset-block-start":
+		st.Top = ParseLength(val, st.FontSize)
+	case "inset-block-end":
+		st.Bottom = ParseLength(val, st.FontSize)
+	case "inset-inline-start":
+		st.Left = ParseLength(val, st.FontSize)
+	case "inset-inline-end":
+		st.Right = ParseLength(val, st.FontSize)
 	case "clip", "clip-path":
 		st.Clip = lower
 	}
