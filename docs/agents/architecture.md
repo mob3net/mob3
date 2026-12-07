@@ -351,7 +351,8 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/chrome.go` | Normal-page header/footer layout from `protocol.State`, header/footer hit regions, `ContentBounds` (the front-end-owned content rectangle) and the scrollbar painter hook. A focused page form still sends keys through the engine but does not hand it chrome. |
 | `internal/frontend/toolbar_mode.go` | Browser-wide minimal-toolbar switch: hides the navigation, help/config/profile, zoom and download controls while keeping the tab strip and URL row. |
 | `internal/frontend/menu.go` | View/graphics/zoom menu state and input, full-screen dimmed choice box, row/close hit regions. |
-| `internal/frontend/config.go` | Front-end Config window: fixed mutable-row definitions, engine value snapshots, inline text editing, immediate toggles/choices, the multiline Theme JSON editor (live apply, reset, copy), layout and drawing. |
+| `internal/frontend/config.go` | Front-end Config window: fixed mutable-row definitions, engine value snapshots, inline text editing, immediate toggles/choices, the shared multiline JSON editor (live apply, reset, copy), layout and drawing. |
+| `internal/frontend/config_editor.go` | Shared Config JSON editor target and state, so the Theme and Keys documents use one editor implementation. |
 | `internal/frontend/profile.go` | Front-end profile window: `ProfileControl` seam, action rows, confirmed clear-history/clear-cookies/clear-storage/delete actions, masked password steps, confirmations, layout and drawing. The app owns the file and the crypto. |
 | `internal/frontend/dialog.go` | JS alert/confirm/prompt state and input, modal layout, prompt editing and answer routing. |
 | `internal/frontend/select.go` | Page select popup state and input, layout and `SelectResult` answer. |

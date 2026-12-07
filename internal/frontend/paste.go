@@ -114,9 +114,9 @@ func (w *configOverlay) pasteText(l *Tab, text string) bool {
 	if !w.configActive {
 		return false
 	}
-	if w.themeEditing {
-		w.insertThemeText(l, themePasteText(text))
-		w.ensureThemeCursor(l)
+	if w.editor != nil {
+		w.insertEditorText(l, editorPasteText(text))
+		w.ensureEditorCursor(l)
 		w.sync(l)
 		return true
 	}

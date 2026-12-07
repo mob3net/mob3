@@ -107,7 +107,7 @@ func TestConfigThemeEditorAppliesValidJSON(t *testing.T) {
 		t.Fatalf("theme row = %q", got)
 	}
 	loop.handleShellKey("enter")
-	if !loop.configOverlay.themeEditing || !loop.configView.ThemeEditor {
+	if loop.configOverlay.editor == nil || !loop.configView.Editor {
 		t.Fatal("theme editor did not open")
 	}
 
@@ -120,31 +120,31 @@ func TestConfigThemeEditorAppliesValidJSON(t *testing.T) {
 	for _, r := range raw {
 		loop.handleShellKey(string(r))
 	}
-	if string(loop.configOverlay.themeRunes) != raw {
-		t.Fatalf("editor text = %q", string(loop.configOverlay.themeRunes))
+	if string(loop.configOverlay.editor.runes) != raw {
+		t.Fatalf("editor text = %q", string(loop.configOverlay.editor.runes))
 	}
 	if applied.Name != "" {
 		t.Fatalf("theme applied before Esc: %+v", applied)
 	}
 	loop.handleShellKey("esc")
-	if loop.configOverlay.themeEditing {
+	if loop.configOverlay.editor != nil {
 		t.Fatal("valid theme did not leave the editor")
 	}
-	if loop.configView.ThemeErr != "" {
-		t.Fatalf("theme error = %q", loop.configView.ThemeErr)
+	if loop.configView.EditorErr != "" {
+		t.Fatalf("theme error = %q", loop.configView.EditorErr)
 	}
 	if applied.Name != "Test" || applied.Palette.Engine.PageBG != (protocol.Color{R: 1, G: 2, B: 3, A: 255, Set: true}) {
 		t.Fatalf("applied theme = %+v", applied)
 	}
 
 	loop.configOverlay.openThemeEditor(loop)
-	loop.configOverlay.themeRunes = []rune(`{"version":1,"colors":{`)
-	loop.configOverlay.themeCursor = len(loop.configOverlay.themeRunes)
+	loop.configOverlay.editor.runes = []rune(`{"version":1,"colors":{`)
+	loop.configOverlay.editor.cursor = len(loop.configOverlay.editor.runes)
 	loop.handleShellKey("esc")
-	if !loop.configOverlay.themeEditing {
+	if loop.configOverlay.editor == nil {
 		t.Fatal("invalid theme closed the editor")
 	}
-	if loop.configOverlay.themeErr == "" {
+	if loop.configOverlay.editor.err == "" {
 		t.Fatal("invalid JSON did not set an error")
 	}
 }
@@ -288,7 +288,7 @@ func TestConfigMouseThemeRowOpensEditor(t *testing.T) {
 	}
 	row := layout.Rects[9]
 	loop.handleChromeMouse(MouseEvent{X: row.X + 1, Y: row.Y + 1, Press: true})
-	if !loop.configOverlay.themeEditing || !loop.configView.ThemeEditor {
+	if loop.configOverlay.editor == nil || !loop.configView.Editor {
 		t.Fatal("clicking Theme did not open the editor")
 	}
 }
@@ -356,7 +356,7 @@ func TestConfigThemeEditorPasteAppliesOnEsc(t *testing.T) {
 	if _, err := loop.handleInput("paste:" + raw); err != nil {
 		t.Fatal(err)
 	}
-	if got := string(loop.configOverlay.themeRunes); got != raw {
+	if got := string(loop.configOverlay.editor.runes); got != raw {
 		t.Fatalf("pasted text = %q", got)
 	}
 	if applied.Name != "" {

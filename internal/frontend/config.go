@@ -94,13 +94,14 @@ type ConfigView struct {
 	Err           string
 	Loading       bool
 
-	ThemeEditor    bool
-	ThemeText      string
-	ThemeCursor    int
-	ThemeTop       int
-	ThemeErr       string
-	ThemeName      string
-	ThemeSelectAll bool
+	Editor          bool
+	EditorTitle     string
+	EditorText      string
+	EditorCursor    int
+	EditorTop       int
+	EditorErr       string
+	EditorName      string
+	EditorSelectAll bool
 }
 
 // configOverlay is the front-end-owned settings window.
@@ -117,13 +118,8 @@ type configOverlay struct {
 	configBase      protocol.State
 	configView      ConfigView
 
-	themeEditing   bool
-	themeRunes     []rune
-	themeCursor    int
-	themeTop       int
-	themeErr       string
-	themeName      string
-	themeSelectAll bool
+	editor      *jsonEditor
+	themeEditor jsonEditor
 }
 
 func (w *configOverlay) isOpen() bool       { return w.configActive }
@@ -131,10 +127,9 @@ func (w *configOverlay) layer() windowLayer { return layerConfig }
 func (w *configOverlay) persistent() bool   { return false }
 
 func (w *configOverlay) reset(l *Tab) {
-	w.stopThemeEditing(l)
+	w.stopEditor(l)
 	w.configActive = false
 	w.configEditing = false
-	w.themeEditing = false
 	if l.Presenter != nil {
 		l.Presenter.SetConfig(nil)
 	}
@@ -160,8 +155,7 @@ func (w *configOverlay) start(l *Tab) {
 	w.configTop = 0
 	w.configEditing = false
 	w.configErr = ""
-	w.themeEditing = false
-	w.themeErr = ""
+	w.editor = nil
 	w.configBase = l.State.Page
 	w.sync(l)
 	l.setFrontendOverlay(true)
@@ -190,10 +184,9 @@ func (w *configOverlay) close(l *Tab) {
 	if !w.configActive {
 		return
 	}
-	w.stopThemeEditing(l)
+	w.stopEditor(l)
 	w.configActive = false
 	w.configEditing = false
-	w.themeEditing = false
 	l.State.Page = w.configBase
 	if l.Presenter != nil {
 		l.Presenter.SetConfig(nil)
@@ -241,15 +234,16 @@ func (w *configOverlay) applyConfigState(l *Tab, st protocol.ConfigState) {
 }
 
 func (w *configOverlay) buildView() {
-	if w.themeEditing {
+	if w.editor != nil {
 		w.configView = ConfigView{
-			ThemeEditor:    true,
-			ThemeText:      string(w.themeRunes),
-			ThemeCursor:    w.themeCursor,
-			ThemeTop:       w.themeTop,
-			ThemeErr:       w.themeErr,
-			ThemeName:      w.themeName,
-			ThemeSelectAll: w.themeSelectAll,
+			Editor:          true,
+			EditorTitle:     w.editorTitle(),
+			EditorText:      string(w.editor.runes),
+			EditorCursor:    w.editor.cursor,
+			EditorTop:       w.editor.top,
+			EditorErr:       w.editor.err,
+			EditorName:      w.editor.name,
+			EditorSelectAll: w.editor.selectAll,
 		}
 		return
 	}
@@ -446,14 +440,14 @@ func (l *Tab) noteSetting(field protocol.ConfigField, value string) {
 }
 
 func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
-	if w.themeEditing {
+	if w.editor != nil {
 		if strings.HasPrefix(k, "paste:") {
-			w.insertThemeText(l, themePasteText(strings.TrimPrefix(k, "paste:")))
-			w.ensureThemeCursor(l)
+			w.insertEditorText(l, editorPasteText(strings.TrimPrefix(k, "paste:")))
+			w.ensureEditorCursor(l)
 			w.sync(l)
 			return true, false
 		}
-		return w.handleThemeKey(l, k)
+		return w.handleEditorKey(l, k)
 	}
 	if w.configEditing {
 		switch k {
@@ -519,27 +513,44 @@ func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 }
 
 func (w *configOverlay) openThemeEditor(l *Tab) {
-	w.themeEditing = true
-	w.themeRunes = []rune(currentThemeJSON)
-	w.themeCursor = len(w.themeRunes)
-	w.themeTop = 0
-	w.themeErr = ""
-	w.themeName = currentTheme.Name
-	w.themeSelectAll = false
-	w.ensureThemeCursor(l)
+	w.openEditor(l, &w.themeEditor, editorTheme, string(currentThemeJSON), currentTheme.Name)
+}
+
+func (w *configOverlay) openEditor(l *Tab, editor *jsonEditor, target configEditorTarget, text, name string) {
+	editor.target = target
+	editor.runes = []rune(text)
+	editor.cursor = len(editor.runes)
+	editor.top = 0
+	editor.err = ""
+	editor.name = name
+	editor.selectAll = false
+	w.editor = editor
+	w.ensureEditorCursor(l)
 	w.sync(l)
 }
 
-func (w *configOverlay) stopThemeEditing(l *Tab) {
-	if !w.themeEditing {
-		return
-	}
-	w.themeEditing = false
+func (w *configOverlay) stopEditor(l *Tab) {
+	w.editor = nil
 }
 
-// themePasteText keeps JSON line breaks and turns tabs into spaces; other
+func (w *configOverlay) editorTitle() string {
+	if w.editor == nil {
+		return ""
+	}
+	title := " Theme"
+	switch w.editor.target {
+	case editorKeys:
+		title = " Keys"
+	}
+	if w.editor.name != "" {
+		title += " — " + protocol.StripControls(w.editor.name)
+	}
+	return title
+}
+
+// editorPasteText keeps JSON line breaks and turns tabs into spaces; other
 // terminal controls are dropped.
-func themePasteText(text string) string {
+func editorPasteText(text string) string {
 	var b strings.Builder
 	for _, r := range text {
 		switch {
@@ -556,167 +567,170 @@ func themePasteText(text string) string {
 	return b.String()
 }
 
-func (w *configOverlay) handleThemeKey(l *Tab, k string) (handled, quit bool) {
+func (w *configOverlay) handleEditorKey(l *Tab, k string) (handled, quit bool) {
 	switch k {
 	case "esc":
-		if !w.applyThemeText(l) {
-			w.ensureThemeCursor(l)
+		if !w.applyEditorText(l) {
+			w.ensureEditorCursor(l)
 			w.sync(l)
 			return true, false
 		}
-		w.stopThemeEditing(l)
+		w.stopEditor(l)
 		w.sync(l)
 		return true, false
 	case "ctrl-c":
-		w.stopThemeEditing(l)
+		w.stopEditor(l)
 		w.sync(l)
 		return true, false
 	case "ctrl-a":
-		w.themeSelectAll = true
+		w.editor.selectAll = true
 	case "ctrl-r":
-		w.themeRunes = []rune(defaultThemeJSON())
-		w.themeCursor = len(w.themeRunes)
-		w.themeTop = 0
-		w.themeSelectAll = false
-		w.themeErr = ""
-		w.applyThemeText(l)
-		w.ensureThemeCursor(l)
+		w.editor.runes = []rune(defaultThemeJSON())
+		w.editor.cursor = len(w.editor.runes)
+		w.editor.top = 0
+		w.editor.selectAll = false
+		w.editor.err = ""
+		w.applyEditorText(l)
+		w.ensureEditorCursor(l)
 		w.sync(l)
 		return true, false
 	case "ctrl-y":
 		if l.State.Clipboard == nil {
 			l.clipboardUnavailable()
-		} else if _, err := l.State.Clipboard.Write([]byte(OSC52(string(w.themeRunes)))); err != nil {
+		} else if _, err := l.State.Clipboard.Write([]byte(OSC52(string(w.editor.runes)))); err != nil {
 			l.clipboardUnavailable()
 		} else {
 			l.showStatus("Theme JSON copied")
 		}
 		return true, false
 	case "left":
-		w.themeSelectAll = false
-		if w.themeCursor > 0 {
-			w.themeCursor--
+		w.editor.selectAll = false
+		if w.editor.cursor > 0 {
+			w.editor.cursor--
 		}
 	case "right":
-		w.themeSelectAll = false
-		if w.themeCursor < len(w.themeRunes) {
-			w.themeCursor++
+		w.editor.selectAll = false
+		if w.editor.cursor < len(w.editor.runes) {
+			w.editor.cursor++
 		}
 	case "home":
-		w.themeSelectAll = false
-		w.themeCursor = themeLineStart(w.themeRunes, w.themeCursor)
+		w.editor.selectAll = false
+		w.editor.cursor = themeLineStart(w.editor.runes, w.editor.cursor)
 	case "end":
-		w.themeSelectAll = false
-		w.themeCursor = themeLineEnd(w.themeRunes, w.themeCursor)
+		w.editor.selectAll = false
+		w.editor.cursor = themeLineEnd(w.editor.runes, w.editor.cursor)
 	case "up":
-		w.themeSelectAll = false
-		w.themeCursor = themeMoveLine(w.themeRunes, w.themeCursor, -1)
+		w.editor.selectAll = false
+		w.editor.cursor = themeMoveLine(w.editor.runes, w.editor.cursor, -1)
 	case "down":
-		w.themeSelectAll = false
-		w.themeCursor = themeMoveLine(w.themeRunes, w.themeCursor, 1)
+		w.editor.selectAll = false
+		w.editor.cursor = themeMoveLine(w.editor.runes, w.editor.cursor, 1)
 	case "pageup":
-		w.themeSelectAll = false
-		w.themeCursor = themeMoveLine(w.themeRunes, w.themeCursor, -themeVisibleRows(l.State.Page))
+		w.editor.selectAll = false
+		w.editor.cursor = themeMoveLine(w.editor.runes, w.editor.cursor, -themeVisibleRows(l.State.Page))
 	case "pagedown":
-		w.themeSelectAll = false
-		w.themeCursor = themeMoveLine(w.themeRunes, w.themeCursor, themeVisibleRows(l.State.Page))
+		w.editor.selectAll = false
+		w.editor.cursor = themeMoveLine(w.editor.runes, w.editor.cursor, themeVisibleRows(l.State.Page))
 	case "backspace":
-		if w.themeSelectAll {
-			w.themeRunes = nil
-			w.themeCursor = 0
-			w.themeSelectAll = false
-			w.themeErr = ""
-		} else if w.themeCursor > 0 {
-			w.themeRunes = append(w.themeRunes[:w.themeCursor-1], w.themeRunes[w.themeCursor:]...)
-			w.themeCursor--
-			w.themeErr = ""
+		if w.editor.selectAll {
+			w.editor.runes = nil
+			w.editor.cursor = 0
+			w.editor.selectAll = false
+			w.editor.err = ""
+		} else if w.editor.cursor > 0 {
+			w.editor.runes = append(w.editor.runes[:w.editor.cursor-1], w.editor.runes[w.editor.cursor:]...)
+			w.editor.cursor--
+			w.editor.err = ""
 		}
 	case "delete":
-		if w.themeSelectAll {
-			w.themeRunes = nil
-			w.themeCursor = 0
-			w.themeSelectAll = false
-			w.themeErr = ""
-		} else if w.themeCursor < len(w.themeRunes) {
-			w.themeRunes = append(w.themeRunes[:w.themeCursor], w.themeRunes[w.themeCursor+1:]...)
-			w.themeErr = ""
+		if w.editor.selectAll {
+			w.editor.runes = nil
+			w.editor.cursor = 0
+			w.editor.selectAll = false
+			w.editor.err = ""
+		} else if w.editor.cursor < len(w.editor.runes) {
+			w.editor.runes = append(w.editor.runes[:w.editor.cursor], w.editor.runes[w.editor.cursor+1:]...)
+			w.editor.err = ""
 		}
 	case "enter":
-		w.insertThemeRune(l, '\n')
+		w.insertEditorRune(l, '\n')
 	case "tab":
-		w.insertThemeText(l, "  ")
+		w.insertEditorText(l, "  ")
 	case "ctrl-space":
-		w.insertThemeRune(l, ' ')
+		w.insertEditorRune(l, ' ')
 	default:
 		if runes := []rune(k); len(runes) == 1 {
-			w.insertThemeRune(l, runes[0])
+			w.insertEditorRune(l, runes[0])
 		}
 	}
-	w.ensureThemeCursor(l)
+	w.ensureEditorCursor(l)
 	w.sync(l)
 	return true, false
 }
 
-func (w *configOverlay) insertThemeRune(l *Tab, r rune) {
-	if w.themeSelectAll {
-		w.themeRunes = nil
-		w.themeCursor = 0
-		w.themeTop = 0
-		w.themeSelectAll = false
+func (w *configOverlay) insertEditorRune(l *Tab, r rune) {
+	if w.editor.selectAll {
+		w.editor.runes = nil
+		w.editor.cursor = 0
+		w.editor.top = 0
+		w.editor.selectAll = false
 	}
-	w.themeRunes = append(w.themeRunes, 0)
-	copy(w.themeRunes[w.themeCursor+1:], w.themeRunes[w.themeCursor:])
-	w.themeRunes[w.themeCursor] = r
-	w.themeCursor++
-	w.themeErr = ""
+	w.editor.runes = append(w.editor.runes, 0)
+	copy(w.editor.runes[w.editor.cursor+1:], w.editor.runes[w.editor.cursor:])
+	w.editor.runes[w.editor.cursor] = r
+	w.editor.cursor++
+	w.editor.err = ""
 }
 
-func (w *configOverlay) insertThemeText(l *Tab, text string) {
+func (w *configOverlay) insertEditorText(l *Tab, text string) {
 	runes := []rune(text)
 	if len(runes) == 0 {
 		return
 	}
-	if w.themeSelectAll {
-		w.themeRunes = nil
-		w.themeCursor = 0
-		w.themeTop = 0
-		w.themeSelectAll = false
+	if w.editor.selectAll {
+		w.editor.runes = nil
+		w.editor.cursor = 0
+		w.editor.top = 0
+		w.editor.selectAll = false
 	}
-	w.themeRunes = append(w.themeRunes, make([]rune, len(runes))...)
-	copy(w.themeRunes[w.themeCursor+len(runes):], w.themeRunes[w.themeCursor:])
-	copy(w.themeRunes[w.themeCursor:], runes)
-	w.themeCursor += len(runes)
-	w.themeErr = ""
+	w.editor.runes = append(w.editor.runes, make([]rune, len(runes))...)
+	copy(w.editor.runes[w.editor.cursor+len(runes):], w.editor.runes[w.editor.cursor:])
+	copy(w.editor.runes[w.editor.cursor:], runes)
+	w.editor.cursor += len(runes)
+	w.editor.err = ""
 }
 
-func (w *configOverlay) applyThemeText(l *Tab) bool {
-	text := string(w.themeRunes)
-	parsed, err := theme.Parse([]byte(text))
-	if err != nil {
-		w.themeErr = err.Error()
-		return false
-	}
-	w.themeErr = ""
-	w.themeName = parsed.Name
-	if l.ThemeChanged != nil {
-		l.ThemeChanged(parsed, text)
-	} else {
-		SetTheme(parsed, text)
+func (w *configOverlay) applyEditorText(l *Tab) bool {
+	text := string(w.editor.runes)
+	switch w.editor.target {
+	case editorTheme:
+		parsed, err := theme.Parse([]byte(text))
+		if err != nil {
+			w.editor.err = err.Error()
+			return false
+		}
+		w.editor.err = ""
+		w.editor.name = parsed.Name
+		if l.ThemeChanged != nil {
+			l.ThemeChanged(parsed, text)
+		} else {
+			SetTheme(parsed, text)
+		}
 	}
 	return true
 }
 
-func (w *configOverlay) ensureThemeCursor(l *Tab) {
-	line, _ := themeLineCol(w.themeRunes, w.themeCursor)
+func (w *configOverlay) ensureEditorCursor(l *Tab) {
+	line, _ := themeLineCol(w.editor.runes, w.editor.cursor)
 	visible := themeVisibleRows(l.State.Page)
-	if line < w.themeTop {
-		w.themeTop = line
+	if line < w.editor.top {
+		w.editor.top = line
 	}
-	if line >= w.themeTop+visible {
-		w.themeTop = line - visible + 1
+	if line >= w.editor.top+visible {
+		w.editor.top = line - visible + 1
 	}
-	if w.themeTop < 0 {
-		w.themeTop = 0
+	if w.editor.top < 0 {
+		w.editor.top = 0
 	}
 }
 
@@ -787,17 +801,17 @@ func themeMoveLine(runes []rune, cursor, delta int) int {
 	return start + col
 }
 
-// themeCursorAt maps a click in the theme editor text area to a rune cursor.
+// themeCursorAt maps a click in the JSON editor text area to a rune cursor.
 func (w *configOverlay) themeCursorAt(g themeEditorGeometry, x, y int) int {
-	lines := strings.Split(string(w.themeRunes), "\n")
-	lineIndex := w.themeTop + y - g.textY
+	lines := strings.Split(string(w.editor.runes), "\n")
+	lineIndex := w.editor.top + y - g.textY
 	if lineIndex < 0 {
 		lineIndex = 0
 	}
 	if lineIndex >= len(lines) {
 		lineIndex = len(lines) - 1
 	}
-	cursorLine, cursorCol := themeLineCol(w.themeRunes, w.themeCursor)
+	cursorLine, cursorCol := themeLineCol(w.editor.runes, w.editor.cursor)
 	left := 0
 	if lineIndex == cursorLine && cursorCol >= g.textW {
 		left = cursorCol - g.textW + 1
@@ -827,19 +841,19 @@ func (w *configOverlay) themeCursorAt(g themeEditorGeometry, x, y int) int {
 }
 
 func (w *configOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
-	if w.themeEditing {
+	if w.editor != nil {
 		if ev.Wheel != 0 {
-			w.themeTop += ev.Wheel * 3
-			lines := len(strings.Split(string(w.themeRunes), "\n"))
+			w.editor.top += ev.Wheel * 3
+			lines := len(strings.Split(string(w.editor.runes), "\n"))
 			maxTop := lines - themeVisibleRows(l.State.Page)
 			if maxTop < 0 {
 				maxTop = 0
 			}
-			if w.themeTop < 0 {
-				w.themeTop = 0
+			if w.editor.top < 0 {
+				w.editor.top = 0
 			}
-			if w.themeTop > maxTop {
-				w.themeTop = maxTop
+			if w.editor.top > maxTop {
+				w.editor.top = maxTop
 			}
 			w.sync(l)
 			return true
@@ -853,9 +867,9 @@ func (w *configOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 			y < g.textY || y >= g.textY+g.rows {
 			return true
 		}
-		w.themeCursor = w.themeCursorAt(g, x, y)
-		w.themeSelectAll = false
-		w.ensureThemeCursor(l)
+		w.editor.cursor = w.themeCursorAt(g, x, y)
+		w.editor.selectAll = false
+		w.ensureEditorCursor(l)
 		w.sync(l)
 		return true
 	}
@@ -1033,14 +1047,14 @@ func themeEditorGeometryFor(st protocol.State) themeEditorGeometry {
 	}
 }
 
-func drawThemeEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout {
+func drawDocumentEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout {
 	g := themeEditorGeometryFor(st)
 	if c == nil || v == nil || !g.ok {
 		return ConfigLayout{}
 	}
-	title := " Theme"
-	if v.ThemeName != "" {
-		title = " Theme — " + protocol.StripControls(v.ThemeName)
+	title := v.EditorTitle
+	if title == "" {
+		title = " Editor"
 	}
 	layout := ConfigLayout{
 		Title: title, BoxX: g.boxX, BoxY: g.boxY, BoxW: g.boxW, BoxH: g.boxH,
@@ -1054,10 +1068,10 @@ func drawThemeEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLa
 
 	textX, textY := g.textX, g.textY
 	textW, rows := g.textW, g.rows
-	runes := []rune(v.ThemeText)
+	runes := []rune(v.EditorText)
 	lines := strings.Split(string(runes), "\n")
-	cursorLine, cursorCol := themeLineCol(runes, v.ThemeCursor)
-	top := v.ThemeTop
+	cursorLine, cursorCol := themeLineCol(runes, v.EditorCursor)
+	top := v.EditorTop
 	if top > len(lines)-1 {
 		top = len(lines) - 1
 	}
@@ -1078,7 +1092,7 @@ func drawThemeEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLa
 			end = len(line)
 		}
 		fg := pal.fg
-		if v.ThemeSelectAll {
+		if v.EditorSelectAll {
 			c.fill(textX, textY+i, textW, 1, pal.activeBG)
 			fg = pal.activeFG
 		}
@@ -1100,8 +1114,8 @@ func drawThemeEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLa
 	}
 	hint := " Esc apply · Ctrl-C cancel · Ctrl-A all · Ctrl-R reset · Ctrl-Y copy "
 	hintFG := pal.fg
-	if v.ThemeErr != "" {
-		hint = " Ctrl-C cancel · ! " + v.ThemeErr
+	if v.EditorErr != "" {
+		hint = " Ctrl-C cancel · ! " + v.EditorErr
 		hintFG = pal.errFG
 	}
 	c.text(g.boxX+2, g.boxY+g.boxH-2,
@@ -1114,8 +1128,8 @@ func drawThemeEditor(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLa
 
 // DrawConfig paints the settings window on a full-screen canvas.
 func DrawConfig(c *chromeCanvas, st protocol.State, v *ConfigView) ConfigLayout {
-	if v != nil && v.ThemeEditor {
-		return drawThemeEditor(c, st, v)
+	if v != nil && v.Editor {
+		return drawDocumentEditor(c, st, v)
 	}
 	layout := LayoutConfig(st, v)
 	if layout.BoxW <= 0 {
