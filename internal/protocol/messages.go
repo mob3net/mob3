@@ -284,6 +284,7 @@ const (
 	ConfigDark
 	ConfigTheme
 	ConfigToolbar
+	ConfigKeys
 )
 
 // ConfigAction selects a config read or write.

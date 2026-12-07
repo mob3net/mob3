@@ -140,6 +140,7 @@ func runInteractive(o runOptions, ctrl *profileController, hostSess *host.Sessio
 		Dark:            o.Dark,
 		Theme:           o.Theme,
 		ThemeJSON:       o.ThemeJSON,
+		KeysJSON:        o.KeysJSON,
 		ThemeUpdated: func(t theme.Theme, raw string) {
 			o.Theme = t
 			o.ThemeJSON = raw

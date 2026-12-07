@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/textedit"
 	"github.com/mob3net/mob3/v7/internal/textwidth"
@@ -65,6 +66,7 @@ var configDefinitions = []configDefinition{
 	{field: protocol.ConfigToolbar, label: "Toolbar", kind: configChoice, options: []configOption{
 		{value: "full", label: "full"}, {value: "minimal", label: "minimal"},
 	}, saved: true, frontendOnly: true},
+	{field: protocol.ConfigKeys, label: "Keys", kind: configAction, saved: true, frontendOnly: true},
 	{field: protocol.ConfigIgnoreBlocks, label: "Blocklist override", kind: configToggle},
 	{field: protocol.ConfigMemLimit, label: "Memory limit (MB)", kind: configText},
 	{field: protocol.ConfigLayoutBudget, label: "Layout budget", kind: configChoice, options: []configOption{
@@ -120,6 +122,7 @@ type configOverlay struct {
 
 	editor      *jsonEditor
 	themeEditor jsonEditor
+	keysEditor  jsonEditor
 }
 
 func (w *configOverlay) isOpen() bool       { return w.configActive }
@@ -270,10 +273,14 @@ func (w *configOverlay) buildView() {
 
 func (w *configOverlay) displayValue(def configDefinition) string {
 	if def.kind == configAction {
-		if currentTheme.Name == "" {
+		name := currentTheme.Name
+		if def.field == protocol.ConfigKeys {
+			name = currentKeymapName()
+		}
+		if name == "" {
 			return "edit"
 		}
-		return currentTheme.Name
+		return name
 	}
 	raw := w.currentValue(def)
 	if w.configValues == nil {
@@ -488,7 +495,7 @@ func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		case configText:
 			w.beginEdit(l)
 		case configAction:
-			w.openThemeEditor(l)
+			w.openConfigAction(l)
 		default:
 			w.change(l, 1)
 		}
@@ -515,6 +522,28 @@ func (w *configOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 func (w *configOverlay) openThemeEditor(l *Tab) {
 	w.openEditor(l, &w.themeEditor, editorTheme, string(currentThemeJSON), currentTheme.Name)
 }
+
+func (w *configOverlay) openKeysEditor(l *Tab) {
+	text := strings.TrimSpace(l.KeysJSON)
+	if text == "" {
+		text = defaultKeysJSON
+	}
+	w.openEditor(l, &w.keysEditor, editorKeys, text, currentKeymapName())
+}
+
+func (w *configOverlay) openConfigAction(l *Tab) {
+	switch configDefinitions[w.configIndex].field {
+	case protocol.ConfigKeys:
+		w.openKeysEditor(l)
+	default:
+		w.openThemeEditor(l)
+	}
+}
+
+const defaultKeysJSON = `{
+  "version": 1,
+  "bindings": {}
+}`
 
 func (w *configOverlay) openEditor(l *Tab, editor *jsonEditor, target configEditorTarget, text, name string) {
 	editor.target = target
@@ -585,7 +614,11 @@ func (w *configOverlay) handleEditorKey(l *Tab, k string) (handled, quit bool) {
 	case "ctrl-a":
 		w.editor.selectAll = true
 	case "ctrl-r":
-		w.editor.runes = []rune(defaultThemeJSON())
+		text := defaultThemeJSON()
+		if w.editor.target == editorKeys {
+			text = defaultKeysJSON
+		}
+		w.editor.runes = []rune(text)
 		w.editor.cursor = len(w.editor.runes)
 		w.editor.top = 0
 		w.editor.selectAll = false
@@ -599,6 +632,8 @@ func (w *configOverlay) handleEditorKey(l *Tab, k string) (handled, quit bool) {
 			l.clipboardUnavailable()
 		} else if _, err := l.State.Clipboard.Write([]byte(OSC52(string(w.editor.runes)))); err != nil {
 			l.clipboardUnavailable()
+		} else if w.editor.target == editorKeys {
+			l.showStatus("Keys JSON copied")
 		} else {
 			l.showStatus("Theme JSON copied")
 		}
@@ -715,6 +750,19 @@ func (w *configOverlay) applyEditorText(l *Tab) bool {
 			l.ThemeChanged(parsed, text)
 		} else {
 			SetTheme(parsed, text)
+		}
+	case editorKeys:
+		parsed, err := keymap.Parse([]byte(text))
+		if err != nil {
+			w.editor.err = err.Error()
+			return false
+		}
+		w.editor.err = ""
+		w.editor.name = parsed.Document.Name
+		if l.KeysChanged != nil {
+			l.KeysChanged(parsed, text)
+		} else {
+			SetKeymap(parsed.Map, parsed.Document.Name)
 		}
 	}
 	return true

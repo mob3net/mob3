@@ -6,6 +6,7 @@ import (
 	"os"
 	"reflect"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/theme"
 )
@@ -91,6 +92,9 @@ type SessionLoop struct {
 	ThemeJSON string
 	// ThemeUpdated lets the app update the theme used by new tabs.
 	ThemeUpdated func(theme.Theme, string)
+	// KeysJSON is the saved user keymap document; empty means the built-in
+	// bindings are active.
+	KeysJSON string
 	// Profile is the app-owned controller shown by the header action. Nil
 	// hides the action for -no-profile.
 	Profile ProfileControl
@@ -456,6 +460,8 @@ func (l *SessionLoop) installTabActions(tab *Tab) {
 	}
 	tab.SettingsChanged = l.noteSetting
 	tab.ThemeChanged = l.noteTheme
+	tab.KeysChanged = l.noteKeys
+	tab.KeysJSON = l.KeysJSON
 	tab.Profile = l.Profile
 	tab.Actions = TabActions{
 		Select:            l.selectTab,
@@ -601,6 +607,18 @@ func (l *SessionLoop) noteSetting(field protocol.ConfigField, value string) {
 		SetMinimalToolbar(value == "minimal")
 		if l.Presenter != nil {
 			l.Presenter.Reset()
+		}
+	}
+}
+
+// noteKeys applies one valid user keymap across the browser and records it for
+// the profile.
+func (l *SessionLoop) noteKeys(parsed keymap.Parsed, raw string) {
+	l.KeysJSON = raw
+	SetKeymap(parsed.Map, parsed.Document.Name)
+	for _, tab := range l.Tabs {
+		if tab != nil {
+			tab.KeysJSON = raw
 		}
 	}
 }

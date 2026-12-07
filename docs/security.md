@@ -71,7 +71,7 @@ download file, and closing MOB3 saves nothing.
 
 - History, cookies, `localStorage`/`sessionStorage`, the image cache and all
   JavaScript state live in memory. A profile saves history, bookmarks, open tabs,
-  settings, a custom theme, cookies and `localStorage`; `sessionStorage` and caches stay
+  settings, a custom theme, key bindings, cookies and `localStorage`; `sessionStorage` and caches stay
   memory-only.
 - A profile is one file plus its `profile.lock` at
   `$XDG_STATE_HOME/mob3/profile.bin` (`~/.local/state/mob3/profile.bin` when
@@ -84,7 +84,7 @@ download file, and closing MOB3 saves nothing.
   and `localStorage`. The `save_profile` MCP tool writes those two sections on
   demand; nothing is saved on exit. Use a dedicated automation profile and
   full-disk encryption because the MCP profile is unencrypted.
-- The profile stores history, bookmarks, open tabs, settings, cookies and `localStorage`.
+- The profile stores history, bookmarks, open tabs, settings, key bindings, cookies and `localStorage`.
   `sessionStorage`, the image cache and per-tab JavaScript state remain
   memory-only.
 - The `Profile` header action (P underlined; blue when active and unprotected,

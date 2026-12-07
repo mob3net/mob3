@@ -12,7 +12,7 @@ overview, not a file-by-file reference.
   and painted as ANSI, not as a pixel surface.
 - **Opt-in persistence.** History, cookies, `localStorage`, caches and logs live
   in memory. A profile saves history, bookmarks, open tabs, settings, a custom
-  theme, cookies and `localStorage`; `sessionStorage`, caches and logs stay
+  theme, key bindings, cookies and `localStorage`; `sessionStorage`, caches and logs stay
   memory-only.
 - **Idle stays idle.** No polling, prefetching or perpetual repaint loops. A
   background tab pauses its timers and image work.
@@ -234,7 +234,7 @@ page large results instead of returning them without bound.
 | A separate engine process per tab | Extra process memory and startup work; `-mem-limit` is per process in this mode. |
 | A text-first CSS and JavaScript subset | Modern JavaScript-heavy apps may render partially or not at all. |
 | Terminal-cell layout | Approximate CSS; not a pixel-perfect browser. |
-| Opt-in persistence | Nothing survives a close unless a profile is used; the profile holds history, bookmarks, tabs, settings, a custom theme, cookies and `localStorage`, and is plaintext unless protected. |
+| Opt-in persistence | Nothing survives a close unless a profile is used; the profile holds history, bookmarks, tabs, settings, a custom theme, key bindings, cookies and `localStorage`, and is plaintext unless protected. |
 | Images off by default | The fastest configuration is also the one without pictures. |
 | Text PDFs | Scanned pages, figures and annotations are not rendered. |
 | No sandbox or site isolation | The architecture is not a security boundary. |

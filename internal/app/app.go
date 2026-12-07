@@ -197,5 +197,6 @@ func Run(args []string) int {
 	engine.SetTheme(o.Theme)
 	frontend.SetTheme(o.Theme, o.ThemeJSON)
 	frontend.SetMinimalToolbar(o.Toolbar == "minimal")
+	frontend.SetKeymap(o.Keys, o.KeysName)
 	return execute(o, ctrl)
 }

@@ -168,7 +168,7 @@ published by the Pages build.
   application file unless the user opts in to a profile: pass `-profile PATH`,
   create one from the header profile action, or leave an existing profile at
   the standard location. A profile is one file plus its lock file and the only
-  application storage; it holds history, bookmarks, open tabs, settings, a custom theme,
+  application storage; it holds history, bookmarks, open tabs, settings, a custom theme, key bindings,
   cookies and `localStorage` (`sessionStorage` and caches stay memory-only). Without a
   profile, closing MOB3 saves only downloads the user explicitly saved: no
   configuration, bookmark, certificate, cache, history or log files, and no
@@ -325,7 +325,7 @@ published by the Pages build.
   keeps no global visited list or persistent download history outside the
   opt-in profile; the 20-entry download manager list is memory-only. The allowed
   imports are `app` → `engine`, `host`, `frontend`, `protocol`, `profile`,
-  `fileaccess`, each of `engine`, `frontend` → `protocol`, `textedit`,
+  `fileaccess`, `keymap`, each of `engine`, `frontend` → `protocol`, `textedit`,
   `textwidth`, `movekeys`, `theme`, plus `frontend` → `keymap`,
   `app` → `theme`, `theme` → `protocol`
   and `host` → `protocol`;

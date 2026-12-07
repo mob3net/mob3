@@ -121,7 +121,7 @@ history, cookies or storage, deletes the profile, sets or changes the password,
 and removes it. Every section the profile knows is saved; there are no
 per-section switches. The profile currently stores
 history, bookmarks, open tabs, settings including the download and upload folders,
-cookies and
+a custom theme, key bindings, cookies and
 `localStorage`; restored tabs keep
 their reader-mode and scripting preference, and explicit `-reader` or `-no-js`
 flags override the saved per-tab value. `sessionStorage` and caches remain
@@ -398,10 +398,10 @@ The `Config` toolbar action (C underlined) or `C` opens the Config window
 over the current page. It lists only the options that can change at runtime:
 JavaScript, the PDF viewer, blocklist overrides, the home page, the memory
 limit, the layout budget, zoom, text scaling, the user agent, the search URL,
-the certificate store, Unicode, dark mode, the theme and the toolbar. Startup
-and dump-only options are not shown. Rows marked `*` are saved with the profile:
-home, search URL, user agent, PDF viewer, text scaling, JavaScript, zoom,
-Unicode, dark mode, the theme and the toolbar. The certificate store, blocklist
+the certificate store, Unicode, dark mode, the theme, the toolbar and the keys.
+Startup and dump-only options are not shown. Rows marked `*` are saved with the
+profile: home, search URL, user agent, PDF viewer, text scaling, JavaScript,
+zoom, Unicode, dark mode, the theme, the toolbar and the keys. The certificate store, blocklist
 override, memory limit and layout budget apply to the session only. Graphics
 mode is saved separately.
 
@@ -410,6 +410,10 @@ forward, reload and home buttons, the help, config and profile actions, and the
 zoom and download badges, leaving the tab strip and URL row. The keyboard
 shortcuts still work: `Alt-Left`/`Alt-Right`, `r`, `?`, `C`, `P`, `Z` and `D`.
 The home page remains reachable by typing its URL.
+
+The `Keys` row opens the same JSON editor for user key bindings. It accepts
+partial overrides of the built-in browser bindings, stored in the profile; see
+[keys](keys.md#custom-key-bindings).
 
 Use `↑`/`↓` to choose a row, `Enter` or `Space` to toggle a checkbox or cycle a
 choice, `Enter` to edit a text value, and `Esc` to close. Toggles and choices

@@ -29,7 +29,7 @@ in `internal/protocol`; this section records ownership.
 Allowed imports:
 
 ```
-app         -> engine, host, frontend, protocol, profile, fileaccess, theme
+app         -> engine, host, frontend, protocol, profile, fileaccess, theme, keymap
 frontend    -> protocol, textedit, textwidth, movekeys, theme, keymap
 engine      -> protocol, textedit, textwidth, movekeys, theme
 host        -> protocol
@@ -353,6 +353,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/frontend/menu.go` | View/graphics/zoom menu state and input, full-screen dimmed choice box, row/close hit regions. |
 | `internal/frontend/config.go` | Front-end Config window: fixed mutable-row definitions, engine value snapshots, inline text editing, immediate toggles/choices, the shared multiline JSON editor (live apply, reset, copy), layout and drawing. |
 | `internal/frontend/config_editor.go` | Shared Config JSON editor target and state, so the Theme and Keys documents use one editor implementation. |
+| `internal/frontend/keymap_state.go` | Browser-wide effective key binding map, installed from the startup profile or a successful Keys edit and read by shell dispatch. |
 | `internal/frontend/profile.go` | Front-end profile window: `ProfileControl` seam, action rows, confirmed clear-history/clear-cookies/clear-storage/delete actions, masked password steps, confirmations, layout and drawing. The app owns the file and the crypto. |
 | `internal/frontend/dialog.go` | JS alert/confirm/prompt state and input, modal layout, prompt editing and answer routing. |
 | `internal/frontend/select.go` | Page select popup state and input, layout and `SelectResult` answer. |

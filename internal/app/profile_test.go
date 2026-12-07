@@ -12,6 +12,7 @@ import (
 	"github.com/mob3net/mob3/v7/internal/engine"
 	"github.com/mob3net/mob3/v7/internal/frontend"
 	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/profile"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/theme"
@@ -62,6 +63,24 @@ func TestApplyProfileState(t *testing.T) {
 	// Policy and environment settings are no longer persisted.
 	if o.IgnoreBlocks || o.MemLimit != 0 || o.LayoutBudget != "standard" || o.Certs != "system" {
 		t.Fatalf("removed fields were applied: %+v", o)
+	}
+}
+
+func TestApplyProfileStateKeys(t *testing.T) {
+	raw := `{"version":1,"name":"Mine","bindings":{"browser.config":"x"}}`
+	o := runOptions{Explicit: map[string]bool{}}
+	applyProfileState(&o, profileState{Keys: storedKeys{JSON: raw}})
+	if o.KeysJSON != raw || o.KeysName != "Mine" || o.Keys == nil {
+		t.Fatalf("keys = %q name=%q map=%v", o.KeysJSON, o.KeysName, o.Keys)
+	}
+	if action, ok := o.Keys.Lookup("x"); !ok || action != keymap.ActionConfig {
+		t.Fatalf("x = %q, %v", action, ok)
+	}
+
+	bad := runOptions{Explicit: map[string]bool{}}
+	applyProfileState(&bad, profileState{Keys: storedKeys{JSON: `{"version":2}`}})
+	if bad.Keys != nil || bad.KeysJSON != "" {
+		t.Fatalf("invalid keymap was applied: %+v", bad)
 	}
 }
 
@@ -370,6 +389,7 @@ func testCapture() profileState {
 		},
 		Tabs:    storedTabs{Tabs: []storedTab{{URL: "https://example.com/", Title: "Example"}}, Active: 0},
 		History: storedHistory{URLs: []string{"https://example.com/"}},
+		Keys:    storedKeys{JSON: `{"version":1,"bindings":{"browser.config":"x"}}`},
 	}
 }
 
@@ -403,6 +423,9 @@ func TestProfileControllerCreateAndSave(t *testing.T) {
 	}
 	if len(st.History.URLs) != 1 {
 		t.Fatalf("history = %v", st.History.URLs)
+	}
+	if st.Keys.JSON != `{"version":1,"bindings":{"browser.config":"x"}}` {
+		t.Fatalf("keys = %q", st.Keys.JSON)
 	}
 }
 

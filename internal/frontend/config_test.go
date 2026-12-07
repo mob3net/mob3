@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/theme"
 )
@@ -52,7 +53,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if loop.configView.Loading || loop.configView.Rows[0].Value != "off" {
 		t.Fatalf("loaded view = %+v", loop.configView)
 	}
-	if got := loop.configView.Rows[13].Value; got != "standard" {
+	if got := loop.configView.Rows[14].Value; got != "standard" {
 		t.Fatalf("layout budget row = %q", got)
 	}
 	if got := loop.configView.Rows[1].Value; got != "on" {
@@ -70,7 +71,10 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if got := loop.configView.Rows[10].Label; got != "Toolbar*" {
 		t.Fatalf("toolbar label = %q", got)
 	}
-	if got := loop.configView.Rows[13].Label; got != "Layout budget" {
+	if got := loop.configView.Rows[11].Label; got != "Keys*" {
+		t.Fatalf("keys label = %q", got)
+	}
+	if got := loop.configView.Rows[14].Label; got != "Layout budget" {
 		t.Fatalf("session-only label = %q", got)
 	}
 
@@ -83,7 +87,7 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 		t.Fatalf("javascript row = %q", got)
 	}
 
-	for i := 0; i < 13; i++ {
+	for i := 0; i < 14; i++ {
 		loop.handleShellKey("down")
 	}
 	s.cmds = nil
@@ -91,8 +95,65 @@ func TestConfigOverlayLoadsAndChangesValues(t *testing.T) {
 	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.Config{Action: protocol.ConfigSet, Field: protocol.ConfigLayoutBudget, Value: "high"}) {
 		t.Fatalf("layout change = %#v", s.cmds)
 	}
-	if got := loop.configView.Rows[13].Value; got != "high" {
+	if got := loop.configView.Rows[14].Value; got != "high" {
 		t.Fatalf("layout row = %q", got)
+	}
+}
+
+func TestConfigKeysEditorAppliesDocument(t *testing.T) {
+	SetKeymap(nil, "")
+	defer SetKeymap(nil, "")
+	loop, _ := configTestTab()
+	loop.configOverlay.start(loop)
+	loop.applyEvent(protocol.Event{Body: configTestState()})
+	index := -1
+	for i, def := range configDefinitions {
+		if def.field == protocol.ConfigKeys {
+			index = i
+		}
+	}
+	if index < 0 {
+		t.Fatal("Keys row is missing")
+	}
+	loop.configIndex = index
+	loop.KeysJSON = `{"version":1,"name":"Mine","bindings":{"browser.config":"x"}}`
+	var applied keymap.Parsed
+	var raw string
+	loop.KeysChanged = func(parsed keymap.Parsed, text string) {
+		applied, raw = parsed, text
+		SetKeymap(parsed.Map, parsed.Document.Name)
+	}
+	loop.handleShellKey("enter")
+	if loop.configOverlay.editor == nil || loop.configOverlay.editor.target != editorKeys {
+		t.Fatal("Keys editor did not open")
+	}
+	if !strings.Contains(string(loop.configOverlay.editor.runes), `"browser.config"`) {
+		t.Fatalf("editor text = %q", string(loop.configOverlay.editor.runes))
+	}
+	loop.handleShellKey("esc")
+	if loop.configOverlay.editor != nil {
+		t.Fatal("valid keymap did not leave the editor")
+	}
+	if raw != loop.KeysJSON {
+		t.Fatalf("applied raw = %q", raw)
+	}
+	if action, ok := applied.Map.Lookup("x"); !ok || action != keymap.ActionConfig {
+		t.Fatalf("x = %q, %v", action, ok)
+	}
+	if currentKeymapName() != "Mine" {
+		t.Fatalf("keymap name = %q", currentKeymapName())
+	}
+
+	loop.configIndex = index
+	loop.handleShellKey("enter")
+	loop.configOverlay.editor.runes = []rune(`{"version":2}`)
+	loop.configOverlay.editor.cursor = len(loop.configOverlay.editor.runes)
+	loop.handleShellKey("esc")
+	if loop.configOverlay.editor == nil {
+		t.Fatal("invalid keymap closed the editor")
+	}
+	if loop.configOverlay.editor.err == "" {
+		t.Fatal("invalid keymap did not set an error")
 	}
 }
 

@@ -13,6 +13,7 @@ import (
 	"github.com/mob3net/mob3/v7/internal/engine"
 	"github.com/mob3net/mob3/v7/internal/frontend"
 	"github.com/mob3net/mob3/v7/internal/host"
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/profile"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/theme"
@@ -56,9 +57,14 @@ type profileState struct {
 	Cookies   storedCookies
 	Storage   storedStorage
 	Theme     storedTheme
+	Keys      storedKeys
 }
 
 type storedTheme struct {
+	JSON string `json:"json,omitempty"`
+}
+
+type storedKeys struct {
 	JSON string `json:"json,omitempty"`
 }
 
@@ -527,6 +533,13 @@ func (c *profileController) applySections(p *profile.Payload, st profileState) e
 			return err
 		}
 	}
+	// An empty keymap leaves an existing section untouched, so an unreadable
+	// document is not silently replaced by the defaults.
+	if st.Keys.JSON != "" {
+		if err := p.Set("keys", 1, st.Keys); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -743,6 +756,14 @@ func readProfileState(p *profile.Payload) (profileState, error) {
 		}
 		if len(st.Theme.JSON) > theme.MaxBytes {
 			st.Theme.JSON = ""
+		}
+	}
+	if !ignored["keys"] {
+		if _, err := p.Decode("keys", &st.Keys); err != nil {
+			return st, err
+		}
+		if len(st.Keys.JSON) > keymap.MaxDocumentBytes {
+			st.Keys.JSON = ""
 		}
 	}
 	st.Settings = normalizeSettings(st.Settings)
@@ -998,6 +1019,13 @@ func applyProfileState(o *runOptions, st profileState) {
 		}
 		applyStoredField(o, token, value)
 	}
+	if st.Keys.JSON != "" {
+		if parsed, err := keymap.Parse([]byte(st.Keys.JSON)); err == nil {
+			o.Keys = parsed.Map
+			o.KeysName = parsed.Document.Name
+			o.KeysJSON = st.Keys.JSON
+		}
+	}
 }
 
 func applyStoredField(o *runOptions, token, value string) {
@@ -1123,6 +1151,10 @@ func captureProfileState(o runOptions, loop *frontend.SessionLoop) profileState 
 	st.Theme.JSON = loop.ThemeJSON
 	if st.Theme.JSON == "" {
 		st.Theme.JSON = o.ThemeJSON
+	}
+	st.Keys.JSON = loop.KeysJSON
+	if st.Keys.JSON == "" {
+		st.Keys.JSON = o.KeysJSON
 	}
 	st.Settings.Dark = snap.Dark
 	st.Settings.Zoom = snap.ZoomPercent

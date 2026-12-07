@@ -3,6 +3,7 @@ package app
 import (
 	"strconv"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/theme"
 )
@@ -48,6 +49,12 @@ type runOptions struct {
 	// to the profile; empty leaves an existing section untouched.
 	Theme     theme.Theme
 	ThemeJSON string
+
+	// Keys is the effective user keymap and KeysJSON is the document to write
+	// back; empty means the built-in bindings.
+	Keys     *keymap.Map
+	KeysName string
+	KeysJSON string
 }
 
 func onOff(v bool) string {

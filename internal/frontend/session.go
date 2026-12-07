@@ -101,6 +101,12 @@ type Tab struct {
 	// ThemeChanged reports a valid theme document so the session loop can
 	// apply it to every tab and persist it.
 	ThemeChanged func(theme.Theme, string)
+	// KeysJSON is the current user keymap document, empty when the built-in
+	// bindings are active.
+	KeysJSON string
+	// KeysChanged reports a valid keymap document so the session loop can apply
+	// it browser-wide and persist it.
+	KeysChanged func(keymap.Parsed, string)
 	// Profile is the app-owned profile controller. A nil controller hides the
 	// header action and the P key.
 	Profile ProfileControl
@@ -661,7 +667,14 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 		// tab and zoom bindings.
 		return false, false
 	}
-	action, bound := keymap.Default().Lookup(k)
+	if l.State.Page.KeysEngine {
+		return false, false
+	}
+	action, bound := currentKeymap().Lookup(k)
+	send := func(body protocol.CommandBody) (bool, bool) {
+		_ = l.Session.Send(protocol.Command{Body: body})
+		return true, false
+	}
 	if bound {
 		switch action {
 		case keymap.ActionBack:
@@ -670,17 +683,6 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 		case keymap.ActionForward:
 			l.historyForward()
 			return true, false
-		}
-	}
-	if l.State.Page.KeysEngine {
-		return false, false
-	}
-	send := func(body protocol.CommandBody) (bool, bool) {
-		_ = l.Session.Send(protocol.Command{Body: body})
-		return true, false
-	}
-	if bound {
-		switch action {
 		case keymap.ActionQuit:
 			l.startQuit()
 			return true, false
@@ -764,7 +766,7 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 // handleTabKey applies the tab-manager bindings. It runs after the overlay and
 // page-form paths so typing in a prompt or control keeps its own keys.
 func (l *Tab) handleTabKey(k string) (handled, quit bool) {
-	action, ok := keymap.Default().Lookup(k)
+	action, ok := currentKeymap().Lookup(k)
 	if !ok {
 		return false, false
 	}
