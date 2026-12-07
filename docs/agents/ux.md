@@ -710,10 +710,11 @@ agreement, the non-negotiable constraints and the change protocol.
   Enter. As the text changes the prompt builds a bounded dropdown of at most
   eight fuzzy, case-insensitive matches from the shared bookmarks and visited
   pages: bookmark titles are matched and shown with the URL, newer history
-  breaks ties, and matching URL prefixes rank first. Up/Down and Ctrl-P/Ctrl-N
-  move only the suggestion selection (typed history is no longer cycled);
-  `Tab` completes the selected URL into the field, `Enter` opens it, and `Esc`
-  closes the prompt immediately. The scan runs only on a
+  breaks ties, and matching URL prefixes rank first. No row is selected until
+  Up/Down or Ctrl-P/Ctrl-N moves the selection (typed history is no longer
+  cycled), so `Enter` opens the typed input even when matches exist. `Tab`
+  completes the selected row, or the first match when none is selected, and
+  `Esc` closes the prompt immediately. The scan runs only on a
   text change over the 500-entry history cap and the bookmark list, so the
   prompt adds no background work. The prompt
   has a real cursor: Left/Right, Home/End move it, Backspace/Delete remove

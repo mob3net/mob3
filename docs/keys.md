@@ -98,13 +98,14 @@ current URL and selected. Typing replaces the selection; `Backspace` clears it f
 without the confirmation that `q` asks for. As you type, a dropdown under the
 URL row suggests matching bookmarks and visited pages; matching is fuzzy and
 case-insensitive, bookmarks carry their titles, and the newest history ranks
-first.
+first. Nothing is highlighted until you press `Up` or `Down`, so `Enter` opens
+exactly what you typed even when fuzzy matches exist.
 
 | Key | Action |
 | --- | --- |
 | `Up` / `Ctrl-P` | Move the suggestion selection up |
 | `Down` / `Ctrl-N` | Move the suggestion selection down |
-| `Tab` | Complete the selected suggestion into the field |
+| `Tab` | Complete the selected suggestion, or the first match when none is selected |
 | `Enter` | Open the selected suggestion, or the typed text when none is selected |
 | `Esc` | Close the prompt |
 | `Left` / `Right` | Move one character |

@@ -125,8 +125,8 @@ func TestPromptTypingShowsBookmarkAndHistorySuggestions(t *testing.T) {
 	if tab.suggestions[0].url != "https://shop.example.net/cart" {
 		t.Fatalf("first = %+v", tab.suggestions[0])
 	}
-	if tab.suggestAt != 0 {
-		t.Fatalf("selected = %d", tab.suggestAt)
+	if tab.suggestAt != -1 {
+		t.Fatalf("selected = %d, want no selection", tab.suggestAt)
 	}
 
 	tab.promptOverlay.close(tab)
@@ -146,8 +146,12 @@ func TestPromptArrowsCycleOnlySuggestions(t *testing.T) {
 		t.Fatalf("need two suggestions: %+v", tab.suggestions)
 	}
 	tab.handleShellKey("down")
-	if tab.suggestAt != 1 {
+	if tab.suggestAt != 0 {
 		t.Fatalf("down selected %d", tab.suggestAt)
+	}
+	tab.handleShellKey("down")
+	if tab.suggestAt != 1 {
+		t.Fatalf("second down selected %d", tab.suggestAt)
 	}
 	tab.handleShellKey("up")
 	if tab.suggestAt != 0 {
@@ -163,6 +167,7 @@ func TestPromptEnterOpensSuggestionAndTabCompletes(t *testing.T) {
 	tab, s := suggestTestTab()
 	tab.promptOverlay.start(tab, false)
 	typePrompt(t, tab, "cart")
+	tab.handleShellKey("down")
 	tab.handleShellKey("enter")
 	if tab.promptActive {
 		t.Fatal("prompt stayed open")
@@ -183,6 +188,26 @@ func TestPromptEnterOpensSuggestionAndTabCompletes(t *testing.T) {
 	}
 	if !tab.promptActive {
 		t.Fatal("tab completion closed the prompt")
+	}
+}
+
+func TestPromptEnterUsesTypedTextWithoutSelection(t *testing.T) {
+	tab, s := suggestTestTab()
+	tab.promptOverlay.start(tab, false)
+	typePrompt(t, tab, "cart")
+	if len(tab.suggestions) == 0 || tab.suggestAt != -1 {
+		t.Fatalf("suggestions = %+v selected = %d", tab.suggestions, tab.suggestAt)
+	}
+	tab.handleShellKey("enter")
+	if tab.promptActive {
+		t.Fatal("prompt stayed open")
+	}
+	if len(s.cmds) == 0 {
+		t.Fatal("no navigation")
+	}
+	nav, ok := s.cmds[len(s.cmds)-1].Body.(protocol.Navigate)
+	if !ok || nav.URL != "cart" {
+		t.Fatalf("navigate = %#v", s.cmds[len(s.cmds)-1].Body)
 	}
 }
 
@@ -281,12 +306,16 @@ func TestPromptSuggestionKeysAreConfigurable(t *testing.T) {
 		t.Fatalf("need two suggestions: %+v", tab.suggestions)
 	}
 	tab.handleShellKey("down")
-	if tab.suggestAt != 0 {
+	if tab.suggestAt != -1 {
 		t.Fatalf("old down moved to %d", tab.suggestAt)
 	}
 	tab.handleShellKey("alt-j")
-	if tab.suggestAt != 1 {
+	if tab.suggestAt != 0 {
 		t.Fatalf("alt-j selected %d", tab.suggestAt)
+	}
+	tab.handleShellKey("alt-j")
+	if tab.suggestAt != 1 {
+		t.Fatalf("second alt-j selected %d", tab.suggestAt)
 	}
 	tab.handleShellKey("alt-k")
 	if tab.suggestAt != 0 {

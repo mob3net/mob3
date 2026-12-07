@@ -54,8 +54,9 @@ explicitly opened with <b>-pdf-file</b>.</p>
 </table>
 <p class="muted">The start page's search box works like the <b>o</b> prompt.
 As you type in the URL prompt, a dropdown suggests fuzzy matches from your
-bookmarks and visited pages; <b>Up</b>/<b>Down</b> move the selection,
-<b>Tab</b> completes it, <b>Enter</b> opens it and <b>Esc</b> closes the prompt.</p>
+bookmarks and visited pages. Nothing is selected until <b>Up</b>/<b>Down</b>;
+until then <b>Enter</b> opens the typed text, <b>Tab</b> completes the first
+match and <b>Esc</b> closes the prompt.</p>
 
 <h2>Keyboard</h2>
 <table>

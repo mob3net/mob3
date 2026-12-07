@@ -159,8 +159,12 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		w.close(l)
 		return true, false
 	case "tab":
-		if w.suggestAt >= 0 && w.suggestAt < len(w.suggestions) {
-			w.promptText = w.suggestions[w.suggestAt].url
+		at := w.suggestAt
+		if at < 0 && len(w.suggestions) > 0 {
+			at = 0
+		}
+		if at >= 0 && at < len(w.suggestions) {
+			w.promptText = w.suggestions[at].url
 			w.promptCursor = len(w.promptText)
 			w.promptSelectAll = false
 			w.sync(l)
@@ -207,9 +211,6 @@ func (w *promptOverlay) refreshSuggestions(l *Tab) {
 		bookmarks = l.bookmarks.Entries()
 	}
 	w.suggestions = matchPromptSuggestions(query, history, bookmarks, maxPromptSuggestions)
-	if len(w.suggestions) > 0 {
-		w.suggestAt = 0
-	}
 }
 
 // presentSuggestions installs or clears the dropdown painter. The engine is
@@ -257,7 +258,11 @@ func (w *promptOverlay) moveSuggestion(delta int) {
 		return
 	}
 	if w.suggestAt < 0 {
-		w.suggestAt = 0
+		if delta < 0 {
+			w.suggestAt = n - 1
+		} else {
+			w.suggestAt = 0
+		}
 		return
 	}
 	w.suggestAt = (w.suggestAt + delta + n) % n
