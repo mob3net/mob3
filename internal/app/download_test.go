@@ -3,7 +3,6 @@ package app
 import (
 	"bytes"
 	"errors"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -149,8 +148,12 @@ func TestDownloadManagerCancel(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/octet-stream")
 		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte("partial"))
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
 		close(started)
-		_, _ = io.CopyN(w, neverEnding{}, 1<<20)
+		<-r.Context().Done()
 	}))
 	defer srv.Close()
 	dir := t.TempDir()
@@ -179,15 +182,6 @@ func TestDownloadManagerCancel(t *testing.T) {
 			t.Fatalf("temporary file remains: %s", entry.Name())
 		}
 	}
-}
-
-type neverEnding struct{}
-
-func (neverEnding) Read(p []byte) (int, error) {
-	for i := range p {
-		p[i] = 'x'
-	}
-	return len(p), nil
 }
 
 func TestDownloadManagerReportsTotalBeforeFinish(t *testing.T) {
