@@ -188,6 +188,10 @@ func (c *inlineCtx) collect(n *Node) {
 		c.addImage(n, st)
 		return
 	case "input", "select", "textarea", "button":
+		// A block-level button is a normal container; see isBlock.
+		if n.Tag == "button" && blockDisplay(st.Display) {
+			break
+		}
 		c.addForm(n, st)
 		return
 	case "svg":

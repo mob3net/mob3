@@ -86,7 +86,17 @@ func (b *Session) paintControlFocus(g *Grid, top, bottom int) {
 	fg := activePalette.HintFG
 	for i := range b.Layout.Frags {
 		f := &b.Layout.Frags[i]
-		if f.Node != target || f.Kind != FragText && f.Kind != FragImage {
+		if f.Kind != FragText && f.Kind != FragImage {
+			continue
+		}
+		within := false
+		for p := f.Node; p != nil; p = p.Parent {
+			if p == target {
+				within = true
+				break
+			}
+		}
+		if !within {
 			continue
 		}
 		// A tall text field's hit box is an empty text fragment; highlight its

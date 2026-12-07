@@ -804,13 +804,20 @@ func (l *Layouter) isBlock(n *Node) bool {
 	if n.Style.Float != "" {
 		return false
 	}
-	// Controls are rendered as inline form widgets even when a stylesheet
+	// Most controls are rendered as inline form widgets even when a stylesheet
 	// gives them display:block/flex; the block path does not paint their
-	// value/widget.
-	if IsFormControl(n) {
+	// value/widget. A <button> is different: its label is ordinary child
+	// content, so a block-level button (a menu item, a full-width action)
+	// becomes a normal block or flex container.
+	if IsFormControl(n) && !(n.Tag == "button" && blockDisplay(n.Style.Display)) {
 		return false
 	}
-	switch n.Style.Display {
+	return blockDisplay(n.Style.Display)
+}
+
+// blockDisplay reports a display value that generates a block-level box.
+func blockDisplay(display string) bool {
+	switch display {
 	case "block", "flex", "grid", "list-item", "table", "table-row", "table-cell":
 		return true
 	}

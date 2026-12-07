@@ -336,3 +336,23 @@ func TestTightBorderBoxDropsBordersAndPadding(t *testing.T) {
 		t.Fatal("tight control lost its text")
 	}
 }
+
+func TestBlockStyledButtonStacksAsMenuItem(t *testing.T) {
+	ly := build(`<div style="width:160px">`+
+		`<button style="display:flex;width:100%">Copy</button>`+
+		`<button style="display:flex;width:100%">Move</button>`+
+		`<button style="display:flex;width:100%">Rename</button>`+
+		`</div>`, 20)
+	copy := textFrag(ly, "Copy")
+	move := textFrag(ly, "Move")
+	rename := textFrag(ly, "Rename")
+	if copy == nil || move == nil || rename == nil {
+		t.Fatalf("missing button labels: copy=%v move=%v rename=%v", copy, move, rename)
+	}
+	if copy.Y >= move.Y || move.Y >= rename.Y {
+		t.Fatalf("block buttons did not stack: copy y=%d move y=%d rename y=%d", copy.Y, move.Y, rename.Y)
+	}
+	if strings.Contains(copy.Text, "[") {
+		t.Fatalf("block button kept the inline widget decoration: %q", copy.Text)
+	}
+}
