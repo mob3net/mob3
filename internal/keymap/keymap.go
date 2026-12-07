@@ -138,9 +138,28 @@ func New(bindings []Binding) *Map {
 
 var defaultMap = New(Defaults)
 
+// knownActions is the catalog used to recognise stored action IDs.
+var knownActions = func() map[Action]bool {
+	m := make(map[Action]bool, len(Defaults))
+	for _, b := range Defaults {
+		m[b.Action] = true
+	}
+	return m
+}()
+
+// lockedActions keep their built-in keys. Ctrl-C must remain the emergency
+// abort/quit binding even if a user keymap tries to replace it.
+var lockedActions = map[Action]bool{ActionAbort: true}
+
 // Default returns the built-in binding map. It is shared and must not be
 // mutated.
 func Default() *Map { return defaultMap }
+
+// IsAction reports whether id is a known browser action.
+func IsAction(id string) bool { return knownActions[Action(id)] }
+
+// Locked reports whether an action's keys cannot be changed by a user keymap.
+func Locked(action Action) bool { return lockedActions[action] }
 
 // Lookup returns the action bound to a key token.
 func (m *Map) Lookup(key string) (Action, bool) {
