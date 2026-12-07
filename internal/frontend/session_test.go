@@ -446,8 +446,9 @@ func TestPromptEditsAndNavigates(t *testing.T) {
 		t.Fatalf("commands = %#v", s.cmds)
 	}
 	loop.promptOverlay.start(loop, false)
-	if _, ok := loop.promptHist.up(""); !ok {
-		t.Fatal("history did not record the URL")
+	loop.handleShellKey("up")
+	if loop.promptText != loop.State.Page.URL {
+		t.Fatalf("up recalled %q instead of keeping the prompt text", loop.promptText)
 	}
 }
 

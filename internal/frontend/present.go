@@ -74,6 +74,8 @@ type Presenter struct {
 	notice        *NoticeView
 	crash         *CrashView
 	hint          *HintView
+	promptSuggest *promptSuggestionView
+	promptListed  bool
 	console       *protocol.ConsoleView
 	consoleUI     ConsoleUI
 	consoleActive bool
@@ -104,6 +106,8 @@ func NewPresenter(out io.Writer, color bool) *Presenter {
 // per-tab window painter.
 func (p *Presenter) resetWindows() {
 	p.windows = p.windows[:0]
+	p.promptSuggest = nil
+	p.promptListed = false
 	p.windows = append(p.windows, windowPainter{
 		level: layerMenu,
 		draw: func(c *chromeCanvas, st protocol.State) bool {
@@ -432,6 +436,33 @@ func (p *Presenter) SetHint(v *HintView) {
 	p.prev = nil
 }
 
+// SetPromptSuggestions installs or clears the URL dropdown. The pointer is
+// updated in place while the dropdown stays open, so changing the highlighted
+// row does not force a full repaint.
+func (p *Presenter) SetPromptSuggestions(v *promptSuggestionView) {
+	if p == nil {
+		return
+	}
+	open := v != nil && len(v.entries) > 0
+	p.promptSuggest = v
+	if open == p.promptListed {
+		return
+	}
+	p.promptListed = open
+	if open {
+		p.setWindow(windowPainter{level: layerPrompt, draw: func(c *chromeCanvas, st protocol.State) bool {
+			if p.promptSuggest == nil {
+				return false
+			}
+			DrawPromptSuggestions(c, st, p.promptSuggest)
+			return true
+		}})
+		return
+	}
+	p.removeWindow(layerPrompt)
+	p.prev = nil
+}
+
 func (p *Presenter) SetState(st protocol.State) {
 	// State comes from the engine. Clamp before it can size a frame or canvas,
 	// matching the protocol frame limit rather than trusting the sender.
@@ -459,7 +490,8 @@ func (p *Presenter) overlayOpen() bool {
 	return p.state.Menu != protocol.MenuNone || p.dialog != nil ||
 		p.selectView != nil || p.configView != nil || p.history != nil ||
 		p.bookmarks != nil || p.download != nil || p.upload != nil ||
-		p.notice != nil || p.crash != nil || p.hint != nil
+		p.notice != nil || p.crash != nil || p.hint != nil ||
+		p.promptListed
 }
 
 // Refresh re-presents the last frame with the current state. It is used when

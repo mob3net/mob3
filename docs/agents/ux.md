@@ -252,7 +252,8 @@ agreement, the non-negotiable constraints and the change protocol.
   focus/selection and shows `q Quit / ? Help` in the footer; the same hint
   appears after closing the URL prompt, an input field or the JS console.
   Clicking the URL field keeps the prompt open; a press anywhere else closes
-  it the same way Escape does. Inside the prompt, a click places the caret.
+  it the same way Escape does. Inside the prompt, a click places the caret;
+  a click on a suggestion row in the URL dropdown opens that URL.
   Shift+drag is left to the terminal for native text selection.
 - **Terminal input:** legacy sequences and Alt prefixes decode as before. In
   kitty, WezTerm, Ghostty and foot (but not inside tmux/screen/zellij), MOB3
@@ -689,11 +690,15 @@ agreement, the non-negotiable constraints and the change protocol.
   the URL field) prefills the current URL and selects it all, so typing replaces it
   like a normal browser address bar; Backspace clears the selection first. A
   prompt opened with `:` quits immediately when `q` or `:q` is confirmed with
-  Enter, and the
-  prompt keeps a session-only history of submitted URLs and search terms:
-  Up/Down and Ctrl-P/Ctrl-N recall earlier entries, Down past the newest
-  restores the draft, and consecutive duplicates are dropped. History is never
-  persisted. The prompt
+  Enter. As the text changes the prompt builds a bounded dropdown of at most
+  eight fuzzy, case-insensitive matches from the shared bookmarks and visited
+  pages: bookmark titles are matched and shown with the URL, newer history
+  breaks ties, and matching URL prefixes rank first. Up/Down and Ctrl-P/Ctrl-N
+  move only the suggestion selection (typed history is no longer cycled);
+  `Tab` completes the selected URL into the field, `Enter` opens it, and `Esc`
+  closes the prompt immediately. The scan runs only on a
+  text change over the 500-entry history cap and the bookmark list, so the
+  prompt adds no background work. The prompt
   has a real cursor: Left/Right, Home/End move it, Backspace/Delete remove
   around it, Ctrl-A selects all, Ctrl-K deletes to the end, Ctrl-U clears and
   Ctrl-W deletes the previous word. Emacs/readline chords also work: Ctrl-B/F

@@ -95,13 +95,18 @@ it immediately.
 `o`, `Ctrl-L`, `:` or clicking the URL bar opens the prompt prefilled with the
 current URL and selected. Typing replaces the selection; `Backspace` clears it first.
 `:` is a Vim-style command prompt: `q` or `:q` plus `Enter` exits immediately,
-without the confirmation that `q` asks for. History of earlier URLs and search
-terms is kept in memory for the session.
+without the confirmation that `q` asks for. As you type, a dropdown under the
+URL row suggests matching bookmarks and visited pages; matching is fuzzy and
+case-insensitive, bookmarks carry their titles, and the newest history ranks
+first.
 
 | Key | Action |
 | --- | --- |
-| `Up` / `Ctrl-P` | Recall the previous URL/search entry |
-| `Down` / `Ctrl-N` | Recall the next entry, or the draft |
+| `Up` / `Ctrl-P` | Move the suggestion selection up |
+| `Down` / `Ctrl-N` | Move the suggestion selection down |
+| `Tab` | Complete the selected suggestion into the field |
+| `Enter` | Open the selected suggestion, or the typed text when none is selected |
+| `Esc` | Close the prompt |
 | `Left` / `Right` | Move one character |
 | `Home` / `End` | Start / end |
 | `Ctrl-B` / `Ctrl-F` | Move one character |
@@ -269,6 +274,7 @@ by `-no-file-transfer`.
 - Middle-click a tab to close it; closing the last tab exits without confirmation.
 - Click the URL bar to open the prompt; click outside to close it.
 - Click in the prompt to move the caret.
+- Click a suggestion in the URL dropdown to open it.
 - Click the zoom badge at the right end of the URL row to open the zoom window
   and choose a preset.
 - Click `←`, `→`, `⟳`, `⌂`, History, Help, `Profile` or `Config` in the toolbar.

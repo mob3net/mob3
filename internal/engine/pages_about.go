@@ -52,8 +52,9 @@ explicitly opened with <b>-pdf-file</b>.</p>
 <tr><td><b>-h</b>, <b>-help</b></td><td>print the flags and exit</td></tr>
 </table>
 <p class="muted">The start page's search box works like the <b>o</b> prompt.
-The URL prompt recalls earlier URLs and searches with <b>Up</b>/<b>Down</b> or
-<b>Ctrl-P</b>/<b>Ctrl-N</b>.</p>
+As you type in the URL prompt, a dropdown suggests fuzzy matches from your
+bookmarks and visited pages; <b>Up</b>/<b>Down</b> move the selection,
+<b>Tab</b> completes it, <b>Enter</b> opens it and <b>Esc</b> closes the prompt.</p>
 
 <h2>Keyboard</h2>
 <table>

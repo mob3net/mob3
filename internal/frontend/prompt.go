@@ -17,7 +17,13 @@ type promptOverlay struct {
 	promptCursor    int
 	promptSelectAll bool
 	promptBase      protocol.State
-	promptHist      lineHistory
+
+	// suggestions is the URL dropdown built from bookmarks and history on each
+	// text change. suggestAt is the highlighted row, or -1 for none.
+	suggestions  []promptSuggestion
+	suggestAt    int
+	suggestQuery string
+	suggestShown bool
 }
 
 func (w *promptOverlay) isOpen() bool       { return w.promptActive }
@@ -25,6 +31,7 @@ func (w *promptOverlay) layer() windowLayer { return layerPrompt }
 func (w *promptOverlay) persistent() bool   { return false }
 
 func (w *promptOverlay) reset(l *Tab) {
+	w.clearSuggestions(l)
 	w.promptActive = false
 	w.promptVim = false
 	w.promptText = ""
@@ -32,8 +39,12 @@ func (w *promptOverlay) reset(l *Tab) {
 	w.promptSelectAll = false
 }
 
-// install is a no-op: the prompt travels in protocol.State.
-func (w *promptOverlay) install(l *Tab) bool { return false }
+// install republishes the dropdown after a tab switch. The prompt stays part
+// of the base surface, so it never takes the whole screen.
+func (w *promptOverlay) install(l *Tab) bool {
+	w.presentSuggestions(l)
+	return false
+}
 
 func (w *promptOverlay) start(l *Tab, vim bool) {
 	w.startValue(l, l.State.Page.URL, vim, true)
@@ -55,11 +66,14 @@ func (w *promptOverlay) startValue(l *Tab, text string, vim, selectAll bool) {
 	w.promptText = text
 	w.promptCursor = len(w.promptText)
 	w.promptSelectAll = selectAll
-	w.promptHist.reset()
+	w.suggestions = nil
+	w.suggestAt = -1
+	w.suggestQuery = text
 	w.sync(l)
 }
 
 func (w *promptOverlay) sync(l *Tab) {
+	w.refreshSuggestions(l)
 	st := l.State.Page
 	st.PromptActive = true
 	st.PromptText = w.promptText
@@ -67,6 +81,7 @@ func (w *promptOverlay) sync(l *Tab) {
 	st.PromptSelectAll = w.promptSelectAll
 	st.KeysEngine = true
 	l.State.Page = st
+	w.presentSuggestions(l)
 	if l.Presenter != nil {
 		l.Presenter.SetState(st)
 		_ = l.Presenter.Refresh()
@@ -77,11 +92,13 @@ func (w *promptOverlay) close(l *Tab) {
 	if !w.promptActive {
 		return
 	}
+	w.clearSuggestions(l)
 	w.promptActive = false
 	w.promptVim = false
 	w.promptText = ""
 	w.promptCursor = 0
 	w.promptSelectAll = false
+	w.suggestQuery = ""
 	l.State.Page = w.promptBase
 	if l.Presenter != nil {
 		l.Presenter.SetState(w.promptBase)
@@ -109,13 +126,16 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 	case "enter":
 		text := strings.TrimSpace(w.promptText)
 		q := w.promptVim && (text == "q" || text == ":q")
+		target := text
+		if w.suggestAt >= 0 && w.suggestAt < len(w.suggestions) {
+			target = w.suggestions[w.suggestAt].url
+		}
 		w.close(l)
 		if q {
 			return true, true
 		}
-		if text != "" {
-			w.promptHist.record(text)
-			l.navigate(text)
+		if target != "" {
+			l.navigate(target)
 		}
 		return true, false
 	case "esc":
@@ -125,20 +145,20 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 		l.Session.Abort()
 		w.close(l)
 		return true, false
-	case "up", "ctrl-p":
-		if prev, ok := w.promptHist.up(w.promptText); ok {
-			w.promptText = prev
-			w.promptCursor = len(prev)
+	case "tab":
+		if w.suggestAt >= 0 && w.suggestAt < len(w.suggestions) {
+			w.promptText = w.suggestions[w.suggestAt].url
+			w.promptCursor = len(w.promptText)
+			w.promptSelectAll = false
+			w.sync(l)
 		}
-		w.promptSelectAll = false
+		return true, false
+	case "up", "ctrl-p":
+		w.moveSuggestion(-1)
 		w.sync(l)
 		return true, false
 	case "down", "ctrl-n":
-		if next, ok := w.promptHist.down(w.promptText); ok {
-			w.promptText = next
-			w.promptCursor = len(next)
-		}
-		w.promptSelectAll = false
+		w.moveSuggestion(1)
 		w.sync(l)
 		return true, false
 	}
@@ -156,6 +176,87 @@ func (w *promptOverlay) handleKey(l *Tab, k string) (handled, quit bool) {
 }
 
 const maxPromptPasteRunes = 8192
+
+// refreshSuggestions rebuilds the dropdown only when the typed text changes,
+// so moving the caret or the selection never rescans bookmarks and history.
+func (w *promptOverlay) refreshSuggestions(l *Tab) {
+	if w.promptText == w.suggestQuery {
+		return
+	}
+	w.suggestQuery = w.promptText
+	w.suggestions = nil
+	w.suggestAt = -1
+	if w.promptSelectAll {
+		return
+	}
+	query := strings.TrimSpace(w.promptText)
+	if query == "" {
+		return
+	}
+	var history []historyEntry
+	if l.historyLog != nil {
+		history = l.historyLog.Entries()
+	}
+	var bookmarks []Bookmark
+	if l.bookmarks != nil {
+		bookmarks = l.bookmarks.Entries()
+	}
+	w.suggestions = matchPromptSuggestions(query, history, bookmarks, maxPromptSuggestions)
+	if len(w.suggestions) > 0 {
+		w.suggestAt = 0
+	}
+}
+
+// presentSuggestions installs or clears the dropdown painter. The engine is
+// told once when the dropdown appears so native images do not composite over
+// the text rows.
+func (w *promptOverlay) presentSuggestions(l *Tab) {
+	open := w.promptActive && len(w.suggestions) > 0
+	if open {
+		if !w.suggestShown {
+			w.suggestShown = true
+			l.setFrontendOverlay(true)
+		}
+		if l.Presenter != nil {
+			l.Presenter.SetPromptSuggestions(&promptSuggestionView{
+				entries: w.suggestions, selected: w.suggestAt,
+			})
+		}
+		return
+	}
+	if w.suggestShown {
+		w.suggestShown = false
+		if l.Presenter != nil {
+			l.Presenter.SetPromptSuggestions(nil)
+		}
+		l.setFrontendOverlay(false)
+	}
+}
+
+func (w *promptOverlay) clearSuggestions(l *Tab) {
+	w.suggestions = nil
+	w.suggestAt = -1
+	if w.suggestShown {
+		w.suggestShown = false
+		if l.Presenter != nil {
+			l.Presenter.SetPromptSuggestions(nil)
+		}
+		l.setFrontendOverlay(false)
+	}
+}
+
+// moveSuggestion wraps the highlighted row.
+func (w *promptOverlay) moveSuggestion(delta int) {
+	n := len(w.suggestions)
+	if n == 0 {
+		return
+	}
+	if w.suggestAt < 0 {
+		w.suggestAt = 0
+		return
+	}
+	w.suggestAt = (w.suggestAt + delta + n) % n
+}
 
 func (w *promptOverlay) paste(l *Tab, text string) {
 	text = pasteLineText(text, maxPromptPasteRunes)
@@ -177,6 +278,12 @@ func (w *promptOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	}
 	st := l.State.Page
 	x, y := ev.X-1, ev.Y-1
+	if idx, ok := promptSuggestionAt(st, x, y, len(w.suggestions)); ok && idx < len(w.suggestions) {
+		url := w.suggestions[idx].url
+		w.close(l)
+		l.navigate(url)
+		return true
+	}
 	state := ProfileOff
 	if l.Profile != nil {
 		state = l.Profile.State()
