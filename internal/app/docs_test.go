@@ -20,7 +20,7 @@ func readDoc(t *testing.T, name string) string {
 
 func TestDocsCoverFlagsAndTools(t *testing.T) {
 	for _, name := range []string{
-		"index.md", "install.md", "cli.md", "keys.md",
+		"index.md", "install.md", "cli.md", "keys.md", "keymaps.md",
 		"automation.md", "security.md", "sites.md", "development.md",
 	} {
 		if _, err := os.Stat(filepath.Join("..", "..", "docs", name)); err != nil {

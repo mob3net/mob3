@@ -413,7 +413,7 @@ The home page remains reachable by typing its URL.
 
 The `Keys` row opens the same JSON editor for user key bindings. It accepts
 partial overrides of the built-in browser bindings, stored in the profile; see
-[keys](keys.md#custom-key-bindings).
+[key bindings](keymaps.md).
 
 Use `↑`/`↓` to choose a row, `Enter` or `Space` to toggle a checkbox or cycle a
 choice, `Enter` to edit a text value, and `Esc` to close. Toggles and choices

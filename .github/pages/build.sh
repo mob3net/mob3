@@ -230,7 +230,7 @@ derive_description() {
   printf '%s' "$text" | awk '{ if (length($0) <= 155) { print; exit } s = substr($0, 1, 155); sub(/ [^ ]*$/, "", s); print s "…" }'
 }
 
-docs_order=(index use-cases architecture install cli keys themes gallery automation security sites development)
+docs_order=(index use-cases architecture install cli keys keymaps themes gallery automation security sites development)
 
 sidebar_for() {
   local current="$1" name title active
