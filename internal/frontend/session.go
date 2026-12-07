@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mob3net/mob3/v7/internal/keymap"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 	"github.com/mob3net/mob3/v7/internal/theme"
 )
@@ -660,13 +661,16 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 		// tab and zoom bindings.
 		return false, false
 	}
-	switch k {
-	case "ctrl-o", "[":
-		l.historyBack()
-		return true, false
-	case "ctrl-i", "]":
-		l.historyForward()
-		return true, false
+	action, bound := keymap.Default().Lookup(k)
+	if bound {
+		switch action {
+		case keymap.ActionBack:
+			l.historyBack()
+			return true, false
+		case keymap.ActionForward:
+			l.historyForward()
+			return true, false
+		}
 	}
 	if l.State.Page.KeysEngine {
 		return false, false
@@ -675,79 +679,81 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 		_ = l.Session.Send(protocol.Command{Body: body})
 		return true, false
 	}
-	switch k {
-	case "q":
-		l.startQuit()
-		return true, false
-	case "ctrl-c":
-		l.Session.Abort()
-		l.startQuit()
-		return true, false
-	case "/", "ctrl-f":
-		l.findOverlay.start(l)
-		return true, false
-	case "o", "ctrl-l":
-		l.promptOverlay.start(l, false)
-		return true, false
-	case ":":
-		l.promptOverlay.start(l, true)
-		return true, false
-	case "r", "ctrl-r":
-		l.reload()
-		return true, false
-	case "R":
-		return send(protocol.App{Action: protocol.AppToggleReader})
-	case "D":
-		if l.Actions.Downloads != nil && l.Actions.Downloads.Enabled() {
-			l.downloadOverlay.startManager(l)
+	if bound {
+		switch action {
+		case keymap.ActionQuit:
+			l.startQuit()
+			return true, false
+		case keymap.ActionAbort:
+			l.Session.Abort()
+			l.startQuit()
+			return true, false
+		case keymap.ActionFind:
+			l.findOverlay.start(l)
+			return true, false
+		case keymap.ActionPrompt:
+			l.promptOverlay.start(l, false)
+			return true, false
+		case keymap.ActionPromptVim:
+			l.promptOverlay.start(l, true)
+			return true, false
+		case keymap.ActionReload:
+			l.reload()
+			return true, false
+		case keymap.ActionReader:
+			return send(protocol.App{Action: protocol.AppToggleReader})
+		case keymap.ActionDownloads:
+			if l.Actions.Downloads != nil && l.Actions.Downloads.Enabled() {
+				l.downloadOverlay.startManager(l)
+				return true, false
+			}
+			return send(protocol.App{Action: protocol.AppDownload})
+		case keymap.ActionZoomIn:
+			return send(protocol.App{Action: protocol.AppZoomIn})
+		case keymap.ActionZoomOut:
+			return send(protocol.App{Action: protocol.AppZoomOut})
+		case keymap.ActionZoomReset:
+			return send(protocol.App{Action: protocol.AppZoomReset})
+		case keymap.ActionJavascript:
+			return send(protocol.App{Action: protocol.AppToggleJS})
+		case keymap.ActionGraphicsCycle:
+			if l.Actions.CycleGraphics != nil {
+				l.Actions.CycleGraphics()
+			}
+			return true, false
+		case keymap.ActionGraphicsMenu:
+			l.menuOverlay.start(l, protocol.MenuGraphics)
+			return true, false
+		case keymap.ActionStatusDetails:
+			return send(protocol.App{Action: protocol.AppStatusDetails})
+		case keymap.ActionProfile:
+			l.profileOverlay.start(l)
+			return true, false
+		case keymap.ActionConfig:
+			l.configOverlay.start(l)
+			return true, false
+		case keymap.ActionConsole:
+			l.consoleOverlay.toggle(l)
+			return true, false
+		case keymap.ActionViewMenu:
+			l.menuOverlay.start(l, protocol.MenuView)
+			return true, false
+		case keymap.ActionZoomMenu:
+			l.menuOverlay.start(l, protocol.MenuZoom)
+			return true, false
+		case keymap.ActionHelp:
+			if l.Actions.NewTabURL != nil {
+				l.Actions.NewTabURL("about:help")
+				return true, false
+			}
+			return send(protocol.Navigate{URL: "about:help", Push: true})
+		case keymap.ActionHistory:
+			l.historyOverlay.start(l)
+			return true, false
+		case keymap.ActionBookmarks:
+			l.bookmarkOverlay.start(l)
 			return true, false
 		}
-		return send(protocol.App{Action: protocol.AppDownload})
-	case "+":
-		return send(protocol.App{Action: protocol.AppZoomIn})
-	case "-":
-		return send(protocol.App{Action: protocol.AppZoomOut})
-	case "0":
-		return send(protocol.App{Action: protocol.AppZoomReset})
-	case "J":
-		return send(protocol.App{Action: protocol.AppToggleJS})
-	case "i":
-		if l.Actions.CycleGraphics != nil {
-			l.Actions.CycleGraphics()
-		}
-		return true, false
-	case "I":
-		l.menuOverlay.start(l, protocol.MenuGraphics)
-		return true, false
-	case "E":
-		return send(protocol.App{Action: protocol.AppStatusDetails})
-	case "P":
-		l.profileOverlay.start(l)
-		return true, false
-	case "C":
-		l.configOverlay.start(l)
-		return true, false
-	case "!":
-		l.consoleOverlay.toggle(l)
-		return true, false
-	case "X":
-		l.menuOverlay.start(l, protocol.MenuView)
-		return true, false
-	case "Z":
-		l.menuOverlay.start(l, protocol.MenuZoom)
-		return true, false
-	case "?":
-		if l.Actions.NewTabURL != nil {
-			l.Actions.NewTabURL("about:help")
-			return true, false
-		}
-		return send(protocol.Navigate{URL: "about:help", Push: true})
-	case "H", "ctrl-h":
-		l.historyOverlay.start(l)
-		return true, false
-	case "B":
-		l.bookmarkOverlay.start(l)
-		return true, false
 	}
 	if handled, quit := l.handleTabKey(k); handled {
 		return true, quit
@@ -758,36 +764,40 @@ func (l *Tab) handleShellKey(k string) (handled, quit bool) {
 // handleTabKey applies the tab-manager bindings. It runs after the overlay and
 // page-form paths so typing in a prompt or control keeps its own keys.
 func (l *Tab) handleTabKey(k string) (handled, quit bool) {
-	switch k {
-	case "ctrl-z":
+	action, ok := keymap.Default().Lookup(k)
+	if !ok {
+		return false, false
+	}
+	switch action {
+	case keymap.ActionTabReopen:
 		// In a page form the engine owns Ctrl-Z for undo; this shell path only
 		// runs when no editable control has focus.
 		if l.Actions.ReopenClosed != nil {
 			l.Actions.ReopenClosed()
 		}
 		return true, false
-	case "t", "ctrl-t":
+	case keymap.ActionTabNew:
 		if l.Actions.New != nil {
 			l.Actions.New()
 		}
 		return true, false
-	case "W", "ctrl-w":
+	case keymap.ActionTabClose:
 		if l.Actions.Close != nil {
 			return true, l.Actions.Close(-1)
 		}
 		return true, false
-	case "ctrl-n", "alt-right", "ctrl-tab", "l":
+	case keymap.ActionTabNext:
 		if l.Actions.Cycle != nil {
 			l.Actions.Cycle(1)
 		}
 		return true, false
-	case "ctrl-p", "alt-left", "ctrl-backtab", "h":
+	case keymap.ActionTabPrevious:
 		if l.Actions.Cycle != nil {
 			l.Actions.Cycle(-1)
 		}
 		return true, false
 	}
-	if index, ok := tabIndexKey(k); ok {
+	if index, ok := tabSelectIndex(action); ok {
 		if l.Actions.Select != nil {
 			l.Actions.Select(index)
 		}
@@ -796,13 +806,26 @@ func (l *Tab) handleTabKey(k string) (handled, quit bool) {
 	return false, false
 }
 
-func tabIndexKey(k string) (int, bool) {
-	s := k
-	if strings.HasPrefix(s, "alt-") {
-		s = s[4:]
-	}
-	if len(s) == 1 && s[0] >= '1' && s[0] <= '9' {
-		return int(s[0] - '1'), true
+func tabSelectIndex(action keymap.Action) (int, bool) {
+	switch action {
+	case keymap.ActionTabSelect1:
+		return 0, true
+	case keymap.ActionTabSelect2:
+		return 1, true
+	case keymap.ActionTabSelect3:
+		return 2, true
+	case keymap.ActionTabSelect4:
+		return 3, true
+	case keymap.ActionTabSelect5:
+		return 4, true
+	case keymap.ActionTabSelect6:
+		return 5, true
+	case keymap.ActionTabSelect7:
+		return 6, true
+	case keymap.ActionTabSelect8:
+		return 7, true
+	case keymap.ActionTabSelect9:
+		return 8, true
 	}
 	return 0, false
 }

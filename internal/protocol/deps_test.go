@@ -42,6 +42,9 @@ var importBoundary = map[string]importRule{
 	"internal/movekeys": {
 		stdlibOnly: true,
 	},
+	"internal/keymap": {
+		stdlibOnly: true,
+	},
 	"internal/theme": {
 		allowProject: map[string]bool{"internal/protocol": true},
 	},
@@ -60,7 +63,7 @@ var importBoundary = map[string]importRule{
 		allowProject: map[string]bool{"internal/protocol": true},
 	},
 	"internal/frontend": {
-		allowProject: map[string]bool{"internal/protocol": true, "internal/textedit": true, "internal/textwidth": true, "internal/movekeys": true, "internal/theme": true},
+		allowProject: map[string]bool{"internal/protocol": true, "internal/textedit": true, "internal/textwidth": true, "internal/movekeys": true, "internal/theme": true, "internal/keymap": true},
 	},
 	"internal/app": {
 		allowProject: map[string]bool{

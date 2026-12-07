@@ -17,6 +17,7 @@ in `internal/protocol`; this section records ownership.
 | `internal/textedit` | Shared single-line text editing for form fields, the URL prompt, JS dialogs, find and console inputs. Standard library only. |
 | `internal/textwidth` | Shared terminal-cell text arithmetic: rune/string widths and the wide-rune table, truncation, padding, tail windows and wrapping. Standard library only. |
 | `internal/movekeys` | Shared movement table and line/half/page step deltas for page and console scrolling, the wheel direction, and the line/top/bottom subset used by list selection. Standard library only. |
+| `internal/keymap` | Stable browser action names and the built-in key-binding table, with key-to-action lookup for the front end. Standard library only. |
 | `internal/theme` | The browser UI colour palette and theme document: grouped defaults for chrome, overlays, console, hints, scrollbar, status, blank-canvas and engine surfaces (generated pages, forms, selection, find, hints), stable flat token names, versioned JSON parsing, default merging, validation and canonical output. Imports only `internal/protocol`. |
 | `internal/profile` | The opt-in profile file: default-path resolution, unprotected and PBKDF2/AES-GCM formats, atomic replacement, exclusive locking, size caps and the versioned section payload. Standard library only; owned by `app`. |
 | `internal/fileaccess` | The app-owned explicit local-file boundary: bounded reads, streaming regular-file opens, regular-file checks, streaming temporary downloads, atomic commit and overwrite refusal. Standard library only; never imported by the engine or host. No user-facing file path is wired yet. |
@@ -29,7 +30,7 @@ Allowed imports:
 
 ```
 app         -> engine, host, frontend, protocol, profile, fileaccess, theme
-frontend    -> protocol, textedit, textwidth, movekeys, theme
+frontend    -> protocol, textedit, textwidth, movekeys, theme, keymap
 engine      -> protocol, textedit, textwidth, movekeys, theme
 host        -> protocol
 theme       -> protocol
@@ -39,6 +40,7 @@ fileaccess  -> standard library only
 textedit    -> standard library only
 textwidth   -> standard library only
 movekeys    -> standard library only
+keymap      -> standard library only
 ```
 
 The split is a value boundary. Nothing in `protocol` holds a pointer to engine
@@ -461,6 +463,7 @@ child of the MCP server; `-process=single` keeps them in one process.
 | `internal/textedit/textedit.go` | Shared single-line editor: caret and word motion, deletion, selection replacement, insertion and length caps, used by page form fields and the front-end URL, dialog, find and console inputs. |
 | `internal/textwidth/textwidth.go` | Shared terminal-cell text arithmetic: rune/string widths and the wide-rune table, truncation, padding, tail windows, wrapping and hanging indent, used by engine layout/paint and front-end chrome, dialogs and console. |
 | `internal/movekeys/movekeys.go` | Shared movement: key-token lookup, line/half/page step deltas and the wheel-step direction, used by page scrolling and the front-end console; list overlays reuse the line/top/bottom subset. |
+| `internal/keymap/keymap.go` | Stable browser action IDs, the built-in key-binding table and key-to-action lookup. The front end dispatches shell keys through it; page and context actions are added later. |
 | `internal/theme/theme.go` | The built-in UI palette: grouped chrome, overlay (light/dark), console, hint, scrollbar, status, blank-canvas and engine colours. |
 | `internal/theme/tokens.go` | Stable flat theme token table (`chrome.*`, `overlay.*`, `page.*`, `control.*`, …) mapping each name to one palette field. Unknown tokens are ignored and token names remain valid when a UI element is removed. |
 | `internal/theme/json.go` | Versioned theme document parsing and canonical output: 64 KiB cap, `#rgb`/`#rrggbb` validation, missing-token defaults, unsupported-version rejection, sanitized names, and bounded start-page art (32 lines, 200 runes per line, 8 KiB, controls stripped). |

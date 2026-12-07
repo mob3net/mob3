@@ -286,6 +286,9 @@ published by the Pages build.
   scrolling and the line/top/bottom subset of list selection: key lookup, line,
   half-page and page step deltas, and the wheel-step direction. Standard library
   only.
+- `internal/keymap/` — stable browser action names and the built-in key-binding
+  table, with a key-to-action lookup used by the front end. Standard library
+  only.
 - `internal/theme/` — the browser UI colour palette: grouped chrome, overlay,
   console, hint, scrollbar, status, blank-canvas and engine colours. It owns
   the versioned JSON schema, stable token names, default merging, colour
@@ -305,7 +308,9 @@ published by the Pages build.
   `internal/textedit` (pure
   line editing; standard library only), `internal/textwidth` (pure
   terminal-cell text arithmetic; standard library only), `internal/movekeys`
-  (pure viewport movement; standard library only), `internal/theme`
+  (pure viewport movement; standard library only), `internal/keymap` (stable
+  browser action names and default key bindings; standard library only),
+  `internal/theme`
   (the UI colour palette; imports only `protocol`), `internal/profile`
   (opt-in profile storage; standard library only), `internal/fileaccess`
   (explicit local file I/O; standard library only; app-owned), `internal/engine` (HTML,
@@ -320,7 +325,8 @@ published by the Pages build.
   opt-in profile; the 20-entry download manager list is memory-only. The allowed
   imports are `app` → `engine`, `host`, `frontend`, `protocol`, `profile`,
   `fileaccess`, each of `engine`, `frontend` → `protocol`, `textedit`,
-  `textwidth`, `movekeys`, `theme`, plus `app` → `theme`, `theme` → `protocol`
+  `textwidth`, `movekeys`, `theme`, plus `frontend` → `keymap`,
+  `app` → `theme`, `theme` → `protocol`
   and `host` → `protocol`;
   `internal/profile` and `internal/fileaccess` import only the standard
   library. The
