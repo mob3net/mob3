@@ -283,15 +283,24 @@ func (w *promptOverlay) handleMouse(l *Tab, ev MouseEvent) bool {
 	if ev.Wheel != 0 {
 		return false
 	}
-	if ev.Motion || !ev.Press {
-		return true
-	}
 	st := l.State.Page
 	x, y := ev.X-1, ev.Y-1
 	if idx, ok := promptSuggestionAt(st, x, y, len(w.suggestions)); ok && idx < len(w.suggestions) {
-		url := w.suggestions[idx].url
-		w.close(l)
-		l.navigate(url)
+		if ev.Motion {
+			if w.suggestAt != idx {
+				w.suggestAt = idx
+				w.sync(l)
+			}
+			return true
+		}
+		if ev.Press {
+			url := w.suggestions[idx].url
+			w.close(l)
+			l.navigate(url)
+			return true
+		}
+	}
+	if ev.Motion || !ev.Press {
 		return true
 	}
 	state := ProfileOff

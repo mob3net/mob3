@@ -322,3 +322,26 @@ func TestPromptSuggestionKeysAreConfigurable(t *testing.T) {
 		t.Fatalf("alt-k selected %d", tab.suggestAt)
 	}
 }
+
+func TestPromptMouseHoverSelectsSuggestion(t *testing.T) {
+	tab, _ := suggestTestTab()
+	tab.bookmarks.Add(Bookmark{URL: "https://shop.example.net/cart/checkout", Title: "Cart Checkout"})
+	tab.promptOverlay.start(tab, false)
+	typePrompt(t, tab, "cart")
+	if len(tab.suggestions) < 2 {
+		t.Fatalf("need two suggestions: %+v", tab.suggestions)
+	}
+	top, _ := promptSuggestionRows(tab.State.Page)
+	if !tab.handleChromeMouse(MouseEvent{X: 2, Y: top + 1, Motion: true}) {
+		t.Fatal("hover was not consumed")
+	}
+	if tab.suggestAt != 0 {
+		t.Fatalf("first row hover selected %d", tab.suggestAt)
+	}
+	if !tab.handleChromeMouse(MouseEvent{X: 2, Y: top + 2, Motion: true}) {
+		t.Fatal("second hover was not consumed")
+	}
+	if tab.suggestAt != 1 {
+		t.Fatalf("second row hover selected %d", tab.suggestAt)
+	}
+}

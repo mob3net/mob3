@@ -274,7 +274,7 @@ agreement, the non-negotiable constraints and the change protocol.
   appears after closing the URL prompt, an input field or the JS console.
   Clicking the URL field keeps the prompt open; a press anywhere else closes
   it the same way Escape does. Inside the prompt, a click places the caret;
-  a click on a suggestion row in the URL dropdown opens that URL.
+  hovering a suggestion row highlights it, and a click opens that URL.
   Shift+drag is left to the terminal for native text selection.
 - **Terminal input:** legacy sequences and Alt prefixes decode as before. In
   kitty, WezTerm, Ghostty and foot (but not inside tmux/screen/zellij), MOB3

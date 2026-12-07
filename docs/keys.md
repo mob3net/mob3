@@ -275,7 +275,7 @@ by `-no-file-transfer`.
 - Middle-click a tab to close it; closing the last tab exits without confirmation.
 - Click the URL bar to open the prompt; click outside to close it.
 - Click in the prompt to move the caret.
-- Click a suggestion in the URL dropdown to open it.
+- Hover a suggestion in the URL dropdown to highlight it; click to open it.
 - Click the zoom badge at the right end of the URL row to open the zoom window
   and choose a preset.
 - Click `←`, `→`, `⟳`, `⌂`, History, Help, `Profile` or `Config` in the toolbar.
