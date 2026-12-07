@@ -387,6 +387,22 @@ func TestPDFLineSpacingDoesNotSplitGlyphs(t *testing.T) {
 	}
 }
 
+func TestPDFSpaceRunsSeparateWords(t *testing.T) {
+	// A generator may draw the inter-word space as its own run, overlapping
+	// the previous word's tail and starting exactly where the next word does.
+	// Dropping that run joined the words and lost the sentence structure.
+	runs := []PDFRun{
+		{Text: "Hello", X: 0, Y: 100, W: 20, Size: 10},
+		{Text: " ", X: 17, Y: 100, W: 3, Size: 10},
+		{Text: "world", X: 20, Y: 100, W: 20, Size: 10},
+		{Text: " ", X: 37, Y: 100, W: 3, Size: 10},
+		{Text: "again", X: 40, Y: 100, W: 20, Size: 10},
+	}
+	if got := PDFSpansText(PDFPageLines(runs, 0)); got != "Hello world again\n" {
+		t.Fatalf("space runs = %q", got)
+	}
+}
+
 func TestPDFRejectsDeepNesting(t *testing.T) {
 	deep := strings.Repeat("[", 200) + strings.Repeat("]", 200)
 	doc, err := ParsePDF(pdfBuild("",

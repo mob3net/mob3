@@ -604,8 +604,15 @@ func (ex *pdfExtractor) flush() {
 	text := sanitizePDFText(ex.buf.String())
 	ex.buf.Reset()
 	ex.haveRun = false
-	if strings.TrimSpace(text) == "" {
+	if text == "" {
 		return
+	}
+	if strings.TrimSpace(text) == "" {
+		// Some generators draw inter-word spaces as their own text object,
+		// often at the same x as the following word. Keep the run so line
+		// reconstruction can turn it into a separator instead of dropping it
+		// and joining the words.
+		text = " "
 	}
 	ex.runs = append(ex.runs, PDFRun{
 		Text: text, X: ex.runX, Y: ex.runY, W: ex.runW, Size: ex.runSize,
@@ -1036,6 +1043,16 @@ func pdfLineSpans(runs []PDFRun, bodySize float64) []PDFSpan {
 	endX := runs[0].X
 	prevSpace := false
 	for i, r := range runs {
+		if strings.TrimSpace(r.Text) == "" {
+			// A standalone space glyph separates the surrounding words even
+			// when its coordinates overlap the previous run's tail.
+			if !prevSpace {
+				add(" ", false, false, 0)
+				col++
+				prevSpace = true
+			}
+			continue
+		}
 		if i > 0 {
 			// Text drawn twice at a sub-point offset (fake bold, shadows) is
 			// invisible on screen; keep the first copy and drop the overlap.
