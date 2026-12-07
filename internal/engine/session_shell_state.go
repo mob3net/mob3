@@ -212,6 +212,9 @@ func (b *Session) stateMessage() protocol.State {
 	if !b.HideBackgrounds {
 		st.ViewFlags |= protocol.ViewFlagBackgrounds
 	}
+	if !b.DegradeImages {
+		st.ViewFlags |= protocol.ViewFlagImagesOverText
+	}
 	st.FindActive = b.FindActive
 	st.QuitPending = b.quitPending
 	st.KeysEngine = b.keysEngine()

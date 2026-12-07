@@ -474,15 +474,15 @@ func PaintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 // When placements is non-nil, image fragments are appended to it instead of
 // being drawn as half blocks; the caller draws them with the graphics protocol.
 func PaintLayoutGraphics(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *LinkInfo, pageFG Color, placements *[]ImagePlacement) {
-	paintLayout(g, ly, scroll, topRow, bottomRow, focus, pageFG, placements, false, nil)
+	paintLayout(g, ly, scroll, topRow, bottomRow, focus, pageFG, placements, false, nil, true)
 }
 
 // PaintLayoutBig is PaintLayoutGraphics with kitty-style scaled text runs.
 func PaintLayoutBig(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *LinkInfo, pageFG Color, placements *[]ImagePlacement, bigText bool) {
-	paintLayout(g, ly, scroll, topRow, bottomRow, focus, pageFG, placements, bigText, nil)
+	paintLayout(g, ly, scroll, topRow, bottomRow, focus, pageFG, placements, bigText, nil, true)
 }
 
-func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *LinkInfo, pageFG Color, placements *[]ImagePlacement, bigText bool, overlays []Rect) {
+func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *LinkInfo, pageFG Color, placements *[]ImagePlacement, bigText bool, overlays []Rect, degradeImages bool) {
 	if ly == nil {
 		return
 	}
@@ -708,7 +708,13 @@ func paintLayout(g *Grid, ly *Layout, scroll, topRow, bottomRow int, focus *Link
 				paintImageFallback(g, f, y, topRow, bottomRow, pageFG)
 				return
 			}
-			if placements != nil && !hasTextOverlay(f.X, y0, f.W, y1-y0) && !hasOverlay(f.X, f.Y, f.W, f.H) && (f.Fixed || !paintBlocks(f, y0, y1)) {
+			nativeOK := placements != nil
+			if nativeOK && degradeImages {
+				nativeOK = !hasTextOverlay(f.X, y0, f.W, y1-y0) &&
+					!hasOverlay(f.X, f.Y, f.W, f.H) &&
+					(f.Fixed || !paintBlocks(f, y0, y1))
+			}
+			if nativeOK {
 				src := ""
 				if f.Node != nil {
 					src = f.Node.ImgSrc

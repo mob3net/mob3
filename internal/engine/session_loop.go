@@ -181,6 +181,14 @@ func (b *Session) handleAppAction(a protocol.App) (bool, error) {
 		} else {
 			b.status = "Background images shown"
 		}
+	case protocol.AppToggleDegradeImages:
+		b.DegradeImages = !b.DegradeImages
+		b.rebuild()
+		if b.DegradeImages {
+			b.status = "Images degrade under text"
+		} else {
+			b.status = "Images stay over text"
+		}
 	case protocol.AppZoomSet:
 		if a.Arg >= 25 && a.Arg <= 200 {
 			b.applyZoom(float64(a.Arg) / 100)

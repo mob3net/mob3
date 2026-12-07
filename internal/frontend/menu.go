@@ -128,6 +128,8 @@ func (w *menuOverlay) activate(l *Tab) {
 			_ = l.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppToggleSticky}})
 		case 2:
 			_ = l.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppToggleBackgrounds}})
+		case 3:
+			_ = l.Session.Send(protocol.Command{Body: protocol.App{Action: protocol.AppToggleDegradeImages}})
 		}
 		return
 	}
@@ -190,7 +192,7 @@ func menuRowCount(st protocol.State) int {
 	case protocol.MenuGraphics:
 		return len(graphicsMenuModes(st))
 	}
-	return 3
+	return 4
 }
 
 func menuVisibleRows(st protocol.State) int {
@@ -306,6 +308,7 @@ func LayoutMenu(st protocol.State) MenuLayout {
 				{Label: "Fixed elements", Marker: marker(st.ViewFlags&protocol.ViewFlagFixed != 0), On: st.ViewFlags&protocol.ViewFlagFixed != 0},
 				{Label: "Sticky elements", Marker: marker(st.ViewFlags&protocol.ViewFlagSticky != 0), On: st.ViewFlags&protocol.ViewFlagSticky != 0},
 				{Label: "Background images", Marker: marker(st.ViewFlags&protocol.ViewFlagBackgrounds != 0), On: st.ViewFlags&protocol.ViewFlagBackgrounds != 0},
+				{Label: "Degrade images under text", Marker: marker(st.ViewFlags&protocol.ViewFlagImagesOverText == 0), On: st.ViewFlags&protocol.ViewFlagImagesOverText == 0},
 			},
 			Active: st.MenuIndex,
 			Top:    st.MenuTop,

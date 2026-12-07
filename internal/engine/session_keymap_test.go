@@ -55,3 +55,19 @@ func TestApplyEmptyKeymapUnbindsPageActions(t *testing.T) {
 		t.Fatal("empty keymap fell back to defaults")
 	}
 }
+
+func TestDegradeImagesOption(t *testing.T) {
+	b := newTestSession(40, 10)
+	b.caps |= protocol.CapKittyGraphics
+	if !b.DegradeImages {
+		t.Fatal("images should degrade by default")
+	}
+	b.DegradeImages = false
+	if b.stateMessage().ViewFlags&protocol.ViewFlagImagesOverText == 0 {
+		t.Fatal("state did not report images-over-text")
+	}
+	b.DegradeImages = true
+	if b.stateMessage().ViewFlags&protocol.ViewFlagImagesOverText != 0 {
+		t.Fatal("state still reported images-over-text")
+	}
+}

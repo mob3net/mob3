@@ -23,7 +23,7 @@ key, mouse and form reference for the running build.
 | `+` / `-` | Zoom the page in / out (25% to 200%). Fixed pixel layout, spacing, images and large kitty headings grow; body text keeps its size and line height |
 | `0` | Reset zoom to 100% |
 | `Z` | Open the zoom window to choose a preset with the mouse, arrow keys, mouse wheel or pointer hover |
-| `X` | Open the view options window (Fixed elements, Sticky elements, Background images); `Space`/`Enter` toggles the selected switch, and the mouse wheel or pointer hover moves the highlight |
+| `X` | Open the view options window (Fixed elements, Sticky elements, Background images, Degrade images under text); `Space`/`Enter` toggles the selected switch, and the mouse wheel or pointer hover moves the highlight |
 | `x` | Label every visible fixed or sticky overlay with a red letter, then type a label to close that overlay for the current page load; `Esc` cancels, and a reload restores the element |
 | `o` / `Ctrl-L` / `:` | Open the URL prompt (`:` also accepts `q` to quit immediately) |
 | `/`, `Ctrl-F` | Find in the page, or in the console HTML tab |

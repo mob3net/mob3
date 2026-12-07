@@ -199,7 +199,7 @@ func TestBigTextUnderCaretUsesNormalSize(t *testing.T) {
 		{Kind: FragText, X: 0, Y: 0, W: 4, H: 2, Text: "AB", Style: &Style{FontSize: 32, LineHeight: 1}},
 	}}
 	g := NewGrid(10, 4, RGB(0, 0, 0), RGB(255, 255, 255))
-	paintLayout(g, ly, 0, 0, 4, nil, RGB(0, 0, 0), nil, true, []Rect{{X: 1, Y: 0, W: 1, H: 1}})
+	paintLayout(g, ly, 0, 0, 4, nil, RGB(0, 0, 0), nil, true, []Rect{{X: 1, Y: 0, W: 1, H: 1}}, true)
 	if len(g.Runs) != 0 {
 		t.Fatalf("scaled run remained under the caret")
 	}
@@ -209,7 +209,7 @@ func TestBigTextUnderCaretUsesNormalSize(t *testing.T) {
 
 	// A caret outside the run leaves the scaled text alone.
 	g = NewGrid(10, 4, RGB(0, 0, 0), RGB(255, 255, 255))
-	paintLayout(g, ly, 0, 0, 4, nil, RGB(0, 0, 0), nil, true, []Rect{{X: 8, Y: 0, W: 1, H: 1}})
+	paintLayout(g, ly, 0, 0, 4, nil, RGB(0, 0, 0), nil, true, []Rect{{X: 8, Y: 0, W: 1, H: 1}}, true)
 	if len(g.Runs) != 1 {
 		t.Fatalf("scaled runs = %d, want 1", len(g.Runs))
 	}
@@ -608,6 +608,25 @@ func TestImagesUnderTextUseBlocks(t *testing.T) {
 	}
 }
 
+func TestImageOverTextWithDegradeOff(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 16, 16))
+	ly := &Layout{Frags: []Frag{
+		{Kind: FragImage, X: 0, Y: 0, W: 8, H: 2, Img: img},
+		{Kind: FragText, X: 1, Y: 0, W: 4, H: 1, Text: "over", Style: &Style{}},
+	}}
+	g := NewGrid(20, 10, RGB(0, 0, 0), RGB(255, 255, 255))
+	var placements []ImagePlacement
+	paintLayout(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements, false, nil, true)
+	if len(placements) != 0 {
+		t.Fatalf("degrade on: placements = %d, want half-block art", len(placements))
+	}
+	placements = nil
+	paintLayout(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements, false, nil, false)
+	if len(placements) != 1 {
+		t.Fatalf("degrade off: placements = %d, want 1", len(placements))
+	}
+}
+
 func TestImagesUnderSelectionUseBlocks(t *testing.T) {
 	img := image.NewRGBA(image.Rect(0, 0, 16, 16))
 	g := NewGrid(20, 10, RGB(255, 255, 255), RGB(255, 255, 255))
@@ -616,14 +635,14 @@ func TestImagesUnderSelectionUseBlocks(t *testing.T) {
 	// The keyboard caret is painted into the cell grid, so an image placement
 	// over it would hide the caret; keep that image in half-block art.
 	var placements []ImagePlacement
-	paintLayout(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements, false, []Rect{{X: 3, Y: 1, W: 1, H: 1}})
+	paintLayout(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements, false, []Rect{{X: 3, Y: 1, W: 1, H: 1}}, true)
 	if len(placements) != 0 {
 		t.Fatalf("image under the caret produced %d placements, want half-block art", len(placements))
 	}
 
 	// A caret outside the image leaves the native placement alone.
 	placements = nil
-	paintLayout(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements, false, []Rect{{X: 12, Y: 1, W: 1, H: 1}})
+	paintLayout(g, ly, 0, 0, 10, nil, RGB(255, 255, 255), &placements, false, []Rect{{X: 12, Y: 1, W: 1, H: 1}}, true)
 	if len(placements) != 1 {
 		t.Fatalf("image beside the caret produced %d placements, want 1", len(placements))
 	}

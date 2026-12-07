@@ -558,7 +558,11 @@ agreement, the non-negotiable constraints and the change protocol.
   The same fallback applies to an image with page text painted over it (a
   caption, a tab strip over a hero photo), since a placement would hide that
   text, and to an image under the keyboard selection caret, which is painted
-  into the cell grid. Sixel does not solve this: it has no text-over-image
+  into the cell grid. `X` → Degrade images under text controls this page-content
+  fallback: turning it off leaves images native even when page text, fixed
+  chrome or the selection caret would be covered. Front-end windows, hints and
+  page modals always keep the half-block fallback so their own text stays
+  readable. Sixel does not solve this: it has no text-over-image
   layer, and writing text over it erases the affected image cells in the
   terminals that implement it, so sixel images with page text over them keep
   the half-block fallback.

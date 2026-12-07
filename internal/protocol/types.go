@@ -263,6 +263,7 @@ const (
 	ViewFlagFixed uint32 = 1 << iota
 	ViewFlagSticky
 	ViewFlagBackgrounds
+	ViewFlagImagesOverText
 )
 
 // FooterLevel classifies the footer status colour.

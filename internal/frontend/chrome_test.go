@@ -634,11 +634,11 @@ func TestMenuLayoutAndDraw(t *testing.T) {
 	st.MenuIndex = 0
 	st.ViewFlags = protocol.ViewFlagFixed | protocol.ViewFlagSticky
 	layout := LayoutMenu(st)
-	if len(layout.Rows) != 3 || layout.BoxW <= 0 {
+	if len(layout.Rows) != 4 || layout.BoxW <= 0 {
 		t.Fatalf("layout = %+v", layout)
 	}
-	if layout.Rows[0].Marker != "☑ " || layout.Rows[2].Marker != "☐ " {
-		t.Fatalf("markers = %q %q", layout.Rows[0].Marker, layout.Rows[2].Marker)
+	if layout.Rows[0].Marker != "☑ " || layout.Rows[2].Marker != "☐ " || layout.Rows[3].Marker != "☑ " {
+		t.Fatalf("markers = %q %q %q", layout.Rows[0].Marker, layout.Rows[2].Marker, layout.Rows[3].Marker)
 	}
 	c := newCanvas(st.Width, st.Height)
 	DrawMenu(c, st)
@@ -648,7 +648,7 @@ func TestMenuLayoutAndDraw(t *testing.T) {
 			text.WriteRune(cell.R)
 		}
 	}
-	for _, want := range []string{"View options", "Fixed elements", "Background images", "Space toggle"} {
+	for _, want := range []string{"View options", "Fixed elements", "Background images", "Degrade images under text", "Space toggle"} {
 		if !strings.Contains(text.String(), want) {
 			t.Errorf("menu %q does not contain %q", text.String(), want)
 		}

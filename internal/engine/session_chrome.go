@@ -133,7 +133,7 @@ func (b *Session) draw() {
 	if b.Selection.Mode != SelectionOff {
 		overlays = b.Selection.OverlayRects()
 	}
-	paintLayout(cg, b.Layout, b.Scroll, 0, contentH, b.focusedLink(), fg, collect, b.BigText, overlays)
+	paintLayout(cg, b.Layout, b.Scroll, 0, contentH, b.focusedLink(), fg, collect, b.BigText, overlays, b.DegradeImages)
 	b.paintControlFocus(cg, 0, contentH)
 	b.paintInputSelection(cg, 0, contentH)
 	b.paintInputCursor(cg, 0, contentH)

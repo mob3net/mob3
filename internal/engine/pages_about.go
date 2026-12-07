@@ -78,7 +78,7 @@ match and <b>Esc</b> closes the prompt.</p>
 <tr><td><b>+</b> / <b>-</b></td><td>zoom the page in / out (25% to 200%); fixed pixel layout, spacing, images and large kitty headings grow, body text keeps its size</td></tr>
 <tr><td><b>0</b></td><td>reset zoom to 100%</td></tr>
 <tr><td><b>Z</b></td><td>open the zoom window to choose a preset with the mouse, arrow keys, mouse wheel or pointer hover (the badge at the right end of the URL row does the same with the mouse)</td></tr>
-<tr><td><b>X</b></td><td>open the view options window (Fixed elements, Sticky elements, Background images); the mouse wheel, pointer hover or arrow keys move the highlight, and <b>Space</b>/<b>Enter</b> toggles the selected switch</td></tr>
+<tr><td><b>X</b></td><td>open the view options window (Fixed elements, Sticky elements, Background images, Degrade images under text); the mouse wheel, pointer hover or arrow keys move the highlight, and <b>Space</b>/<b>Enter</b> toggles the selected switch</td></tr>
 <tr><td><b>x</b></td><td>label every visible fixed or sticky overlay with a red letter, then type a label to close that overlay for the current page load; <b>Esc</b> cancels, and a reload restores it</td></tr>
 <tr><td><b>o</b> / <b>Ctrl-L</b> / <b>:</b></td><td>open a URL prompt; <b>:</b> also accepts <b>q</b> to quit immediately</td></tr>
 <tr><td><b>/</b> / <b>Ctrl-F</b></td><td>find in the page, or in the console HTML tab</td></tr>

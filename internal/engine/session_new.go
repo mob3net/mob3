@@ -47,6 +47,9 @@ type optionState struct {
 	HideFixed       bool
 	NoSticky        bool
 	HideBackgrounds bool
+	// DegradeImages renders images as half-block art while a front-end window
+	// or page modal covers the content, so native images cannot cover its text.
+	DegradeImages bool
 	// Interactive marks the terminal UI, where a background dynamic import can
 	// wait for the event loop instead of blocking it.
 	Interactive bool

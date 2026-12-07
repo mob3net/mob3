@@ -1684,3 +1684,18 @@ func TestPasteRoutesToPageControl(t *testing.T) {
 		t.Fatalf("paste command = %#v", s.cmds)
 	}
 }
+
+func TestViewMenuDegradeImagesToggle(t *testing.T) {
+	s := &recordSession{}
+	loop := &Tab{Session: s}
+	loop.State.Page = protocol.State{FrontendChrome: true, Width: 80, Height: 24, HeaderRows: 2}
+	loop.menuOverlay.start(loop, protocol.MenuView)
+	for i := 0; i < 3; i++ {
+		loop.handleShellKey("down")
+	}
+	s.cmds = nil
+	loop.handleShellKey(" ")
+	if len(s.cmds) != 1 || s.cmds[0].Body != (protocol.App{Action: protocol.AppToggleDegradeImages}) {
+		t.Fatalf("toggle commands = %#v", s.cmds)
+	}
+}

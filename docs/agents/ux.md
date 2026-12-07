@@ -240,10 +240,13 @@ agreement, the non-negotiable constraints and the change protocol.
   list navigated with Up/Down, `j`/`k`, the mouse wheel or pointer hover and
   toggled with Space/Enter, closing
   on Esc, `q`, `Ctrl-C` or `X`; the switches are Fixed elements, Sticky
-  elements (off keeps sticky boxes in normal flow so they scroll with the page)
-  and Background images (hiding the bitmaps but keeping neutral placeholders),
-  and the list is built from one `viewOption` registry so later view toggles
-  can be added), `x` label every visible fixed or sticky overlay with a red
+  elements (off keeps sticky boxes in normal flow so they scroll with the page),
+  Background images (hiding the bitmaps but keeping neutral placeholders), and
+  Degrade images under text (on by default: native images fall back to
+  half-block art when page text, fixed chrome or the selection caret would be
+  covered; front-end windows and page modals always keep the fallback so their
+  own text stays readable)),
+  `x` label every visible fixed or sticky overlay with a red
   generated letter and close the one whose label is typed, for the rest of the
   page load (`Esc` cancels; a reload restores the element), `o`/`Ctrl-L` URL
   prompt (or `:` for a Vim-style command prompt where `q` or `:q` plus Enter

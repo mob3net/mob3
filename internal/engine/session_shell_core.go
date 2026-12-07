@@ -82,6 +82,7 @@ func newSessionWithBrowserContext(w, h int, bc *BrowserContext, resetZoom bool) 
 		optionState: optionState{
 			LayoutBudget: DefaultLayoutBudget,
 			JSMemLimit:   jsHeapBudget(effectiveMemoryLimit()), JSPageBudget: jsPageBudget,
+			DegradeImages: true,
 		},
 		displayState: displayState{Focus: -1, Hover: -1},
 		imageState:   imageState{ImageCh: make(chan ImageBatch, 1)},
