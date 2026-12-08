@@ -555,6 +555,7 @@ func (j *jsRuntime) installElementConstructors() {
 		globalThis[name] = f;
 		return f;
 	}
+	var WindowC = ctor("Window");
 	var NodeC = ctor("Node");
 	var ElementC = ctor("Element", NodeC);
 	var HTMLElementC = ctor("HTMLElement", ElementC);
@@ -622,6 +623,7 @@ func (j *jsRuntime) installElementConstructors() {
 		}
 	}
 	globalThis.__mob3ElementCtors = names;
+	Object.setPrototypeOf(globalThis, WindowC.prototype);
 })();
 `
 	if _, err := j.vm.RunScript("element constructors", script); err != nil {

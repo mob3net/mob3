@@ -18,7 +18,9 @@ Works well:
   the rectangle read inline and computed CSS first, then a laid-out box, so
   scripted measurements work before the next layout (used by slide-out menus).
   Form controls reflect the `disabled` property to its attribute, so clearing
-  it from script makes the control clickable. SVG element constructors include
+  it from script makes the control clickable. A `Window` constructor is global
+  and the global object inherits `Window.prototype`, so `window instanceof
+  Window` is true. SVG element constructors include
   `SVGElement`, `SVGSVGElement` and `SVGPathElement`, so libraries that extend
   `SVGPathElement.prototype` can finish loading; path geometry methods such as
   `getTotalLength`/`getPointAtLength` and path-segment creation are not

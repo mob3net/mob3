@@ -3153,3 +3153,18 @@ func TestJSSVGPathElementConstructor(t *testing.T) {
 		t.Fatalf("SVGPathElement surface = %q", got)
 	}
 }
+
+func TestJSWindowConstructor(t *testing.T) {
+	page := newJSPage(`<html><body><p id="out"></p></body></html>`, `
+		document.getElementById("out").textContent = [
+			typeof Window,
+			window instanceof Window,
+			globalThis instanceof Window
+		].join(":");
+	`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if got := page.Root.FindFirst("p").TextContent(); got != "function:true:true" {
+		t.Fatalf("Window surface = %q", got)
+	}
+}
