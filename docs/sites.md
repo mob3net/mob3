@@ -151,8 +151,9 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   tab, `X` clears the current site's cookies, localStorage and sessionStorage
   after confirmation, which logs the page out. `clear`/`cls` empties either the
   JS log or the Tools scrollback, and the `×` in the console menu closes it.
-- Headless MCP automation (`-mcp`): navigate, snapshot page text, list links and
-  forms, click links or elements by text, fill forms, select options, submit,
+- Headless MCP automation (`-mcp`): navigate, snapshot page text, read page and
+  block status, list links and forms, click links or elements by text, fill
+  forms, select options, submit,
   wait for async content, type, press keys, scroll, evaluate JavaScript, inspect
   history, resize the viewport, read request logs and per-request details, JS
   errors or page source, clear one site's

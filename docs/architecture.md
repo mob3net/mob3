@@ -139,7 +139,7 @@ reach into each other:
 | `internal/frontend` | The terminal, input decoding, chrome, ANSI encoding, native images, dialogs, tabs and history. |
 | `internal/app` | Wiring: flags, mode dispatch, process launch and the interactive loop. |
 | `internal/profile` | The opt-in profile file: format, encryption, atomic replacement and locking. Standard library only; owned by `internal/app`. |
-| `internal/fileaccess` | The app-owned explicit local-file boundary: bounded reads, streaming downloads, atomic commit and overwrite refusal. Standard library only; not wired to a user-facing path yet. |
+| `internal/fileaccess` | The app-owned explicit local-file boundary: bounded reads, streaming downloads, atomic commit and overwrite refusal. Standard library only; it serves the explicit `-pdf-file` input, uploads and download saves. |
 | `internal/textedit`, `internal/textwidth`, `internal/movekeys` | Pure line editing, terminal-cell arithmetic and viewport movement. |
 
 The dependency direction is enforced by a test: the engine never imports the

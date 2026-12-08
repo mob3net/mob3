@@ -121,8 +121,7 @@ closes the active tab and returns to the tab used before it; closing the last
 tab exits without the quit. <b>Ctrl-Z</b> reopens the most recently closed tab
 at its old position with its history and scroll; page forms keep Ctrl-Z for
 undo. The last 20 closed tabs are kept for reopening.
-
-confirmation. <b>Ctrl-N</b>/<b>Ctrl-P</b>, <b>Alt-Right</b>/<b>Alt-Left</b> or
+<b>Ctrl-N</b>/<b>Ctrl-P</b>, <b>Alt-Right</b>/<b>Alt-Left</b> or
 <b>l</b>/<b>h</b> move next and previous without wrapping, and
 <b>1</b>-<b>9</b> or <b>Alt-1</b>-<b>Alt-9</b> select a number from the bar.
 While an overlay, dialog, hint or the console is open it owns

@@ -303,7 +303,7 @@ published by the Pages build.
 - `internal/fileaccess/` — the app-owned explicit local-file boundary: bounded
   reads, regular-file checks, streaming temporary downloads, atomic commit and
   overwrite refusal. Standard library only; never imported by the engine or
-  host. No user-facing file path is wired yet.
+  host. It serves the explicit `-pdf-file` input, uploads and download saves.
 - **Target boundary.** The code splits into `internal/protocol` (wire types,
   portable stream mux, single-stream page/host dispatcher, serializable host
   and storage RPC, liveness Ping/Pong, codec, shared-state ports and limits;

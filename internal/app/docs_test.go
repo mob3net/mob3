@@ -51,6 +51,10 @@ func TestDocsCoverFlagsAndTools(t *testing.T) {
 	}
 
 	mcpDoc := readDoc(t, "automation.md")
+	readme, err := os.ReadFile(filepath.Join("..", "..", "README.md"))
+	if err != nil {
+		t.Fatalf("read README.md: %v", err)
+	}
 	for _, tool := range mcpToolDefinitions() {
 		name, _ := tool["name"].(string)
 		if name == "" {
@@ -58,6 +62,9 @@ func TestDocsCoverFlagsAndTools(t *testing.T) {
 		}
 		if !strings.Contains(mcpDoc, "`"+name+"`") {
 			t.Errorf("docs/automation.md does not mention tool %s", name)
+		}
+		if !strings.Contains(string(readme), "`"+name+"`") {
+			t.Errorf("README.md does not mention tool %s", name)
 		}
 	}
 }
