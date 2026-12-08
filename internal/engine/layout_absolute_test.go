@@ -314,6 +314,36 @@ func TestClippedCardBottomOverlayPinnedToViewport(t *testing.T) {
 	if !panel.Fixed || panel.FixedY != 9 {
 		t.Fatalf("bottom overlay fixed=%v row=%d, want a fixed row 9", panel.Fixed, panel.FixedY)
 	}
+	hidden := buildLayout(root, nil, 30, 10, false, false, true, false, false, false, time.Time{}, DefaultLayoutBudget)
+	if textFrag(hidden, "panel") != nil {
+		t.Fatal("pinned drawer ignored the Fixed elements switch")
+	}
+	if len(ly.dismisses) == 0 {
+		t.Fatal("pinned drawer was not offered to the dismiss hints")
+	}
+}
+
+func TestShortCardBottomCaptionStaysInFlow(t *testing.T) {
+	root := ParseHTML(`<html><body style="margin:0">` +
+		`<div style="height:240px">filler</div>` +
+		`<div style="position:relative;height:60px;overflow:hidden">` +
+		`<div style="height:60px">image</div>` +
+		`<span style="position:absolute;left:0;right:0;bottom:0">caption</span>` +
+		`</div>` +
+		`<div style="position:relative;height:60px;overflow:hidden">` +
+		`<div style="height:60px">image</div>` +
+		`<span style="position:absolute;left:0;right:0;bottom:0">second</span>` +
+		`</div></body></html>`)
+	ly := BuildLayoutViewportDeadline(root, nil, 40, 10, false, time.Time{})
+	for _, want := range []string{"caption", "second"} {
+		f := textFrag(ly, want)
+		if f == nil {
+			t.Fatalf("missing %q caption", want)
+		}
+		if f.Fixed {
+			t.Fatalf("%q caption in a short clipped card was pinned to the viewport", want)
+		}
+	}
 }
 
 func TestAbsoluteChildBoxesShiftWithBottomAnchor(t *testing.T) {

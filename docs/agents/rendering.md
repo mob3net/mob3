@@ -108,13 +108,16 @@ agreement, the non-negotiable constraints and the change protocol.
   grid and would hide the chrome. Resizing rebuilds layout with the new
   viewport height. In dump mode, where no viewport exists, fixed boxes fall
   back to page-anchored absolute placement so their content still renders. A
-  bottom-anchored absolute overlay inside a clipped card that is taller than the
-  viewport is pinned to the viewport bottom as fixed chrome, because app shells
-  expect the card to own the scroll; this keeps upload or progress drawers
-  visible when the document itself scrolls. A `position:sticky` box with a `top` offset stays in flow, is pushed down to
-  that offset while its containing block is scrolled, stops at the containing
-  block's bottom, paints above in-flow content but below fixed chrome, and is
-  treated as an overlay by hit testing. `bottom`/`left`/`right` sticky and
+  bottom-anchored absolute overlay is pinned to the viewport bottom as fixed
+  chrome only when it spans its card (`left` and `right` both set), the card is
+  taller than the viewport, starts on the first screen and clips its overflow.
+  That is an app-shell drawer, not a normal content card with a bottom caption:
+  a short card or one below the fold keeps its caption in flow. Pinned drawers
+  obey the `X` → Fixed elements switch and the `x` dismiss hints like authored
+  fixed chrome. A `position:sticky` box with a `top` offset stays in flow, is
+  pushed down to that offset while its containing block is scrolled, stops at
+  the containing block's bottom, paints above in-flow content but below fixed
+  chrome, and is treated as an overlay by hit testing. `bottom`/`left`/`right` sticky and
   nested sticky boxes keep their block-flow position. The `X` → Sticky
   elements switch rebuilds the page with sticky boxes in normal flow, so they
   scroll with the content instead of following the offset. Pressing `x` enters

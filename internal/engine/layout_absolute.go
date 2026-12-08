@@ -221,9 +221,15 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 		viewportH = realViewportH
 	}
 	pinned := false
-	if hasB && !hasT && !a.fixed && realViewportH > 0 && a.cb != nil && a.cb.node != nil {
+	if hasB && !hasT && hasL && hasR && !a.fixed && realViewportH > 0 && a.cb != nil && a.cb.node != nil {
 		cbNode := a.cb.node
-		if cbNode.Style != nil && cbNode.Style.Overflow != "" && a.cb.y+a.cb.h > realViewportH {
+		// The card must be a viewport-crossing shell: taller than the
+		// viewport, starting on the first screen, and spanning the drawer.
+		// A content card with a bottom caption is shorter than the viewport
+		// and must not be lifted to the viewport edge.
+		if cbNode.Style != nil && cbNode.Style.Overflow != "" &&
+			a.cb.h > realViewportH && a.cb.y < realViewportH &&
+			a.cb.y+a.cb.h > realViewportH {
 			// The card is meant to be a viewport-height shell with its own
 			// scrolling area, but the page scrolls instead. Keep its
 			// bottom-anchored progress/status drawer against the viewport
@@ -232,6 +238,12 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 			pinned = true
 		}
 	}
+	if pinned && l.hideFixed {
+		// View options hide fixed chrome; a pinned drawer is rendered as
+		// fixed chrome, so it must obey the same switch.
+		l.abs = l.abs[:absStart]
+		return
+	}
 	if boxFullyOffscreen(desiredX, desiredY, rect.W, rect.H, l.Width, viewportH) {
 		// Skip a box entirely outside the drawable area and drop absolute
 		// descendants queued inside it. Off-screen skip links and closed
@@ -239,7 +251,7 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 		l.abs = l.abs[:absStart]
 		return
 	}
-	if a.fixed && rect.W >= 3 && rect.H >= 1 && len(l.dismisses) < maxDismissBoxes {
+	if (a.fixed || pinned) && rect.W >= 3 && rect.H >= 1 && len(l.dismisses) < maxDismissBoxes {
 		l.dismisses = append(l.dismisses, dismissBox{
 			node: n, rect: Rect{X: desiredX, Y: desiredY, W: rect.W, H: rect.H},
 			fixed: true,
