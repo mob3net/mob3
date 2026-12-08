@@ -100,9 +100,13 @@ agreement, the non-negotiable constraints and the change protocol.
   chrome: an image whose rows overlap any fixed or sticky fragment — an opaque
   or translucent fill, text, rule or gradient — is drawn as half-block art
   instead of a native placement, because placements composite above the cell
-  grid and would hide the chrome. Resizing rebuilds layout with the new viewport height. In dump mode, where no viewport exists, fixed boxes fall back
-  to page-anchored absolute placement so their content still renders.
-  A `position:sticky` box with a `top` offset stays in flow, is pushed down to
+  grid and would hide the chrome. Resizing rebuilds layout with the new
+  viewport height. In dump mode, where no viewport exists, fixed boxes fall
+  back to page-anchored absolute placement so their content still renders. A
+  bottom-anchored absolute overlay inside a clipped card that is taller than the
+  viewport is pinned to the viewport bottom as fixed chrome, because app shells
+  expect the card to own the scroll; this keeps upload or progress drawers
+  visible when the document itself scrolls. A `position:sticky` box with a `top` offset stays in flow, is pushed down to
   that offset while its containing block is scrolled, stops at the containing
   block's bottom, paints above in-flow content but below fixed chrome, and is
   treated as an overlay by hit testing. `bottom`/`left`/`right` sticky and
@@ -174,8 +178,10 @@ agreement, the non-negotiable constraints and the change protocol.
   stacks blockified children with a vertical gap: an inline `<picture>` with
   `width`/`aspect-ratio` becomes a full-width block with a height instead of an
   inline box with none; column gaps use the row cell height. Column
-  `justify-content` start/center/end moves the stack inside a container with a
-  definite height; `space-*` values and `align-items` are not applied.
+  `flex-grow` items expand to fill a definite-height container, so a full-height
+  app shell keeps a bottom-anchored panel at the viewport edge. Column
+  `justify-content` start/center/end positions the remaining stack; `space-*`
+  values and `align-items` are not applied.
   `flex-wrap:wrap` starts a new row when the next item's base width would
   overflow; each wrapped row is sized independently and wrapped rows stack
   without an extra gap. Each length rounds to whole cells on its own, so a row

@@ -82,6 +82,7 @@ func (l *Layouter) flexColumn(n *Node, x, y, availW, availH int) int {
 		return 0
 	}
 	fragStart := len(l.frags)
+	stickyStart := len(l.stickyNodes)
 	var items []*Node
 	for _, c := range layoutChildrenWithPseudo(n) {
 		if c.Type == TextNode {
@@ -111,22 +112,79 @@ func (l *Layouter) flexColumn(n *Node, x, y, availW, availH int) int {
 		vBasis := int(math.Round(float64(availW) * cellW / cellH))
 		gap = nonNeg(n.Style.Gap.ResolveV(vBasis, n.Style.FontSize))
 	}
-	cur := y
-	for i, it := range items {
-		if i > 0 && gap > 0 {
-			cur += gap
+	heights := make([]int, len(items))
+	layoutPass := func(extra []int) int {
+		cur := y
+		for i, it := range items {
+			if i > 0 && gap > 0 {
+				cur += gap
+			}
+			if it.Type == TextNode {
+				// A direct text run is an anonymous block item, so it keeps
+				// its own line box instead of joining the container's inline
+				// flow.
+				cur += l.inlineFlow([]*Node{it}, x, cur, availW, n.Style)
+				continue
+			}
+			force := 0
+			if extra != nil && extra[i] > 0 {
+				force = heights[i] + extra[i]
+			}
+			if force > 0 {
+				h, _ := l.blockLayout(it, x, cur, availW, force, false)
+				cur += h
+				continue
+			}
+			h := l.block(it, x, cur, availW)
+			if extra == nil {
+				heights[i] = h
+			}
+			cur += h
 		}
-		if it.Type == TextNode {
-			// A direct text run is an anonymous block item, so it keeps its
-			// own line box instead of joining the container's inline flow.
-			cur += l.inlineFlow([]*Node{it}, x, cur, availW, n.Style)
-			continue
-		}
-		cur += l.block(it, x, cur, availW)
+		return cur - y
 	}
-	natural := cur - y
+	natural := layoutPass(nil)
 	if natural < 0 {
 		return 0
+	}
+	// A growing column item fills the container's remaining height. CSS
+	// computes this on the main axis, and the common full-height app shell
+	// (body -> main view -> content card) relies on it; laid out as plain
+	// blocks, the card stays content-height and an absolutely bottom-anchored
+	// progress panel sits above the viewport bottom.
+	if availH > natural && n.Style != nil {
+		grow := make([]float64, len(items))
+		sum := 0.0
+		for i, it := range items {
+			if it.Type == ElementNode && it.Style != nil && it.Style.FlexGrow > 0 {
+				grow[i] = it.Style.FlexGrow
+				sum += grow[i]
+			}
+		}
+		if sum > 0 {
+			extra := availH - natural
+			shares := make([]int, len(items))
+			used := 0
+			last := -1
+			for i := range items {
+				if grow[i] <= 0 {
+					continue
+				}
+				shares[i] = int(math.Floor(float64(extra) * grow[i] / sum))
+				used += shares[i]
+				last = i
+			}
+			if last >= 0 && used < extra {
+				shares[last] += extra - used
+			}
+			// Reset the first pass before laying the stretched items again.
+			l.frags = l.frags[:fragStart]
+			l.abs = l.abs[:absContentStart]
+			l.stickyNodes = l.stickyNodes[:stickyStart]
+			cursor, hasCursor := l.cursor, l.hasCursor
+			natural = layoutPass(shares)
+			l.cursor, l.hasCursor = cursor, hasCursor
+		}
 	}
 	l.justifyFlexColumn(n.Style, y, availH, natural, fragStart, absContentStart, items)
 	return natural

@@ -309,10 +309,10 @@ func ParseLengthSimple(v string) Length {
 		{"vmin", UnitVMin, 1}, {"vmax", UnitVMax, 1},
 		{"rem", UnitREM, 1}, {"em", UnitEM, 1},
 		{"px", UnitPX, 1}, {"pt", UnitPT, 1}, {"ch", UnitCH, 1},
-		{"lh", UnitLH, 1}, {"vw", UnitVW, 1}, {"vh", UnitVH, 1},
-		{"dvw", UnitVW, 1}, {"dvh", UnitVH, 1},
+		{"lh", UnitLH, 1}, {"dvw", UnitVW, 1}, {"dvh", UnitVH, 1},
 		{"svw", UnitVW, 1}, {"svh", UnitVH, 1},
 		{"lvw", UnitVW, 1}, {"lvh", UnitVH, 1},
+		{"vw", UnitVW, 1}, {"vh", UnitVH, 1},
 		{"%", UnitPercent, 1},
 	}
 	for _, u := range units {

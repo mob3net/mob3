@@ -262,6 +262,10 @@ type Layouter struct {
 type cbRect struct {
 	x, y, w, h int
 	knownH     bool
+	// node names the box that established this containing block, when known.
+	// A bottom-anchored overlay inside a clipped full-height card is pinned to
+	// the viewport instead of the card's own bottom.
+	node *Node
 }
 
 // absBox records an absolutely positioned element found during normal flow.
@@ -1019,7 +1023,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	positioned := st.Position == "relative" || st.Position == "absolute" || st.Position == "fixed"
 	var newCB *cbRect
 	if positioned {
-		newCB = &cbRect{x: boxX + bl, y: top + bt, w: pl + contentW + pr}
+		newCB = &cbRect{x: boxX + bl, y: top + bt, w: pl + contentW + pr, node: n}
 		l.cb = newCB
 		if l.cbs != nil {
 			l.cbs[n] = newCB
@@ -1050,12 +1054,17 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	// A definite height (declared, percentage against a known parent, min-height
 	// or a forced box) is the containing block height children resolve their own
 	// percentage heights against. Auto-height boxes stay indefinite.
+	pctBasis := l.parentH
+	if pctBasis <= 0 && n.Tag == "html" && l.fixedCB != nil && l.fixedCB.knownH {
+		// The root's 100% is the initial containing block, i.e. the viewport.
+		pctBasis = l.fixedCB.h
+	}
 	defContentH := -1
 	if st.Height.Set && !st.Height.IsAuto() {
 		if !lengthHasPercent(st.Height) {
 			defContentH = l.heightValue(st, st.Height, availW)
-		} else if l.parentH > 0 {
-			defContentH = l.heightValue(st, st.Height, l.parentH)
+		} else if pctBasis > 0 {
+			defContentH = l.heightValue(st, st.Height, pctBasis)
 		}
 	}
 	// min-height is a floor, not a definite height: percentage heights in
@@ -1124,8 +1133,8 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 		// when that is definite; otherwise it stays auto.
 		if !lengthHasPercent(st.Height) {
 			contentH = l.heightValue(st, st.Height, availW)
-		} else if l.parentH > 0 {
-			contentH = l.heightValue(st, st.Height, l.parentH)
+		} else if pctBasis > 0 {
+			contentH = l.heightValue(st, st.Height, pctBasis)
 		}
 		// A short inline-flex button is one text line plus its border rows.
 		// Rounding a 32px control height to two content rows would otherwise
@@ -1139,8 +1148,8 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 			if h := l.heightValue(st, st.MaxHeight, availW); h < contentH {
 				contentH = h
 			}
-		} else if l.parentH > 0 {
-			if h := l.heightValue(st, st.MaxHeight, l.parentH); h < contentH {
+		} else if pctBasis > 0 {
+			if h := l.heightValue(st, st.MaxHeight, pctBasis); h < contentH {
 				contentH = h
 			}
 		}
@@ -1150,8 +1159,8 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 			if h := l.heightValue(st, st.MinHeight, availW); h > contentH {
 				contentH = h
 			}
-		} else if l.parentH > 0 {
-			if h := l.heightValue(st, st.MinHeight, l.parentH); h > contentH {
+		} else if pctBasis > 0 {
+			if h := l.heightValue(st, st.MinHeight, pctBasis); h > contentH {
 				contentH = h
 			}
 		}

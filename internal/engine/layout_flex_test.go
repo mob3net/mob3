@@ -3,6 +3,7 @@ package engine
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestFlexWrapStartsNewLine(t *testing.T) {
@@ -817,5 +818,20 @@ func TestFlexColumnJustifyCenterAndEnd(t *testing.T) {
 	}
 	if first.Y != 8 || second.Y != 9 {
 		t.Fatalf("end-aligned column at y=%d,%d, want 8,9", first.Y, second.Y)
+	}
+}
+
+func TestColumnFlexGrowFillsViewportBottom(t *testing.T) {
+	root := ParseHTML(`<html style="height:100%"><body style="margin:0;height:100%;display:flex;flex-direction:column">` +
+		`<div style="flex:1 1 auto;position:relative">` +
+		`<div style="position:absolute;left:0;right:0;bottom:0">bottom</div>` +
+		`</div></body></html>`)
+	ly := BuildLayoutViewportDeadline(root, nil, 20, 10, false, time.Time{})
+	bottom := textFrag(ly, "bottom")
+	if bottom == nil {
+		t.Fatal("missing bottom-anchored text")
+	}
+	if bottom.Y != 9 {
+		t.Fatalf("bottom-anchored text y = %d, want the viewport bottom row 9", bottom.Y)
 	}
 }

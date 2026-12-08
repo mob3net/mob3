@@ -213,8 +213,24 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 		desiredY += st.TransformY.ResolveV(rect.H, st.FontSize)
 	}
 	viewportH := 0
-	if a.fixed && l.fixedCB != nil && l.fixedCB.knownH {
-		viewportH = l.fixedCB.h
+	realViewportH := 0
+	if l.fixedCB != nil && l.fixedCB != l.rootCB && l.fixedCB.knownH {
+		realViewportH = l.fixedCB.h
+	}
+	if a.fixed {
+		viewportH = realViewportH
+	}
+	pinned := false
+	if hasB && !hasT && !a.fixed && realViewportH > 0 && a.cb != nil && a.cb.node != nil {
+		cbNode := a.cb.node
+		if cbNode.Style != nil && cbNode.Style.Overflow != "" && a.cb.y+a.cb.h > realViewportH {
+			// The card is meant to be a viewport-height shell with its own
+			// scrolling area, but the page scrolls instead. Keep its
+			// bottom-anchored progress/status drawer against the viewport
+			// bottom so it does not slide away or float over scrolled rows.
+			desiredY = realViewportH - bottomOff - mb - rect.H
+			pinned = true
+		}
 	}
 	if boxFullyOffscreen(desiredX, desiredY, rect.W, rect.H, l.Width, viewportH) {
 		// Skip a box entirely outside the drawable area and drop absolute
@@ -230,7 +246,7 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 		})
 	}
 	dx, dy := desiredX-rect.X, desiredY-rect.Y
-	if a.fixed {
+	if a.fixed || pinned {
 		for i := range frags {
 			frags[i].Fixed = true
 			frags[i].FixedY = frags[i].Y + dy

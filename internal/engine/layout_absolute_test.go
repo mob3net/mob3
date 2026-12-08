@@ -299,3 +299,19 @@ func TestTranslateCentersAbsoluteBox(t *testing.T) {
 		t.Fatalf("translated box at (%d,%d), want (12,4)", mid.X, mid.Y)
 	}
 }
+
+func TestClippedCardBottomOverlayPinnedToViewport(t *testing.T) {
+	root := ParseHTML(`<html style="height:100%"><body style="margin:0;height:100%;display:flex;flex-direction:column">` +
+		`<div style="flex:1 1 auto;overflow:hidden;position:relative">` +
+		`<div style="height:2000px">long</div>` +
+		`<div style="position:absolute;left:0;right:0;bottom:0">panel</div>` +
+		`</div></body></html>`)
+	ly := BuildLayoutViewportDeadline(root, nil, 30, 10, false, time.Time{})
+	panel := textFrag(ly, "panel")
+	if panel == nil {
+		t.Fatal("missing bottom overlay")
+	}
+	if !panel.Fixed || panel.FixedY != 9 {
+		t.Fatalf("bottom overlay fixed=%v row=%d, want a fixed row 9", panel.Fixed, panel.FixedY)
+	}
+}
