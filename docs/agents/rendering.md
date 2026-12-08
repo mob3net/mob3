@@ -79,6 +79,9 @@ agreement, the non-negotiable constraints and the change protocol.
   ancestor's layer is inherited, and fragments sort by z-index across the
   scrolling page, sticky and fixed phases (equal z keeps page, sticky, fixed
   order). A high-z popover therefore paints above a low-z sticky table header.
+  A positioned ancestor that paints its own background also sets a layer floor
+  for its subtree, so a nested relative layer with a lower z-index still paints
+  above that background instead of letting a white card cover its own text.
   Hit testing ranks a node by the
   highest `z-index` among its positioned ancestors, so a `position:relative;
   z-index:0` child inside a fixed `z-index:9999` modal is not masked by

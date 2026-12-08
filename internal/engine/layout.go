@@ -212,6 +212,10 @@ type Layouter struct {
 	stickyNodes []*Node
 	// paintZ is the z-index inherited by the box currently being laid out.
 	paintZ int
+	// paintZFloor is the highest z-index of a positioned ancestor that paints
+	// its own background. Descendants cannot paint below that background even
+	// when they create a lower-z relative layer.
+	paintZFloor int
 	// paintNode is the nearest positioned ancestor of the box currently being
 	// laid out, stamped on its fragments for tree-order painting.
 	paintNode *Node
@@ -948,11 +952,15 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	fragStart := len(l.frags)
 	absStart := len(l.abs)
 	prevPaintZ := l.paintZ
+	prevPaintZFloor := l.paintZFloor
 	prevPaintNode := l.paintNode
 	if IsPositionedStyle(st) {
 		l.paintNode = n
 		if st.ZIndex != 0 {
 			l.paintZ = st.ZIndex
+			if st.ZIndex > l.paintZFloor && (Opaque(st.Background) || st.BackgroundGradient != nil || (n.Img != nil && pixelsBackground(n, st))) {
+				l.paintZFloor = st.ZIndex
+			}
 		}
 	}
 	stickyGroup := 0
@@ -1268,6 +1276,16 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 			}
 		}
 	}
+	if floor := l.paintZFloor; floor != 0 {
+		// A positioned box paints its background below its whole subtree.
+		// A nested relative layer with a lower z-index must still sit above
+		// that background, or a white card background can cover its own text.
+		for i := fragStart; i < len(l.frags); i++ {
+			if l.frags[i].Z < floor {
+				l.frags[i].Z = floor
+			}
+		}
+	}
 	if IsPositionedStyle(st) {
 		// Nested positioned boxes stamped their own fragments already, so
 		// only the plain content of this subtree takes this box's layer.
@@ -1281,6 +1299,7 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 		}
 	}
 	l.paintZ = prevPaintZ
+	l.paintZFloor = prevPaintZFloor
 	l.paintNode = prevPaintNode
 	return mt + totalH + mb, Rect{X: boxX, Y: top, W: boxW, H: totalH}
 }

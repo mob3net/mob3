@@ -897,3 +897,31 @@ func TestNestedOverflowStillClips(t *testing.T) {
 		t.Fatal("content after the clipped box is missing")
 	}
 }
+
+func TestPositionedAncestorBackgroundPaintsBelowLowerZChild(t *testing.T) {
+	root := ParseHTML(`<html><body style="margin:0">` +
+		`<div style="position:relative;z-index:2;background:#ffffff;padding:8px">` +
+		`<div style="position:relative;z-index:1">Article text</div>` +
+		`</div></body></html>`)
+	ly := BuildLayoutViewportDeadline(root, nil, 40, 10, false, time.Time{})
+	order := map[int]int{}
+	for i, idx := range ly.PaintOrder() {
+		order[idx] = i
+	}
+	text, fill := -1, -1
+	for i := range ly.Frags {
+		f := &ly.Frags[i]
+		if f.Kind == FragText && strings.Contains(f.Text, "Article") {
+			text = i
+		}
+		if f.Kind == FragFill && f.Color.Set && f.Color.R == 255 && f.Color.G == 255 && f.Color.B == 255 && text < 0 {
+			fill = i
+		}
+	}
+	if text < 0 || fill < 0 {
+		t.Fatalf("missing fragments: text=%d fill=%d", text, fill)
+	}
+	if order[fill] > order[text] {
+		t.Fatalf("white ancestor background (paint %d) covers its text (paint %d)", order[fill], order[text])
+	}
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-size: 16px; margin: 0; padding: 8px; }
+  .card { position: relative; z-index: 2; background: #ffffff; border: 1px solid #cccccc; padding: 8px; }
+  .inner { position: relative; z-index: 1; }
+  h2 { margin: 0 0 4px; font-size: 16px; }
+  p { margin: 0; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="inner">
+      <h2>Visible card text</h2>
+      <p>A lower-z relative layer must still paint above its own parent's background.</p>
+    </div>
+  </div>
+</body>
+</html>
