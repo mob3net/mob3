@@ -494,8 +494,8 @@ func (l *Tab) handleInput(k string) (quit bool, err error) {
 			l.tabCloseQuit = false
 			return quit, nil
 		}
-		if ev.Button == MouseButtonRight && (ev.Shift || ev.Alt) && ev.Press && !ev.Motion {
-			// Only the browser's shift+right-click link preview can copy a URL.
+		if ev.Button == MouseButtonRight && ev.Alt && ev.Press && !ev.Motion {
+			// Only the browser's alt+right-click link preview can copy a URL.
 			l.expectClipboard()
 		}
 	}

@@ -145,7 +145,7 @@ is not stored.
 ## Clipboard
 
 Clipboard use is write-only and user-initiated: `y`/`Y`/`Ctrl-Y`, a
-shift/alt + right-click link preview confirmed with `y`, console `y`, or the
+alt + right-click link preview confirmed with `y`, console `y`, or the
   download prompt
 write through OSC 52.
 Page JavaScript cannot read or write the clipboard (`navigator.clipboard` is

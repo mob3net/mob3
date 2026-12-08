@@ -223,8 +223,7 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 	if (ev.Shift || ev.Alt) && ev.Button != MouseButtonRight {
 		// Most terminals handle Shift+drag themselves and never send this. If
 		// one does forward it, leave the event alone and write nothing so a
-		// terminal-native selection is not cleared by a redraw. Shift+right
-		// click is the browser's own link-preview override.
+		// terminal-native selection is not cleared by a redraw.
 		return false
 	}
 	// The copy confirmation holds the footer line until the pointer moves or
@@ -297,8 +296,8 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 			return false
 		case MouseButtonRight:
 			docY := b.Scroll + (y - top)
-			if ev.Shift || ev.Alt {
-				// Shift/Alt+right-click is the browser override: show the link
+			if ev.Alt {
+				// Alt+right-click is the browser override: show the link
 				// destination before following or copying it.
 				if idx := b.linkAt(x, docY); idx >= 0 && b.Layout != nil && idx < len(b.Layout.Links) {
 					b.emitLinkPreview(b.resolveHref(b.Layout.Links[idx].Href), idx)
@@ -307,8 +306,8 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 			}
 			if b.JS != nil {
 				n := b.nodeAt(x, docY)
-				b.JS.DispatchMouse(n, "mousedown", x, y-top, docY, 2, false)
-				b.JS.DispatchMouse(n, "contextmenu", x, y-top, docY, 2, false)
+				b.JS.DispatchMouse(n, "mousedown", x, y-top, docY, 2, ev.Shift)
+				b.JS.DispatchMouse(n, "contextmenu", x, y-top, docY, 2, ev.Shift)
 			}
 			return false
 		case MouseButtonLeft:
@@ -323,9 +322,9 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 		return false
 	}
 	if ev.Button == MouseButtonRight {
-		if !ev.Press && !ev.Shift && !ev.Alt && b.JS != nil {
+		if !ev.Press && !ev.Alt && b.JS != nil {
 			docY := b.Scroll + (y - top)
-			b.JS.DispatchMouse(b.nodeAt(x, docY), "mouseup", x, y-top, docY, 2, false)
+			b.JS.DispatchMouse(b.nodeAt(x, docY), "mouseup", x, y-top, docY, 2, ev.Shift)
 		}
 		return false
 	}

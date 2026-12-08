@@ -119,8 +119,7 @@ text-focused, server-rendered pages and gets rough on modern JavaScript apps.
   form control, then follows the link or activates the control when you type
   them. `F` opens the chosen link in a background tab. `p` previews the
   destination, with Enter to follow and `y` to copy. Middle-clicking a link
-  opens it in the background; shift/alt + right-clicking a link opens the same
-  preview.
+  opens it in the background; alt + right-clicking a link opens the same preview.
   `Esc` or scrolling dismisses the hints.
 - Reader mode (`R`, the footer `Reader:on`/`Reader:off` label, or `-reader` at
   launch): extracts the main article into a narrow, chrome-free text column,

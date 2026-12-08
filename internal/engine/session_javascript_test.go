@@ -3115,18 +3115,22 @@ func TestRightClickDispatchesContextMenu(t *testing.T) {
 	if got := v.String(); got != "2:16:false" {
 		t.Fatalf("contextmenu = %q, want button 2 at client x 16", got)
 	}
-	// Shift/Alt+right-click are the browser overrides and must not reach the page.
-	for _, ev := range []MouseEvent{
-		{Button: MouseButtonRight, Shift: true, X: 3, Y: top + 2, Press: true},
-		{Button: MouseButtonRight, Alt: true, X: 3, Y: top + 2, Press: true},
-	} {
-		b.HandleMouse(ev)
-		v, err = b.JS.RunCode("contextmenu override", `String(globalThis.got)`)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if got := v.String(); got != "2:16:false" {
-			t.Fatalf("override right-click reached the page: %q", got)
-		}
+	// Shift is not an override: the page sees a modified contextmenu.
+	b.HandleMouse(MouseEvent{Button: MouseButtonRight, Shift: true, X: 3, Y: top + 2, Press: true})
+	v, err = b.JS.RunCode("contextmenu shift", `String(globalThis.got)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.String(); got != "2:16:true" {
+		t.Fatalf("shift+right-click did not reach the page: %q", got)
+	}
+	// Alt+right-click is the browser override and must not reach the page.
+	b.HandleMouse(MouseEvent{Button: MouseButtonRight, Alt: true, X: 3, Y: top + 2, Press: true})
+	v, err = b.JS.RunCode("contextmenu alt", `String(globalThis.got)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.String(); got != "2:16:true" {
+		t.Fatalf("alt+right-click reached the page: %q", got)
 	}
 }
