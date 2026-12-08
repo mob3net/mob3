@@ -262,6 +262,12 @@ mob3 -dump -width 120 -no-color https://go.dev
 mob3 -dump -color https://example.com
 ```
 
+When the response is detected as an anti-bot or firewall block, dump and PNG
+still render the generated “Site blocked” page and write a line like
+`mob3: blocked: browser challenge (HTTP 403); retry with -ignore-blocks to load the challenge page`
+to stderr. The exit status stays 0, so scripts can detect a block from that line;
+`-ignore-blocks` loads the challenge page itself.
+
 ### Page height
 
 `-height N` sets the layout viewport to `N` rows and limits dump/PNG output to

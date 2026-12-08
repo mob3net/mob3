@@ -109,6 +109,13 @@ func (h *dumpHandler) run(ctx context.Context, out protocol.EventSink) error {
 		if err != nil {
 			return err
 		}
+		if page.Blocked {
+			reason := page.BlockReason
+			if reason == "" {
+				reason = "browser check"
+			}
+			h.warn(out, "blocked: %s (HTTP %d); retry with -ignore-blocks to load the challenge page", reason, page.Status)
+		}
 	}
 	if page.Download {
 		page = downloadPlaceholderPage(page)

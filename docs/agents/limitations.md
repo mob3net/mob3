@@ -152,7 +152,9 @@ agreement, the non-negotiable constraints and the change protocol.
   page with the detected reason, HTTP status and URL. Challenge scripts are
   not executed unless the user follows the page’s one-shot **Try anyway** link
   or passes `-ignore-blocks`; even then most checks fail, so sites behind such
-  protection are generally not usable. MOB3 is not a security boundary and
+  protection are generally not usable. Dump and PNG render the blocked page
+  and report the reason plus the `-ignore-blocks` hint on stderr; the exit
+  status stays 0. MOB3 is not a security boundary and
   challenge pages may run arbitrary script once explicitly retried.
 - No automatic downloads. A link with a `download` attribute or a non-HTML
   response opens a save prompt and writes only to the path the user enters;

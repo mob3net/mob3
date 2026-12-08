@@ -108,6 +108,33 @@ func TestRunDump(t *testing.T) {
 	}
 }
 
+func TestRunDumpWarnsOnBlockedPage(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.WriteHeader(403)
+		_, _ = io.WriteString(w, `<html><head><title>Just a moment...</title></head><body>cf_chl_opt</body></html>`)
+	}))
+	defer srv.Close()
+
+	oldErr := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = w
+	code, _ := runCaptured(t, []string{"-dump", "-no-color", "-width", "80", srv.URL})
+	w.Close()
+	os.Stderr = oldErr
+	msg, _ := io.ReadAll(r)
+	r.Close()
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0", code)
+	}
+	if !strings.Contains(string(msg), "mob3: blocked:") || !strings.Contains(string(msg), "-ignore-blocks") {
+		t.Fatalf("stderr = %q", msg)
+	}
+}
+
 func TestRunDumpHeightLimit(t *testing.T) {
 	var sb strings.Builder
 	for i := 1; i <= 20; i++ {

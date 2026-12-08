@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mob3net/mob3/v7/internal/host"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
 
@@ -43,5 +44,43 @@ func TestDownloadPlaceholderPage(t *testing.T) {
 	}
 	if got := page.Root.TextContent(); !strings.Contains(got, "track.mp3") || !strings.Contains(got, u.String()) {
 		t.Fatalf("placeholder text = %q", got)
+	}
+}
+
+func TestDumpWarnsOnBlockedPage(t *testing.T) {
+	u, err := url.Parse("https://fixture.test/blocked")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fh := &fixtureHost{
+		Session: host.NewSession(),
+		docs: map[string]fixtureDoc{
+			u.String(): {
+				data:   []byte(`<html><head><title>Just a moment...</title></head><body>cf_chl_opt challenge-platform</body></html>`),
+				ctype:  "text/html; charset=utf-8",
+				status: 403,
+			},
+		},
+	}
+	h := NewDumpHandler(DumpConfig{
+		Loader: NewLoader(fh), Target: u.String(), Width: 80, ViewportH: 20,
+		NoJS: true, Budget: DefaultLayoutBudget, Zoom: 1,
+	})
+	session, err := (&protocol.InProc{Limits: DumpLimits(80, false), EventQueue: 8}).
+		Open(context.Background(), 1, h)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	var texts []string
+	for ev := range session.Events() {
+		if c, ok := ev.Body.(protocol.Console); ok {
+			texts = append(texts, c.Text)
+		}
+	}
+	joined := strings.Join(texts, "\n")
+	if !strings.Contains(joined, "blocked: Cloudflare browser challenge (HTTP 403)") ||
+		!strings.Contains(joined, "retry with -ignore-blocks") {
+		t.Fatalf("console = %q", joined)
 	}
 }
