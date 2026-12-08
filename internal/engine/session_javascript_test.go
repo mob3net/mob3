@@ -3092,3 +3092,36 @@ func TestCSSSupportsReflectsEngine(t *testing.T) {
 	check(`CSS.supports("selector(a:hover)")`, "true")
 	check(`CSS.supports("--brand", "red")`, "true")
 }
+
+func TestRightClickDispatchesContextMenu(t *testing.T) {
+	page := newJSPage(`<html><body><p>body</p></body></html>`, `
+		globalThis.got = "none";
+		document.addEventListener("contextmenu", function (e) {
+			globalThis.got = e.button + ":" + e.clientX + ":" + e.shiftKey;
+			e.preventDefault();
+		});
+	`)
+	b := newTestSession(40, 10)
+	b.Page = page
+	b.URL = page.URL
+	b.startJS(page)
+	b.rebuild()
+	top, _ := b.viewport()
+	b.HandleMouse(MouseEvent{Button: MouseButtonRight, X: 3, Y: top + 2, Press: true})
+	v, err := b.JS.RunCode("contextmenu", `String(globalThis.got)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.String(); got != "2:16:false" {
+		t.Fatalf("contextmenu = %q, want button 2 at client x 16", got)
+	}
+	// Shift+right-click is the browser override and must not reach the page.
+	b.HandleMouse(MouseEvent{Button: MouseButtonRight, Shift: true, X: 3, Y: top + 2, Press: true})
+	v, err = b.JS.RunCode("contextmenu shift", `String(globalThis.got)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := v.String(); got != "2:16:false" {
+		t.Fatalf("shift+right-click reached the page: %q", got)
+	}
+}

@@ -220,10 +220,11 @@ func (b *Session) pressControlAt(x, docY int) bool {
 // HandleMouse processes a decoded mouse event. It returns true when the
 // browser should quit.
 func (b *Session) HandleMouse(ev MouseEvent) bool {
-	if ev.Shift {
+	if ev.Shift && ev.Button != MouseButtonRight {
 		// Most terminals handle Shift+drag themselves and never send this. If
 		// one does forward it, leave the event alone and write nothing so a
-		// terminal-native selection is not cleared by a redraw.
+		// terminal-native selection is not cleared by a redraw. Shift+right
+		// click is the browser's own link-preview override.
 		return false
 	}
 	// The copy confirmation holds the footer line until the pointer moves or
@@ -295,10 +296,19 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 			}
 			return false
 		case MouseButtonRight:
-			// Show the link destination before following or copying it.
 			docY := b.Scroll + (y - top)
-			if idx := b.linkAt(x, docY); idx >= 0 && b.Layout != nil && idx < len(b.Layout.Links) {
-				b.emitLinkPreview(b.resolveHref(b.Layout.Links[idx].Href), idx)
+			if ev.Shift {
+				// Shift+right-click is the browser override: show the link
+				// destination before following or copying it.
+				if idx := b.linkAt(x, docY); idx >= 0 && b.Layout != nil && idx < len(b.Layout.Links) {
+					b.emitLinkPreview(b.resolveHref(b.Layout.Links[idx].Href), idx)
+				}
+				return false
+			}
+			if b.JS != nil {
+				n := b.nodeAt(x, docY)
+				b.JS.DispatchMouse(n, "mousedown", x, y-top, docY, 2, false)
+				b.JS.DispatchMouse(n, "contextmenu", x, y-top, docY, 2, false)
 			}
 			return false
 		case MouseButtonLeft:
@@ -309,6 +319,13 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 			b.setInputFocus(nil)
 			b.startSelection(CellPos{X: x, Y: docY})
 			b.status = ""
+		}
+		return false
+	}
+	if ev.Button == MouseButtonRight {
+		if !ev.Press && !ev.Shift && b.JS != nil {
+			docY := b.Scroll + (y - top)
+			b.JS.DispatchMouse(b.nodeAt(x, docY), "mouseup", x, y-top, docY, 2, false)
 		}
 		return false
 	}

@@ -453,8 +453,11 @@ func (j *jsRuntime) dispatchNodeEvent(n *Node, ev sobek.Value) bool {
 				j.call(l.call, j.wrap(p), obj)
 			}
 		}
-		if typ == "click" {
+		switch typ {
+		case "click":
 			j.inlineHandler(p, "onclick", obj, nil)
+		case "contextmenu":
+			j.inlineHandler(p, "oncontextmenu", obj, nil)
 		}
 	}
 	if bubbles && !j.eventStopped(obj) {
@@ -483,6 +486,45 @@ func (j *jsRuntime) dispatchDocumentEvent(ev sobek.Value) bool {
 		j.callEventListeners(j.winListeners, typ, j.winObj, obj)
 	}
 	return !j.eventFlag(obj, "defaultPrevented")
+}
+
+// DispatchMouse delivers a mouse event for a terminal pointer at cell (x,
+// viewportY) with document row docY. The page's client and page coordinates
+// use the same cell-to-CSS-pixel conversion as its metrics.
+func (j *jsRuntime) DispatchMouse(n *Node, typ string, x, viewportY, docY, button int, shift bool) {
+	if j == nil || j.stopped || j.eventCtors == nil {
+		return
+	}
+	ctor := j.eventCtors["MouseEvent"]
+	if ctor == nil {
+		return
+	}
+	init := j.vm.NewObject()
+	_ = init.Set("bubbles", true)
+	_ = init.Set("cancelable", typ == "contextmenu")
+	_ = init.Set("button", button)
+	buttons := 0
+	if typ != "mouseup" {
+		buttons = 1 << uint(button)
+	}
+	_ = init.Set("buttons", buttons)
+	_ = init.Set("clientX", CSSWidthPx(x))
+	_ = init.Set("clientY", CSSHeightPx(viewportY))
+	_ = init.Set("pageX", CSSWidthPx(x))
+	_ = init.Set("pageY", CSSHeightPx(docY))
+	_ = init.Set("shiftKey", shift)
+	_ = init.Set("ctrlKey", false)
+	_ = init.Set("altKey", false)
+	_ = init.Set("metaKey", false)
+	ev, err := j.vm.New(ctor, j.vm.ToValue(typ), init)
+	if err != nil || ev == nil {
+		return
+	}
+	if n != nil {
+		j.dispatchNodeEvent(n, ev)
+		return
+	}
+	j.dispatchDocumentEvent(ev)
 }
 
 // dispatchWindowEvent implements window.dispatchEvent.

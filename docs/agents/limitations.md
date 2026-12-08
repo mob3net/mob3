@@ -166,8 +166,9 @@ agreement, the non-negotiable constraints and the change protocol.
   app streams the chosen file from disk, and `-no-file-transfer` disables
   uploads. The picker selects one file at a time. Script `FormData` uploads are
   bounded by the 12 MiB JS request-body cap. Mouse support covers
-  click-to-follow, page drag selection, the URL prompt, right-click link
-  preview (`Enter` follows, `y` copies) and wheel scrolling. `y` copies selected
+  click-to-follow, page drag selection, the URL prompt, page `contextmenu`
+  events, shift + right-click link preview (`Enter` follows, `y` copies) and
+  wheel scrolling. `y` copies selected
   page text through OSC 52;
   terminal-native Shift+drag handles URL selection. Clipboard use is
   write-only, user-initiated, capped at 100 KiB and dependent on terminal OSC

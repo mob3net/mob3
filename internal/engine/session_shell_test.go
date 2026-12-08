@@ -1076,7 +1076,7 @@ func TestRightClickPreviewsLinkURL(t *testing.T) {
 	sink := &openTabSink{}
 	b.sessionOut = sink
 	top, _ := b.viewport()
-	b.HandleMouse(MouseEvent{Button: MouseButtonRight, X: frag.X + 1, Y: top + frag.Y + 1, Press: true})
+	b.HandleMouse(MouseEvent{Button: MouseButtonRight, Shift: true, X: frag.X + 1, Y: top + frag.Y + 1, Press: true})
 
 	if sink.previewURL != "https://example.com/story" {
 		t.Fatalf("preview URL = %q", sink.previewURL)

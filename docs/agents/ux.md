@@ -460,11 +460,13 @@ agreement, the non-negotiable constraints and the change protocol.
   prompt and runs that control in the same click, and clicking elsewhere merely
   closes it. When a page input has focus, a chrome click acts like Esc for the
   input and then performs the clicked action, so tabs and toolbar buttons still
-  work in one click. Shift+mouse reports are ignored and suppress the next
-  redraw so the terminal can keep a native selection over the URL. A left click
+  work in one click. Shift+drag reports are ignored and suppress the next
+  redraw so the terminal can keep a native selection over the URL; shift+right
+  click is the browser link-preview override. A left click
   on the URL bar opens the URL prompt, toolbar
-  buttons act on click, right-clicking a link opens the destination preview
-  (`p`: Enter follows, `y` copies, Esc cancels) and does nothing elsewhere, the
+  buttons act on click, right click sends a page `contextmenu` event, shift +
+  right click opens the destination preview (`p`: Enter follows, `y` copies,
+  Esc cancels), the
   mouse back button goes back, the mouse forward button goes forward, clicking
   the footer
   `Reader:on`/`Reader:off` toggles reader mode,

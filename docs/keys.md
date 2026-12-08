@@ -286,8 +286,10 @@ by `-no-file-transfer`.
 - The Config window's `Toolbar` row can switch to `minimal`, which hides the
   navigation, help, config, profile, zoom and download controls and leaves the
   tab strip and URL row. Their shortcut keys keep working.
-- Right click a link to preview its URL; `Enter` follows, `y` copies it through
-  OSC 52, and `Esc` cancels. Elsewhere it does nothing.
+- Right click is delivered to the page as a normal `contextmenu` event, including
+  `mousedown`/`mouseup` with button 2, so menus implemented in JavaScript work.
+- Shift + right click a link previews its URL instead; `Enter` follows, `y`
+  copies it through OSC 52, and `Esc` cancels.
 - Any click dismisses the quit confirmation, like `Esc`.
 - The mouse back/forward buttons navigate.
 - Click `Graphics:<mode>` to open the graphics menu, like `I`.
