@@ -42,6 +42,8 @@ func (a *Automation) RunCommand(ctx context.Context, name string, args json.RawM
 			return "", err
 		}
 		return a.snapshotAt(p.Offset, p.Rows)
+	case "status":
+		return a.Status(), nil
 	case "click":
 		var p struct {
 			Link     int    `json:"link"`

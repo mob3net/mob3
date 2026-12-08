@@ -364,6 +364,9 @@ func (b *Session) finishLoad(res LoadResult) {
 func (b *Session) pageLoadStatus(page *Page, readerFailed bool) string {
 	switch {
 	case page.Blocked:
+		if page.BlockReason != "" {
+			return "Site blocked — " + page.BlockReason
+		}
 		return "Site blocked — browser check not supported"
 	case page.Status >= 400:
 		return fmt.Sprintf("HTTP %d %s", page.Status, protocol.HTTPStatusText(page.Status))

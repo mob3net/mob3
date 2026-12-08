@@ -1294,3 +1294,13 @@ func TestAltPPreviewsLinkAtPointer(t *testing.T) {
 		t.Fatal("alt-p opened link hints instead of a direct preview")
 	}
 }
+
+func TestPageLoadStatusNamesBlockReason(t *testing.T) {
+	b := &Session{}
+	if got := b.pageLoadStatus(&Page{Blocked: true, BlockReason: "Cloudflare browser challenge"}, false); got != "Site blocked — Cloudflare browser challenge" {
+		t.Fatalf("status = %q", got)
+	}
+	if got := b.pageLoadStatus(&Page{Blocked: true}, false); got != "Site blocked — browser check not supported" {
+		t.Fatalf("fallback status = %q", got)
+	}
+}

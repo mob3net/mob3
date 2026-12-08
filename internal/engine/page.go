@@ -16,6 +16,7 @@ type Page struct {
 	RawHTML     string
 	Status      int
 	Blocked     bool
+	BlockKind   string
 	BlockReason string
 	// Local records that the document itself was fetched from a loopback,
 	// private or link-local address. Its subresources may then reach other

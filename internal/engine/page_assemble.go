@@ -117,40 +117,59 @@ func AssemblePDFPage(ctx context.Context, fetcher PageFetcher, data []byte, fina
 	return page
 }
 
-// BlockedResponse recognizes anti-bot/CAPTCHA/firewall roadblocks. Vendor
-// names are only used as a hint; the page shown to the user stays generic.
-func BlockedResponse(status int, body string) (bool, string) {
+// BlockInfo describes one detected anti-bot, CAPTCHA or firewall response.
+// Kind is the stable category automation can branch on; Reason is display text
+// and may name the detected product.
+type BlockInfo struct {
+	Kind   string
+	Reason string
+}
+
+// Stable block kinds. Automation clients compare Kind, never Reason, so the
+// display text can change without breaking them.
+const (
+	BlockChallenge     = "challenge"
+	BlockCaptcha       = "captcha"
+	BlockBotProtection = "bot-protection"
+	BlockFirewall      = "firewall"
+	BlockAccessDenied  = "access-denied"
+)
+
+// BlockedResponse recognizes anti-bot/CAPTCHA/firewall roadblocks. Signatures
+// name products because that is what the markup says; the kind is what tools
+// should use.
+func BlockedResponse(status int, body string) (bool, BlockInfo) {
 	switch status {
 	case 401, 403, 429, 503:
 	default:
-		return false, ""
+		return false, BlockInfo{}
 	}
 	head := strings.ToLower(body[:minInt(len(body), 24000)])
 	signatures := []struct {
-		key    string
-		reason string
+		key  string
+		info BlockInfo
 	}{
-		{"cf-chl", "Cloudflare browser challenge"},
-		{"challenge-platform", "Cloudflare browser challenge"},
-		{"just a moment", "browser challenge"},
-		{"enable javascript and cookies to continue", "browser challenge"},
-		{"datadome", "DataDome bot protection"},
-		{"captcha-delivery", "CAPTCHA challenge"},
-		{"px-captcha", "PerimeterX bot protection"},
-		{"perimeterx", "PerimeterX bot protection"},
-		{"incapsula", "Imperva firewall"},
-		{"sucuri website firewall", "Sucuri firewall"},
-		{"pardon our interruption", "anti-bot check"},
-		{"unusual traffic", "bot check"},
-		{"verify you are a human", "human verification"},
-		{"access denied", "access denied"},
+		{"cf-chl", BlockInfo{BlockChallenge, "Cloudflare browser challenge"}},
+		{"challenge-platform", BlockInfo{BlockChallenge, "Cloudflare browser challenge"}},
+		{"just a moment", BlockInfo{BlockChallenge, "browser challenge"}},
+		{"enable javascript and cookies to continue", BlockInfo{BlockChallenge, "browser challenge"}},
+		{"datadome", BlockInfo{BlockBotProtection, "DataDome bot protection"}},
+		{"captcha-delivery", BlockInfo{BlockCaptcha, "CAPTCHA challenge"}},
+		{"px-captcha", BlockInfo{BlockBotProtection, "PerimeterX bot protection"}},
+		{"perimeterx", BlockInfo{BlockBotProtection, "PerimeterX bot protection"}},
+		{"incapsula", BlockInfo{BlockFirewall, "Imperva firewall"}},
+		{"sucuri website firewall", BlockInfo{BlockFirewall, "Sucuri firewall"}},
+		{"pardon our interruption", BlockInfo{BlockBotProtection, "anti-bot check"}},
+		{"unusual traffic", BlockInfo{BlockBotProtection, "bot check"}},
+		{"verify you are a human", BlockInfo{BlockCaptcha, "human verification"}},
+		{"access denied", BlockInfo{BlockAccessDenied, "access denied"}},
 	}
 	for _, s := range signatures {
 		if strings.Contains(head, s.key) {
-			return true, s.reason
+			return true, s.info
 		}
 	}
-	return false, ""
+	return false, BlockInfo{}
 }
 
 func minInt(a, b int) int {

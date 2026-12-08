@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -23,6 +24,51 @@ const (
 func (a *Automation) Snapshot() string {
 	s, _ := a.snapshotAt(0, 0)
 	return s
+}
+
+// automationStatus is one machine-readable description of the loaded page.
+type automationStatus struct {
+	Loaded       bool   `json:"loaded"`
+	URL          string `json:"url,omitempty"`
+	Title        string `json:"title,omitempty"`
+	HTTPStatus   int    `json:"http_status,omitempty"`
+	Status       string `json:"status,omitempty"`
+	Blocked      bool   `json:"blocked"`
+	BlockKind    string `json:"block_kind,omitempty"`
+	BlockReason  string `json:"block_reason,omitempty"`
+	IgnoreBlocks bool   `json:"ignore_blocks"`
+}
+
+// Status returns one JSON object describing the page and its block state.
+// Automation clients use it to tell a challenge or firewall block from an
+// ordinary error without parsing the snapshot prose.
+func (a *Automation) Status() string {
+	info := automationStatus{}
+	if a != nil && a.b != nil {
+		a.mu.Lock()
+		b := a.b
+		if b.Page != nil {
+			info.Loaded = true
+			info.Title = b.Page.Title
+			info.Blocked = b.Page.Blocked
+			info.BlockKind = b.Page.BlockKind
+			info.BlockReason = b.Page.BlockReason
+			if b.URL != nil {
+				info.URL = b.URL.String()
+				if b.URL.Scheme == "http" || b.URL.Scheme == "https" {
+					info.HTTPStatus = b.Page.Status
+				}
+			}
+		}
+		info.Status = b.status
+		info.IgnoreBlocks = b.loader != nil && b.loader.IgnoreBlocks
+		a.mu.Unlock()
+	}
+	out, err := json.Marshal(info)
+	if err != nil {
+		return `{"loaded":false}`
+	}
+	return string(out)
 }
 
 // snapshotAt returns one window of the laid-out page. offset is a zero-based

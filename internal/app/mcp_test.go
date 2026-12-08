@@ -38,6 +38,8 @@ func (f *fakeAutomation) RunCommand(_ context.Context, name string, args json.Ra
 		return f.Snapshot(), nil
 	case "snapshot":
 		return f.Snapshot(), nil
+	case "status":
+		return `{"loaded":true,"url":"https://example.com/","blocked":false}`, nil
 	case "evaluate":
 		return "2", nil
 	default:
@@ -176,5 +178,20 @@ func TestMCPSaveProfileTool(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("save_profile missing from tools/list")
+	}
+}
+
+func TestMCPStatusTool(t *testing.T) {
+	a := &fakeAutomation{}
+	input := strings.Join([]string{
+		`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"status","arguments":{}}}`,
+	}, "\n")
+	var out, errOut bytes.Buffer
+	if code := RunMCP(a, strings.NewReader(input), &out, &errOut); code != 0 {
+		t.Fatalf("RunMCP = %d: %s", code, errOut.String())
+	}
+	resps := mcpResponses(t, out.String())
+	if got := mcpText(t, resps[1]); !strings.Contains(got, `"blocked":false`) || !strings.Contains(got, "example.com") {
+		t.Fatalf("status = %q", got)
 	}
 }

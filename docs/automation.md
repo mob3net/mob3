@@ -237,6 +237,7 @@ inside it.
 | --- | --- | --- |
 | `navigate` | `{url}` | Snapshot after loading |
 | `snapshot` | `{offset?, rows?}` | Page text window, row range and next offset |
+| `status` | `{}` | Page and block state as one JSON object |
 | `links` | `{selector?, offset?, limit?}` | Links page with index, text, href, selector and next offset |
 | `screenshot` | `{scale}` | PNG image of the current page viewport |
 | `click` | `{link}` or `{text}` or `{selector}` or `{x,y}` | Snapshot after the click |
@@ -305,6 +306,32 @@ pixels. Image regions appear as block glyphs or alt labels. To inspect images
 visually, enable `graphics: blocks`, reload, and use `screenshot` from a client
 that renders `image/png` content. Text-only clients can inspect image URLs,
 alt text and dimensions with `evaluate`.
+
+### `status`
+
+Returns one JSON object describing the current page and its block state, so a
+client can branch without parsing the snapshot text:
+
+```json
+{"loaded":true,"url":"https://example.com/","title":"Site blocked","http_status":403,"status":"Site blocked — browser challenge","blocked":true,"block_kind":"challenge","block_reason":"browser challenge","ignore_blocks":false}
+```
+
+`block_kind` is the stable category to branch on; `block_reason` is display
+text and may name the detected product, so treat it as informational:
+
+| `block_kind` | Meaning |
+| --- | --- |
+| `challenge` | An automated browser challenge (JavaScript/cookie check) |
+| `captcha` | A CAPTCHA or human-verification prompt |
+| `bot-protection` | A vendor bot-management interstitial |
+| `firewall` | A firewall or WAF block page |
+| `access-denied` | A plain access-denied response |
+
+`status` is the browser status line, `http_status` is present only for
+`http`/`https` pages, and `ignore_blocks` reports whether challenge pages are
+being loaded instead of the blocked page. The newest `request` row still
+carries the raw response headers, including `cf-mitigated`, when the server sent
+one. A page that is not blocked reports `blocked:false` and no block fields.
 
 ### `links`
 

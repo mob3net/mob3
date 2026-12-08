@@ -54,15 +54,18 @@ func TestBlockedResponse(t *testing.T) {
 		status int
 		body   string
 		want   bool
+		kind   string
 	}{
-		{200, "just a moment", false},
-		{403, "just a moment", true},
-		{503, "access denied", true},
-		{403, "ordinary page", false},
+		{200, "just a moment", false, ""},
+		{403, "just a moment", true, BlockChallenge},
+		{503, "access denied", true, BlockAccessDenied},
+		{403, "ordinary page", false, ""},
+		{403, "captcha-delivery", true, BlockCaptcha},
 	}
 	for _, c := range cases {
-		if got, _ := BlockedResponse(c.status, c.body); got != c.want {
-			t.Errorf("BlockedResponse(%d, %q) = %v, want %v", c.status, c.body, got, c.want)
+		got, info := BlockedResponse(c.status, c.body)
+		if got != c.want || info.Kind != c.kind {
+			t.Errorf("BlockedResponse(%d, %q) = %v %q, want %v %q", c.status, c.body, got, info.Kind, c.want, c.kind)
 		}
 	}
 }

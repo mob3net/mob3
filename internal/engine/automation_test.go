@@ -1274,3 +1274,54 @@ func TestPageTextMatchesMonoEncoding(t *testing.T) {
 		}
 	}
 }
+
+func TestAutomationStatusReportsBlock(t *testing.T) {
+	a := newTestAutomation(t, nil)
+	a.b.LoadFn = func(_ context.Context, _ string, target string, _ []byte, _ string) (*Page, error) {
+		u, err := url.Parse(target)
+		if err != nil {
+			return nil, err
+		}
+		return &Page{
+			URL: u, Base: u, Root: ParseHTML(`<html><body>blocked</body></html>`),
+			Title: "Site blocked", Status: 403, Blocked: true,
+			BlockKind: "challenge", BlockReason: "Cloudflare browser challenge",
+		}, nil
+	}
+	ctx := context.Background()
+	if err := a.Navigate(ctx, "https://example.com/"); err != nil {
+		t.Fatalf("navigate: %v", err)
+	}
+	var got automationStatus
+	if err := json.Unmarshal([]byte(a.Status()), &got); err != nil {
+		t.Fatalf("status JSON: %v", err)
+	}
+	if !got.Loaded || got.URL != "https://example.com/" || got.HTTPStatus != 403 || !got.Blocked {
+		t.Fatalf("status = %+v", got)
+	}
+	if got.BlockKind != "challenge" || got.BlockReason != "Cloudflare browser challenge" || got.Status != "Site blocked — Cloudflare browser challenge" {
+		t.Fatalf("block = %+v", got)
+	}
+	text, err := a.RunCommand(ctx, "status", json.RawMessage(`{}`))
+	if err != nil {
+		t.Fatalf("run status: %v", err)
+	}
+	if !strings.Contains(text, `"blocked":true`) || !strings.Contains(text, `"block_kind":"challenge"`) {
+		t.Fatalf("status command = %q", text)
+	}
+}
+
+func TestAutomationStatusUnblocked(t *testing.T) {
+	a := newTestAutomation(t, map[string]string{"/": `<html><body>hello</body></html>`})
+	ctx := context.Background()
+	if err := a.Navigate(ctx, "https://example.com/"); err != nil {
+		t.Fatalf("navigate: %v", err)
+	}
+	var got automationStatus
+	if err := json.Unmarshal([]byte(a.Status()), &got); err != nil {
+		t.Fatalf("status JSON: %v", err)
+	}
+	if !got.Loaded || got.Blocked || got.BlockReason != "" || got.HTTPStatus != 200 {
+		t.Fatalf("status = %+v", got)
+	}
+}

@@ -199,8 +199,10 @@ func (l *Loader) pageFromFetch(ctx context.Context, res protocol.HostFetch, igno
 	text := decodeBody(data, ctype)
 	rawHTML := text
 	if !ignoreBlocks {
-		if blocked, reason := BlockedResponse(status, text); blocked {
-			return AssembleBlockedPage(ctx, loaderPageFetcher{l}, finalURL, rawHTML, reason, status, pageLocal), nil
+		if blocked, info := BlockedResponse(status, text); blocked {
+			page := AssembleBlockedPage(ctx, loaderPageFetcher{l}, finalURL, rawHTML, info.Reason, status, pageLocal)
+			page.BlockKind = info.Kind
+			return page, nil
 		}
 	}
 	download := false

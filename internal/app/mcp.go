@@ -249,6 +249,13 @@ func mcpToolDefinitions() []map[string]any {
 			}),
 		},
 		{
+			"name": "status",
+			"description": "Return the current page state as one JSON object: loaded, url, title, http_status, the " +
+				"browser status text, blocked, block_reason and ignore_blocks. Use it to tell a challenge or " +
+				"firewall block, and which one, from an ordinary error before retrying or changing settings.",
+			"inputSchema": object(map[string]any{}),
+		},
+		{
 			"name": "form",
 			"description": "List every form and form control, including off-screen ones, with a stable CSS selector, " +
 				"current value or state, and flags (required, disabled, readonly). Use offset/limit and follow Next " +
