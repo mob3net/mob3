@@ -590,3 +590,29 @@ func TestKeyboardSelectionCopyWithoutLinkKeepsURLCopy(t *testing.T) {
 		t.Fatalf("status = %q, want Copied URL", b.status)
 	}
 }
+
+func TestKeyboardSelectionAltPPreviewsCaretLink(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><a href="/story">Story link</a></p>`, 40, 12)
+	b.HandleKey("v")
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.HandleKey("alt-p")
+	if sink.previewURL != "https://example.com/story" {
+		t.Fatalf("preview URL = %q", sink.previewURL)
+	}
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatal("alt-p left caret mode")
+	}
+	if b.LinkHints {
+		t.Fatal("alt-p opened link hints instead of a direct preview")
+	}
+}
+
+func TestKeyboardSelectionAltPWithoutLink(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">plain text</p>`, 40, 12)
+	b.HandleKey("v")
+	b.HandleKey("alt-p")
+	if b.status != "No link here" {
+		t.Fatalf("status = %q, want no-link status", b.status)
+	}
+}

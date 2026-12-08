@@ -1269,3 +1269,28 @@ func TestCtrlLeftClickResolvesHoverWithoutFollowing(t *testing.T) {
 		t.Fatalf("ctrl+left-click release followed the link to %s", b.URL)
 	}
 }
+
+func TestAltPPreviewsLinkAtPointer(t *testing.T) {
+	doc := ParseHTML(`<p><a href="/story">Story link</a></p>`)
+	u := mustParse(t, "https://example.com/news")
+	b := newTestSession(40, 10)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.Layout = BuildLayout(doc, nil, b.Width)
+	frag := textFrag(b.Layout, "Story")
+	if frag == nil {
+		t.Fatal("link text fragment not found")
+	}
+	top, _ := b.viewport()
+	b.pointerX, b.pointerY = frag.X, top+frag.Y
+	b.pointerSet = true
+	sink := &openTabSink{}
+	b.sessionOut = sink
+	b.HandleKey("alt-p")
+	if sink.previewURL != "https://example.com/story" {
+		t.Fatalf("preview URL = %q", sink.previewURL)
+	}
+	if b.LinkHints {
+		t.Fatal("alt-p opened link hints instead of a direct preview")
+	}
+}

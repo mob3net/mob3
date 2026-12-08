@@ -486,6 +486,8 @@ func (b *Session) handlePageKey(k string) bool {
 			b.openLinkHints(protocol.HintNewTab)
 		case keymap.ActionPageHintPreview:
 			b.openLinkHints(protocol.HintPreview)
+		case keymap.ActionPageLinkPreview:
+			b.previewPointerLink()
 		case keymap.ActionPageHintDismiss:
 			b.openDismissHints()
 		case keymap.ActionPageFindNext:

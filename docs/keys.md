@@ -30,7 +30,8 @@ key, mouse and form reference for the running build.
 | `n` / `N` | Next / previous find match |
 | `f` | Highlight letters in the visible links and follow one by typing them |
 | `F` | Open the chosen link in a background tab after the current one |
-| `p` | Preview the destination (`Enter` follows, `y` copies, `Esc` cancels) |
+| `p` | Preview a destination by typing its link hint (`Enter` follows, `y` copies, `Esc` cancels) |
+| `Alt-P` | Preview the link at the mouse pointer, or under the caret in caret mode |
 | `v` / `V` | Place a keyboard selection caret and start a range; see [Selection](#selection) |
 | `E` | Open the full warning or error message that the footer truncated (the `E` in `Error:` is underlined) |
 | `D` | On a PDF, download the document; elsewhere open the download manager (`d` inside the manager also downloads the current PDF) |
@@ -179,7 +180,8 @@ it in a background tab and keeps the caret), and `Enter` follows a link or acts
 on the form control under the caret: it focuses a text or range input, toggles a
 checkbox or radio, opens a select menu, or presses a button. `y` copies the
 link under the caret, or the page URL when there is no link; in range mode it
-copies the selected text and clears the range. `Esc` steps back
+copies the selected text and clears the range. `Alt-P` previews the link under
+  the caret. `Esc` steps back
 from a range to the caret, then exits caret mode. Range mode only selects and
 copies, so `f`/`F` and `Enter` are ignored there. The caret drives page hover and
 keeps images as half-block art so it stays visible.
@@ -272,9 +274,11 @@ by `-no-file-transfer`.
 - Move the pointer without triggering page hit testing. `Alt-H` or
   `Ctrl+click` resolves the element under the pointer, shows a link target in
   the footer, and applies CSS `:hover` plus mouse-over/enter events. In caret
-  mode, `Alt-H` resolves the
-  element under the caret instead. This keeps wheel scrolling and caret movement
-  cheap on large pages. Leaving the page clears the hover state.
+  mode, `Alt-H` resolves the element under the caret instead. This keeps wheel
+  scrolling and caret movement cheap on large pages. Leaving the page clears
+  the hover state. `Alt-P` previews the link at the pointer, or under the caret,
+  without needing a mouse modifier; it is the fallback when a terminal consumes
+  Ctrl+click for its own context menu.
 - Drag to select page text; `y` copies it through OSC 52. With no
   selection, `y` copies the current URL.
 - Click a link to follow it; a download link opens the save prompt, including a `.pdf` download. A PDF reached by normal navigation opens in the viewer. With `-no-file-transfer` the `curl` popup is shown instead.
@@ -443,6 +447,7 @@ its choose/toggle meaning in those windows.
 | `page.hint.follow` | `f` |
 | `page.hint.background` | `F` |
 | `page.hint.preview` | `p` |
+| `page.link.preview` | `Alt-P` |
 | `page.hint.dismiss` | `x` |
 | `page.selection.start` | `v`, `V` |
 | `page.find.next` | `n` |
@@ -462,6 +467,7 @@ its choose/toggle meaning in those windows.
 | `selection.cancel` | `Esc` |
 | `selection.toggle` | `v`, `V` |
 | `selection.copy` | `y` |
+| `selection.link.preview` | `Alt-P` |
 | `selection.hint.follow` | `f` |
 | `selection.hint.background` | `F` |
 | `selection.open` | `Enter` |

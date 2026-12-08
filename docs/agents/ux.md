@@ -436,6 +436,8 @@ agreement, the non-negotiable constraints and the change protocol.
   footer and marks
   the element chain as `:hover`. It also fires mouseover/mouseenter and
   mouseout/mouseleave, so CSS and JavaScript hover menus open on request.
+  `Alt-P` resolves the same pointer or caret target and opens the link preview,
+  providing a keyboard fallback when a terminal consumes Ctrl+click.
   Pointer hit testing uses text fragments and laid-out element boxes, so padded
   menu items stay hovered while the pointer moves between them. A paint-only
   link hover is applied in place: only the hovered link's chain and subtree are

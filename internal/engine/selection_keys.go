@@ -63,6 +63,10 @@ func (b *Session) handleSelectionKey(k string) bool {
 		if b.Selection.Mode == SelectionCaret {
 			b.followCaretLink(true)
 		}
+	case keymap.ActionSelectionLinkPreview:
+		if b.Selection.Mode == SelectionCaret {
+			b.previewCaretLink()
+		}
 	case keymap.ActionSelectionOpen:
 		if b.Selection.Mode == SelectionCaret {
 			b.activateCaretCell()
@@ -130,6 +134,45 @@ func (b *Session) copyCaretLink() {
 	if b.copyText(href) {
 		b.status = "Copied link"
 	}
+}
+
+// previewPointerLink resolves hover at the pointer and opens the same link
+// preview as ctrl+right-click. It is the keyboard fallback when a terminal
+// consumes ctrl+left for its own context menu.
+func (b *Session) previewPointerLink() {
+	if b.Layout == nil {
+		return
+	}
+	if !b.pointerSet {
+		b.status = "No link here"
+		return
+	}
+	b.dispatchHover()
+	b.previewLinkIndex(b.Hover)
+}
+
+// previewCaretLink previews the link under the keyboard caret.
+func (b *Session) previewCaretLink() {
+	if b.Layout == nil {
+		return
+	}
+	b.dispatchHover()
+	b.previewLinkIndex(b.linkAt(b.Selection.Caret.X, b.Selection.Caret.Y))
+}
+
+// previewLinkIndex opens the destination overlay for a resolved link, or keeps
+// the existing no-link status.
+func (b *Session) previewLinkIndex(idx int) {
+	if idx < 0 || b.Layout == nil || idx >= len(b.Layout.Links) {
+		b.status = "No link here"
+		return
+	}
+	href := b.resolveHref(b.Layout.Links[idx].Href)
+	if href == "" {
+		b.status = "Link has no address"
+		return
+	}
+	b.emitLinkPreview(href, idx)
 }
 
 func (b *Session) followCaretLink(newTab bool) {

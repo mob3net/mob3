@@ -61,6 +61,7 @@ const (
 	ActionPageHintFollow     Action = "page.hint.follow"
 	ActionPageHintBackground Action = "page.hint.background"
 	ActionPageHintPreview    Action = "page.hint.preview"
+	ActionPageLinkPreview    Action = "page.link.preview"
 	ActionPageHintDismiss    Action = "page.hint.dismiss"
 	ActionPageSelectionStart Action = "page.selection.start"
 	ActionPageFindNext       Action = "page.find.next"
@@ -79,6 +80,7 @@ const (
 	ActionSelectionCopy           Action = "selection.copy"
 	ActionSelectionHintFollow     Action = "selection.hint.follow"
 	ActionSelectionHintBackground Action = "selection.hint.background"
+	ActionSelectionLinkPreview    Action = "selection.link.preview"
 	ActionSelectionOpen           Action = "selection.open"
 	ActionSelectionLeft           Action = "selection.move.left"
 	ActionSelectionRight          Action = "selection.move.right"
@@ -261,6 +263,7 @@ var Defaults = []Binding{
 	page(ActionPageHintFollow, "f"),
 	page(ActionPageHintBackground, "F"),
 	page(ActionPageHintPreview, "p"),
+	page(ActionPageLinkPreview, "alt-p"),
 	page(ActionPageHintDismiss, "x"),
 	page(ActionPageSelectionStart, "v", "V"),
 	page(ActionPageFindNext, "n"),
@@ -278,6 +281,7 @@ var Defaults = []Binding{
 	selection(ActionSelectionCopy, "y"),
 	selection(ActionSelectionHintFollow, "f"),
 	selection(ActionSelectionHintBackground, "F"),
+	selection(ActionSelectionLinkPreview, "alt-p"),
 	selection(ActionSelectionOpen, "enter"),
 	selection(ActionSelectionLeft, "h", "left", "ctrl-b"),
 	selection(ActionSelectionRight, "l", "right", "ctrl-f"),

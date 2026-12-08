@@ -235,6 +235,7 @@ optional <b>start</b> object; set Home to your own page if you want HTML too.</p
 <table>
 <tr><th>Input</th><th>Action</th></tr>
 <tr><td>hover a link, then press <b>Alt-H</b> or <b>Ctrl+click</b></td><td>show its target in the footer (automatic mouse motion does not hit-test large pages)</td></tr>
+<tr><td>press <b>Alt-P</b></td><td>preview the link at the mouse pointer, or under the caret in caret mode; the fallback when a terminal intercepts Ctrl+click</td></tr>
 <tr><td>drag over page text</td><td>select it; <b>y</b> copies and clears it</td></tr>
 <tr><td>click a link</td><td>follow it; a download link opens the save prompt, including a .pdf download</td></tr>
 <tr><td>middle-click a link</td><td>open it in a background tab after the current one</td></tr>
