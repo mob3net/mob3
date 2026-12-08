@@ -431,13 +431,12 @@ func (l *Layouter) layFlexLine(items []*Node, x, y, availW, gap int, base *Style
 			if widths[i] < minTotal {
 				widths[i] = minTotal
 			}
-			// A specified min-width replaces the automatic min-content floor.
-			// A page layout can put min-width:1px on its main column so a wide
-			// table can shrink and leave room for a side pane instead of
-			// pushing the pane past the viewport.
-			if mins[i] > minTotal {
-				mins[i] = minTotal
-			}
+			// A specified min-width replaces the automatic min-content floor,
+			// in both directions: min-width:1px lets a wide table shrink for a
+			// side pane, and min-width:100% stops a carousel slide from
+			// shrinking to a fraction of the track. The floor used by the
+			// shrink pass must therefore be minTotal, not the min-content size.
+			mins[i] = minTotal
 		}
 		if maxTotal > 0 {
 			// min-width wins when the two conflict, as in CSS.

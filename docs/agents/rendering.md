@@ -179,7 +179,11 @@ agreement, the non-negotiable constraints and the change protocol.
   min-content width instead of shrinking into one-character columns, except
   that a definite width caps the automatic minimum size (the smaller of the
   min-content width and the specified width), so a full-width row holding a
-  nowrap ticker cannot stretch the page thousands of cells to the right.
+  nowrap ticker cannot stretch the page thousands of cells to the right. An
+  explicit `min-width` replaces that automatic floor in both directions:
+  `min-width:1px` lets a wide item shrink for a side pane, while
+  `min-width:100%` keeps a carousel slide at the track width instead of
+  squeezing every slide into a fraction of the row.
   Empty `::before`/`::after` boxes on a flex or grid container are items, so the
   common responsive-media pattern (`::after{content:"";padding-bottom:56.25%}`
   beside an absolutely positioned image) gives its box a height. Column flex

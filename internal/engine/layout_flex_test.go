@@ -835,3 +835,26 @@ func TestColumnFlexGrowFillsViewportBottom(t *testing.T) {
 		t.Fatalf("bottom-anchored text y = %d, want the viewport bottom row 9", bottom.Y)
 	}
 }
+
+func TestFlexMinWidthPercentKeepsItemWidth(t *testing.T) {
+	root := ParseHTML(`<div id="track" style="display:flex;width:100%">` +
+		`<div class="slide" style="min-width:100%">one</div>` +
+		`<div class="slide" style="min-width:100%">two</div>` +
+		`<div class="slide" style="min-width:100%">three</div>` +
+		`</div>`)
+	ly := BuildLayout(root, nil, 80)
+	var xs []int
+	root.FindAll(func(n *Node) bool {
+		if n.Type == ElementNode && n.Attr("class") == "slide" {
+			box := ly.Boxes[n]
+			if box.W != 80 {
+				t.Fatalf("slide width = %d, want the full 80-cell track", box.W)
+			}
+			xs = append(xs, box.X)
+		}
+		return false
+	})
+	if len(xs) != 3 || xs[0] != 0 || xs[1] != 80 || xs[2] != 160 {
+		t.Fatalf("slide offsets = %v, want 0, 80, 160", xs)
+	}
+}

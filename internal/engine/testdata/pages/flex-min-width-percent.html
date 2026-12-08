@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-size: 16px; margin: 0; padding: 8px; }
+  .carousel { overflow: hidden; border: 1px solid #cccccc; }
+  .track { display: flex; }
+  .slide { min-width: 100%; box-sizing: border-box; padding: 6px; }
+  h2 { margin: 0 0 4px; font-size: 16px; }
+  p { margin: 0; }
+  .after { margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="carousel">
+    <div class="track">
+      <section class="slide"><h2>First panel</h2><p>A percentage min-width keeps this panel as wide as the track.</p></section>
+      <section class="slide"><h2>Second panel</h2><p>It starts beyond the track and is clipped, not squeezed beside the first.</p></section>
+      <section class="slide"><h2>Third panel</h2><p>The same rule applies to every panel in the row.</p></section>
+    </div>
+  </div>
+  <p class="after">Following content starts below the carousel.</p>
+</body>
+</html>
