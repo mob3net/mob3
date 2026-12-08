@@ -3124,13 +3124,13 @@ func TestRightClickDispatchesContextMenu(t *testing.T) {
 	if got := v.String(); got != "2:16:true" {
 		t.Fatalf("shift+right-click did not reach the page: %q", got)
 	}
-	// Alt+right-click is the browser override and must not reach the page.
-	b.HandleMouse(MouseEvent{Button: MouseButtonRight, Alt: true, X: 3, Y: top + 2, Press: true})
-	v, err = b.JS.RunCode("contextmenu alt", `String(globalThis.got)`)
+	// Ctrl+right-click is the primary browser override and must stay off the page.
+	b.HandleMouse(MouseEvent{Button: MouseButtonRight, Ctrl: true, X: 3, Y: top + 2, Press: true})
+	v, err = b.JS.RunCode("contextmenu ctrl", `String(globalThis.got)`)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := v.String(); got != "2:16:true" {
-		t.Fatalf("alt+right-click reached the page: %q", got)
+		t.Fatalf("ctrl+right-click reached the page: %q", got)
 	}
 }

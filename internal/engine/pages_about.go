@@ -234,7 +234,7 @@ optional <b>start</b> object; set Home to your own page if you want HTML too.</p
 <h2>Mouse</h2>
 <table>
 <tr><th>Input</th><th>Action</th></tr>
-<tr><td>hover a link, then press <b>Alt-H</b></td><td>show its target in the footer (automatic mouse motion does not hit-test large pages)</td></tr>
+<tr><td>hover a link, then press <b>Alt-H</b> or <b>Ctrl+click</b></td><td>show its target in the footer (automatic mouse motion does not hit-test large pages)</td></tr>
 <tr><td>drag over page text</td><td>select it; <b>y</b> copies and clears it</td></tr>
 <tr><td>click a link</td><td>follow it; a download link opens the save prompt, including a .pdf download</td></tr>
 <tr><td>middle-click a link</td><td>open it in a background tab after the current one</td></tr>
@@ -249,7 +249,7 @@ optional <b>start</b> object; set Home to your own page if you want HTML too.</p
 <tr><td>Shift+drag over the URL</td><td>select it with the terminal</td></tr>
 <tr><td>click &#8592; / &#8635; / ?</td><td>back / reload / help in a new tab; while a page loads, &#8635; becomes &#215; and clicking it cancels the load</td></tr>
 <tr><td>right click</td><td>send a normal <b>contextmenu</b> event to the page</td></tr>
-<tr><td>alt + right click a link</td><td>preview its URL; <b>Enter</b> follows, <b>y</b> copies, <b>Esc</b> cancels</td></tr>
+<tr><td>ctrl + right click a link</td><td>preview its URL; <b>Enter</b> follows, <b>y</b> copies, <b>Esc</b> cancels</td></tr>
 <tr><td>side back/forward button</td><td>go back / forward</td></tr>
 <tr><td>click the footer status message</td><td>open the full warning or error text, like <b>E</b></td></tr>
 <tr><td>click the footer <b>Graphics:…</b> label</td><td>open the graphics menu, like <b>I</b></td></tr>

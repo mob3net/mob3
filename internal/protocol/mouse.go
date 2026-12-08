@@ -13,7 +13,7 @@ type MouseEvent struct {
 	Motion bool // drag report while a button is held
 	Wheel  int  // -1 wheel up, +1 wheel down, 0 otherwise
 	Shift  bool // modifier bit; reserved for terminal-native selection
-	Alt    bool // alt modifier on the right button; the browser override
+	Ctrl   bool // ctrl modifier; forced hover on left, preview on right
 }
 
 const (
@@ -57,12 +57,7 @@ func ParseSGRMouse(params string, release bool) (MouseEvent, bool) {
 	if err1 != nil || err2 != nil || err3 != nil {
 		return MouseEvent{}, false
 	}
-	// Bit 8 is Alt, but the legacy direct encoding also uses 8 and 9 for the
-	// back and forward buttons, and 128-131 for the extended form. Only the
-	// right button (code 2) can carry Alt without colliding, so code 10 is
-	// alt+right rather than the unused direct button 10.
-	alt := b&8 != 0 && b&3 == 2 && b&64 == 0 && b&128 == 0
-	ev := MouseEvent{X: x, Y: y, Press: !release, Motion: b&32 != 0, Shift: b&4 != 0, Alt: alt}
+	ev := MouseEvent{X: x, Y: y, Press: !release, Motion: b&32 != 0, Shift: b&4 != 0, Ctrl: b&16 != 0}
 	switch {
 	case b&64 != 0:
 		ev.Button = b & 3
@@ -71,8 +66,6 @@ func ParseSGRMouse(params string, release bool) (MouseEvent, bool) {
 		} else {
 			ev.Wheel = -1
 		}
-	case alt:
-		ev.Button = MouseButtonRight
 	default:
 		ev.Button = decodeMouseButton(b)
 	}
@@ -87,13 +80,7 @@ func ParseX10Mouse(b, x, y byte) (MouseEvent, bool) {
 	if x < 1 || y < 1 || btn < 0 {
 		return MouseEvent{}, false
 	}
-	alt := btn&8 != 0 && btn&3 == 2 && btn&64 == 0
-	ev := MouseEvent{X: int(x), Y: int(y), Motion: btn&32 != 0, Shift: btn&4 != 0, Alt: alt}
-	if alt {
-		ev.Button = MouseButtonRight
-		ev.Press = true
-		return ev, true
-	}
+	ev := MouseEvent{X: int(x), Y: int(y), Motion: btn&32 != 0, Shift: btn&4 != 0, Ctrl: btn&16 != 0}
 	if btn&64 != 0 {
 		ev.Press = true
 		ev.Button = btn & 3
@@ -121,8 +108,8 @@ func MouseToken(ev MouseEvent) string {
 	if ev.Shift {
 		mod += ":shift"
 	}
-	if ev.Alt {
-		mod += ":alt"
+	if ev.Ctrl {
+		mod += ":ctrl"
 	}
 	if ev.Wheel != 0 {
 		dir := "up"
@@ -147,14 +134,14 @@ func ParseMouseToken(tok string) (MouseEvent, bool) {
 		return MouseEvent{}, false
 	}
 	parts := strings.Split(strings.TrimPrefix(tok, "mouse:"), ":")
-	shift, alt := false, false
+	shift, ctrl := false, false
 	for len(parts) > 1 {
 		switch parts[len(parts)-1] {
 		case "shift":
 			shift = true
 			parts = parts[:len(parts)-1]
-		case "alt":
-			alt = true
+		case "ctrl":
+			ctrl = true
 			parts = parts[:len(parts)-1]
 		default:
 			goto modsDone
@@ -168,7 +155,7 @@ modsDone:
 		if err1 != nil || err2 != nil {
 			return MouseEvent{}, false
 		}
-		ev := MouseEvent{X: x, Y: y, Shift: shift, Alt: alt}
+		ev := MouseEvent{X: x, Y: y, Shift: shift, Ctrl: ctrl}
 		if parts[1] == "up" {
 			ev.Wheel = -1
 		} else {
@@ -184,7 +171,7 @@ modsDone:
 		}
 		return MouseEvent{
 			Button: btn, X: x, Y: y, Press: parts[0] != "release",
-			Motion: parts[0] == "drag", Shift: shift, Alt: alt,
+			Motion: parts[0] == "drag", Shift: shift, Ctrl: ctrl,
 		}, true
 	}
 	return MouseEvent{}, false

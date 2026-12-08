@@ -220,7 +220,7 @@ func (b *Session) pressControlAt(x, docY int) bool {
 // HandleMouse processes a decoded mouse event. It returns true when the
 // browser should quit.
 func (b *Session) HandleMouse(ev MouseEvent) bool {
-	if (ev.Shift || ev.Alt) && ev.Button != MouseButtonRight {
+	if ev.Shift && ev.Button != MouseButtonRight {
 		// Most terminals handle Shift+drag themselves and never send this. If
 		// one does forward it, leave the event alone and write nothing so a
 		// terminal-native selection is not cleared by a redraw.
@@ -296,9 +296,10 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 			return false
 		case MouseButtonRight:
 			docY := b.Scroll + (y - top)
-			if ev.Alt {
-				// Alt+right-click is the browser override: show the link
-				// destination before following or copying it.
+			if ev.Ctrl {
+				// Ctrl+right-click is the browser override: show the link
+				// destination before following or copying it. Alt remains an
+				// alias for terminals that send it.
 				if idx := b.linkAt(x, docY); idx >= 0 && b.Layout != nil && idx < len(b.Layout.Links) {
 					b.emitLinkPreview(b.resolveHref(b.Layout.Links[idx].Href), idx)
 				}
@@ -311,6 +312,12 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 			}
 			return false
 		case MouseButtonLeft:
+			if ev.Ctrl {
+				// Ctrl+left-click resolves page hover at the pointer without
+				// following a link or starting a drag selection.
+				b.dispatchHover()
+				return false
+			}
 			docY := b.Scroll + (y - top)
 			if b.pressControlAt(x, docY) {
 				return false
@@ -322,7 +329,7 @@ func (b *Session) HandleMouse(ev MouseEvent) bool {
 		return false
 	}
 	if ev.Button == MouseButtonRight {
-		if !ev.Press && !ev.Alt && b.JS != nil {
+		if !ev.Press && b.JS != nil {
 			docY := b.Scroll + (y - top)
 			b.JS.DispatchMouse(b.nodeAt(x, docY), "mouseup", x, y-top, docY, 2, ev.Shift)
 		}

@@ -1076,7 +1076,7 @@ func TestRightClickPreviewsLinkURL(t *testing.T) {
 	sink := &openTabSink{}
 	b.sessionOut = sink
 	top, _ := b.viewport()
-	b.HandleMouse(MouseEvent{Button: MouseButtonRight, Alt: true, X: frag.X + 1, Y: top + frag.Y + 1, Press: true})
+	b.HandleMouse(MouseEvent{Button: MouseButtonRight, Ctrl: true, X: frag.X + 1, Y: top + frag.Y + 1, Press: true})
 
 	if sink.previewURL != "https://example.com/story" {
 		t.Fatalf("preview URL = %q", sink.previewURL)
@@ -1234,5 +1234,38 @@ func TestDirtyDOMWakeUsesCoalescingWait(t *testing.T) {
 	d, ok = b.nextJSTimerDelay()
 	if !ok || d != 0 {
 		t.Fatalf("expired coalescing wait = %v (ok=%v), want an immediate rebuild", d, ok)
+	}
+}
+
+func TestCtrlLeftClickResolvesHoverWithoutFollowing(t *testing.T) {
+	doc := ParseHTML(`<p><a href="/story">Story link</a></p>`)
+	u := mustParse(t, "https://example.com/news")
+	b := newTestSession(40, 10)
+	b.Page = &Page{URL: u, Base: u, Root: doc}
+	b.URL = u
+	b.Layout = BuildLayout(doc, nil, b.Width)
+
+	var frag *Frag
+	for i := range b.Layout.Frags {
+		if b.Layout.Frags[i].Kind == FragText && strings.Contains(b.Layout.Frags[i].Text, "Story") {
+			frag = &b.Layout.Frags[i]
+			break
+		}
+	}
+	if frag == nil {
+		t.Fatal("link text fragment not found")
+	}
+	top, _ := b.viewport()
+	x, y := frag.X+1, top+frag.Y+1
+	b.HandleMouse(MouseEvent{Button: MouseButtonLeft, Ctrl: true, X: x, Y: y, Press: true})
+	if b.Hover < 0 {
+		t.Fatal("ctrl+left-click did not resolve page hover")
+	}
+	if b.Selection.Mode != SelectionOff {
+		t.Fatal("ctrl+left-click started a selection")
+	}
+	b.HandleMouse(MouseEvent{Button: MouseButtonLeft, Ctrl: true, X: x, Y: y, Press: false})
+	if b.URL.String() != u.String() {
+		t.Fatalf("ctrl+left-click release followed the link to %s", b.URL)
 	}
 }

@@ -431,8 +431,9 @@ agreement, the non-negotiable constraints and the change protocol.
   with `\x1b[?1006h`; disable all three on exit. SGR (`\x1b[<b;x;yM/m`) and
   legacy X10 (`\x1b[M` + 3 bytes) events, including motion reports, become
   `mouse:` input tokens. Pointer motion only records the last cell; it does not
-  hit test the page. `Alt-H` resolves the element under the pointer, or under
-  the caret in caret mode, and then shows a link target in the footer and marks
+  hit test the page. `Alt-H` or `Ctrl+click` resolves the element under the
+  pointer, or under the caret in caret mode, and then shows a link target in the
+  footer and marks
   the element chain as `:hover`. It also fires mouseover/mouseenter and
   mouseout/mouseleave, so CSS and JavaScript hover menus open on request.
   Pointer hit testing uses text fragments and laid-out element boxes, so padded
@@ -461,11 +462,12 @@ agreement, the non-negotiable constraints and the change protocol.
   closes it. When a page input has focus, a chrome click acts like Esc for the
   input and then performs the clicked action, so tabs and toolbar buttons still
   work in one click. Shift+drag reports are ignored and suppress the next
-  redraw so the terminal can keep a native selection over the URL; alt+right
-  click is the browser link-preview override. A left click
+  redraw so the terminal can keep a native selection over the URL; ctrl+right
+  click is the browser link-preview override. Ctrl+left click resolves hover at
+  the pointer. A left click
   on the URL bar opens the URL prompt, toolbar
   buttons act on click, right click sends a page `contextmenu` event with its
-  modifier flags, alt + right click opens the destination preview (`p`: Enter
+  modifier flags, ctrl + right click opens the destination preview (`p`: Enter
   follows, `y` copies, Esc cancels), the
   mouse back button goes back, the mouse forward button goes forward, clicking
   the footer

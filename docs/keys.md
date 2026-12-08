@@ -37,7 +37,7 @@ key, mouse and form reference for the running build.
 | `y` | Copy selected text, the current URL when nothing is selected, the download curl command, or the whole active console section |
 | `Y` | Copy the whole rendered page as plain text (no colors or browser chrome) for pasting into a bug report; the first line is a `#` metadata line with URL, sizes, zoom and modes |
 | `Ctrl-Y` | Copy only the page rows visible at the current scroll, with the same metadata line |
-| `Alt-H` | Resolve page hover at the mouse pointer, or at the caret in caret mode |
+| `Alt-H` / `Ctrl+click` | Resolve page hover at the mouse pointer, or at the caret in caret mode |
 | `H` / `Ctrl-H` | Session history; `x` deletes the selected entry |
 | `B` | Open the bookmark manager |
 | `P` | Profile window: create a profile, save now, clear history, cookies or storage, delete the profile, and set/change/remove a password |
@@ -269,9 +269,10 @@ by `-no-file-transfer`.
 
 ## Mouse
 
-- Move the pointer without triggering page hit testing. `Alt-H` resolves the
-  element under the pointer, shows a link target in the footer, and applies CSS
-  `:hover` plus mouse-over/enter events. In caret mode, `Alt-H` resolves the
+- Move the pointer without triggering page hit testing. `Alt-H` or
+  `Ctrl+click` resolves the element under the pointer, shows a link target in
+  the footer, and applies CSS `:hover` plus mouse-over/enter events. In caret
+  mode, `Alt-H` resolves the
   element under the caret instead. This keeps wheel scrolling and caret movement
   cheap on large pages. Leaving the page clears the hover state.
 - Drag to select page text; `y` copies it through OSC 52. With no
@@ -290,7 +291,7 @@ by `-no-file-transfer`.
   tab strip and URL row. Their shortcut keys keep working.
 - Right click is delivered to the page as a normal `contextmenu` event, including
   `mousedown`/`mouseup` with button 2, so menus implemented in JavaScript work.
-- Alt + right click a link previews its URL instead; `Enter` follows, `y`
+- Ctrl + right click a link previews its URL instead; `Enter` follows, `y`
   copies it through OSC 52, and `Esc` cancels. Shift + right click, when the
   terminal forwards it, stays a page event with `shiftKey` set.
 - Any click dismisses the quit confirmation, like `Esc`.
