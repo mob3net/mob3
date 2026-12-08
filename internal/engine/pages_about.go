@@ -249,7 +249,7 @@ optional <b>start</b> object; set Home to your own page if you want HTML too.</p
 <tr><td>Shift+drag over the URL</td><td>select it with the terminal</td></tr>
 <tr><td>click &#8592; / &#8635; / ?</td><td>back / reload / help in a new tab; while a page loads, &#8635; becomes &#215; and clicking it cancels the load</td></tr>
 <tr><td>right click</td><td>send a normal <b>contextmenu</b> event to the page</td></tr>
-<tr><td>shift + right click a link</td><td>preview its URL; <b>Enter</b> follows, <b>y</b> copies, <b>Esc</b> cancels</td></tr>
+<tr><td>shift/alt + right click a link</td><td>preview its URL; <b>Enter</b> follows, <b>y</b> copies, <b>Esc</b> cancels</td></tr>
 <tr><td>side back/forward button</td><td>go back / forward</td></tr>
 <tr><td>click the footer status message</td><td>open the full warning or error text, like <b>E</b></td></tr>
 <tr><td>click the footer <b>Graphics:…</b> label</td><td>open the graphics menu, like <b>I</b></td></tr>

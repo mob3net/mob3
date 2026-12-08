@@ -156,6 +156,7 @@ func TestParseSGRMouse(t *testing.T) {
 		{"<0;10;5", false, MouseEvent{Button: 0, X: 10, Y: 5, Press: true}, true},
 		{"<0;10;5", true, MouseEvent{Button: 0, X: 10, Y: 5, Press: false}, true},
 		{"<2;1;1", false, MouseEvent{Button: 2, X: 1, Y: 1, Press: true}, true},
+		{"<10;1;1", false, MouseEvent{Button: 2, X: 1, Y: 1, Press: true, Alt: true}, true},
 		{"<8;1;1", false, MouseEvent{Button: 8, X: 1, Y: 1, Press: true}, true},
 		{"<9;1;1", false, MouseEvent{Button: 9, X: 1, Y: 1, Press: true}, true},
 		{"<128;1;1", false, MouseEvent{Button: 8, X: 1, Y: 1, Press: true}, true},
@@ -194,6 +195,10 @@ func TestParseX10Mouse(t *testing.T) {
 	ev, ok = parseX10Mouse(32+128, 32+1, 32+1)
 	if !ok || ev != (MouseEvent{Button: MouseButtonBack, X: 1, Y: 1, Press: true}) {
 		t.Fatalf("xterm back button = %+v,%v", ev, ok)
+	}
+	ev, ok = parseX10Mouse(32+10, 32+1, 32+1)
+	if !ok || ev != (MouseEvent{Button: MouseButtonRight, X: 1, Y: 1, Press: true, Alt: true}) {
+		t.Fatalf("alt+right button = %+v,%v", ev, ok)
 	}
 }
 
@@ -303,5 +308,13 @@ func TestScriptedTargetBlankClickBlocked(t *testing.T) {
 	}
 	if b.status != "Popup blocked" {
 		t.Fatalf("status = %q", b.status)
+	}
+}
+
+func TestAltMouseTokenRoundTrip(t *testing.T) {
+	want := MouseEvent{Button: MouseButtonRight, X: 4, Y: 9, Press: true, Alt: true}
+	got, ok := ParseMouseToken(mouseToken(want))
+	if !ok || got != want {
+		t.Fatalf("round trip = %+v, %v; want %+v", got, ok, want)
 	}
 }

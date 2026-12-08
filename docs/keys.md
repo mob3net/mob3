@@ -288,8 +288,9 @@ by `-no-file-transfer`.
   tab strip and URL row. Their shortcut keys keep working.
 - Right click is delivered to the page as a normal `contextmenu` event, including
   `mousedown`/`mouseup` with button 2, so menus implemented in JavaScript work.
-- Shift + right click a link previews its URL instead; `Enter` follows, `y`
-  copies it through OSC 52, and `Esc` cancels.
+- Shift + right click or Alt + right click a link previews its URL instead;
+  `Enter` follows, `y` copies it through OSC 52, and `Esc` cancels. Use Alt
+  when the terminal consumes Shift+mouse for its own selection.
 - Any click dismisses the quit confirmation, like `Esc`.
 - The mouse back/forward buttons navigate.
 - Click `Graphics:<mode>` to open the graphics menu, like `I`.
