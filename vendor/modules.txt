@@ -1,4 +1,4 @@
-# github.com/dlclark/regexp2/v2 v2.13.2
+# github.com/dlclark/regexp2/v2 v2.14.0
 ## explicit; go 1.25
 github.com/dlclark/regexp2/v2
 github.com/dlclark/regexp2/v2/helpers
@@ -20,7 +20,7 @@ github.com/grafana/sobek/ftoa/internal/fast
 github.com/grafana/sobek/parser
 github.com/grafana/sobek/token
 github.com/grafana/sobek/unistring
-# github.com/srwiley/oksvg v0.0.0-20261205032132-34f653cf59c4
+# github.com/srwiley/oksvg v0.0.0-20261206015105-b66d710fef9d
 ## explicit; go 1.26.0
 github.com/srwiley/oksvg
 # github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592

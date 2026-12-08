@@ -51,6 +51,10 @@ type (
 		currentDef   []definition
 		// activeUses is the set of href ids whose <use> expansion is in progress.
 		activeUses map[string]bool
+		// useExpansions counts <use> expansions in this parse, so a
+		// non-cyclic expansion bomb hits a bound instead of exhausting
+		// memory or time.
+		useExpansions int
 	}
 )
 
@@ -228,9 +232,11 @@ func (c *IconCursor) readStyleAttr(curStyle *PathStyle, k, v string) error {
 			curStyle.fillerColor = gradient
 			break
 		}
-		var err error
-		curStyle.fillerColor, err = ParseSVGColor(v)
-		return err
+		col, err := ParseSVGColor(v)
+		if err != nil {
+			return err
+		}
+		curStyle.fillerColor = col
 	case "fill-rule":
 		switch v {
 		case "nonzero":

@@ -44,6 +44,8 @@ func (c *IconCursor) SetFonts(fonts []Ttx) {
 // ReadIconStream reads the Icon from the stream using the cursor
 func (cursor *IconCursor) ReadIconStream(stream io.Reader, errMode ...ErrorMode) (*SvgIcon, error) {
 	icon := cursor.icon
+	cursor.activeUses = nil
+	cursor.useExpansions = 0
 	if len(errMode) > 0 {
 		cursor.ErrorMode = errMode[0]
 	}
@@ -253,14 +255,15 @@ func ParseSVGColor(colorStr string) (color.Color, error) {
 			if err != nil {
 				return color.NRGBA{}, true, fmt.Errorf("invalid hue in hsl: '%s' (%s)", vals[0], err)
 			}
+			H = (H%360 + 360) % 360 // the hue is an angle, so -120 is 240
 
-			S, err := strconv.ParseFloat(strings.TrimSpace(vals[1][:len(vals[1])-1]), 64)
+			S, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(vals[1]), "%"), 64)
 			if err != nil {
 				return color.NRGBA{}, true, fmt.Errorf("invalid saturation in hsl: '%s' (%s)", vals[1], err)
 			}
 			S = S / 100
 
-			L, err := strconv.ParseFloat(strings.TrimSpace(vals[2][:len(vals[2])-1]), 64)
+			L, err := strconv.ParseFloat(strings.TrimSuffix(strings.TrimSpace(vals[2]), "%"), 64)
 			if err != nil {
 				return color.NRGBA{}, true, fmt.Errorf("invalid lightness in hsl: '%s' (%s)", vals[2], err)
 			}
