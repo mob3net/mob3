@@ -1075,9 +1075,11 @@ agreement, the non-negotiable constraints and the change protocol.
   label red, and
   `alert` appears in the footer. Timer callbacks that dirty the DOM do not
   rebuild on every tick: timer-driven rebuilds are coalesced to at most once
-  per `max(250 ms, 2× the previous rebuild time)`, so a page whose timers fire
-  every 50 ms cannot consume every core with full style/layout passes.
-  User-input redraws remain immediate. Idle pages do not repaint: the event
+  per `max(250 ms, 4× the previous rebuild time)`, so a page whose timers keep
+  the DOM dirty spends about a quarter of one core at most on full
+  style/layout passes. While that window is open, the event loop wakes at the
+  remaining wait instead of immediately, so a dirty DOM cannot spin. User-input
+  redraws remain immediate. Idle pages do not repaint: the event
   loop draws only after input, a load result, a resize, a JS timer that actually
   rebuilt the page, or a changed memory readout. Pending timers arm a one-shot
   deadline for the next due timer instead of waking on a fixed tick, so a page

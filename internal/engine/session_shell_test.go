@@ -1210,3 +1210,29 @@ func TestZoomStepsFromArbitraryStart(t *testing.T) {
 		t.Fatalf("- from 150%% = %g, want 1.25", b.Zoom)
 	}
 }
+
+func TestDirtyDOMWakeUsesCoalescingWait(t *testing.T) {
+	page := newJSPage(`<html><body><p id="out">before</p></body></html>`, `
+		document.getElementById("out").textContent = "after";
+	`)
+	b := newTestSession(60, 15)
+	b.Page = page
+	withQuietStdout(t, func() { b.startJS(page) })
+	if b.JS == nil || !b.JS.Dirty() {
+		t.Fatal("script did not dirty the DOM")
+	}
+	b.LastBuild = 100 * time.Millisecond
+	b.LastRebuild = time.Now()
+	d, ok := b.nextJSTimerDelay()
+	if !ok {
+		t.Fatal("dirty DOM reported no pending wake")
+	}
+	if d < 300*time.Millisecond || d > 400*time.Millisecond {
+		t.Fatalf("dirty DOM wake = %v, want the remaining 4x coalescing wait", d)
+	}
+	b.LastRebuild = time.Now().Add(-time.Second)
+	d, ok = b.nextJSTimerDelay()
+	if !ok || d != 0 {
+		t.Fatalf("expired coalescing wait = %v (ok=%v), want an immediate rebuild", d, ok)
+	}
+}

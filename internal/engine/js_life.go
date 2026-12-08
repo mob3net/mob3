@@ -4,6 +4,10 @@ import "time"
 
 const (
 	jsRedrawInterval = 250 * time.Millisecond
+	// A timer-driven rebuild is spaced by this multiple of the previous
+	// rebuild duration, so a dirty page spends at most about a quarter of one
+	// core on style/layout work instead of one half.
+	jsRebuildWaitFactor = 4
 	// jsInputDefer briefly postpones due keyboard, mouse and scroll timers
 	// while the user is actively moving the viewport. The deadline is extended
 	// by each input command, so a scroll burst stays responsive and timers run
@@ -70,8 +74,13 @@ func (s *Session) NextJSTimerDelay(h SessionHooks) (time.Duration, bool) {
 		return 0, false
 	}
 	d, ok := s.Frame.nextJSTimerDelay(h)
-	if !ok {
-		return 0, false
+	if s.JS != nil && s.JS.Dirty() {
+		// A dirty DOM must not ask for an immediate wake while runJSTimers is
+		// still holding it behind the coalescing window; that spins the event
+		// loop until the window expires. Wake at the remaining wait instead.
+		if wait := s.jsRedrawWaitRemaining(time.Now()); !ok || wait < d {
+			d, ok = wait, true
+		}
 	}
 	if now := time.Now(); s.jsInputDeferActive(now) {
 		if remaining := time.Until(s.lastUserInput.Add(jsInputDefer)); remaining > d {
@@ -79,6 +88,29 @@ func (s *Session) NextJSTimerDelay(h SessionHooks) (time.Duration, bool) {
 		}
 	}
 	return d, ok
+}
+
+// jsRedrawWait is the minimum gap between timer-driven rebuilds. It grows with
+// the previous rebuild so a slow style/layout pass cannot run back to back.
+func (s *Session) jsRedrawWait() time.Duration {
+	wait := jsRedrawInterval
+	if d := time.Duration(jsRebuildWaitFactor) * s.LastBuild; d > wait {
+		wait = d
+	}
+	return wait
+}
+
+// jsRedrawWaitRemaining reports how long a dirty page must still wait before
+// its next timer-driven rebuild. A page that has not rebuilt yet is immediate.
+func (s *Session) jsRedrawWaitRemaining(now time.Time) time.Duration {
+	if s.LastRebuild.IsZero() {
+		return 0
+	}
+	wait := s.jsRedrawWait()
+	if elapsed := now.Sub(s.LastRebuild); elapsed < wait {
+		return wait - elapsed
+	}
+	return 0
 }
 
 func (s *Session) jsInputDeferActive(now time.Time) bool {
@@ -90,12 +122,6 @@ func (f *Frame) nextJSTimerDelay(h SessionHooks) (time.Duration, bool) {
 		return 0, false
 	}
 	if f.JS != nil && f.JS.LoadPending() {
-		return 0, true
-	}
-	// A script can change the DOM and mark it dirty without leaving a timer,
-	// import or observer behind. Without an immediate wake the event loop
-	// sleeps on the stale layout until the next input.
-	if f.JS != nil && f.JS.Dirty() {
 		return 0, true
 	}
 	var next time.Time
@@ -177,11 +203,7 @@ func (f *Frame) runJSTimers(s *Session, h SessionHooks) bool {
 	if !f.JS.Dirty() {
 		return false
 	}
-	wait := jsRedrawInterval
-	if 2*s.LastBuild > wait {
-		wait = 2 * s.LastBuild
-	}
-	if !s.LastRebuild.IsZero() && now.Sub(s.LastRebuild) < wait {
+	if s.jsRedrawWaitRemaining(time.Now()) > 0 {
 		return false
 	}
 	f.JS.ConsumeDirty()
