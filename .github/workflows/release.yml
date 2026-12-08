@@ -46,9 +46,9 @@ jobs:
     name: Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: false
@@ -111,9 +111,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
           cache: false
@@ -143,7 +143,7 @@ jobs:
           archive="$PWD/dist/mob3_${VERSION}_${GOOS}_${PLATFORM}.tar.gz"
           tar -C dist/stage -czf "$archive" mob3
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: archive-${{ matrix.goos }}-${{ matrix.platform }}
           path: dist/*.tar.gz
@@ -156,11 +156,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # gh release create --generate-notes needs Git history and tags.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: archive-*
           path: dist
