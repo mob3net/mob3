@@ -1021,7 +1021,7 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 		if f, err := strconv.ParseFloat(lower, 64); err == nil && FiniteNumber(f) && f >= 0 {
 			st.FlexShrink = f
 		}
-	case "gap", "column-gap":
+	case "gap", "column-gap", "grid-column-gap":
 		if l := ParseLength(val, st.FontSize); l.Set {
 			st.Gap = l
 		}

@@ -505,3 +505,17 @@ func TestGridJustifyItemsCenter(t *testing.T) {
 		t.Fatalf("end-aligned item box = %+v, want X=15 W=5", box)
 	}
 }
+
+func TestGridColumnGapLegacyAlias(t *testing.T) {
+	doc := ParseHTML(`<div style="display:grid;grid-template-columns:1fr 1fr;grid-column-gap:18px">` +
+		`<div id="a">A</div><div id="b">B</div></div>`)
+	ly := BuildLayout(doc, nil, 20)
+	a, b := nodeByID(doc, "a"), nodeByID(doc, "b")
+	if a == nil || b == nil {
+		t.Fatal("missing grid items")
+	}
+	ab, bb := ly.Boxes[a], ly.Boxes[b]
+	if gap := bb.X - (ab.X + ab.W); gap < 1 {
+		t.Fatalf("grid-column-gap ignored: A ends at %d, B starts at %d", ab.X+ab.W, bb.X)
+	}
+}
