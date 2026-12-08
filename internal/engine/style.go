@@ -469,7 +469,13 @@ func transformHidesContent(v string) bool {
 					return true
 				}
 			}
-		case "scale", "scalex", "scaley":
+		case "scale", "scale3d":
+			for _, arg := range args {
+				if n, err := strconv.ParseFloat(arg, 64); err == nil && n == 0 {
+					return true
+				}
+			}
+		case "scalex", "scaley":
 			if len(args) > 0 {
 				if n, err := strconv.ParseFloat(args[0], 64); err == nil && n == 0 {
 					return true
@@ -1142,7 +1148,7 @@ func applyDeclWithAbort(st *Style, prop, val string, parent *Style, abort func()
 			st.JustifySelf = gridJustifyKeyword(fields[1])
 			st.AlignSelf = gridAlignKeyword(fields[0])
 		}
-	case "transform":
+	case "transform", "-webkit-transform", "-ms-transform", "-moz-transform", "-o-transform":
 		// Content moved fully off-screen (common for cloned fixed navs and
 		// closed drawers) should not take part in layout. Centring transforms
 		// such as translate(-50%, -50%) and translateX(-50%) stay visible.

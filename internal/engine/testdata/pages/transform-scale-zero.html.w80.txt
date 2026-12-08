@@ -1,0 +1,3 @@
+
+ Visible page content stays in place.
+ The closed menu below must not reserve a row.

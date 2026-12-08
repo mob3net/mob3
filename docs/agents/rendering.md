@@ -307,9 +307,10 @@ agreement, the non-negotiable constraints and the change protocol.
   them. `baseline`, `super` and `sub` are approximated as middle because
   terminal rows have no usable baseline.
 - **Off-screen transforms:** a `transform` that moves content fully off-screen
-  (`translateX/Y(-…)` or `scale(0…)`) marks the element hidden. This suppresses
-  cloned fixed navs and closed drawers that rely on transforms instead of
-  `display:none`.
+  (`translateX/Y(-…)`, `scale(0…)` or a zero axis in `scale`/`scale3d`) marks
+  the element hidden; `-webkit-` and `-ms-` prefixed transform forms are
+  accepted as the same property. This suppresses cloned fixed navs and closed
+  drawers that rely on transforms instead of `display:none`.
 - **Anti-FOUC visibility:** `visibility:hidden` on `html` or `body` is ignored
   so the page and its fixed chrome render; explicit hidden boxes remain hidden.
 - **Cell mapping and zoom:** the base mapping is `1 column = 8 CSS px` and

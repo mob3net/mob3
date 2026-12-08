@@ -407,13 +407,19 @@ func TestTransformCenteringIsNotHidden(t *testing.T) {
 		{"translateX(-100%)", true},
 		{"translate3d(-120%, 0, 0)", true},
 		{"scale(0)", true},
+		{"scale(1, 0)", true},
+		{"scale(0, 1)", true},
+		{"scale3d(1, 1, 0)", true},
+		{"scale(1, 0.5)", false},
 		{"scale(0.5)", false},
 	}
 	for _, tc := range cases {
-		st := defaultStyle()
-		applyDecl(st, "transform", tc.value, nil)
-		if st.Hidden != tc.hidden {
-			t.Errorf("transform %q hidden = %v, want %v", tc.value, st.Hidden, tc.hidden)
+		for _, prop := range []string{"transform", "-webkit-transform", "-ms-transform"} {
+			st := defaultStyle()
+			applyDecl(st, prop, tc.value, nil)
+			if st.Hidden != tc.hidden {
+				t.Errorf("%s: %q hidden = %v, want %v", prop, tc.value, st.Hidden, tc.hidden)
+			}
 		}
 	}
 }
