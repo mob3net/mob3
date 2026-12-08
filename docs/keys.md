@@ -177,7 +177,9 @@ caret visible. Pressing `v` or `V` again starts a range from the caret, and
 further movement extends it. `f`/`F` follow the link under the caret (`F` opens
 it in a background tab and keeps the caret), and `Enter` follows a link or acts
 on the form control under the caret: it focuses a text or range input, toggles a
-checkbox or radio, opens a select menu, or presses a button. `y` copies and clears the selection. `Esc` steps back
+checkbox or radio, opens a select menu, or presses a button. `y` copies the
+link under the caret, or the page URL when there is no link; in range mode it
+copies the selected text and clears the range. `Esc` steps back
 from a range to the caret, then exits caret mode. Range mode only selects and
 copies, so `f`/`F` and `Enter` are ignored there. The caret drives page hover and
 keeps images as half-block art so it stays visible.

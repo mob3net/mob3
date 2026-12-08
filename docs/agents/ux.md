@@ -506,8 +506,10 @@ agreement, the non-negotiable constraints and the change protocol.
   the caret stays visible.
   Range mode only selects and yanks: `f`/`F` and `Enter` are ignored and the
   footer does
-  not show a link. The caret hint lists `f`/`F` and appends the link target
-  when the caret is on a link. `y` copies and clears, and `Esc` steps back one
+  not show a link. The caret hint lists `f`/`F`, `y` and appends the link
+  target when the caret is on a link. `y` copies the link under the caret, or
+  the page URL when there is none; in range mode it copies the selected text
+  and clears the range. `Esc` steps back one
   level: a range returns to the caret at its moving end, then the caret exits. The caret is a yellow block distinct from
   the blue range, and the range ends before the caret: moving down from a line
   start selects the whole line above without the next line's first character.

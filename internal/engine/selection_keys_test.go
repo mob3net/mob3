@@ -559,3 +559,34 @@ func TestSelectionKeysUseActiveKeymap(t *testing.T) {
 		t.Fatalf("old l still moved caret to %+v", b.Selection.Caret)
 	}
 }
+
+func TestKeyboardSelectionCopyLinkUnderCaret(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0"><a id="story" href="/story">Story link</a></p>`, 40, 12)
+	b.HandleKey("v")
+	sink := &clipboardSink{}
+	b.sessionOut = sink
+	b.HandleKey("y")
+	if sink.text != "https://example.com/story" {
+		t.Fatalf("clipboard text = %q, want the link address", sink.text)
+	}
+	if b.status != "Copied link" {
+		t.Fatalf("status = %q, want Copied link", b.status)
+	}
+	if b.Selection.Mode != SelectionCaret {
+		t.Fatal("copying a link left caret mode")
+	}
+}
+
+func TestKeyboardSelectionCopyWithoutLinkKeepsURLCopy(t *testing.T) {
+	b := selectionTestSession(t, `<p style="margin:0">plain text</p>`, 40, 12)
+	b.HandleKey("v")
+	sink := &clipboardSink{}
+	b.sessionOut = sink
+	b.HandleKey("y")
+	if sink.text != "https://example.com/selection" {
+		t.Fatalf("clipboard text = %q, want the page URL", sink.text)
+	}
+	if b.status != "Copied URL" {
+		t.Fatalf("status = %q, want Copied URL", b.status)
+	}
+}

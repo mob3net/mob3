@@ -9,7 +9,7 @@ import (
 )
 
 const (
-	selectionCaretHint  = "Caret: move · v select · f/F link"
+	selectionCaretHint  = "Caret: move · v select · f/F link · y link"
 	selectionSelectHint = "Selecting: move · y copy"
 )
 
@@ -47,9 +47,12 @@ func (b *Session) handleSelectionKey(k string) bool {
 	case keymap.ActionSelectionToggle:
 		b.toggleSelectionRange()
 	case keymap.ActionSelectionCopy:
-		if b.Selection.Mode == SelectionSelect && b.Selection.Has() {
+		switch {
+		case b.Selection.Mode == SelectionSelect && b.Selection.Has():
 			b.copySelection()
-		} else {
+		case b.Selection.Mode == SelectionCaret:
+			b.copyCaretLink()
+		default:
 			b.status = "Nothing selected"
 		}
 	case keymap.ActionSelectionHintFollow:
@@ -107,6 +110,28 @@ func (b *Session) pageSelectionStep() int {
 // followCaretLink follows the link under the caret, or opens it in a
 // background tab for F. Following in the current tab clears the range because
 // navigation leaves the text behind; a background tab keeps the caret intact.
+// copyCaretLink copies the destination of the link under the caret. With no
+// link there it keeps the existing caret-mode behavior and copies the page URL.
+func (b *Session) copyCaretLink() {
+	if b.Layout == nil {
+		b.copySelection()
+		return
+	}
+	idx := b.linkAt(b.Selection.Caret.X, b.Selection.Caret.Y)
+	if idx < 0 || idx >= len(b.Layout.Links) {
+		b.copySelection()
+		return
+	}
+	href := b.resolveHref(b.Layout.Links[idx].Href)
+	if href == "" {
+		b.status = "Link has no address"
+		return
+	}
+	if b.copyText(href) {
+		b.status = "Copied link"
+	}
+}
+
 func (b *Session) followCaretLink(newTab bool) {
 	if b.Layout == nil {
 		return
