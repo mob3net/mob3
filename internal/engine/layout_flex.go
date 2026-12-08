@@ -227,7 +227,7 @@ func (l *Layouter) justifyFlexColumn(st *Style, y, availH, natural, fragStart, a
 	}
 	for _, it := range items {
 		if it.Type == ElementNode {
-			l.shiftNodeBoxes(it, delta)
+			l.shiftNodeBoxes(it, 0, delta)
 		}
 	}
 	if l.hasCursor && l.cursor.Y >= y && l.cursor.Y < y+natural {
@@ -235,14 +235,17 @@ func (l *Layouter) justifyFlexColumn(st *Style, y, availH, natural, fragStart, a
 	}
 }
 
-// shiftNodeBoxes moves the laid-out boxes of a node subtree by dy rows.
-func (l *Layouter) shiftNodeBoxes(n *Node, dy int) {
+// shiftNodeBoxes moves the laid-out boxes of a node subtree by dx cells and dy
+// rows. Absolute boxes are laid out at their static position and then shifted
+// to the resolved edge, so their descendants' hit boxes must move too.
+func (l *Layouter) shiftNodeBoxes(n *Node, dx, dy int) {
 	if r, ok := l.boxes[n]; ok {
+		r.X += dx
 		r.Y += dy
 		l.boxes[n] = r
 	}
 	for _, c := range n.Children {
-		l.shiftNodeBoxes(c, dy)
+		l.shiftNodeBoxes(c, dx, dy)
 	}
 }
 

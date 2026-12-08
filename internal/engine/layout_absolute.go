@@ -257,11 +257,7 @@ func (l *Layouter) layoutAbsolute(a *absBox) {
 			frags[i].X += dx
 			frags[i].Y += dy
 		}
-		if r, ok := l.boxes[n]; ok {
-			r.X += dx
-			r.Y += dy
-			l.boxes[n] = r
-		}
+		l.shiftNodeBoxes(n, dx, dy)
 		// The box shifted after layout, so its containing block and any
 		// auto-placed absolute descendants must move with it.
 		if c := l.cbs[n]; c != nil {

@@ -315,3 +315,17 @@ func TestClippedCardBottomOverlayPinnedToViewport(t *testing.T) {
 		t.Fatalf("bottom overlay fixed=%v row=%d, want a fixed row 9", panel.Fixed, panel.FixedY)
 	}
 }
+
+func TestAbsoluteChildBoxesShiftWithBottomAnchor(t *testing.T) {
+	doc := ParseHTML(`<div style="position:relative;height:160px">` +
+		`<div style="position:absolute;left:0;bottom:0;width:80px;height:16px">` +
+		`<div id="inner" style="height:16px">x</div></div></div>`)
+	ly := BuildLayout(doc, nil, 20)
+	inner := nodeByID(doc, "inner")
+	if inner == nil {
+		t.Fatal("missing inner box")
+	}
+	if box := ly.Boxes[inner]; box.Y != 9 {
+		t.Fatalf("inner box y = %d, want the bottom-anchored row 9", box.Y)
+	}
+}

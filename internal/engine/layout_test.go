@@ -841,3 +841,33 @@ func TestLayeredFillHidesUnderlyingText(t *testing.T) {
 		t.Fatalf("layered fill left underlying text visible: %q", row)
 	}
 }
+
+func TestHighZPopoverPaintsAboveStickyHeader(t *testing.T) {
+	root := ParseHTML(`<html><body style="margin:0">` +
+		`<div style="position:sticky;top:0;z-index:5">sticky</div>` +
+		`<div style="position:absolute;top:0;left:0;z-index:70">popover</div>` +
+		`</body></html>`)
+	ly := BuildLayoutViewportDeadline(root, nil, 30, 10, false, time.Time{})
+	order := map[int]int{}
+	for i, idx := range ly.PaintOrder() {
+		order[idx] = i
+	}
+	sticky, pop := -1, -1
+	for i := range ly.Frags {
+		if ly.Frags[i].Kind != FragText {
+			continue
+		}
+		switch strings.TrimSpace(ly.Frags[i].Text) {
+		case "sticky":
+			sticky = order[i]
+		case "popover":
+			pop = order[i]
+		}
+	}
+	if sticky < 0 || pop < 0 {
+		t.Fatalf("missing fragments: sticky=%d popover=%d", sticky, pop)
+	}
+	if pop < sticky {
+		t.Fatalf("popover paint position %d is below sticky header %d", pop, sticky)
+	}
+}

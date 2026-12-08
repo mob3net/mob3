@@ -1410,6 +1410,13 @@ func (ly *Layout) buildPaintOrder() {
 	sort.SliceStable(order, func(a, b int) bool {
 		ia, ib := order[a], order[b]
 		fa, fb := &ly.Frags[ia], &ly.Frags[ib]
+		// z-index decides across positioned boxes, including fixed and sticky
+		// ones. A search dropdown at z-index 70 inside the header must paint
+		// above a sticky table header, not below it as a phase-first order
+		// would put it.
+		if fa.Z != fb.Z {
+			return fa.Z < fb.Z
+		}
 		pa, pb := paintPass(fa), paintPass(fb)
 		if pa != pb {
 			return pa < pb
@@ -1420,9 +1427,6 @@ func (ly *Layout) buildPaintOrder() {
 		// bar that a browser shows underneath it.
 		if pa == 1 {
 			return false
-		}
-		if fa.Z != fb.Z {
-			return fa.Z < fb.Z
 		}
 		return seq[ia] < seq[ib]
 	})
