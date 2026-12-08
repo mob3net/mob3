@@ -201,3 +201,30 @@ func TestEmptyFunctionalPseudosAreInvalid(t *testing.T) {
 		t.Fatalf("valid rule after the invalid one did not apply: %#v", st)
 	}
 }
+
+func TestSelectorMemoOnlyForBranching(t *testing.T) {
+	cases := []struct {
+		sel  string
+		want bool
+	}{
+		{"div span a", false},
+		{"div > a", false},
+		{"div + a", true},
+		{"div ~ a", true},
+		{"div:has(> a)", true},
+	}
+	for _, c := range cases {
+		s, err := ParseSelector(c.sel)
+		if err != nil {
+			t.Fatalf("%s: %v", c.sel, err)
+		}
+		st := newMatchState(s.Parts, nil, 0, &matchBudget{max: 100})
+		if st.memoize != c.want {
+			t.Errorf("%s memoize = %v, want %v", c.sel, st.memoize, c.want)
+		}
+		st.store(matchKey{part: 0}, true)
+		if !c.want && st.memo != nil {
+			t.Errorf("%s allocated a memo map", c.sel)
+		}
+	}
+}

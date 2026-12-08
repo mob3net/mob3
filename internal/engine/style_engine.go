@@ -69,16 +69,24 @@ func indexRules(rules []Rule) *ruleIndex {
 	return idx
 }
 
-// candidates collects the buckets an element could match.
-func (idx *ruleIndex) candidates(n *Node) []Rule {
+// eachCandidate visits the rule buckets an element could match without
+// concatenating them into a per-element slice. A Rule is 120 bytes, and a
+// large page can offer hundreds of candidates per element; copying the buckets
+// for every element dominated allocation and GC during a style pass.
+func eachCandidate(idx *ruleIndex, n *Node, fn func(*Rule)) {
 	if idx == nil {
-		return nil
+		return
 	}
-	out := make([]Rule, 0, len(idx.universal)+len(idx.byTag[n.Tag]))
-	out = append(out, idx.universal...)
-	out = append(out, idx.byTag[n.Tag]...)
+	for i := range idx.universal {
+		fn(&idx.universal[i])
+	}
+	for i := range idx.byTag[n.Tag] {
+		fn(&idx.byTag[n.Tag][i])
+	}
 	if id := n.Attr("id"); id != "" {
-		out = append(out, idx.byID[id]...)
+		for i := range idx.byID[id] {
+			fn(&idx.byID[id][i])
+		}
 	}
 	classes := n.ClassList()
 	for i, c := range classes {
@@ -89,11 +97,13 @@ func (idx *ruleIndex) candidates(n *Node) []Rule {
 				break
 			}
 		}
-		if !seen {
-			out = append(out, idx.byClass[c]...)
+		if seen {
+			continue
+		}
+		for k := range idx.byClass[c] {
+			fn(&idx.byClass[c][k])
 		}
 	}
-	return out
 }
 
 func newStyleEngine(author []Rule, viewportPx int) *styleEngine {
@@ -238,7 +248,33 @@ func (e *styleEngine) applyMatching(rules []Rule, n *Node, st *Style, parent *St
 }
 
 func (e *styleEngine) matchingIndex(idx *ruleIndex, n *Node) []Rule {
-	return e.matchingRules(idx.candidates(n), n, e.matchBudget)
+	return e.matchingIndexRules(idx, n)
+}
+
+// matchingIndexRules matches the indexed author rules for one element. Rules
+// are read from their buckets in place; only the rules that actually match are
+// copied into the result for the cascade.
+func (e *styleEngine) matchingIndexRules(idx *ruleIndex, n *Node) []Rule {
+	var matched []Rule
+	i, stop := 0, false
+	eachCandidate(idx, n, func(r *Rule) {
+		if stop {
+			return
+		}
+		if i&63 == 0 && e.outOfTime() {
+			stop = true
+			return
+		}
+		i++
+		if r.Media != "" && !e.mediaMatches(r.Media) {
+			return
+		}
+		e.matchBudget.reset()
+		if r.Selector.matchWith(n, e.matchBudget) {
+			matched = append(matched, *r)
+		}
+	})
+	return matched
 }
 
 // computePseudo builds a generated ::before/::after box when its rule sets
@@ -264,19 +300,24 @@ func (e *styleEngine) computePseudo(n *Node, parent *Style, pseudo string) *Styl
 
 func (e *styleEngine) matchingPseudo(idx *ruleIndex, n *Node, pseudo string) []Rule {
 	var matched []Rule
-	rules := idx.candidates(n)
-	for i, r := range rules {
-		if i&63 == 0 && e.outOfTime() {
-			break
+	i, stop := 0, false
+	eachCandidate(idx, n, func(r *Rule) {
+		if stop {
+			return
 		}
+		if i&63 == 0 && e.outOfTime() {
+			stop = true
+			return
+		}
+		i++
 		if r.Media != "" && !e.mediaMatches(r.Media) {
-			continue
+			return
 		}
 		e.matchBudget.reset()
 		if r.Selector.matchPseudoWith(n, pseudo, e.matchBudget) {
-			matched = append(matched, r)
+			matched = append(matched, *r)
 		}
-	}
+	})
 	return matched
 }
 

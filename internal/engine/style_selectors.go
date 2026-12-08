@@ -557,15 +557,26 @@ type matchKey struct {
 }
 
 type matchState struct {
-	parts  []SelPart
-	anchor *Node
-	lead   byte
-	budget *matchBudget
-	memo   map[matchKey]bool
+	parts   []SelPart
+	anchor  *Node
+	lead    byte
+	budget  *matchBudget
+	memo    map[matchKey]bool
+	memoize bool
 }
 
 func newMatchState(parts []SelPart, anchor *Node, lead byte, budget *matchBudget) *matchState {
-	return &matchState{parts: parts, anchor: anchor, lead: lead, budget: budget}
+	st := &matchState{parts: parts, anchor: anchor, lead: lead, budget: budget}
+	// Memoisation pays only for branching combinators. A plain descendant or
+	// child chain has a single path through the tree, so allocating a map for
+	// every candidate selector was pure overhead on large pages.
+	for _, p := range parts {
+		if p.Comb == '~' || p.Comb == '+' || len(p.Has) > 0 {
+			st.memoize = true
+			break
+		}
+	}
+	return st
 }
 
 // Match reports whether the selector matches element n.
@@ -665,7 +676,7 @@ func (st *matchState) match(i int, n *Node) bool {
 }
 
 func (st *matchState) store(key matchKey, ok bool) {
-	if len(st.parts) < 3 {
+	if !st.memoize || len(st.parts) < 3 {
 		return
 	}
 	if st.memo == nil {
