@@ -128,9 +128,10 @@ published by the Pages build.
   workflow runs formatting, vet and tests. Bugs go to the repository issues
   tracker; vulnerabilities go privately through GitHub Security Advisories. The
   bug report form in `.github/ISSUE_TEMPLATE/bug_report.yml` stays deliberately
-  short — page URL, current and expected result with a screenshot of each, and
-  the build and terminal — and must stay aligned with the CLI. Security reports
-  stay on the private advisory link, never the public form.
+  short and optional — page URL, current and expected result with a screenshot
+  of each, and the build and terminal — and may mention the `Ctrl-Y` diagnostics
+  line and saved HTML/CSS as optional extras. It must stay aligned with the CLI.
+  Security reports stay on the private advisory link, never the public form.
 - **Commit messages.** End every completed change with a short, one-line commit
   message summarizing the work.
 - **Git is user-operated.** Agents may read status, log and diffs, but must not

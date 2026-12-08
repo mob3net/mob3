@@ -6,7 +6,12 @@ body:
     attributes:
       value: |
         Thanks for helping. Fill in whatever you can — nothing here is
-        required. A URL and a screenshot are already useful.
+        required. A page URL, a short description and before/after screenshots
+        are the best report.
+
+        Optional extras that help with rendering bugs: press `Ctrl-Y` in MOB3
+        and paste the `# url=...` diagnostics line, or attach the saved page
+        HTML and the CSS rule involved.
 
         Security vulnerabilities go to
         [private advisories](https://github.com/mob3net/mob3/security/advisories/new),
@@ -60,8 +65,10 @@ body:
     id: extra
     attributes:
       label: Anything else?
-      description: Steps, flags, console output, other terminal widths, or a saved HTML/CSS file.
+      description: Steps, scroll position, view options, console output, other terminal widths, the `Ctrl-Y` diagnostics line, or a saved HTML/CSS file.
       placeholder: |
         1. Run: mob3 -graphics blocks URL
         2. Scroll to the article body
-        Also happens at 120 columns.
+        3. Open the X view options window and set Fixed elements: off
+
+        # url=https://example.com/ build=dev term=213x55 page=212x52 rows=813 scroll=94 zoom=100% dark=off reader=off js=on graphics=kitty cell=9x18 layout_truncated=false copy_truncated=false lines=52
