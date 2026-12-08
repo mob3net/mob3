@@ -43,6 +43,7 @@ explicitly opened with <b>-pdf-file</b>.</p>
 <tr><td><b>-color</b></td><td>force ANSI color when dumping</td></tr>
 <tr><td><b>-no-color</b></td><td>disable ANSI colors in dump mode</td></tr>
 <tr><td><b>-ua</b> string</td><td>custom User-Agent (default MOB3/1.0 (+terminal; +https://mob3.net))</td></tr>
+<tr><td><b>-cookie</b> NAME=VALUE</td><td>add a session cookie for the URL argument's host; repeat the flag or separate pairs with a semicolon</td></tr>
 <tr><td><b>-search</b> string</td><td>search URL template with %s (default DuckDuckGo; empty disables)</td></tr>
 <tr><td><b>-certs</b> string</td><td>TLS trust store: system or embedded (default "system")</td></tr>
 <tr><td><b>-mcp</b></td><td>run the MCP automation server on stdin/stdout; its engine runs in a child process by default</td></tr>

@@ -57,6 +57,12 @@ func execute(o runOptions, ctrl *profileController) int {
 		ctrl.browser = browserContext
 		ctrl.restoreStores()
 	}
+	if len(o.Cookies) > 0 {
+		if err := seedCLICookies(hostSess, o.CookieURL, o.Cookies); err != nil {
+			fmt.Fprintf(os.Stderr, "mob3: -cookie: %s\n", cleanError(err))
+			return 2
+		}
+	}
 	budget, ok := engine.ParseLayoutBudget(o.LayoutBudget)
 	if !ok {
 		fmt.Fprintf(os.Stderr, "mob3: invalid -layout-budget %q (use low, standard, high or none)\n", o.LayoutBudget)

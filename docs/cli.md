@@ -41,6 +41,7 @@ falls back to dump mode and prints the rendered page.
 | `-color` | off | Force ANSI colors when dumping |
 | `-no-color` | off | Disable ANSI colors in dump mode |
 | `-ua string` | `MOB3/1.0 (+terminal; +https://mob3.net)` | Custom User-Agent |
+| `-cookie NAME=VALUE` | | Add a session cookie for the URL argument's host; repeat the flag or separate pairs with `;`. Requires an `http`/`https` URL; visible in the process list |
 | `-search string` | DuckDuckGo HTML endpoint | Search URL template with `%s`; empty disables the fallback |
 | `-certs string` | `system` | TLS trust store: `system` or `embedded` |
 | `-process string` | `per-tab` | Engine placement: `per-tab` (one child engine process per interactive tab or MCP session) or `single` (one process; lowest memory, debugging and constrained hosts) |
@@ -144,6 +145,26 @@ lock, startup names the lock file and asks whether to continue: Enter or `y`
 runs without persistence, and Esc quits. See
 [Security and privacy](security.md#persistence-opt-in) for what this does and
 does not protect.
+
+## Cookies
+
+`-cookie` seeds the live cookie jar before the first request, which is enough to
+reuse a short-lived session minted by another tool:
+
+```sh
+mob3 -ua '<user agent>' -cookie 'sid=abc; theme=dark' https://example.com/
+mob3 -dump -cookie 'sid=abc' -cookie 'theme=dark' https://example.com/
+```
+
+Each value is one `NAME=VALUE` pair or several separated by `;`; repeat the flag
+to add more. Seeded cookies are host-only (no `Domain`), `Path=/`, `Secure` only
+for `https`, and session-only, so `www.example.com` and `example.com` are
+different hosts. The flag requires an explicit `http`/`https` URL argument;
+`-home` and the default start page do not scope it. Cookies are applied after a
+profile is restored, so the command line wins for the run, and they are saved
+only if a profile is loaded and saved normally. Command-line arguments are
+visible to other processes and to shell history, so use the MCP `set_cookie`
+tool for secrets.
 
 ## Process placement
 

@@ -15,7 +15,9 @@ agreement, the non-negotiable constraints and the change protocol.
   without SameSite keeps the historical send-everywhere behavior. Because the
   standard jar cannot see request context, the host removes the client jar per
   request, sets the filtered `Cookie` header itself, and stores each response
-  hop's `Set-Cookie` manually.
+  hop's `Set-Cookie` manually. The app seeds `-cookie` values (host-only
+  session cookies for the URL argument's host) after a profile restore, and MCP
+  `set_cookie` seeds one cookie with explicit scope at any time.
 - Page/resource cap: 12 MB. The body is read with a `LimitReader` of cap+1 so
   an oversized response is rejected rather than silently truncated, and data
   URIs are rejected when the encoded or decoded size exceeds the cap. Images

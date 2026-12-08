@@ -140,7 +140,9 @@ tab and origin. Each area is capped at 5 MiB and the whole browser context at
 32 MiB. Opaque origins get a private area that is not shared with any other
 document. One cookie is capped at 4 KiB accounting size, a domain at 180
 cookies, and the jar at 1024 cookies / 4 MiB; a cookie that would exceed a bound
-is not stored.
+is not stored. The `-cookie` flag seeds host-only session cookies from the
+command line; arguments can be visible to other processes and to shell history,
+so the MCP `set_cookie` tool is the safer path for secrets.
 
 ## Clipboard
 

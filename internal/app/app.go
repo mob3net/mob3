@@ -36,6 +36,8 @@ func Run(args []string) int {
 	noColor := fs.Bool("no-color", false, "disable ANSI colors in dump mode")
 	forceColor := fs.Bool("color", false, "force ANSI colors in dump mode")
 	ua := fs.String("ua", "", "custom User-Agent (default MOB3/1.0 (+terminal; +https://mob3.net))")
+	var cookies cookieFlag
+	fs.Var(&cookies, "cookie", "add a cookie for the URL argument's host as `NAME=VALUE`; repeat the flag or separate pairs with ';'")
 	certs := fs.String("certs", "system", "TLS trust store: system or embedded")
 	search := fs.String("search", engine.DefaultSearchURL, "search URL template with %s; empty disables search fallback")
 	showVersion := fs.Bool("version", false, "print the version and exit")
@@ -144,6 +146,19 @@ func Run(args []string) int {
 	}
 	o.Explicit = make(map[string]bool)
 	fs.Visit(func(f *flag.Flag) { o.Explicit[f.Name] = true })
+	if len(cookies) > 0 {
+		cookieURL, err := cliCookieTarget(start, fs.NArg() > 0)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "mob3: -cookie: %s\n", cleanError(err))
+			return 2
+		}
+		cookieValues, err := parseCLICookies(cookies, cookieURL)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "mob3: -cookie: %s\n", cleanError(err))
+			return 2
+		}
+		o.CookieURL, o.Cookies = cookieURL, cookieValues
+	}
 	if o.Explicit["g"] {
 		o.Explicit["graphics"] = true
 	}

@@ -1,6 +1,8 @@
 package app
 
 import (
+	"net/http"
+	"net/url"
 	"strconv"
 
 	"github.com/mob3net/mob3/v7/internal/keymap"
@@ -21,6 +23,8 @@ type runOptions struct {
 	NoColor        bool
 	Color          bool
 	UA, Certs      string
+	Cookies        []*http.Cookie
+	CookieURL      *url.URL
 	Search         string
 	Graphics       string
 	NoJS, NoPDF    bool
