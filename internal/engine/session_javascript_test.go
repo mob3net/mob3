@@ -3134,3 +3134,22 @@ func TestRightClickDispatchesContextMenu(t *testing.T) {
 		t.Fatalf("ctrl+right-click reached the page: %q", got)
 	}
 }
+
+func TestJSSVGPathElementConstructor(t *testing.T) {
+	page := newJSPage(`<html><body><p id="out"></p></body></html>`, `
+		var kind = typeof SVGPathElement;
+		SVGPathElement.prototype.testSegment = function () { return "seg"; };
+		var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+		document.getElementById("out").textContent = [
+			kind,
+			path instanceof SVGPathElement,
+			path instanceof SVGElement,
+			path.testSegment()
+		].join(":");
+	`)
+	b := newTestSession(40, 10)
+	b.startJS(page)
+	if got := page.Root.FindFirst("p").TextContent(); got != "function:true:true:seg" {
+		t.Fatalf("SVGPathElement surface = %q", got)
+	}
+}

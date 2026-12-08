@@ -559,6 +559,7 @@ func (j *jsRuntime) installElementConstructors() {
 	var ElementC = ctor("Element", NodeC);
 	var HTMLElementC = ctor("HTMLElement", ElementC);
 	var SVGElementC = ctor("SVGElement", ElementC);
+	var SVGPathElementC = ctor("SVGPathElement", SVGElementC);
 	var DocumentC = ctor("Document", NodeC);
 	var HTMLDocumentC = ctor("HTMLDocument", DocumentC);
 	var CharacterDataC = ctor("CharacterData", NodeC);
@@ -593,13 +594,18 @@ func (j *jsRuntime) installElementConstructors() {
 		meter: "HTMLMeterElement", output: "HTMLOutputElement",
 		details: "HTMLDetailsElement", dialog: "HTMLDialogElement",
 		slot: "HTMLSlotElement", menu: "HTMLMenuElement", map: "HTMLMapElement",
-		area: "HTMLAreaElement", base: "HTMLBaseElement", svg: "SVGSVGElement"
+		area: "HTMLAreaElement", base: "HTMLBaseElement", svg: "SVGSVGElement",
+		path: "SVGPathElement"
 	};
 	var protos = {};
 	for (var tag in tags) {
 		var name = tags[tag];
 		if (!globalThis[name]) {
-			ctor(name, tag === "svg" ? SVGElementC : HTMLElementC);
+			var parent = HTMLElementC;
+			if (tag === "svg" || name === "SVGPathElement") {
+				parent = SVGElementC;
+			}
+			ctor(name, parent);
 		}
 		protos[tag] = globalThis[name].prototype;
 	}

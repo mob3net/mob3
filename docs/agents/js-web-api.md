@@ -18,7 +18,11 @@ Works well:
   the rectangle read inline and computed CSS first, then a laid-out box, so
   scripted measurements work before the next layout (used by slide-out menus).
   Form controls reflect the `disabled` property to its attribute, so clearing
-  it from script makes the control clickable.
+  it from script makes the control clickable. SVG element constructors include
+  `SVGElement`, `SVGSVGElement` and `SVGPathElement`, so libraries that extend
+  `SVGPathElement.prototype` can finish loading; path geometry methods such as
+  `getTotalLength`/`getPointAtLength` and path-segment creation are not
+  implemented.
 - Events: Event/CustomEvent/UI/Mouse/Keyboard/Focus/Input/Pointer/Error/
   Message/Progress constructors, `createEvent`, bubbling `dispatchEvent`,
   `preventDefault`, `composedPath` on scripted and browser-generated events,
