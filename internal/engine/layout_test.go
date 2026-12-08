@@ -871,3 +871,29 @@ func TestHighZPopoverPaintsAboveStickyHeader(t *testing.T) {
 		t.Fatalf("popover paint position %d is below sticky header %d", pop, sticky)
 	}
 }
+
+func TestRootOverflowScrollKeepsDocumentHeight(t *testing.T) {
+	root := ParseHTML(`<html style="height:100%;overflow-y:scroll"><body style="margin:0">` +
+		strings.Repeat(`<div style="border:1px solid #ccc;padding:4px">Card line one<br>Card line two</div>`, 20) +
+		`</body></html>`)
+	ly := BuildLayoutViewportDeadline(root, nil, 40, 10, false, time.Time{})
+	if ly.Height <= 10 {
+		t.Fatalf("root overflow clipped the document to %d rows, viewport is 10", ly.Height)
+	}
+}
+
+func TestNestedOverflowStillClips(t *testing.T) {
+	root := ParseHTML(`<html><body style="margin:0">` +
+		`<div style="height:3px;overflow:hidden">` +
+		`<div style="height:20px">clipped</div></div>` +
+		`<p>after</p></body></html>`)
+	ly := BuildLayoutViewportDeadline(root, nil, 40, 10, false, time.Time{})
+	for i := range ly.Frags {
+		if strings.Contains(ly.Frags[i].Text, "clipped") && ly.Frags[i].Y >= 3 {
+			t.Fatalf("nested overflow did not clip at its own height: %+v", ly.Frags[i])
+		}
+	}
+	if got := textFrag(ly, "after"); got == nil {
+		t.Fatal("content after the clipped box is missing")
+	}
+}

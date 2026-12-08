@@ -1173,8 +1173,11 @@ func (l *Layouter) blockLayoutPct(n *Node, x, y, availW, forceContentH int, widt
 	}
 	// An overflow container clips its descendants to its content box. This
 	// matters for scrollable panels: a child's max-height must not let its
-	// overflowing text paint over following content.
-	if st.Overflow != "" {
+	// overflowing text paint over following content. The root html/body is
+	// the exception: their overflow applies to the viewport, which MOB3 scrolls
+	// as the document, so clipping them at the root height would make every
+	// page ending in `html{overflow-y:scroll}` unscrollable.
+	if st.Overflow != "" && n.Tag != "html" && n.Tag != "body" {
 		l.clipFragments(clipStart, Rect{
 			X: boxX + bl,
 			Y: top + bt,

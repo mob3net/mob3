@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  html { height: 200px; overflow-y: scroll; background: #ffffff; }
+  body { margin: 0; color: #222222; }
+  .card { border: 1px solid #cccccc; margin: 6px; padding: 6px; }
+  h2 { margin: 0 0 4px; font-size: 14px; }
+  p { margin: 0 0 4px; }
+</style>
+</head>
+<body>
+  <div class="card"><h2>First card</h2><p>The root box scrolls as the viewport, so its content stays part of the document.</p></div>
+  <div class="card"><h2>Second card</h2><p>A fixed root height with scroll overflow must not clip the page at that height.</p></div>
+  <div class="card"><h2>Third card</h2><p>Cards below the root height remain reachable by scrolling the document.</p></div>
+  <div class="card"><h2>Fourth card</h2><p>They keep their full text and are not trimmed at the root box edge.</p></div>
+  <div class="card"><h2>Fifth card</h2><p>The nested sections still clip normally when their own overflow hides content.</p></div>
+</body>
+</html>

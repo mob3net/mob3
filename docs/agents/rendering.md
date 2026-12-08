@@ -53,7 +53,10 @@ agreement, the non-negotiable constraints and the change protocol.
   trimmed to the visible slice so cropped tiles keep their bitmap and click
   target; fills and link boxes are trimmed. Absolutely positioned descendants are
   laid out in the later pass and are not clipped. This keeps scrollable panels
-  with `max-height` from painting over following content.
+  with `max-height` from painting over following content. The root `html` and
+  `body` are exempt: their overflow applies to the viewport, which MOB3 scrolls
+  as the document, so clipping them at a definite root height would make pages
+  that use `html{height:100%;overflow-y:scroll}` unscrollable.
 - **Positioning:** `position:relative` and `position:absolute` are supported.
   Absolute boxes are taken out of flow and resolved against the nearest
   positioned ancestor's padding box, falling back to the page for root-level
