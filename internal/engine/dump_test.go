@@ -79,7 +79,7 @@ func TestDumpWarnsOnBlockedPage(t *testing.T) {
 		}
 	}
 	joined := strings.Join(texts, "\n")
-	if !strings.Contains(joined, "blocked: Cloudflare browser challenge (HTTP 403)") ||
+	if !strings.Contains(joined, "blocked: challenge (HTTP 403) — Cloudflare browser challenge") ||
 		!strings.Contains(joined, "retry with -ignore-blocks") {
 		t.Fatalf("console = %q", joined)
 	}

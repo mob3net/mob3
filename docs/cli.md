@@ -53,6 +53,15 @@ falls back to dump mode and prints the rendered page.
 
 Run `mob3 -h` for the exact defaults in your build.
 
+## Exit status
+
+| Status | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Failure: network, TLS, render or export error |
+| `2` | Usage error: unknown or invalid flag or value |
+| `3` | `-dump` or `-png` rendered a detected anti-bot or firewall block page |
+
 ## Local PDFs
 
 `-pdf-file PATH` opens one local PDF through the built-in text viewer:
@@ -264,9 +273,10 @@ mob3 -dump -color https://example.com
 
 When the response is detected as an anti-bot or firewall block, dump and PNG
 still render the generated “Site blocked” page and write a line like
-`mob3: blocked: browser challenge (HTTP 403); retry with -ignore-blocks to load the challenge page`
-to stderr. The exit status stays 0, so scripts can detect a block from that line;
-`-ignore-blocks` loads the challenge page itself.
+`mob3: blocked: challenge (HTTP 403) — browser challenge; retry with -ignore-blocks to load the challenge page`
+to stderr. They then exit with status `3`; the page is still on stdout, so a
+pipe keeps its output. `-ignore-blocks` loads the challenge page itself and is
+not reported as a block.
 
 ### Page height
 

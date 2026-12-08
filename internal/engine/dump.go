@@ -33,6 +33,10 @@ type DumpConfig struct {
 	JSMem     int64
 	Budget    LayoutBudget
 	Zoom      float64
+	// Blocked is called once when the loaded document is a generated block
+	// page. The handler still renders that page; one-shot runs use this to
+	// report the block and choose their exit status.
+	Blocked func(BlockInfo)
 }
 
 // DumpHandler runs the existing one-shot load and layout pipeline behind the
@@ -110,11 +114,18 @@ func (h *dumpHandler) run(ctx context.Context, out protocol.EventSink) error {
 			return err
 		}
 		if page.Blocked {
+			kind := page.BlockKind
+			if kind == "" {
+				kind = "blocked"
+			}
 			reason := page.BlockReason
 			if reason == "" {
 				reason = "browser check"
 			}
-			h.warn(out, "blocked: %s (HTTP %d); retry with -ignore-blocks to load the challenge page", reason, page.Status)
+			if o.Blocked != nil {
+				o.Blocked(BlockInfo{Kind: kind, Reason: reason})
+			}
+			h.warn(out, "blocked: %s (HTTP %d) — %s; retry with -ignore-blocks to load the challenge page", kind, page.Status, reason)
 		}
 	}
 	if page.Download {

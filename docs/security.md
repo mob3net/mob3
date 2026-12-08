@@ -189,8 +189,8 @@ On 401/403/429/503 responses, MOB3 looks for common anti-bot/CAPTCHA signatures
 and shows a generic “Site blocked” page with the reason, status and URL. The
 site's challenge scripts are not executed unless you follow the one-shot
 **Try anyway** link, or start with `-ignore-blocks`. Dump and PNG runs render
-the blocked page and write the reason plus the `-ignore-blocks` hint to stderr;
-the exit status stays 0.
+the blocked page and write the kind, reason and `-ignore-blocks` hint to stderr,
+then exit with status 3.
 
 Challenge pages can run arbitrary script after that bypass. MOB3 cannot
 complete most browser checks, and it is not a security boundary.

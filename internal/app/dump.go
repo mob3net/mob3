@@ -4,11 +4,17 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"sync/atomic"
 
 	"github.com/mob3net/mob3/v7/internal/engine"
 	"github.com/mob3net/mob3/v7/internal/frontend"
 	"github.com/mob3net/mob3/v7/internal/protocol"
 )
+
+// exitBlocked is the status of a dump or PNG run that rendered a detected
+// block page. The page is still written; the distinct status lets scripts
+// branch without parsing stderr.
+const exitBlocked = 3
 
 // runDump renders one page and exits. The interactive path also uses it as a
 // fallback when the terminal cannot enter raw mode.
@@ -29,11 +35,13 @@ func dumpPage(loader *engine.Loader, target string, width, viewportH int, noColo
 		}
 	}
 	color := !noColor && (forceColor || frontend.IsTTY(os.Stdout))
+	var blocked atomic.Bool
 	h := engine.NewDumpHandler(engine.DumpConfig{
 		Loader: loader, Target: target, Width: width, ViewportH: viewportH,
 		NoJS: noJS, Reader: reader, Dark: dark, PNG: pngOut,
 		PDFPage: pdfPage, LocalPDF: localPDF, PDFName: pdfName,
 		JSMem: jsMem, Budget: budget, Zoom: zoom,
+		Blocked: func(engine.BlockInfo) { blocked.Store(true) },
 	})
 	session, err := (&protocol.InProc{Limits: engine.DumpLimits(width, pngOut), EventQueue: 64, NoCoalesce: true}).Open(context.Background(), 1, h)
 	if err != nil {
@@ -74,6 +82,9 @@ func dumpPage(loader *engine.Loader, target string, width, viewportH int, noColo
 	}
 	if frames == 0 {
 		return 1
+	}
+	if blocked.Load() {
+		return exitBlocked
 	}
 	return 0
 }

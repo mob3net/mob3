@@ -108,7 +108,24 @@ func TestRunDump(t *testing.T) {
 	}
 }
 
-func TestRunDumpWarnsOnBlockedPage(t *testing.T) {
+// runCapturedStderr runs Run while capturing stdout and stderr.
+func runCapturedStderr(t *testing.T, args []string) (int, []byte) {
+	t.Helper()
+	oldErr := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = w
+	code, _ := runCaptured(t, args)
+	w.Close()
+	os.Stderr = oldErr
+	msg, _ := io.ReadAll(r)
+	r.Close()
+	return code, msg
+}
+
+func TestRunDumpReportsBlockedPage(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(403)
@@ -116,22 +133,20 @@ func TestRunDumpWarnsOnBlockedPage(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	oldErr := os.Stderr
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatal(err)
+	code, msg := runCapturedStderr(t, []string{"-dump", "-no-color", "-width", "80", srv.URL})
+	if code != exitBlocked {
+		t.Fatalf("exit code = %d, want %d", code, exitBlocked)
 	}
-	os.Stderr = w
-	code, _ := runCaptured(t, []string{"-dump", "-no-color", "-width", "80", srv.URL})
-	w.Close()
-	os.Stderr = oldErr
-	msg, _ := io.ReadAll(r)
-	r.Close()
-	if code != 0 {
-		t.Fatalf("exit code = %d, want 0", code)
-	}
-	if !strings.Contains(string(msg), "mob3: blocked:") || !strings.Contains(string(msg), "-ignore-blocks") {
+	if !strings.Contains(string(msg), "mob3: blocked: challenge (HTTP 403)") || !strings.Contains(string(msg), "-ignore-blocks") {
 		t.Fatalf("stderr = %q", msg)
+	}
+
+	code, msg = runCapturedStderr(t, []string{"-dump", "-no-color", "-width", "80", "-ignore-blocks", srv.URL})
+	if code != 0 {
+		t.Fatalf("-ignore-blocks exit code = %d, want 0", code)
+	}
+	if strings.Contains(string(msg), "mob3: blocked:") {
+		t.Fatalf("-ignore-blocks stderr = %q", msg)
 	}
 }
 
