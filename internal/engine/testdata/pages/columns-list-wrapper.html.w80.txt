@@ -1,0 +1,9 @@
+
+ ┌────────────────────────────────────────────────────────────────────────────┐
+ │  1. First reference about a         4. Fourth reference starts the         │
+ │     synthetic topic.                   next column.                        │
+ │  2. Second reference with another   5. Fifth reference follows in the      │
+ │     invented source.                   second column.                      │
+ │  3. Third reference keeps the       6. Sixth reference closes the          │
+ │     column list going.                 list.                               │
+ └────────────────────────────────────────────────────────────────────────────┘

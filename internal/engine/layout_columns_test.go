@@ -55,3 +55,15 @@ func TestMultiColumnWidthResolvesCount(t *testing.T) {
 		t.Fatalf("column-width did not create three columns: %d %d %d", one.X, four.X, seven.X)
 	}
 }
+
+func TestMultiColumnSingleListWrapper(t *testing.T) {
+	doc := ParseHTML(`<html><body style="margin:0"><div style="column-width:14rem;column-gap:8px">` +
+		`<ol style="margin:0;padding-left:2rem;list-style:none">` + columnItems(6) + `</ol>` +
+		`</div></body></html>`)
+	ly := BuildLayout(doc, nil, 80)
+	one := findTextFrag(t, ly, "One")
+	four := findTextFrag(t, ly, "Four")
+	if four.X <= one.X || four.Y != one.Y {
+		t.Fatalf("single list wrapper did not fragment: one=%d,%d four=%d,%d", one.X, one.Y, four.X, four.Y)
+	}
+}

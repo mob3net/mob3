@@ -270,9 +270,12 @@ agreement, the non-negotiable constraints and the change protocol.
 - **CSS multi-column:** `columns`, `column-count` and `column-width` with
   `column-gap` lay block children into balanced columns in column-major order,
   deriving a column count from the available width when only `column-width` is
-  set. A narrow terminal keeps at least five cells per column. Inline content,
-  column spans, `column-rule`, `break-inside` control and content that breaks
-  across a column boundary fall back to a single flow.
+  set. A narrow terminal keeps at least five cells per column. A container whose
+  only in-flow child is one `ol`/`ul` uses that list's items as the column
+  content, so a references section fragments into columns instead of putting
+  the whole list in the first one; the list's horizontal inset is applied per
+  column. Inline content, column spans, `column-rule`, `break-inside` control
+  and content that breaks across a column boundary fall back to a single flow.
 - **Box sizing and constraints:** `box-sizing:border-box` makes declared
   widths/heights/min/max include padding and borders in block and absolute
   layout and in flex item widths/basis. A border-box height takes its border

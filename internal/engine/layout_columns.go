@@ -89,6 +89,36 @@ func (l *Layouter) multiColumn(n *Node, x, y, availW int) int {
 	if len(items) == 0 {
 		return l.flow(n, x, y, availW)
 	}
+	// A references section often puts one list inside the column container.
+	// CSS fragments that list across the columns; distributing the wrapper as
+	// a single item would leave every reference in one column. Use the list's
+	// content box and its block children instead.
+	insetL, insetR := 0, 0
+	if len(items) == 1 && (items[0].Tag == "ol" || items[0].Tag == "ul") && items[0].Style != nil {
+		only := items[0]
+		ml, mr, _, _, bl, br, _, _, pl, pr, _, _ := l.BoxMetrics(only.Style, availW)
+		insetL, insetR = ml+bl+pl, mr+br+pr
+		if availW-insetL-insetR >= 1 {
+			var sub []*Node
+			for _, c := range layoutChildren(only) {
+				if c.Type != ElementNode || c.Style == nil || c.Style.Display == "none" {
+					continue
+				}
+				if isOutOfFlow(c.Style) || c.Style.Float != "" || !l.isBlock(c) {
+					sub = nil
+					break
+				}
+				sub = append(sub, c)
+			}
+			if len(sub) > 1 && l.columnCount(st, availW-insetL-insetR) >= 2 {
+				items = sub
+			} else {
+				insetL, insetR = 0, 0
+			}
+		} else {
+			insetL, insetR = 0, 0
+		}
+	}
 	gap := l.columnGap(st, availW)
 	totalGap := gap * (cols - 1)
 	if totalGap >= availW {
@@ -102,9 +132,12 @@ func (l *Layouter) multiColumn(n *Node, x, y, availW int) int {
 	cx := x
 	maxH := 0
 	for c := 0; c < cols; c++ {
-		width := base
+		width := base - insetL - insetR
 		if c < rem {
 			width++
+		}
+		if width < 1 {
+			width = 1
 		}
 		count := per
 		if c < extra {
@@ -112,7 +145,7 @@ func (l *Layouter) multiColumn(n *Node, x, y, availW int) int {
 		}
 		cur := y
 		for k := 0; k < count; k++ {
-			cur += l.block(items[idx], cx, cur, width)
+			cur += l.block(items[idx], cx+insetL, cur, width)
 			idx++
 		}
 		if cur-y > maxH {
