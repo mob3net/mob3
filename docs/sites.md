@@ -251,8 +251,8 @@ curl command.
   lifecycle callbacks, real observers and the full History API.
 - Import map scopes, IndexedDB, WebRTC, geolocation, clipboard APIs,
   notifications and browser payment APIs.
-- Async generator syntax (`async function*`) and `for await`: the script
-  containing them does not parse, so it is skipped.
+- Async generator syntax (`async function*`): the script containing it does not
+  compile and is skipped. `for await` itself works.
 - CSP enforcement and certificate UI. Environment proxy variables are
   supported; there is no proxy configuration UI.
 - Browser pixel screenshots for automation; the MCP `screenshot` tool exports

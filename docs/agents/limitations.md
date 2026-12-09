@@ -18,9 +18,9 @@ agreement, the non-negotiable constraints and the change protocol.
   evaluate shows `Module script failed — see ! console` in the footer. A page
   that lazily imports many chunks still evaluates each one on the main loop, so
   a large client-side app can keep a core busy after the first paint. Async
-  generator syntax (`async function*`) and `for await` are still a parse error,
-  so a script containing them is skipped. Custom elements are constructed
-  (field initializers run, `attachShadow` in the constructor works) but
+  generator syntax (`async function*`) is still a compiler error, so a script
+  containing it is skipped; `for await` itself works. Custom elements are
+  constructed (field initializers run, `attachShadow` in the constructor works) but
   lifecycle callbacks (`connectedCallback`, `attributeChangedCallback`,
   `adoptedCallback`) are not fired, `customElements.upgrade` is a no-op, and
   shadow content is not rendered or matched by page selectors. Because the
