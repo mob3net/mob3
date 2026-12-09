@@ -20,7 +20,7 @@ github.com/grafana/sobek/ftoa/internal/fast
 github.com/grafana/sobek/parser
 github.com/grafana/sobek/token
 github.com/grafana/sobek/unistring
-# github.com/srwiley/oksvg v0.0.0-20261206015105-b66d710fef9d
+# github.com/srwiley/oksvg v0.0.0-20261208180523-8676191e0c1f
 ## explicit; go 1.26.0
 github.com/srwiley/oksvg
 # github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592

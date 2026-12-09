@@ -728,12 +728,42 @@ func TestSVGRootPercentageSizeRasterizes(t *testing.T) {
 	}
 }
 
-func TestNormalizeSVGRootSizeKeepsAbsoluteDimensions(t *testing.T) {
-	out := string(normalizeSVGRootSize([]byte(`<svg width="100%" height="24" viewBox="0 0 10 10"></svg>`)))
-	if strings.Contains(out, "100%") {
-		t.Fatalf("relative width survived: %s", out)
+func TestSVGRootEmSizeUsesViewBox(t *testing.T) {
+	img, err := DecodeSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 40 40">` +
+		`<rect width="40" height="40" fill="#ff0000"/></svg>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := img.Bounds(); b.Dx() != 40 || b.Dy() != 40 {
+		t.Fatalf("raster = %dx%d, want 40x40 from the viewBox", b.Dx(), b.Dy())
+	}
+	if _, _, _, a := img.At(20, 20).RGBA(); a == 0 {
+		t.Fatal("em-sized SVG rasterized blank")
+	}
+}
+
+func TestDropUnsupportedSVGRootSizeKeepsSupportedValues(t *testing.T) {
+	out := string(dropUnsupportedSVGRootSize([]byte(`<svg width="100%" height="24cm" viewBox="0 0 10 10"></svg>`)))
+	if !strings.Contains(out, `width="100%"`) || !strings.Contains(out, `height="24cm"`) {
+		t.Fatalf("supported root sizes were dropped: %s", out)
+	}
+	out = string(dropUnsupportedSVGRootSize([]byte(`<svg width="1em" height="24" viewBox="0 0 10 10"></svg>`)))
+	if strings.Contains(out, "1em") {
+		t.Fatalf("unsupported width survived: %s", out)
 	}
 	if !strings.Contains(out, `height="24"`) {
 		t.Fatalf("absolute height was dropped: %s", out)
+	}
+}
+
+func TestSVGRootLengthSupported(t *testing.T) {
+	cases := map[string]bool{
+		"24": true, "100%": true, "24cm": true, "24mm": true, "24px": true, "24pt": true,
+		"1em": false, "1in": false, "50vh": false, "24 px": false, "24PT": false,
+	}
+	for v, want := range cases {
+		if got := svgRootLengthSupported(v); got != want {
+			t.Errorf("svgRootLengthSupported(%q) = %v, want %v", v, got, want)
+		}
 	}
 }

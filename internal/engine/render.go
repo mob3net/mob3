@@ -1055,7 +1055,7 @@ func renderSVGWithin(data []byte, maxPixels int64) (image.Image, error) {
 	if len(data) == 0 {
 		return nil, ErrBadSVG
 	}
-	data = normalizeSVGRootSize(data)
+	data = dropUnsupportedSVGRootSize(data)
 	icon, err := oksvg.ReadIconStream(bytes.NewReader(data), oksvg.IgnoreErrorMode)
 	if err != nil {
 		return nil, err
@@ -1087,12 +1087,14 @@ func renderSVGWithin(data []byte, maxPixels int64) (image.Image, error) {
 	return rgba, nil
 }
 
-// normalizeSVGRootSize drops root width/height attributes that are relative or
-// unit-bearing. oksvg parses them as plain floats and silently returns an empty
-// icon for width="100%", so illustrations sized that way would rasterize blank.
-// The viewBox then drives the raster size. Remove this workaround once the
-// vendored oksvg accepts percentage root dimensions; it has no other purpose.
-func normalizeSVGRootSize(data []byte) []byte {
+// dropUnsupportedSVGRootSize drops root width/height attributes that use a unit
+// the vendored oksvg cannot parse. oksvg reads a root size as a plain number and
+// understands percentages and the cm, mm, px and pt suffixes; other units (em,
+// rem, vh, vw, in, ...) make ReadIconStream fail, and IgnoreErrorMode then
+// returns a blank icon. Dropping only those values lets a viewBox-sized
+// illustration draw at its viewBox size. Percentages and the supported units
+// pass through natively (https://github.com/srwiley/oksvg/issues/65).
+func dropUnsupportedSVGRootSize(data []byte) []byte {
 	start := bytes.Index(data, []byte("<svg"))
 	if start < 0 {
 		return data
@@ -1168,10 +1170,8 @@ func normalizeSVGRootSize(data []byte) []byte {
 			j = i
 		}
 		drop := false
-		if name == "width" || name == "height" {
-			if _, err := strconv.ParseFloat(strings.TrimSpace(value), 64); err != nil {
-				drop = true
-			}
+		if (name == "width" || name == "height") && !svgRootLengthSupported(value) {
+			drop = true
 		}
 		if !drop {
 			out = append(out, tag[sp:j]...)
@@ -1184,4 +1184,22 @@ func normalizeSVGRootSize(data []byte) []byte {
 	res = append(res, out...)
 	res = append(res, data[end+1:]...)
 	return res
+}
+
+// svgRootLengthSupported mirrors oksvg's root length parsing: trim a trailing
+// percent or one of the cm, mm, px and pt suffixes, then parse a float. It must
+// stay in step with the vendored parseRootLength so a value it accepts is never
+// dropped here and a value it rejects never reaches it.
+func svgRootLengthSupported(v string) bool {
+	v = strings.TrimSpace(v)
+	if strings.HasSuffix(v, "%") {
+		v = strings.TrimSpace(strings.TrimSuffix(v, "%"))
+	}
+	if n := len(v); n > 0 && (v[n-1] < '0' || v[n-1] > '9') {
+		for _, suffix := range []string{"cm", "mm", "px", "pt"} {
+			v = strings.TrimSuffix(v, suffix)
+		}
+	}
+	_, err := strconv.ParseFloat(v, 64)
+	return err == nil
 }

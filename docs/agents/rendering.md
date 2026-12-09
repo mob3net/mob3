@@ -556,10 +556,11 @@ agreement, the non-negotiable constraints and the change protocol.
   `data-src`/`data-srcset` lazy placeholders are used when no standard source is
   present. After page scripts and timer rebuilds, images whose `src`/`srcset`
   changed are loaded again. SVG is rasterized with oksvg +
-  rasterx (partial SVG2), capped to 1024 px. Root `width`/`height` attributes
-  that are percentages or units are dropped before decoding, because oksvg
-  rejects them and silently returns an empty raster; the viewBox then drives
-  the size. External SVG is decoded from the response; inline `<svg>` is
+  rasterx (partial SVG2), capped to 1024 px. Root `width`/`height` values with
+  a unit oksvg cannot parse (`em`, `rem`, `vh`, `vw`, `in`, …) are dropped
+  before decoding, because `IgnoreErrorMode` would otherwise return an empty
+  raster; percentages and `cm`/`mm`/`px`/`pt` pass through and the viewBox
+  drives the size (oksvg issue #65). External SVG is decoded from the response; inline `<svg>` is
   serialized back to XML with SVG camelCase names restored and rasterized
   before layout. If inline SVG decoding fails it falls back to a `<title>` or
   the text of rendered `<text>` elements; SVG metadata, defs and accessibility
