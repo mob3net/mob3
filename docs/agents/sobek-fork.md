@@ -11,7 +11,8 @@ Forks in use: [mob3net/sobek](https://github.com/mob3net/sobek) holds the patch 
 | `patch/sobek-async-gen` | [`alcalbg/goja:async-generators`](https://github.com/alcalbg/goja/tree/async-generators) · [`mob3net/sobek:patch/sobek-async-gen`](https://github.com/mob3net/sobek/tree/patch/sobek-async-gen) | Async generator functions: objects, request queue, `yield*`, intrinsics, `AsyncFromSyncIterator`, Test262 enablement | `dop251/goja` | [#920](https://github.com/dop251/goja/issues/920) | **not submitted** | Issue open; sobek inherits the change when it merges |
 | `patch/sobek-178-tla` | [`alcalbg/sobek:fix/top-level-for-await`](https://github.com/alcalbg/sobek/tree/fix/top-level-for-await) · [`mob3net/sobek:patch/sobek-178-tla`](https://github.com/mob3net/sobek/tree/patch/sobek-178-tla) | Parser: a top-level `for await` marks the module as having top-level await | `grafana/sobek` | [#177](https://github.com/grafana/sobek/issues/177) | [#178](https://github.com/grafana/sobek/pull/178) | Submitted, open; the PR fixes #177 |
 | `patch/sobek-compiler-tla` | [`alcalbg/sobek:fix/compiler-tla`](https://github.com/alcalbg/sobek/tree/fix/compiler-tla) · [`mob3net/sobek:patch/sobek-compiler-tla`](https://github.com/mob3net/sobek/tree/patch/sobek-compiler-tla) | Compiler safety net: scan a compiled module body for `await`/for-await opcodes and mark it async | `grafana/sobek` | [#180](https://github.com/grafana/sobek/issues/180) | **not submitted** | Issue open; PoC branch has a focused test, no PR yet |
-| `patch/sobek-module-runner` | [`alcalbg/sobek:fix/module-runner`](https://github.com/alcalbg/sobek/tree/fix/module-runner) · [`mob3net/sobek:patch/sobek-module-runner`](https://github.com/mob3net/sobek/tree/patch/sobek-module-runner) | Capture the module's `asyncRunner`, resume it once and retry a pending sync module as async | `grafana/sobek` | [#175](https://github.com/grafana/sobek/issues/175) | **not submitted** | Issue open; PoC branch has a focused test, no PR yet |
+| `patch/sobek-module-runner` | [`mob3net/sobek:patch/sobek-module-runner`](https://github.com/mob3net/sobek/tree/patch/sobek-module-runner) | Capture the module's `asyncRunner` and retry a pending sync-classified module as async | `grafana/sobek` | related to #177/#178 | — | Stack-only safety net; no separate upstream issue |
+| — | [`alcalbg/sobek:fix/promise-wrap`](https://github.com/alcalbg/sobek/tree/fix/promise-wrap) | Resolve the module promise when `PromiseResolve` wraps it (page replaced `Promise.prototype.constructor`) | `grafana/sobek` | [#175](https://github.com/grafana/sobek/issues/175) | **not submitted** | PoC branch has the reported repro test |
 | `patch/sobek-module-tests` | [`mob3net/sobek:patch/sobek-module-tests`](https://github.com/mob3net/sobek/tree/patch/sobek-module-tests) | `TestModuleTopLevelForAwait`, `TestPendingSyncModuleSignalsAsyncInsteadOfPanicking` | stack-only | — | — | No standalone PR by design |
 
 `patch-stack` holds only the series and `apply.sh`, and `integration/mob3` is generated; neither is sent upstream.
@@ -40,16 +41,24 @@ Forks in use: [mob3net/sobek](https://github.com/mob3net/sobek) holds the patch 
 
 ### Module runner resume
 
-- Issue: [grafana/sobek#175](https://github.com/grafana/sobek/issues/175) — top-level `await` hangs when `Promise.prototype.constructor` is replaced, because `ExecuteModule` only resumes the runner when the original promise has a fulfil reaction.
+- Related to #177 and #178: a module that is still pending but was classified synchronous must be retried as async, not panic.
 - Before the patch, a re-encountered module was resumed only when `len(pcap.promise.fulfillReactions) == 1`, using index 0. If the list was empty, or the first entry was not the runner, the module body never started and evaluation panicked with `sobek bug where an sync module was not executed synchronously: <module> (reactions=0 runner=false)`.
-- No pull request yet. The PoC is [`alcalbg/sobek:fix/module-runner`](https://github.com/alcalbg/sobek/tree/fix/module-runner), based on `main` with the fix and a focused `TestPendingSyncModuleSignalsAsyncInsteadOfPanicking`; the test panics without the change and passes with it.
 - The patch captures the module's runner at creation, resumes it exactly once, and returns `nil` from `ExecuteModule` for a still-pending synchronous module so `innerModuleEvaluation` can retry it as async.
+- This is a stack-only safety net with no separate upstream issue; it does not cover the wrapped-promise case in #175, which needs the fix below.
 - Files: `modules.go`, `modules_sourcetext.go`, `vm.go`.
+
+### Wrapped module promise (#175)
+
+- Issue: [grafana/sobek#175](https://github.com/grafana/sobek/issues/175) — top-level `await` hangs when a page replaces `Promise.prototype.constructor`. `promiseResolve` wraps the module's awaited promise, so the runner's fulfil reaction is on the wrapper and `ExecuteModule` has zero reactions to resume.
+- No pull request yet. The PoC is [`alcalbg/sobek:fix/promise-wrap`](https://github.com/alcalbg/sobek/tree/fix/promise-wrap) (commit `6f16256`), based on `main` with the issue's repro test.
+- Fix: when `fulfillReactions` is empty, resolve the module promise capability so the wrapper adopts it and the runner resumes.
+- `TestModuleTopLevelAwaitWithReplacedPromiseConstructor` reports a pending module (state 0) without the change and passes with it; `go test ./...` and `go vet ./...` pass.
 
 ### Module tests
 
 - `TestModuleTopLevelForAwait` belongs with the parser fix in #178.
-- `TestPendingSyncModuleSignalsAsyncInsteadOfPanicking` belongs with the module-runner fix for #175.
+- `TestPendingSyncModuleSignalsAsyncInsteadOfPanicking` belongs with the module-runner retry, which is a stack-only safety net related to #177/#178.
+- The repro test for #175 lives in the `alcalbg/sobek:fix/promise-wrap` PoC branch, not in `patch/sobek-module-tests`.
 - Do not send `patch/sobek-module-tests` as a standalone pull request; copy the matching test into the PR that fixes it.
 
 ## Keeping the fork current
