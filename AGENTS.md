@@ -139,9 +139,10 @@ published by the Pages build.
   work unless explicitly asked. Leave commits and releases to the user.
 - **Documentation split.** `README.md` is short and user-facing; detailed flags
   live in `mob3 -h`, keys/mouse/forms in `about:help`; do not duplicate those
-  lists in the README. Do not hard-wrap README prose: one line per paragraph or
-  list item, letting the viewer reflow it; only code blocks, tables and HTML
-  stay structured. Long-form material goes in the matching `docs/` page.
+  lists in the README. Do not hard-wrap prose in the README, `docs/` pages or
+  `bin/` working notes: one line per paragraph or list item, letting the viewer
+  reflow it; only code blocks, tables and HTML stay structured. Long-form
+  material goes in the matching `docs/` page.
 
 ## 3. Non-negotiable constraints
 
