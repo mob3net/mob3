@@ -31,12 +31,14 @@ MOB3 runs the JavaScript engine from the fork at https://github.com/mob3net/sobe
 ### Compiler suspension safety net
 
 - No upstream issue or pull request yet.
-- The patch is a backstop for suspensions the parser does not classify: after a module is compiled, an `await` marker or async-iteration opcode marks the module as having top-level await. It does not replace the parser fix in #178.
+- After linking a compiled module body, the patch scans for an `await` marker or async-iteration opcode and sets `module.hasTLA` if either is present. This backstops any suspension the parser does not classify: without it, a module that suspends but is classified synchronous reaches the `ExecuteModule` invariant and panics.
+- It does not replace the parser fix in #178. The parser still marks the cases it understands; the scan catches a compiled body that would otherwise be treated as synchronous.
 - File: `compiler.go`.
 
 ### Module runner resume
 
 - Issue: [grafana/sobek#175](https://github.com/grafana/sobek/issues/175) — top-level `await` hangs when `Promise.prototype.constructor` is replaced, because `ExecuteModule` only resumes the runner when the original promise has a fulfil reaction.
+- Before the patch, a re-encountered module was resumed only when `len(pcap.promise.fulfillReactions) == 1`, using index 0. If the list was empty, or the first entry was not the runner, the module body never started and evaluation panicked with `sobek bug where an sync module was not executed synchronously: <module> (reactions=0 runner=false)`.
 - Pull request: **not submitted**. The patch captures the module's runner at creation, resumes it exactly once, and returns `nil` from `ExecuteModule` for a still-pending synchronous module so `innerModuleEvaluation` can retry it as async.
 - Files: `modules.go`, `modules_sourcetext.go`, `vm.go`.
 
