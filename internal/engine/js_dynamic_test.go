@@ -266,3 +266,122 @@ func TestInsertedExternalScriptsKeepOrder(t *testing.T) {
 		t.Fatalf("order = %v, want ab", v)
 	}
 }
+
+func TestInsertedBlobScriptRuns(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		var blob = new Blob(["globalThis.blobRan = true;"], { type: "text/javascript" });
+		var s = document.createElement("script");
+		s.src = URL.createObjectURL(blob);
+		s.onload = function() { globalThis.blobLoad = true; };
+		s.onerror = function() { globalThis.blobError = true; };
+		document.body.appendChild(s);
+	`)
+	b := newTestSession(80, 24)
+	b.startJS(page)
+	if !b.JS.Tick(time.Now().Add(time.Second)) {
+		t.Fatal("blob script task did not run")
+	}
+	vm := b.JS.VM()
+	for name, want := range map[string]bool{"blobRan": true, "blobLoad": true} {
+		if v := vm.Get(name); v == nil || v.ToBoolean() != want {
+			t.Fatalf("%s = %v, want %v", name, v, want)
+		}
+	}
+	if v := vm.Get("blobError"); v != nil && v.ToBoolean() {
+		t.Fatal("blob script fired error")
+	}
+}
+
+func TestInsertedBlobModuleRuns(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		var blob = new Blob(["globalThis.blobModule = 7;"], { type: "text/javascript" });
+		var s = document.createElement("script");
+		s.type = "module";
+		s.src = URL.createObjectURL(blob);
+		document.body.appendChild(s);
+	`)
+	b := newTestSession(80, 24)
+	b.startJS(page)
+	if !b.JS.Tick(time.Now().Add(time.Second)) {
+		t.Fatal("blob module task did not run")
+	}
+	if v := b.JS.VM().Get("blobModule"); v == nil || v.ToInteger() != 7 {
+		t.Fatalf("blobModule = %v, want 7", v)
+	}
+}
+
+func TestInsertedTypelessBlobScriptRuns(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		var blob = new Blob(["globalThis.typelessBlob = true;"]);
+		var s = document.createElement("script");
+		s.src = URL.createObjectURL(blob);
+		s.onerror = function() { globalThis.typelessError = true; };
+		document.body.appendChild(s);
+	`)
+	b := newTestSession(80, 24)
+	b.startJS(page)
+	if !b.JS.Tick(time.Now().Add(time.Second)) {
+		t.Fatal("blob script task did not run")
+	}
+	vm := b.JS.VM()
+	if v := vm.Get("typelessBlob"); v == nil || !v.ToBoolean() {
+		t.Fatalf("typelessBlob = %v, want true", v)
+	}
+	if v := vm.Get("typelessError"); v != nil && v.ToBoolean() {
+		t.Fatal("typeless classic blob fired error")
+	}
+}
+
+func TestInsertedRevokedBlobScriptFails(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		var url = URL.createObjectURL(new Blob(["globalThis.revokedRan = true;"], { type: "text/javascript" }));
+		URL.revokeObjectURL(url);
+		var s = document.createElement("script");
+		s.src = url;
+		s.onload = function() { globalThis.revokedLoad = true; };
+		s.onerror = function() { globalThis.revokedError = true; };
+		document.body.appendChild(s);
+	`)
+	b := newTestSession(80, 24)
+	b.startJS(page)
+	if !b.JS.Tick(time.Now().Add(time.Second)) {
+		t.Fatal("revoked blob script task did not run")
+	}
+	vm := b.JS.VM()
+	if v := vm.Get("revokedRan"); v != nil && v.ToBoolean() {
+		t.Fatal("revoked blob script ran")
+	}
+	if v := vm.Get("revokedError"); v == nil || !v.ToBoolean() {
+		t.Fatalf("revokedError = %v, want true", v)
+	}
+	if v := vm.Get("revokedLoad"); v != nil && v.ToBoolean() {
+		t.Fatal("revoked blob script fired load")
+	}
+}
+
+func TestInsertedTypelessBlobModuleFails(t *testing.T) {
+	page := newJSPage(`<html><body></body></html>`, `
+		var blob = new Blob(["globalThis.typelessModule = 1;"]);
+		var s = document.createElement("script");
+		s.type = "module";
+		s.src = URL.createObjectURL(blob);
+		s.onload = function() { globalThis.typelessModuleLoad = true; };
+		s.onerror = function() { globalThis.typelessModuleError = true; };
+		document.body.appendChild(s);
+	`)
+	b := newTestSession(80, 24)
+	b.startJS(page)
+	if !b.JS.Tick(time.Now().Add(time.Second)) {
+		t.Fatal("blob module task did not run")
+	}
+	vm := b.JS.VM()
+	if v := vm.Get("typelessModule"); v != nil && v.ToBoolean() {
+		t.Fatal("typeless blob module ran")
+	}
+	if v := vm.Get("typelessModuleError"); v == nil || !v.ToBoolean() {
+		t.Fatalf("typelessModuleError = %v, want true", v)
+	}
+	if v := vm.Get("typelessModuleLoad"); v != nil && v.ToBoolean() {
+		t.Fatal("typeless blob module fired load")
+	}
+}

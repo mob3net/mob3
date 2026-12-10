@@ -450,6 +450,16 @@ func (m *jsModuleLoader) fetchModule(u *url.URL) (string, error) {
 	if m.j.host == nil {
 		return "", errors.New("no host for module fetch")
 	}
+	if u != nil && u.Scheme == "blob" {
+		data, typ, ok := m.j.blobURLBytes(u)
+		if !ok {
+			return "", fmt.Errorf("module %s: blob URL not found", u.Redacted())
+		}
+		if typ == "" || !m.j.host.IsJavaScriptMIME(typ) {
+			return "", fmt.Errorf("module %s is not JavaScript (%s)", u.Redacted(), typ)
+		}
+		return m.j.host.DecodeBody(data, typ), nil
+	}
 	// Resolution uses the page's <base href>, but request policy must use the
 	// document URL. Otherwise a cross-origin <base> makes the module request
 	// look same-site for cookies and same-scheme for mixed content.

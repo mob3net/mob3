@@ -196,10 +196,37 @@ func (j *jsRuntime) dynamicScriptURL(src string) (*url.URL, error) {
 	return u, nil
 }
 
+// blobURLBytes resolves a blob: URL registered by URL.createObjectURL. It
+// returns false for other schemes or an unknown or revoked URL.
+func (j *jsRuntime) blobURLBytes(u *url.URL) ([]byte, string, bool) {
+	if j == nil || u == nil || u.Scheme != "blob" {
+		return nil, "", false
+	}
+	o := j.blobURLs[u.String()]
+	if o == nil {
+		return nil, "", false
+	}
+	return j.blobBytes(o)
+}
+
 // fetchInsertedScript reads a classic script with the same request accounting,
 // MIME rule and session cache as parser-time scripts. A cross-origin script is
-// not CORS-gated, matching the parser path.
+// not CORS-gated, matching the parser path. A blob: URL is read from the
+// runtime's own object URL table instead of the network.
 func (j *jsRuntime) fetchInsertedScript(u *url.URL) (string, error) {
+	if u != nil && u.Scheme == "blob" {
+		data, typ, ok := j.blobURLBytes(u)
+		if !ok {
+			return "", fmt.Errorf("script %s: blob URL not found", u.Redacted())
+		}
+		if typ != "" && j.host != nil && !j.host.IsJavaScriptMIME(typ) {
+			return "", fmt.Errorf("script %s is not JavaScript (%s)", u.Redacted(), typ)
+		}
+		if j.host != nil {
+			return j.host.DecodeBody(data, typ), nil
+		}
+		return string(data), nil
+	}
 	if j.host == nil {
 		return "", fmt.Errorf("script %s: no host", u.Redacted())
 	}
