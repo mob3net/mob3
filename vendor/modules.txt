@@ -10,7 +10,7 @@ github.com/go-sourcemap/sourcemap/internal/base64vlq
 # github.com/google/pprof v0.0.0-20230207041349-798e818bf904
 ## explicit; go 1.19
 github.com/google/pprof/profile
-# github.com/grafana/sobek v0.0.0-20261125131616-0e687e3d4abf
+# github.com/grafana/sobek v0.0.0-20261210140523-c6722e49b5a5
 ## explicit; go 1.26.0
 github.com/grafana/sobek
 github.com/grafana/sobek/ast
