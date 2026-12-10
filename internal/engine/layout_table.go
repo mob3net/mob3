@@ -1092,12 +1092,101 @@ func (l *Layouter) tableMinWidth(n *Node) int {
 	if n == nil || n.Style == nil {
 		return 0
 	}
-	_, minW := l.measure(n)
+	minW := 0
+	if isBlockTable(n) {
+		minW = l.tableMinContent(n)
+	} else {
+		_, minW = l.measure(n)
+	}
 	pad, _ := l.paddingH(n)
 	st := n.Style
 	ml := nonNeg(st.Margin[3].ResolveH(l.Width, st.FontSize))
 	mr := nonNeg(st.Margin[1].ResolveH(l.Width, st.FontSize))
 	return minW + pad + ml + mr
+}
+
+// tableMinContent returns the sum of per-column min-content widths. The
+// generic measure path returns the widest row's minimum, which undercounts a
+// table because columns add up; float placement needs the real sum.
+func (l *Layouter) tableMinContent(n *Node) int {
+	type cellInfo struct {
+		col, span, min int
+	}
+	var rows [][]cellInfo
+	var walk func(*Node)
+	walk = func(parent *Node) {
+		for _, c := range parent.Children {
+			if c.Type != ElementNode || c.Style == nil || c.Style.Display == "none" || isOutOfFlow(c.Style) {
+				continue
+			}
+			if c.Tag == "table" {
+				continue
+			}
+			if c.Tag == "tr" {
+				var cells []cellInfo
+				col := 0
+				for _, cc := range c.Children {
+					if cc.Type != ElementNode || cc.Style == nil || cc.Style.Display == "none" {
+						continue
+					}
+					if cc.Tag != "td" && cc.Tag != "th" && cc.Style.Display != "table-cell" {
+						continue
+					}
+					span := 1
+					if v := cc.Attr("colspan"); v != "" {
+						if num, err := strconv.Atoi(v); err == nil && num > 0 {
+							span = num
+							if span > 20 {
+								span = 20
+							}
+						}
+					}
+					_, min := l.measure(cc)
+					cells = append(cells, cellInfo{col: col, span: span, min: min})
+					col += span
+				}
+				rows = append(rows, cells)
+				continue
+			}
+			walk(c)
+		}
+	}
+	walk(n)
+	ncols := 0
+	for _, r := range rows {
+		for _, c := range r {
+			if c.col+c.span > ncols {
+				ncols = c.col + c.span
+			}
+		}
+	}
+	if ncols == 0 {
+		return 0
+	}
+	colMin := make([]int, ncols)
+	var spans []cellInfo
+	for _, r := range rows {
+		for _, c := range r {
+			if c.span == 1 {
+				if c.min > colMin[c.col] {
+					colMin[c.col] = c.min
+				}
+			} else {
+				spans = append(spans, c)
+			}
+		}
+	}
+	for _, c := range spans {
+		distributeSpan(colMin, c.col, c.span, c.min)
+	}
+	sum := 0
+	for _, w := range colMin {
+		if w < 1 {
+			w = 1
+		}
+		sum += w
+	}
+	return sum
 }
 
 func (l *Layouter) paddingH(n *Node) (int, int) {

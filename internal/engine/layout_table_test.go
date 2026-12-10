@@ -1,6 +1,8 @@
 package engine
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -534,5 +536,36 @@ func TestCenterCentersFixedWidthTable(t *testing.T) {
 	right := 79 - (box.X + box.W)
 	if left < 2 || right < 2 || left-right < -1 || left-right > 1 {
 		t.Fatalf("centered table box = %+v, gaps %d/%d", box, left, right)
+	}
+}
+
+func TestWideTableClearsRightFloat(t *testing.T) {
+	var headers []string
+	var cells []string
+	for i := 1; i <= 14; i++ {
+		headers = append(headers, "<th>Col"+fmt.Sprintf("%02d", i)+"</th>")
+		cells = append(cells, "<td>"+strconv.Itoa(i)+"</td>")
+	}
+	ly := buildStyled(`
+		<div style="float:right;width:30ch">side</div>
+		<table><tr><th>Label</th>`+strings.Join(headers, "")+`</tr>
+		<tr><td>Data</td>`+strings.Join(cells, "")+`</tr></table>`, ``, 100)
+	sideY, labelY := -1, -1
+	for _, f := range ly.Frags {
+		if f.Kind != FragText {
+			continue
+		}
+		if f.Text == "side" {
+			sideY = f.Y
+		}
+		if f.Text == "Label" {
+			labelY = f.Y
+		}
+	}
+	if sideY < 0 || labelY < 0 {
+		t.Fatalf("missing float or table text: side=%d label=%d", sideY, labelY)
+	}
+	if labelY <= sideY {
+		t.Fatalf("table at y=%d beside float at y=%d; want below the float", labelY, sideY)
 	}
 }
