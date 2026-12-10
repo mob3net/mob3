@@ -9,15 +9,6 @@ import (
 func (j *jsRuntime) documentObject() *sobek.Object {
 	o := j.vm.NewObject()
 	root := j.page.Root
-	html := root.FindFirst("html")
-	var body, head, title *Node
-	if html != nil {
-		body = html.FindFirst("body")
-		head = html.FindFirst("head")
-	}
-	if head != nil {
-		title = head.FindFirst("title")
-	}
 	_ = o.Set("nodeType", 9)
 	_ = o.Set("nodeName", "#document")
 	// The document is also a Node. Full-document hydration (frameworks that
@@ -119,7 +110,7 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 	j.accessor(o, "childElementCount", func() sobek.Value {
 		return j.vm.ToValue(len(elementChildren(root)))
 	}, nil)
-	j.accessor(o, "documentElement", func() sobek.Value { return j.wrap(html) }, nil)
+	j.accessor(o, "documentElement", func() sobek.Value { return j.wrap(j.documentHTML()) }, nil)
 	j.accessor(o, "doctype", func() sobek.Value { return sobek.Null() }, nil)
 	j.accessor(o, "domain", func() sobek.Value {
 		if j.page != nil && j.page.URL != nil {
@@ -127,8 +118,8 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		}
 		return j.vm.ToValue("")
 	}, nil)
-	j.accessor(o, "body", func() sobek.Value { return j.wrap(body) }, nil)
-	j.accessor(o, "head", func() sobek.Value { return j.wrap(head) }, nil)
+	j.accessor(o, "body", func() sobek.Value { return j.wrap(j.documentBody()) }, nil)
+	j.accessor(o, "head", func() sobek.Value { return j.wrap(j.documentHead()) }, nil)
 	j.accessor(o, "defaultView", func() sobek.Value { return j.winObj }, nil)
 	j.accessor(o, "currentScript", func() sobek.Value {
 		if j.currentScript != nil {
@@ -138,23 +129,26 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 	}, nil)
 	_ = o.Set("implementation", j.implementationObject())
 	j.accessor(o, "title", func() sobek.Value {
-		if title == nil {
-			return j.vm.ToValue("")
+		if title := j.documentTitle(); title != nil {
+			return j.vm.ToValue(strings.TrimSpace(title.TextContent()))
 		}
-		return j.vm.ToValue(strings.TrimSpace(title.TextContent()))
+		return j.vm.ToValue("")
 	}, func(v sobek.Value) {
 		s, ok := j.domText(v.String())
 		if !ok {
 			return
 		}
+		html := j.documentHTML()
+		if html == nil {
+			return
+		}
+		head := j.documentHead()
+		if head == nil {
+			head = &Node{Type: ElementNode, Tag: "head", Parent: html}
+			html.Children = append([]*Node{head}, html.Children...)
+		}
+		title := head.FindFirst("title")
 		if title == nil {
-			if head == nil {
-				if html == nil {
-					return
-				}
-				head = &Node{Type: ElementNode, Tag: "head", Parent: html}
-				html.Children = append([]*Node{head}, html.Children...)
-			}
 			title = &Node{Type: ElementNode, Tag: "title", Parent: head}
 			head.Children = append(head.Children, title)
 		}
@@ -166,7 +160,7 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 	})
 	j.accessor(o, "readyState", func() sobek.Value { return j.vm.ToValue("complete") }, nil)
 	j.accessor(o, "compatMode", func() sobek.Value { return j.vm.ToValue("CSS1Compat") }, nil)
-	j.accessor(o, "scrollingElement", func() sobek.Value { return j.wrap(body) }, nil)
+	j.accessor(o, "scrollingElement", func() sobek.Value { return j.wrap(j.documentBody()) }, nil)
 	j.accessor(o, "currentScript", func() sobek.Value {
 		if j.currentScript == nil {
 			return sobek.Null()
@@ -230,8 +224,14 @@ func (j *jsRuntime) documentObject() *sobek.Object {
 		j.documentWrite(b.String(), true)
 		return sobek.Undefined()
 	})
-	j.method(o, "open", func(sobek.FunctionCall) sobek.Value { return sobek.Undefined() })
-	j.method(o, "close", func(sobek.FunctionCall) sobek.Value { return sobek.Undefined() })
+	j.method(o, "open", func(sobek.FunctionCall) sobek.Value {
+		j.documentOpen()
+		return sobek.Undefined()
+	})
+	j.method(o, "close", func(sobek.FunctionCall) sobek.Value {
+		j.docOpen = false
+		return sobek.Undefined()
+	})
 	j.accessor(o, "visibilityState", func() sobek.Value { return j.vm.ToValue("visible") }, nil)
 	j.accessor(o, "hidden", func() sobek.Value { return j.vm.ToValue(false) }, nil)
 	_ = o.Set("characterSet", "UTF-8")

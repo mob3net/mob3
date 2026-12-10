@@ -128,6 +128,9 @@ type jsRuntime struct {
 	// dynScriptQueue holds external scripts inserted through the DOM, in
 	// insertion order. One runs per engine turn; each fires load or error.
 	dynScriptQueue []*Node
+	// pendingWriteScripts holds scripts parsed from document.write during the
+	// load phase. They run before the remaining parser scripts, in write order.
+	pendingWriteScripts []Script
 
 	storageLocal       *sobek.Object
 	storageSession     *sobek.Object
@@ -157,6 +160,9 @@ type jsRuntime struct {
 	// loadDone marks that the page's own scripts have finished, so a dynamic
 	// import() may be loaded in the background instead of blocking the loop.
 	loadDone bool
+	// docOpen tracks document.open/write after load. The first write replaces
+	// the document; later writes append until document.close.
+	docOpen bool
 	// Chunked load-time script execution for the interactive event loop.
 	loadScripts    []Script
 	loadIndex      int
@@ -457,7 +463,9 @@ func (j *jsRuntime) beginPage(page *Page) {
 	j.loadPhaseAbort = j.host.AbortGen()
 	j.loadStarted = true
 	j.loadDone = false
+	j.docOpen = false
 	j.dynScriptQueue = nil
+	j.pendingWriteScripts = nil
 	if len(j.loadScripts) == 0 {
 		j.finishLoad()
 	}
@@ -490,20 +498,30 @@ func (j *jsRuntime) StepLoad() {
 		j.finishLoad()
 		return
 	}
-	if j.loadIndex >= len(j.loadScripts) {
+	var sc Script
+	switch {
+	case len(j.pendingWriteScripts) > 0:
+		sc = j.pendingWriteScripts[0]
+		j.pendingWriteScripts = j.pendingWriteScripts[1:]
+	case j.loadIndex < len(j.loadScripts):
+		sc = j.loadScripts[j.loadIndex]
+		j.loadIndex++
+	default:
 		j.finishLoad()
 		return
 	}
-	sc := j.loadScripts[j.loadIndex]
-	j.loadIndex++
 	j.loadExecuted++
 	if sc.Module {
 		j.currentScript = nil
-		if err := j.runModule(sc); err != nil {
+		err := j.runModule(sc)
+		if err != nil {
 			j.ReportError(err)
 			j.moduleErr = true
 		}
-		if j.loadIndex >= len(j.loadScripts) {
+		if sc.Written {
+			j.finishWrittenScript(sc.Node, err == nil)
+		}
+		if j.loadQueueEmpty() {
 			j.finishLoad()
 		}
 		return
@@ -518,12 +536,21 @@ func (j *jsRuntime) StepLoad() {
 			j.currentScript = v
 		}
 	}
-	if _, err := j.RunCode(name, sc.Code); err != nil {
+	_, err := j.RunCode(name, sc.Code)
+	if err != nil {
 		j.ReportError(err)
 	}
-	if j.loadIndex >= len(j.loadScripts) {
+	if sc.Written {
+		j.finishWrittenScript(sc.Node, err == nil)
+	}
+	if j.loadQueueEmpty() {
 		j.finishLoad()
 	}
+}
+
+// loadQueueEmpty reports whether no parser or document.write script is left.
+func (j *jsRuntime) loadQueueEmpty() bool {
+	return j.loadIndex >= len(j.loadScripts) && len(j.pendingWriteScripts) == 0
 }
 
 func (j *jsRuntime) finishLoad() {
@@ -543,6 +570,7 @@ func (j *jsRuntime) finishLoad() {
 	}
 	j.loadDeadline.Store(0)
 	j.loadScripts = nil
+	j.pendingWriteScripts = nil
 }
 
 func removeNoscript(root *Node) {
@@ -557,9 +585,11 @@ func removeNoscript(root *Node) {
 func (j *jsRuntime) Stop() {
 	j.stopped = true
 	j.loadDone = true
+	j.docOpen = false
 	j.loadScripts = nil
 	j.timers = nil
 	j.dynScriptQueue = nil
+	j.pendingWriteScripts = nil
 	j.stopMemSampler()
 }
 

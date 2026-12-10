@@ -62,6 +62,20 @@ func (j *jsRuntime) finishInsertedScript(n *Node, result insertedScriptResult) {
 	}
 }
 
+// finishWrittenScript publishes the element state and fires the task event for
+// a script inserted by document.write.
+func (j *jsRuntime) finishWrittenScript(n *Node, ok bool) {
+	if n == nil {
+		return
+	}
+	j.setScriptReadyState(n, "loaded")
+	if ok {
+		j.fireElementEvent(n, "load")
+	} else {
+		j.fireElementEvent(n, "error")
+	}
+}
+
 // setScriptReadyState exposes the legacy script readyState value.
 func (j *jsRuntime) setScriptReadyState(n *Node, state string) {
 	if o, ok := j.wrap(n).(*sobek.Object); ok {

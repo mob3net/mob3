@@ -488,6 +488,12 @@ func (j *jsRuntime) fireElementEvent(n *Node, typ string) {
 			j.call(l.call, j.wrap(n), evObj)
 		}
 	}
+	switch typ {
+	case "load":
+		j.inlineHandler(n, "onload", evObj, ev)
+	case "error":
+		j.inlineHandler(n, "onerror", evObj, ev)
+	}
 }
 
 // dispatchDocumentEvent implements document.dispatchEvent.

@@ -45,6 +45,8 @@ type Script struct {
 	// Module marks an ES module script. Module scripts are parsed and linked
 	// through the module loader instead of running as a classic script.
 	Module bool
+	// Written marks a script inserted by document.write during the load phase.
+	Written bool
 }
 
 func (p *Page) SeedParsedStyles() {

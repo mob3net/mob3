@@ -283,15 +283,23 @@ func (j *jsRuntime) storageObject(view protocol.Storage) *sobek.Object {
 	return j.vm.ToValue(proxy).(*sobek.Object)
 }
 
-// documentWrite appends a parsed HTML fragment to the body.
+// documentWrite appends a parsed HTML fragment to the body. During the load
+// phase any scripts in the fragment are queued ahead of the remaining parser
+// scripts. After load, write implies open, which replaces the document.
 func (j *jsRuntime) documentWrite(html string, newline bool) {
 	if newline {
 		html += "\n"
 	}
-	if strings.TrimSpace(html) == "" || j.page == nil || j.page.Root == nil {
+	if j.page == nil || j.page.Root == nil {
 		return
 	}
-	target := j.page.Root.FindFirst("body")
+	if j.loadDone && !j.docOpen {
+		j.documentOpen()
+	}
+	if strings.TrimSpace(html) == "" {
+		return
+	}
+	target := j.documentBody()
 	if target == nil {
 		target = j.page.Root
 	}
@@ -300,11 +308,125 @@ func (j *jsRuntime) documentWrite(html string, newline bool) {
 	if body == nil {
 		return
 	}
+	var scripts []Script
+	if j.loadStarted && !j.loadDone {
+		scripts = j.collectWrittenScripts(body)
+	}
 	for _, c := range body.Children {
 		c.Parent = target
 		target.Children = append(target.Children, c)
 	}
+	if len(scripts) > 0 {
+		j.pendingWriteScripts = append(j.pendingWriteScripts, scripts...)
+	}
 	j.markDirty()
+}
+
+// documentOpen replaces the document with an empty html/head/body tree, the
+// minimal form of document.open. Timers and listeners keep running.
+func (j *jsRuntime) documentOpen() {
+	if j == nil || j.page == nil || j.page.Root == nil {
+		return
+	}
+	root := j.page.Root
+	for _, c := range root.Children {
+		c.Parent = nil
+	}
+	html := &Node{Type: ElementNode, Tag: "html", Parent: root}
+	head := &Node{Type: ElementNode, Tag: "head", Parent: html}
+	body := &Node{Type: ElementNode, Tag: "body", Parent: html}
+	html.Children = []*Node{head, body}
+	root.Children = []*Node{html}
+	j.docOpen = true
+	j.page.Title = ""
+	j.page.Author = nil
+	j.page.SeedParsedStyles()
+	if !j.loadDone {
+		j.loadScripts = nil
+		j.loadIndex = 0
+		j.pendingWriteScripts = nil
+	}
+	if j.titleSet != nil {
+		j.titleSet("")
+	}
+	j.markDirty()
+}
+
+// collectWrittenScripts turns the script elements in a written fragment into
+// load-time entries. External scripts are fetched now so they can run before
+// the remaining parser scripts, approximating parser-blocking order.
+func (j *jsRuntime) collectWrittenScripts(root *Node) []Script {
+	if j == nil || root == nil {
+		return nil
+	}
+	var out []Script
+	total := 0
+	for _, n := range root.FindAll(func(n *Node) bool {
+		return n.Tag == "script" && !n.HasAttr("nomodule") && scriptTypeRuns(n.Attr("type"))
+	}) {
+		module := strings.EqualFold(strings.TrimSpace(n.Attr("type")), "module")
+		src := strings.TrimSpace(n.Attr("src"))
+		j.setScriptReadyState(n, "loading")
+		if src == "" {
+			code := n.TextContent()
+			if strings.TrimSpace(code) == "" {
+				continue
+			}
+			total += len(code)
+			name := "inline script"
+			if module {
+				name = ""
+			}
+			out = append(out, Script{Code: code, Src: name, Node: n, Module: module, Written: true})
+		} else {
+			u, err := j.dynamicScriptURL(src)
+			if err != nil {
+				j.ReportError(err)
+				j.finishWrittenScript(n, false)
+				continue
+			}
+			code, err := j.fetchInsertedScript(u)
+			if err != nil {
+				j.ReportError(err)
+				j.finishWrittenScript(n, false)
+				continue
+			}
+			total += len(code)
+			out = append(out, Script{Code: code, Src: u.String(), Node: n, Module: module, Written: true})
+		}
+		if total > maxPageResourceSize {
+			break
+		}
+	}
+	return out
+}
+
+func (j *jsRuntime) documentHTML() *Node {
+	if j == nil || j.page == nil || j.page.Root == nil {
+		return nil
+	}
+	return j.page.Root.FindFirst("html")
+}
+
+func (j *jsRuntime) documentHead() *Node {
+	if html := j.documentHTML(); html != nil {
+		return html.FindFirst("head")
+	}
+	return nil
+}
+
+func (j *jsRuntime) documentBody() *Node {
+	if html := j.documentHTML(); html != nil {
+		return html.FindFirst("body")
+	}
+	return nil
+}
+
+func (j *jsRuntime) documentTitle() *Node {
+	if head := j.documentHead(); head != nil {
+		return head.FindFirst("title")
+	}
+	return nil
 }
 
 // installFetch adds fetch plus the Headers, Request and Response constructors.

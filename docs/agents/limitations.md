@@ -46,8 +46,11 @@ agreement, the non-negotiable constraints and the change protocol.
   requests) and opaque `no-cors` fetches, and lack streaming/upload progress;
   credentialed cross-origin requests are unsupported.
   `AbortController` only cancels fetches that have not started. `Intl` is an
-  English-only subset without full CLDR locale data. `document.write` is
-  supported for document fragments. JS history navigation is stubbed.
+  English-only subset without full CLDR locale data. `document.write` during
+  load appends the fragment and runs its scripts before the remaining parser
+  scripts; after load it replaces the document through a minimal
+  `document.open`/`close`, and scripts written after load are not executed. JS
+  history navigation is stubbed.
   `window.open` opens one new foreground tab from a user click or key press and
   returns a live stub; `_self`/`_top`/`_parent` navigate the current tab without
   a gesture, and a link with `target="_blank"` or a named target opens a new tab
@@ -61,8 +64,9 @@ agreement, the non-negotiable constraints and the change protocol.
   with no pixels or
   WebGL, `MutationObserver` never reports mutations, and `MessageChannel`
   delivery is timer-based. Inline event-handler content attributes are limited
-  to `onclick` and `<body onload>`; other handlers such as `oninput`,
-  `onsubmit` and `onerror` are not run.
+  to `onclick`, `<body onload>`, and the `onload`/`onerror` attributes of a
+  script element when its load task fires; other handlers such as `oninput`
+  and `onsubmit` are not run.
   Apps requiring missing APIs (for example Google search) may still show their
   no-JavaScript fallback.
 - **Module await after a patched `Promise`:** if a page replaces
