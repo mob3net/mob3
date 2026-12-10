@@ -25,11 +25,7 @@ Works well:
   `SVGPathElement.prototype` can finish loading; path geometry methods such as
   `getTotalLength`/`getPointAtLength` and path-segment creation are not
   implemented.
-- Events: Event/CustomEvent/UI/Mouse/Keyboard/Focus/Input/Pointer/Error/
-  Message/Progress constructors, `createEvent`, bubbling `dispatchEvent`,
-  `preventDefault`, `composedPath` on scripted and browser-generated events,
-  `element.click()`, inline `onclick`, and `<body onload>` as a window load
-  handler.
+- Events: Event/CustomEvent/UI/Mouse/Keyboard/Focus/Input/Pointer/Error/Message/Progress constructors, `createEvent`, bubbling `dispatchEvent`, `preventDefault`, `composedPath` on scripted and browser-generated events, `element.click()`, inline `onclick`, element `onload`/`onerror` properties, and `<body onload>` as a window load handler.
 - Network: `fetch`, `Headers`/`Request`/`Response`, `XMLHttpRequest`, cookies,
   same-origin and CORS cross-origin requests (including the OPTIONS preflight a
   non-simple method or header requires) and `fetch` with `mode: "no-cors"`
@@ -75,15 +71,7 @@ Works well:
   load a linked graph with real namespaces and `import.meta.url`. Relative and
   absolute specifiers work, and bare package specifiers resolve through the
   document import map (exact and trailing-slash entries; scopes ignored).
-- Dynamic scripts (`js_dynamic.go`): a `<script>` element inserted through a DOM
-  method after parsing runs once it is connected to the document — inline and
-  `src` classic scripts, inline and `src` modules, with the same MIME rule and
-  cache as parser scripts. `script.type` reflects its attribute so
-  `createElement("script"); script.type = "module"` works, and
-  `document.currentScript` names the running script. Inline scripts run at
-  insertion; an external `src` script is queued as a task, as browsers load it
-  asynchronously. `nomodule` is skipped, and the page-wide script cap applies.
-  `defer`/`async` ordering is still ignored.
+- Dynamic scripts (`js_dynamic.go`): a `<script>` element inserted through a DOM method after parsing runs once it is connected to the document — inline and `src` classic scripts, inline and `src` modules, with the same MIME rule and cache as parser scripts. `script.type` reflects its attribute so `createElement("script"); script.type = "module"` works, and `document.currentScript` names the running script. Inline scripts run at insertion; external `src` scripts join a FIFO queue and run one per engine turn. On success the element fires `load` and its `readyState` moves from `loading` to `loaded`; a fetch or execution failure fires `error`. The `onload`/`onerror` element properties and `addEventListener` both receive the event, which does not bubble. `nomodule` is skipped, and the page-wide script cap applies. `defer`/`async` ordering is still ignored.
 - Inserted stylesheets (`dynamic_style.go`): a `<link rel=stylesheet>` added
   through a DOM method is fetched and its rules join the author cascade after
   the existing rules. A queued `load` event follows insertion so preload
@@ -176,8 +164,7 @@ Intentional limits of the shims:
 - Inline `style` exposes `transition`/`transform`, animation properties and
   their vendor-prefixed aliases so libraries' CSS feature detection succeeds,
   but transitions and animations are not rendered.
-- `defer`/`async` ordering is ignored: parser scripts run after load in
-  document order. Dynamically inserted scripts run synchronously at insertion.
+- `defer`/`async` ordering is ignored: parser scripts run after load in document order. Inline inserted scripts run at insertion; external `src` scripts are queued one per turn.
 
 Known unsupported families (do not present these as available):
 - Platform: WebAssembly, real Workers/SharedWorker/ServiceWorker threads

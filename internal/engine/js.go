@@ -125,6 +125,9 @@ type jsRuntime struct {
 	// dynScripts counts scripts inserted through the DOM after parsing, so a
 	// page that keeps inserting them cannot exceed the per-page script cap.
 	dynScripts int
+	// dynScriptQueue holds external scripts inserted through the DOM, in
+	// insertion order. One runs per engine turn; each fires load or error.
+	dynScriptQueue []*Node
 
 	storageLocal       *sobek.Object
 	storageSession     *sobek.Object
@@ -454,6 +457,7 @@ func (j *jsRuntime) beginPage(page *Page) {
 	j.loadPhaseAbort = j.host.AbortGen()
 	j.loadStarted = true
 	j.loadDone = false
+	j.dynScriptQueue = nil
 	if len(j.loadScripts) == 0 {
 		j.finishLoad()
 	}
@@ -555,6 +559,7 @@ func (j *jsRuntime) Stop() {
 	j.loadDone = true
 	j.loadScripts = nil
 	j.timers = nil
+	j.dynScriptQueue = nil
 	j.stopMemSampler()
 }
 
@@ -1356,7 +1361,13 @@ func (j *jsRuntime) clearTimer(call sobek.FunctionCall) sobek.Value {
 
 // tick runs due timers and returns whether any callback ran.
 func (j *jsRuntime) Tick(now time.Time) bool {
-	if j == nil || j.stopped || len(j.timers) == 0 {
+	if j == nil || j.stopped {
+		return false
+	}
+	if j.runQueuedInsertedScript() {
+		return true
+	}
+	if len(j.timers) == 0 {
 		return false
 	}
 	// Run at most one due callback per engine-loop turn. The event loop then
@@ -1659,6 +1670,12 @@ func (j *jsRuntime) TimerCount() int { return len(j.timers) }
 
 // NextTimerDelay reports the earliest timer deadline.
 func (j *jsRuntime) NextTimerDelay() (time.Duration, bool) {
+	if j == nil {
+		return 0, false
+	}
+	if len(j.dynScriptQueue) > 0 {
+		return 0, true
+	}
 	var next time.Time
 	for _, t := range j.timers {
 		if next.IsZero() || t.due.Before(next) {

@@ -8,44 +8,83 @@ import (
 	"github.com/grafana/sobek"
 )
 
+// insertedScriptResult reports what happened to an inserted script so its
+// element can fire the matching load or error event.
+type insertedScriptResult uint8
+
+const (
+	insertedScriptSkipped insertedScriptResult = iota
+	insertedScriptRan
+	insertedScriptFailed
+)
+
 // handleInsertedScript runs a <script> element inserted through a DOM method.
-// Inline scripts run at insertion, as browsers do; an external script is
-// queued as a task because browsers load and execute it asynchronously. The
-// delay also lets the rest of a streamed document finish before a module
-// bootstrap runs.
+// Inline scripts run at insertion, as browsers do; external scripts join a FIFO
+// queue and run one per engine turn, as browsers load them asynchronously.
 func (j *jsRuntime) handleInsertedScript(n *Node) {
 	if j == nil || n == nil || n.Tag != "script" {
 		return
 	}
 	if strings.TrimSpace(n.Attr("src")) == "" {
-		j.runInsertedScript(n)
+		j.finishInsertedScript(n, j.runInsertedScript(n))
 		return
 	}
-	fn := j.vm.ToValue(func(sobek.FunctionCall) sobek.Value {
-		j.runInsertedScript(n)
-		return sobek.Undefined()
-	})
-	j.setTimer(sobek.FunctionCall{Arguments: []sobek.Value{fn, j.vm.ToValue(0)}}, false)
+	if j.dynScripts+len(j.dynScriptQueue) >= jsMaxScripts {
+		j.setScriptReadyState(n, "loaded")
+		j.fireElementEvent(n, "error")
+		return
+	}
+	j.setScriptReadyState(n, "loading")
+	j.dynScriptQueue = append(j.dynScriptQueue, n)
 }
 
-// runInsertedScript executes a <script> element that was inserted into the
-// document after parsing. Browsers leave scripts created through innerHTML
-// inert but run ones a DOM method inserts, which is how many applications
-// bootstrap their module graph. The element must already be connected to the
-// document; insertion into a detached subtree does not run it.
-func (j *jsRuntime) runInsertedScript(n *Node) {
+// runQueuedInsertedScript runs the oldest queued external script. One script
+// per engine turn keeps a page that inserts many of them responsive.
+func (j *jsRuntime) runQueuedInsertedScript() bool {
+	if j == nil || len(j.dynScriptQueue) == 0 {
+		return false
+	}
+	n := j.dynScriptQueue[0]
+	j.dynScriptQueue = j.dynScriptQueue[1:]
+	j.finishInsertedScript(n, j.runInsertedScript(n))
+	return true
+}
+
+// finishInsertedScript publishes the element state and fires the task event.
+func (j *jsRuntime) finishInsertedScript(n *Node, result insertedScriptResult) {
+	switch result {
+	case insertedScriptRan:
+		j.setScriptReadyState(n, "loaded")
+		j.fireElementEvent(n, "load")
+	case insertedScriptFailed:
+		j.setScriptReadyState(n, "loaded")
+		j.fireElementEvent(n, "error")
+	}
+}
+
+// setScriptReadyState exposes the legacy script readyState value.
+func (j *jsRuntime) setScriptReadyState(n *Node, state string) {
+	if o, ok := j.wrap(n).(*sobek.Object); ok {
+		_ = o.Set("readyState", state)
+	}
+}
+
+// runInsertedScript executes one script element and reports whether it ran,
+// failed, or was skipped by the type, connection, nomodule or script cap rules.
+func (j *jsRuntime) runInsertedScript(n *Node) insertedScriptResult {
 	if j == nil || j.page == nil || n == nil || n.Tag != "script" {
-		return
+		return insertedScriptSkipped
 	}
 	if j.stopped || j.stopScripts.Load() || n.HasAttr("nomodule") {
-		return
+		return insertedScriptSkipped
 	}
 	if j.dynScripts >= jsMaxScripts {
-		return
+		return insertedScriptSkipped
 	}
 	if !scriptTypeRuns(n.Attr("type")) || !j.scriptConnected(n) {
-		return
+		return insertedScriptSkipped
 	}
+	j.setScriptReadyState(n, "loading")
 	module := strings.EqualFold(strings.TrimSpace(n.Attr("type")), "module")
 	j.dynScripts++
 	prevScript := j.currentScript
@@ -59,24 +98,26 @@ func (j *jsRuntime) runInsertedScript(n *Node) {
 	if src == "" {
 		code := n.TextContent()
 		if strings.TrimSpace(code) == "" {
-			return
+			return insertedScriptSkipped
 		}
 		if module {
 			if err := j.runModule(Script{Code: code, Module: true}); err != nil {
 				j.ReportError(err)
 				j.moduleErr = true
+				return insertedScriptFailed
 			}
-			return
+			return insertedScriptRan
 		}
 		if _, err := j.RunCode("inline script", code); err != nil {
 			j.ReportError(err)
+			return insertedScriptFailed
 		}
-		return
+		return insertedScriptRan
 	}
 	u, err := j.dynamicScriptURL(src)
 	if err != nil {
 		j.ReportError(err)
-		return
+		return insertedScriptFailed
 	}
 	if module {
 		if j.modules == nil {
@@ -85,21 +126,24 @@ func (j *jsRuntime) runInsertedScript(n *Node) {
 		rec, err := j.modules.loadURL(u, u.String(), 0)
 		if err != nil {
 			j.ReportError(err)
-			return
+			return insertedScriptFailed
 		}
 		if err := j.modules.evaluate(rec); err != nil {
 			j.ReportError(err)
+			return insertedScriptFailed
 		}
-		return
+		return insertedScriptRan
 	}
 	code, err := j.fetchInsertedScript(u)
 	if err != nil {
 		j.ReportError(err)
-		return
+		return insertedScriptFailed
 	}
 	if _, err := j.RunCode(u.String(), code); err != nil {
 		j.ReportError(err)
+		return insertedScriptFailed
 	}
+	return insertedScriptRan
 }
 
 // scriptTypeRuns mirrors the parser's script type filter for inserted nodes.

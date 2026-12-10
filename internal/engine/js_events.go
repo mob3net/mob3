@@ -471,6 +471,25 @@ func (j *jsRuntime) dispatchNodeEvent(n *Node, ev sobek.Value) bool {
 	return !j.eventFlag(obj, "defaultPrevented")
 }
 
+// fireElementEvent dispatches an element-local event without bubbling to
+// document or window. Script load and error events do not bubble.
+func (j *jsRuntime) fireElementEvent(n *Node, typ string) {
+	if j == nil || j.stopped || n == nil {
+		return
+	}
+	j.eventErr = false
+	ev := &jsEvent{typ: typ, target: j.wrap(n), path: []sobek.Value{j.wrap(n)}}
+	evObj := j.eventObject(ev)
+	if m := j.nodeListeners[n]; m != nil {
+		j.callList(m, typ, j.wrap(n), evObj, ev)
+	}
+	if m := j.propListeners[n]; m != nil {
+		if l, ok := m[typ]; ok {
+			j.call(l.call, j.wrap(n), evObj)
+		}
+	}
+}
+
 // dispatchDocumentEvent implements document.dispatchEvent.
 func (j *jsRuntime) dispatchDocumentEvent(ev sobek.Value) bool {
 	obj, _ := ev.(*sobek.Object)

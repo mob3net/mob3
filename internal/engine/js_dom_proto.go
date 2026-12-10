@@ -456,26 +456,19 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 		return j.attributesObject(n)
 	}, nil)
 	j.protoAccessor(p, "onclick", func(n *Node) sobek.Value {
-		if m := j.propListeners[n]; m != nil {
-			if l, ok := m["click"]; ok {
-				return l.value
-			}
-		}
-		return sobek.Null()
+		return j.nodeEventProp(n, "click")
 	}, func(n *Node, v sobek.Value) {
-		fn, ok := sobek.AssertFunction(v)
-		if !ok {
-			if m := j.propListeners[n]; m != nil {
-				delete(m, "click")
-			}
-			return
-		}
-		m := j.propListeners[n]
-		if m == nil {
-			m = make(map[string]jsListener)
-			j.propListeners[n] = m
-		}
-		m["click"] = jsListener{value: v, call: fn}
+		j.setNodeEventProp(n, "click", v)
+	})
+	j.protoAccessor(p, "onload", func(n *Node) sobek.Value {
+		return j.nodeEventProp(n, "load")
+	}, func(n *Node, v sobek.Value) {
+		j.setNodeEventProp(n, "load", v)
+	})
+	j.protoAccessor(p, "onerror", func(n *Node) sobek.Value {
+		return j.nodeEventProp(n, "error")
+	}, func(n *Node, v sobek.Value) {
+		j.setNodeEventProp(n, "error", v)
 	})
 	j.protoAccessor(p, "children", func(n *Node) sobek.Value {
 		return j.liveNodeCollection(n, true)
@@ -939,4 +932,31 @@ func (j *jsRuntime) initElementProto(p *sobek.Object) {
 	j.protoMethod(p, "requestFullscreen", func(n *Node, _ sobek.FunctionCall) sobek.Value {
 		return j.resolvedPromise(nil)
 	})
+}
+
+// nodeEventProp returns the handler assigned through an on* property.
+func (j *jsRuntime) nodeEventProp(n *Node, typ string) sobek.Value {
+	if m := j.propListeners[n]; m != nil {
+		if l, ok := m[typ]; ok {
+			return l.value
+		}
+	}
+	return sobek.Null()
+}
+
+// setNodeEventProp stores or clears an on* handler.
+func (j *jsRuntime) setNodeEventProp(n *Node, typ string, v sobek.Value) {
+	fn, ok := sobek.AssertFunction(v)
+	if !ok {
+		if m := j.propListeners[n]; m != nil {
+			delete(m, typ)
+		}
+		return
+	}
+	m := j.propListeners[n]
+	if m == nil {
+		m = make(map[string]jsListener)
+		j.propListeners[n] = m
+	}
+	m[typ] = jsListener{value: v, call: fn}
 }
