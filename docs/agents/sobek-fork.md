@@ -17,6 +17,25 @@ Forks in use: [mob3net/sobek](https://github.com/mob3net/sobek) holds the patch 
 
 `patch-stack` holds only the series and `apply.sh`, and `integration/mob3` is generated; neither is sent upstream.
 
+## Workflows
+
+### Fixing an upstream bug
+
+1. Add the fix as a patch branch on `mob3net/sobek`, based on `main` with one commit.
+2. Create a PoC branch on `alcalbg/sobek`, or on `alcalbg/goja` for a goja-level issue, based on `main` with only the fix and a focused regression test.
+3. Open an issue on `grafana/sobek` or `dop251/goja` with the repro, the PoC branch, diff and commit links, the before/after test evidence, and an offer to send the PR from that branch. Do not open the PR until the maintainer answers.
+4. Update the status table and the patch details here with the issue, PR and fork/branch links.
+
+### Updating the fork
+
+1. Fetch the latest `grafana/sobek` `main`.
+2. Fast-forward `mob3net/sobek` `main` to upstream.
+3. Check each patch: drop it if upstream merged it, otherwise rebase it, resolve conflicts on the patch branch and re-test.
+4. Rebuild the final integration branch on `mob3net/sobek` (`integration/mob3`), run the tests, and tag and push it when it is going to be pinned.
+5. Update the status table and patch details here, including merged, dropped and re-pinned state.
+
+The command-level procedure for steps 2 to 4 is in “Keeping the fork current” below.
+
 ## Patch details
 
 ### Async generators
