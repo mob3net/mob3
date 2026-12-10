@@ -1,0 +1,179 @@
+# sobek fork and upstream tracking
+
+MOB3 runs the JavaScript engine from the fork at https://github.com/mob3net/sobek, pinned through a module replacement in `go.mod`. The fork carries the async-generator implementation and the module fixes that are not upstream yet. This page records which change is tracked by which upstream issue or pull request, and how to keep the fork current and rebuild MOB3 against it.
+
+## Upstream status
+
+| Patch branch | Change | Upstream | Issue | Pull request | Status |
+| --- | --- | --- | --- | --- | --- |
+| [`patch/sobek-async-gen`](https://github.com/mob3net/sobek/tree/patch/sobek-async-gen) | Async generator functions: objects, request queue, `yield*`, intrinsics, `AsyncFromSyncIterator`, Test262 enablement | `dop251/goja` | [#920](https://github.com/dop251/goja/issues/920) | **not submitted** | Issue open; sobek inherits the change when it merges |
+| [`patch/sobek-178-tla`](https://github.com/mob3net/sobek/tree/patch/sobek-178-tla) | Parser: a top-level `for await` marks the module as having top-level await | `grafana/sobek` | [#177](https://github.com/grafana/sobek/issues/177) | [#178](https://github.com/grafana/sobek/pull/178) | Submitted, open; the PR fixes #177 |
+| [`patch/sobek-compiler-tla`](https://github.com/mob3net/sobek/tree/patch/sobek-compiler-tla) | Compiler safety net: scan a compiled module body for `await`/for-await opcodes and mark it async | `grafana/sobek` | **not submitted** | **not submitted** | Not reported upstream yet |
+| [`patch/sobek-module-runner`](https://github.com/mob3net/sobek/tree/patch/sobek-module-runner) | Capture the module's `asyncRunner`, resume it once and retry a pending sync module as async | `grafana/sobek` | [#175](https://github.com/grafana/sobek/issues/175) | **not submitted** | Issue open with a repro; no PR yet |
+| [`patch/sobek-module-tests`](https://github.com/mob3net/sobek/tree/patch/sobek-module-tests) | `TestModuleTopLevelForAwait`, `TestPendingSyncModuleSignalsAsyncInsteadOfPanicking` | stack-only | — | — | No standalone PR by design |
+
+`patch-stack` holds only the series and `apply.sh`, and `integration/mob3` is generated; neither is sent upstream.
+
+## Patch details
+
+### Async generators
+
+- Upstream: [dop251/goja#920](https://github.com/dop251/goja/issues/920). The issue links the full diff and a three-commit series (core objects and intrinsics, `yield*` delegation and `AsyncFromSyncIterator`, Test262 enablement).
+- The pull request is **not submitted**. The issue offers one PR or three PRs in order, whichever the maintainer prefers.
+- Sobek inherits the feature when the goja work lands. The sobek branch additionally carries the port and the local Test262 harness fit.
+
+### Top-level `for await` parser fix
+
+- Issue: [grafana/sobek#177](https://github.com/grafana/sobek/issues/177) — a module whose only suspension is a top-level `for await` is treated as synchronous and panics.
+- Pull request: [grafana/sobek#178](https://github.com/grafana/sobek/pull/178) — open and states `Fixes #177`.
+- Drop `patch/sobek-178-tla` when #178 merges.
+
+### Compiler suspension safety net
+
+- No upstream issue or pull request yet.
+- The patch is a backstop for suspensions the parser does not classify: after a module is compiled, an `await` marker or async-iteration opcode marks the module as having top-level await. It does not replace the parser fix in #178.
+- File: `compiler.go`.
+
+### Module runner resume
+
+- Issue: [grafana/sobek#175](https://github.com/grafana/sobek/issues/175) — top-level `await` hangs when `Promise.prototype.constructor` is replaced, because `ExecuteModule` only resumes the runner when the original promise has a fulfil reaction.
+- Pull request: **not submitted**. The patch captures the module's runner at creation, resumes it exactly once, and returns `nil` from `ExecuteModule` for a still-pending synchronous module so `innerModuleEvaluation` can retry it as async.
+- Files: `modules.go`, `modules_sourcetext.go`, `vm.go`.
+
+### Module tests
+
+- `TestModuleTopLevelForAwait` belongs with the parser fix in #178.
+- `TestPendingSyncModuleSignalsAsyncInsteadOfPanicking` belongs with the module-runner fix for #175.
+- Do not send `patch/sobek-module-tests` as a standalone pull request; copy the matching test into the PR that fixes it.
+
+## Keeping the fork current
+
+Prerequisites: Go 1.27 and git.
+
+Clone the fork and add the upstream remote:
+
+```sh
+git clone https://github.com/mob3net/sobek.git /path/to/sobek-fork
+cd /path/to/sobek-fork
+git remote add upstream https://github.com/grafana/sobek.git
+```
+
+Fast-forward `main` to upstream. If the merge is not fast-forward, stop and reconcile before touching the patches.
+
+```sh
+git fetch upstream
+git switch main
+git merge --ff-only upstream/main
+git push origin main
+```
+
+Rebase every patch branch onto the new `main`. Resolve conflicts on the patch branch, never in the generated integration branch.
+
+```sh
+for b in patch/sobek-async-gen patch/sobek-178-tla \
+         patch/sobek-compiler-tla patch/sobek-module-runner \
+         patch/sobek-module-tests; do
+    git switch "$b"
+    git rebase main
+done
+```
+
+Rebuild the integration branch. `apply.sh` reads `patch-stack/series` before switching branches, cherry-picks each patch onto `main`, and regenerates `integration/mob3` from scratch; never edit that branch by hand.
+
+```sh
+git switch patch-stack
+./patch-stack/apply.sh
+git log --oneline main..integration/mob3
+```
+
+Test the rebuilt branch:
+
+```sh
+go test -short ./...
+go vet ./...
+go test -run '^TestTC39$' -count=1 .
+```
+
+The full Test262 suite needs the pinned corpus. The script clones the exact revision from `.tc39_test262_checkout.sh`:
+
+```sh
+./.tc39_test262_checkout.sh
+```
+
+Publish the patch branches and the generated integration branch. Rebasing and rebuilding rewrite history, so push both with a lease. Keep existing tags unchanged.
+
+```sh
+git push --force-with-lease origin patch/sobek-async-gen patch/sobek-178-tla \
+    patch/sobek-compiler-tla patch/sobek-module-runner patch/sobek-module-tests
+git push --force-with-lease origin integration/mob3
+
+git tag -a mob3-js-YYYY-MM-DD -m "MOB3 JS integration YYYY-MM-DD"
+git push origin mob3-js-YYYY-MM-DD
+```
+
+### Adding a patch
+
+Create one commit on a branch based on `main`, push the branch, add it to `patch-stack/series`, and rebuild the integration branch.
+
+```sh
+git switch main
+git switch -c patch/sobek-something
+# edit, test, commit
+git push -u origin patch/sobek-something
+
+git switch patch-stack
+# add "patch/sobek-something" to patch-stack/series at the desired position
+git commit -am "patch-stack: add patch/sobek-something"
+./patch-stack/apply.sh
+```
+
+### Dropping an accepted patch
+
+When upstream merges a patch, delete its branch locally and on the fork, remove its line from `patch-stack/series`, rebuild the integration branch, test, and tag. If the change is already on upstream `main`, the next fast-forward supplies it.
+
+## Re-pin MOB3
+
+After rebuilding `integration/mob3`, point the module replacement at the new commit:
+
+```sh
+go mod edit -replace=github.com/grafana/sobek=github.com/mob3net/sobek@v0.0.0-YYYYMMDDHHMMSS-<12-char-sha>
+go mod tidy
+go mod vendor
+make
+go test -mod=vendor ./...
+go vet -mod=vendor ./...
+```
+
+Derive the pseudo-version from the integration commit. A raw commit hash is not a valid replacement version.
+
+```sh
+git -C /path/to/sobek-fork show -s --format=%cI <commit>
+git -C /path/to/sobek-fork rev-parse --short=12 <commit>
+```
+
+Keep the tag at the commit MOB3 pins. Do not move an existing pin tag.
+
+## Build
+
+Build MOB3 against the pinned fork:
+
+```sh
+make
+go test -mod=vendor ./...
+go vet -mod=vendor ./...
+```
+
+Build and test the fork itself:
+
+```sh
+cd /path/to/sobek-fork
+go test -short ./...
+go vet ./...
+go test -run '^TestTC39$' -count=1 .
+```
+
+## Notes
+
+- The module fixes are sobek-only. The async-generator feature is goja-level and is not sent to sobek as a separate upstream change.
+- Update the status table whenever an issue or pull request is opened, merged or closed.
+- `go.mod` and `vendor/` are the source of truth for the engine version in use; the integration tag records the exact tree.

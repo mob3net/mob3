@@ -23,6 +23,7 @@ force. Do not append history, and do not leave a superseded rule standing.
 | [docs/agents/networking.md](docs/agents/networking.md) | touching fetching, caching, cookies, TLS, content types or resource limits |
 | [docs/agents/js-web-api.md](docs/agents/js-web-api.md) | touching the JS surface or judging whether a library can work |
 | [docs/agents/build-release.md](docs/agents/build-release.md) | build, Docker, CI, releases or the GitHub Pages site |
+| [docs/agents/sobek-fork.md](docs/agents/sobek-fork.md) | tracking upstream issues and PRs for the JS engine fork, keeping it current, or re-pinning it |
 | [docs/agents/debugging.md](docs/agents/debugging.md) | diagnosing a layout, rendering, engine or PDF extraction bug |
 | [docs/agents/limitations.md](docs/agents/limitations.md) | deciding whether something is supported, or writing user docs |
 | [docs/agents/rendering-todo.md](docs/agents/rendering-todo.md) | picking engine work from the open issues |
