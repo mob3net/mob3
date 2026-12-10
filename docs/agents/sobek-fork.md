@@ -2,15 +2,17 @@
 
 MOB3 runs the JavaScript engine from the fork at https://github.com/mob3net/sobek, pinned through a module replacement in `go.mod`. The fork carries the async-generator implementation and the module fixes that are not upstream yet. This page records which change is tracked by which upstream issue or pull request, and how to keep the fork current and rebuild MOB3 against it.
 
+Forks in use: [mob3net/sobek](https://github.com/mob3net/sobek) holds the patch stack and the generated integration branch; [alcalbg/sobek](https://github.com/alcalbg/sobek) holds the branches submitted upstream; [alcalbg/goja](https://github.com/alcalbg/goja) holds the async-generator PoC.
+
 ## Upstream status
 
-| Patch branch | Change | Upstream | Issue | Pull request | Status |
-| --- | --- | --- | --- | --- | --- |
-| [`patch/sobek-async-gen`](https://github.com/mob3net/sobek/tree/patch/sobek-async-gen) | Async generator functions: objects, request queue, `yield*`, intrinsics, `AsyncFromSyncIterator`, Test262 enablement | `dop251/goja` | [#920](https://github.com/dop251/goja/issues/920) | **not submitted** | Issue open; sobek inherits the change when it merges |
-| [`patch/sobek-178-tla`](https://github.com/mob3net/sobek/tree/patch/sobek-178-tla) | Parser: a top-level `for await` marks the module as having top-level await | `grafana/sobek` | [#177](https://github.com/grafana/sobek/issues/177) | [#178](https://github.com/grafana/sobek/pull/178) | Submitted, open; the PR fixes #177 |
-| [`patch/sobek-compiler-tla`](https://github.com/mob3net/sobek/tree/patch/sobek-compiler-tla) | Compiler safety net: scan a compiled module body for `await`/for-await opcodes and mark it async | `grafana/sobek` | **not submitted** | **not submitted** | Not reported upstream yet |
-| [`patch/sobek-module-runner`](https://github.com/mob3net/sobek/tree/patch/sobek-module-runner) | Capture the module's `asyncRunner`, resume it once and retry a pending sync module as async | `grafana/sobek` | [#175](https://github.com/grafana/sobek/issues/175) | **not submitted** | Issue open with a repro; no PR yet |
-| [`patch/sobek-module-tests`](https://github.com/mob3net/sobek/tree/patch/sobek-module-tests) | `TestModuleTopLevelForAwait`, `TestPendingSyncModuleSignalsAsyncInsteadOfPanicking` | stack-only | — | — | No standalone PR by design |
+| Patch | Fork / branch | Change | Upstream | Issue | Pull request | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| `patch/sobek-async-gen` | [`alcalbg/goja:async-generators`](https://github.com/alcalbg/goja/tree/async-generators) · [`mob3net/sobek:patch/sobek-async-gen`](https://github.com/mob3net/sobek/tree/patch/sobek-async-gen) | Async generator functions: objects, request queue, `yield*`, intrinsics, `AsyncFromSyncIterator`, Test262 enablement | `dop251/goja` | [#920](https://github.com/dop251/goja/issues/920) | **not submitted** | Issue open; sobek inherits the change when it merges |
+| `patch/sobek-178-tla` | [`alcalbg/sobek:fix/top-level-for-await`](https://github.com/alcalbg/sobek/tree/fix/top-level-for-await) · [`mob3net/sobek:patch/sobek-178-tla`](https://github.com/mob3net/sobek/tree/patch/sobek-178-tla) | Parser: a top-level `for await` marks the module as having top-level await | `grafana/sobek` | [#177](https://github.com/grafana/sobek/issues/177) | [#178](https://github.com/grafana/sobek/pull/178) | Submitted, open; the PR fixes #177 |
+| `patch/sobek-compiler-tla` | [`alcalbg/sobek:fix/compiler-tla`](https://github.com/alcalbg/sobek/tree/fix/compiler-tla) · [`mob3net/sobek:patch/sobek-compiler-tla`](https://github.com/mob3net/sobek/tree/patch/sobek-compiler-tla) | Compiler safety net: scan a compiled module body for `await`/for-await opcodes and mark it async | `grafana/sobek` | [#180](https://github.com/grafana/sobek/issues/180) | **not submitted** | Issue open; PoC branch has a focused test, no PR yet |
+| `patch/sobek-module-runner` | [`mob3net/sobek:patch/sobek-module-runner`](https://github.com/mob3net/sobek/tree/patch/sobek-module-runner) | Capture the module's `asyncRunner`, resume it once and retry a pending sync module as async | `grafana/sobek` | [#175](https://github.com/grafana/sobek/issues/175) | **not submitted** | Issue open with a repro; no PR yet |
+| `patch/sobek-module-tests` | [`mob3net/sobek:patch/sobek-module-tests`](https://github.com/mob3net/sobek/tree/patch/sobek-module-tests) | `TestModuleTopLevelForAwait`, `TestPendingSyncModuleSignalsAsyncInsteadOfPanicking` | stack-only | — | — | No standalone PR by design |
 
 `patch-stack` holds only the series and `apply.sh`, and `integration/mob3` is generated; neither is sent upstream.
 
@@ -30,7 +32,8 @@ MOB3 runs the JavaScript engine from the fork at https://github.com/mob3net/sobe
 
 ### Compiler suspension safety net
 
-- No upstream issue or pull request yet.
+- Issue: [grafana/sobek#180](https://github.com/grafana/sobek/issues/180).
+- No pull request yet. The PoC is [`alcalbg/sobek:fix/compiler-tla`](https://github.com/alcalbg/sobek/tree/fix/compiler-tla), based on `main` with only the compiler change and a focused `TestModuleTopLevelForAwait`; the test panics without the change and passes with it.
 - After linking a compiled module body, the patch scans for an `await` marker or async-iteration opcode and sets `module.hasTLA` if either is present. This backstops any suspension the parser does not classify: without it, a module that suspends but is classified synchronous reaches the `ExecuteModule` invariant and panics.
 - It does not replace the parser fix in #178. The parser still marks the cases it understands; the scan catches a compiled body that would otherwise be treated as synchronous.
 - File: `compiler.go`.
