@@ -21,7 +21,7 @@ RUN GOOS="$TARGETOS" GOARCH="$TARGETARCH" GOARM="${TARGETVARIANT#v}" \
     -ldflags="-s -w -X github.com/mob3net/mob3/v7/internal/app.Version=${VERSION}" \
     -o /out/mob3 ./cmd/mob3
 
-FROM alpine:3
+FROM alpine:3.25
 
 LABEL org.opencontainers.image.title="MOB3" \
       org.opencontainers.image.description="A small terminal web browser" \

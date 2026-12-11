@@ -1,8 +1,9 @@
-# Keep the vendored Go module graph current.
+# Keep the vendored Go module graph and the container base image current.
 #
 # Dependabot updates go.mod, go.sum and the committed vendor tree together, so
 # the PR builds in vendor mode without a manual `go mod vendor`. One grouped PR
 # per daily run keeps review noise down; CI still runs the full test suite on it.
+# The Docker entry tracks the pinned Alpine minor line separately.
 # Security updates are separate and are enabled in the repository's code
 # security settings.
 #
@@ -26,5 +27,19 @@ updates:
       - "dependencies"
     groups:
       go-dependencies:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "daily"
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "deps"
+    labels:
+      - "dependencies"
+    groups:
+      docker-images:
         patterns:
           - "*"

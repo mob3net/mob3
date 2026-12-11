@@ -8,8 +8,10 @@ agreement, the non-negotiable constraints and the change protocol.
   tree must build without network access. `vendor/` is committed, never cleaned.
 - Build output lives in `bin/` (ignored by git); `make clean` removes `bin/`.
 - `Dockerfile` is a multi-stage build: `golang:1.27-bookworm` cross-compiles
-  the vendored static binary from `$BUILDPLATFORM`, and `alpine:3` runs it as a
-  non-root user. Alpine is required so the image can cover
+  the vendored static binary from `$BUILDPLATFORM`, and `alpine:3.25` runs it as
+  a non-root user. Pin Alpine to a minor line, not the floating `alpine:3`
+  tag; Dependabot's `docker` ecosystem updates the pin. Alpine is required so
+  the image can cover
   `linux/arm/v6`; distroless has no armv6 manifest. The runtime image installs
   no CA certificate package: with no platform roots, Go's fallback trust uses
   the Mozilla NSS bundle compiled into the binary, so image trust matches the
