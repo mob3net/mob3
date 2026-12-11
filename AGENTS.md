@@ -218,8 +218,8 @@ published by the Pages build.
   `go mod vendor` produces. Do not patch a third-party module in `vendor/` or
   anywhere else; report the defect upstream and pick up the fix with a module
   bump. `x/image` and `x/net` track current releases
-  (`v0.48.0`, `v0.63.0`) after the 2026 security audit, and `go.mod` pins
-  `toolchain go1.27.4`. Re-run
+  (`v0.49.0`, `v0.65.0`) after the 2026 security audit, and `go.mod` pins
+  `toolchain go1.27.5`. Re-run
   `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` after any dependency
   or toolchain change; the scan must report no reachable vulnerabilities. The
   nightly `Vulnerability scan` workflow runs the same command. Bump
