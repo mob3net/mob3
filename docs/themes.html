@@ -1,0 +1,2463 @@
+<!doctype html>
+<html lang="en" data-root="..">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131315" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Ready-to-paste MOB³ themes and the full JSON theme reference: colours, start-page art, limits, editor workflow and compatibility rules.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://mob3.net/docs/themes.html">
+<link rel="icon" type="image/png" sizes="512x512" href="../assets/icon-512.png">
+<link rel="manifest" href="../assets/site.webmanifest">
+<meta property="og:site_name" content="MOB³">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Themes">
+<meta property="og:description" content="Ready-to-paste MOB³ themes and the full JSON theme reference: colours, start-page art, limits, editor workflow and compatibility rules.">
+<meta property="og:url" content="https://mob3.net/docs/themes.html">
+<meta property="og:locale" content="en">
+<meta property="og:image" content="https://mob3.net/assets/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Screenshot of MOB³ displaying a reference article in a terminal window.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Themes">
+<meta name="twitter:description" content="Ready-to-paste MOB³ themes and the full JSON theme reference: colours, start-page art, limits, editor workflow and compatibility rules.">
+<meta name="twitter:image" content="https://mob3.net/assets/og-image.png">
+<meta name="twitter:image:alt" content="Screenshot of MOB³ displaying a reference article in a terminal window.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://mob3.net/"},{"@type":"ListItem","position":2,"name":"Documentation","item":"https://mob3.net/docs/index.html"},{"@type":"ListItem","position":3,"name":"Themes","item":"https://mob3.net/docs/themes.html"}]},{"@type":"TechArticle","headline":"Themes","description":"Ready-to-paste MOB³ themes and the full JSON theme reference: colours, start-page art, limits, editor workflow and compatibility rules.","url":"https://mob3.net/docs/themes.html","mainEntityOfPage":"https://mob3.net/docs/themes.html","inLanguage":"en","image":"https://mob3.net/assets/og-image.png","isPartOf":{"@type":"WebSite","@id":"https://mob3.net/#website"},"publisher":{"@type":"Organization","name":"MOB³","url":"https://mob3.net/"},"author":{"@type":"Person","name":"Milos Stojanovic"}}]}</script>
+<title>Themes — MOB3 documentation</title>
+<script>
+try {
+  var saved = localStorage.getItem("mob3-docs-theme");
+  if (saved === "light" || saved === "dark") {
+    document.documentElement.setAttribute("data-theme", saved);
+  }
+} catch (e) {}
+</script>
+<style>
+  :root {
+    --primary: #64748b;
+    --primary-dark: #334155;
+    --primary-light: #eef2f6;
+    --fg: #1d1d1f;
+    --muted: #6b6b70;
+    --line: #e3e3e6;
+    --bg: #f5f5f5;
+    --surface: #fff;
+    --code-bg: #f7f7f8;
+    --max-width: 72rem;
+    --article: 60rem;
+    --sidebar: 17rem;
+    --radius: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--fg);
+    font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--primary-dark); }
+  a:hover { color: var(--primary); }
+  strong { font-weight: 700; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .skip {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    padding: .6rem 1rem;
+    background: var(--primary);
+    color: #fff;
+    z-index: 30;
+  }
+  .skip:focus { left: 0; }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: .6rem 1.25rem;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    min-width: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    color: var(--fg);
+    text-decoration: none;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: .01em;
+  }
+  .brand:hover { color: var(--primary-dark); }
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: .1rem;
+    margin-right: .25rem;
+  }
+  .site-nav a {
+    padding: .35rem .6rem;
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: .92rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .site-nav a:hover {
+    color: var(--fg);
+    background: var(--bg);
+  }
+  .search-wrap {
+    position: relative;
+    width: min(15rem, 30vw);
+    min-width: 8rem;
+  }
+  .search { display: block; }
+  .search input {
+    width: 100%;
+    padding: .35rem .65rem;
+    font: inherit;
+    font-size: 16px;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+  }
+  .search input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--surface);
+  }
+  .header-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+  }
+  .search-results {
+    position: absolute;
+    top: calc(100% + .4rem);
+    right: 0;
+    z-index: 40;
+    width: min(30rem, calc(100vw - 2rem));
+    max-height: 60vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .12);
+  }
+  .search-results.hidden { display: none; }
+  .search-results a {
+    display: block;
+    padding: .5rem .7rem;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .search-results a:hover,
+  .search-results a.active { background: var(--primary-light); }
+  .search-results .page { display: block; font-weight: 600; }
+  .search-results .hint {
+    display: block;
+    color: var(--muted);
+    font-size: .82rem;
+    line-height: 1.4;
+  }
+  .search-results .empty {
+    margin: 0;
+    padding: .9rem 1rem;
+    color: var(--muted);
+  }
+  .theme-toggle, .nav-toggle {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 .8rem;
+    font: inherit;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .theme-toggle { width: 44px; padding: 0; }
+  .theme-toggle:hover, .nav-toggle:hover {
+    color: var(--fg);
+    border-color: var(--primary);
+  }
+  .theme-toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .theme-toggle .icon-sun, .theme-toggle .icon-moon { display: none; }
+  :root:not([data-theme="dark"]) .theme-toggle .icon-moon { display: block; }
+  :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+  .nav-toggle { display: none; font-size: .9rem; }
+
+  .docs-layout {
+    display: flex;
+    align-items: flex-start;
+    max-width: var(--max-width);
+    margin: 0 auto;
+  }
+  #sidebar {
+    position: sticky;
+    top: 3.6rem;
+    flex: 0 0 var(--sidebar);
+    width: var(--sidebar);
+    max-height: calc(100vh - 3.6rem);
+    overflow-y: auto;
+    padding: 1.5rem 1rem 3rem;
+    border-right: 1px solid var(--line);
+  }
+  #sidebar h2 {
+    margin: 0 0 .5rem;
+    padding: 0 .6rem;
+    border: 0;
+    font-size: .78rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #sidebar ul { margin: 0; padding: 0; list-style: none; }
+  #sidebar a {
+    display: block;
+    padding: .35rem .6rem;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: .92rem;
+    text-decoration: none;
+  }
+  #sidebar a:hover { background: var(--bg); color: var(--fg); }
+  #sidebar a.active { color: var(--primary-dark); background: var(--primary-light); }
+
+  .content {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: var(--article);
+    padding: 2rem 2.5rem 4rem;
+  }
+  body:not(.docs-page) .content {
+    margin: 0 auto;
+  }
+
+  h1 { margin: 0 0 1.2rem; font-size: 2rem; line-height: 1.25; }
+  h2 {
+    margin: 2.4rem 0 .8rem;
+    padding-bottom: .3rem;
+    font-size: 1.35rem;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 { margin: 1.8rem 0 .5rem; font-size: 1.1rem; }
+  h4 { margin: 1.4rem 0 .4rem; font-size: 1rem; }
+  p, ul, ol, table, pre, blockquote { margin: 0 0 1rem; }
+  li > ul, li > ol { margin: .2rem 0 .4rem; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2.2rem 0; }
+  blockquote {
+    margin: 1.2rem 0;
+    padding: .2rem 1rem;
+    border-left: 3px solid var(--primary);
+    background: var(--code-bg);
+    color: var(--fg);
+  }
+  blockquote > p:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+
+  .content div[align="center"] { text-align: center; margin-bottom: 1rem; }
+  .content div[align="center"] img {
+    display: inline-block;
+    width: 32%;
+    margin: 0;
+    vertical-align: top;
+  }
+
+  code {
+    padding: .1em .35em;
+    background: var(--code-bg);
+    border-radius: 4px;
+    font: .9em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  pre {
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: .88rem;
+    line-height: 1.55;
+  }
+  pre code { padding: 0; background: none; font-size: inherit; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .94rem;
+    display: block;
+    overflow-x: auto;
+  }
+  th, td {
+    padding: .5rem .75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  th { font-weight: 600; border-bottom-width: 2px; }
+  tbody tr:hover { background: var(--bg); }
+
+  .toc {
+    margin: 3rem 0 0;
+    padding: 1rem 1.2rem;
+    background: var(--code-bg);
+    border-radius: var(--radius);
+    font-size: .92rem;
+  }
+  .toc-title { margin: 0 0 .4rem; font-weight: 600; }
+  .toc ul { margin: 0; padding-left: 1.1rem; }
+  .toc a { color: var(--muted); text-decoration: none; }
+  .toc a:hover { color: var(--primary-dark); text-decoration: underline; }
+
+  .edit-page {
+    margin: 2.5rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: .92rem;
+  }
+  .edit-page a { color: var(--muted); }
+  .edit-page a:hover { color: var(--primary-dark); }
+
+  .site-footer {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .9rem;
+  }
+  .site-footer p { margin: 0; }
+
+  @media (max-width: 860px) {
+    .nav-toggle { display: block; }
+    body:not(.docs-page) .nav-toggle { display: none; }
+    .docs-layout { display: block; }
+    #sidebar {
+      position: static;
+      display: none;
+      width: auto;
+      max-height: none;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      padding: .5rem .75rem 1rem;
+    }
+    body.nav-open #sidebar { display: block; }
+    .content { max-width: none; padding: 1.5rem 1.1rem 3rem; }
+    h1 { font-size: 1.6rem; }
+    .header-inner {
+      gap: .5rem;
+      padding: .45rem .8rem;
+    }
+    .header-left { min-width: 0; }
+    .header-actions {
+      gap: .25rem;
+      min-width: 0;
+    }
+    /* The search box is desktop-only: the phone header must stay on one line. */
+    .search-wrap { display: none; }
+    .site-nav { gap: 0; margin-right: 0; }
+    .site-nav a {
+      padding: .3rem .4rem;
+      font-size: .88rem;
+    }
+    .theme-toggle, .nav-toggle { min-height: 38px; }
+    .theme-toggle { width: 38px; }
+    .nav-toggle {
+      padding: 0 .5rem;
+      font-size: .88rem;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .header-inner { gap: .35rem; padding: .45rem .55rem; }
+    .brand { font-size: 1.02rem; }
+    .site-nav a { padding: .28rem .22rem; font-size: .8rem; }
+    .site-nav a[href^="mailto:"] { display: none; }
+    .theme-toggle { width: 34px; min-height: 34px; }
+    .nav-toggle { min-height: 34px; padding: 0 .4rem; font-size: .8rem; }
+  }
+  @media (max-width: 345px) {
+    .header-inner { gap: .25rem; padding: .4rem .4rem; }
+    .brand { font-size: .95rem; }
+    .site-nav a { padding: .25rem .18rem; font-size: .74rem; }
+    .theme-toggle { width: 30px; min-height: 30px; }
+    .nav-toggle { min-height: 30px; padding: 0 .3rem; font-size: .74rem; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --primary: #94a3b8;
+      --primary-dark: #cbd5e1;
+      --primary-light: #1e293b;
+      --fg: #e6e6e8;
+      --muted: #9a9aa0;
+      --line: #2c2c30;
+      --bg: #1a1a1c;
+      --surface: #131315;
+      --code-bg: #1d1d20;
+    }
+  }
+  :root[data-theme="dark"] {
+    --primary: #94a3b8;
+    --primary-dark: #cbd5e1;
+    --primary-light: #1e293b;
+    --fg: #e6e6e8;
+    --muted: #9a9aa0;
+    --line: #2c2c30;
+    --bg: #1a1a1c;
+    --surface: #131315;
+    --code-bg: #1d1d20;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+    :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+  }
+</style>
+</head>
+<body class="docs-page">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <a class="brand" href="../index.html">MOB³</a>
+    </div>
+    <div class="header-actions">
+      <nav class="site-nav" aria-label="Project">
+        <a href="../docs/">Docs</a>
+        <a href="https://github.com/mob3net/mob3">GitHub</a>
+        <a href="https://github.com/mob3net/mob3/releases/latest">Releases</a>
+        <a href="../docs/themes.html">Themes</a>
+        <a href="mailto:info@mob3.net">Contact</a>
+      </nav>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
+      <div class="search-wrap">
+        <label class="search">
+          <span class="visually-hidden">Search the documentation</span>
+          <input id="search" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="search-results hidden" id="search-results" role="listbox" aria-label="Search results"></div>
+      </div>
+      <button class="theme-toggle" type="button" aria-label="Switch theme" title="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4.2"></circle>
+          <path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.7 8.7 0 1 0 11.1 11.1z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+<div class="docs-layout">
+<aside class="docs-sidebar" id="sidebar" aria-label="Documentation"><h2>Documentation</h2><ul><li><a href="index.html">MOB3 documentation</a></li><li><a href="use-cases.html">Use cases</a></li><li><a href="architecture.html">Architecture</a></li><li><a href="install.html">Install</a></li><li><a href="cli.html">Command line</a></li><li><a href="keys.html">Keyboard and mouse</a></li><li><a class="active" aria-current="page" href="themes.html">Themes</a></li><li><a href="automation.html">Automation with MCP</a></li><li><a href="security.html">Security and privacy</a></li><li><a href="sites.html">Site support</a></li><li><a href="development.html">Development</a></li></ul></aside>
+<main class="content" id="content">
+<h1>Themes</h1>
+<p>Browse ready-to-paste themes first; the reference below explains the document,
+tokens, start-page art, limits and compatibility rules.</p>
+<h2 id="gallery">Gallery</h2>
+<p>Open the Config window with <code>C</code>, select <code>Theme*</code>, press <code>Ctrl-A</code>, and paste the JSON from any card.</p>
+<div class="theme-callout">
+  <strong>Built a theme?</strong> Add it to <code>docs/themes.md</code> and
+  <a href="https://github.com/mob3net/mob3/pulls">open a pull request</a>.
+  See <a href="https://github.com/mob3net/mob3/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>
+  for the contribution agreement.
+</div>
+
+<style>
+.theme-callout {
+  margin: 1.5rem 0;
+  padding: .9rem 1rem;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.theme-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+  gap: 1.25rem;
+  margin: 2rem 0;
+}
+.theme-card {
+  min-width: 0;
+  padding: .9rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.theme-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: .75rem;
+}
+.theme-card h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+.theme-meta {
+  margin-top: .15rem;
+  color: var(--muted);
+  font-size: .78rem;
+}
+.theme-copy {
+  flex: none;
+  padding: .35rem .7rem;
+  font: inherit;
+  font-size: .82rem;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.theme-copy:hover { border-color: var(--primary); }
+.theme-shot {
+  --shot-page: #1e1e2e;
+  --shot-fg: #cdd6f4;
+  --shot-selected-fg: #ffffff;
+  --shot-muted: #a6adc8;
+  --shot-line: #313244;
+  --shot-head-bg: #181825;
+  --shot-head-fg: #cdd6f4;
+  --shot-foot-bg: #181825;
+  --shot-foot-fg: #a6adc8;
+  --shot-url-bg: #11111b;
+  --shot-accent: #89b4fa;
+  --shot-title: #f9e2af;
+  --shot-link: #89b4fa;
+  --shot-warn: #f9e2af;
+  --shot-error: #f38ba8;
+  --shot-ok: #a6e3a1;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--shot-page);
+  color: var(--shot-fg);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.shot-head {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  padding: .4rem .5rem;
+  background: var(--shot-head-bg);
+  color: var(--shot-head-fg);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.shot-brand { font-weight: 700; color: var(--shot-title); }
+.shot-tab {
+  padding: .1rem .4rem;
+  border-radius: 4px;
+  color: var(--shot-muted);
+  background: var(--shot-page);
+}
+.shot-tab-active { color: var(--shot-selected-fg); background: var(--shot-accent); }
+.shot-url {
+  padding: .3rem .5rem;
+  background: var(--shot-url-bg);
+  color: var(--shot-muted);
+  border-top: 1px solid var(--shot-line);
+  border-bottom: 1px solid var(--shot-line);
+}
+.shot-art {
+  margin: .35rem 0 .55rem;
+  padding: .35rem .55rem;
+  display: inline-block;
+  border-radius: 6px;
+  background: var(--shot-art-bg, var(--shot-head-bg));
+  color: var(--shot-ok);
+  font: inherit;
+  line-height: 1.05;
+  white-space: pre;
+}
+.shot-page {
+  min-height: 8.5rem;
+  padding: .75rem .7rem;
+  background: var(--shot-page);
+}
+.shot-title { margin-bottom: .35rem; color: var(--shot-title); font-weight: 700; }
+.shot-line { margin: .15rem 0; }
+.shot-link { color: var(--shot-link); text-decoration: underline; }
+.shot-dim { color: var(--shot-muted); }
+.shot-hint { margin-top: .7rem; color: var(--shot-warn); }
+.shot-foot {
+  display: flex;
+  gap: .9rem;
+  padding: .3rem .5rem;
+  background: var(--shot-foot-bg);
+  color: var(--shot-foot-fg);
+  white-space: nowrap;
+}
+.theme-json-wrap { margin-top: .75rem; }
+.theme-json-wrap summary {
+  color: var(--muted);
+  cursor: pointer;
+  font-size: .85rem;
+}
+.theme-json {
+  max-height: 18rem;
+  margin: .5rem 0 0;
+  padding: .75rem;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--code-bg);
+  font-size: .78rem;
+  line-height: 1.45;
+}
+@media (max-width: 420px) {
+  .theme-card-head { align-items: flex-start; }
+  .theme-copy { padding: .3rem .5rem; }
+}
+</style>
+
+<div class="theme-gallery">
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2 id="default">Default</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-default">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Default theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <div class="shot-line">A small terminal browser with its own engine.</div>
+      <div class="shot-line"><span class="shot-link">read the docs</span> <span class="shot-dim">·</span> <span class="shot-link">copy JSON</span></div>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-default">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Default",
+  "colors": {
+    "background-placeholder.bg": "#767676",
+    "blocked.title.fg": "#b42318",
+    "blocked.try.bg": "#eef4ff",
+    "blocked.try.border": "#2f6feb",
+    "canvas.dark": "#1b2027",
+    "canvas.light": "#ffffff",
+    "caret.bg": "#f2c94c",
+    "caret.fg": "#1f2328",
+    "chrome.button.bg": "#2b3a4c",
+    "chrome.find.bg": "#274463",
+    "chrome.find.caret.bg": "#f8fafc",
+    "chrome.find.caret.fg": "#0f141a",
+    "chrome.find.fg": "#ffffff",
+    "chrome.footer.bg": "#eaeef2",
+    "chrome.footer.fg": "#24292f",
+    "chrome.gradient.bg": "#31435c",
+    "chrome.header.bg": "#1f2937",
+    "chrome.header.fg": "#f6f8fa",
+    "chrome.link.fg": "#1f4f9f",
+    "chrome.progress.bg": "#1f4f8a",
+    "chrome.prompt.bg": "#274463",
+    "chrome.selected.bg": "#2f6fbf",
+    "chrome.tab.dim.fg": "#8b98a8",
+    "chrome.tab.from": "#3a4552",
+    "chrome.tab.to": "#242c36",
+    "chrome.title.fg": "#ffd766",
+    "chrome.url.bg": "#131d29",
+    "chrome.white": "#ffffff",
+    "console.active.bg": "#2f6fbf",
+    "console.active.fg": "#dde6ee",
+    "console.bg": "#0f141a",
+    "console.caret.bg": "#f8fafc",
+    "console.caret.fg": "#0f141a",
+    "console.current-match.bg": "#ff9d2a",
+    "console.dim.fg": "#8a9aaa",
+    "console.fg": "#dde6ee",
+    "console.footer.bg": "#1b2430",
+    "console.header.bg": "#1f2937",
+    "console.match.bg": "#ffe066",
+    "console.match.fg": "#1f2328",
+    "control.bg": "#eaeef2",
+    "control.checked.bg": "#2f6fbf",
+    "control.checked.fg": "#ffffff",
+    "control.disabled.bg": "#dce0e4",
+    "control.disabled.fg": "#8a939d",
+    "control.fg": "#1f2328",
+    "control.readonly.bg": "#f1f3f5",
+    "control.readonly.fg": "#57606a",
+    "control.selected.bg": "#d8e7f8",
+    "control.selected.fg": "#1f2328",
+    "focus.bg": "#ffe066",
+    "focus.fg": "#1f2328",
+    "hint.bg": "#ffd700",
+    "hint.fg": "#1f2328",
+    "hint.match.bg": "#c62828",
+    "hint.match.fg": "#ffffff",
+    "iframe.bg": "#000000",
+    "iframe.fg": "#9aa0a6",
+    "image-placeholder.bg": "#e9edf1",
+    "overlay.active.bg": "#1f4f9f",
+    "overlay.active.fg": "#ffffff",
+    "overlay.bg": "#ffffff",
+    "overlay.border": "#2f6fbf",
+    "overlay.caret.fg": "#ffffff",
+    "overlay.dark.active.bg": "#1f4f9f",
+    "overlay.dark.active.fg": "#ffffff",
+    "overlay.dark.bg": "#1b2027",
+    "overlay.dark.border": "#2f6fbf",
+    "overlay.dark.caret.fg": "#ffffff",
+    "overlay.dark.dim.bg": "#0d1117",
+    "overlay.dark.dim.fg": "#3b444f",
+    "overlay.dark.error.fg": "#ff7a7a",
+    "overlay.dark.fg": "#e6edf3",
+    "overlay.dark.info.fg": "#9aa4b2",
+    "overlay.dark.input.bg": "#11161c",
+    "overlay.dark.ok.fg": "#74d68f",
+    "overlay.dark.title.fg": "#ffffff",
+    "overlay.dark.warn.fg": "#f2c04d",
+    "overlay.dim.bg": "#dfe4ea",
+    "overlay.dim.fg": "#b2bcc8",
+    "overlay.error.fg": "#b31d1d",
+    "overlay.fg": "#1f2328",
+    "overlay.info.fg": "#5b6673",
+    "overlay.input.bg": "#e8f0fe",
+    "overlay.ok.fg": "#176b35",
+    "overlay.title.fg": "#ffffff",
+    "overlay.warn.fg": "#9a5b00",
+    "page-selection.bg": "#1f4f9f",
+    "page-selection.fg": "#f8fafc",
+    "page.bg": "#ffffff",
+    "page.border": "#d0d7de",
+    "page.code.bg": "#f6f8fa",
+    "page.fg": "#1f2328",
+    "page.find.current.bg": "#ff9d2a",
+    "page.find.match.bg": "#ffe066",
+    "page.find.match.fg": "#1f2328",
+    "page.form.bg": "#f6f8fa",
+    "page.form.border": "#8c959f",
+    "page.form.fg": "#1f2328",
+    "page.hint.bg": "#ffd700",
+    "page.hint.fg": "#1f2328",
+    "page.hint.match.bg": "#c62828",
+    "page.hint.match.fg": "#ffffff",
+    "page.link.fg": "#0645ad",
+    "page.muted.fg": "#57606a",
+    "page.table.header.bg": "#f3f4f6",
+    "page.warn.bg": "#fff3cd",
+    "page.warn.border": "#d4a72c",
+    "page.warn.fg": "#442c00",
+    "page.white": "#ffffff",
+    "pdf.note.fg": "#8a4b00",
+    "pdf.page-number.fg": "#9a9a9a",
+    "pdf.rule.fg": "#b3b3b3",
+    "scrollbar.thumb": "#7a8a9a",
+    "scrollbar.track": "#dde3ea",
+    "selection.bg": "#2f6fbf",
+    "selection.fg": "#f8fafc",
+    "status.crash.bg": "#fbf2f2",
+    "status.error": "#b31d1d",
+    "status.header.amber": "#f2c04d",
+    "status.header.blue": "#6cb6ff",
+    "status.header.gray": "#9aa0a6",
+    "status.header.green": "#74d68f",
+    "status.header.red": "#ff7a7a",
+    "status.success": "#176b35",
+    "status.warn": "#9a5b00"
+  }
+}</pre>
+  </details>
+</article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2 id="dracula">Dracula</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-dracula">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Dracula theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <div class="shot-line">A small terminal browser with its own engine.</div>
+      <div class="shot-line"><span class="shot-link">read the docs</span> <span class="shot-dim">·</span> <span class="shot-link">copy JSON</span></div>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-dracula">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Dracula",
+  "colors": {
+    "page.bg": "#282a36",
+    "page.fg": "#f8f8f2",
+    "page.link.fg": "#8be9fd",
+    "page.muted.fg": "#6272a4",
+    "page.border": "#44475a",
+    "page.code.bg": "#21222c",
+    "chrome.header.bg": "#21222c",
+    "chrome.header.fg": "#f8f8f2",
+    "chrome.footer.bg": "#21222c",
+    "chrome.footer.fg": "#6272a4",
+    "chrome.button.bg": "#44475a",
+    "chrome.tab.from": "#44475a",
+    "chrome.tab.to": "#282a36",
+    "chrome.tab.dim.fg": "#6272a4",
+    "chrome.url.bg": "#282a36",
+    "chrome.prompt.bg": "#44475a",
+    "chrome.selected.bg": "#bd93f9",
+    "chrome.white": "#282a36",
+    "chrome.gradient.bg": "#44475a",
+    "chrome.link.fg": "#8be9fd",
+    "chrome.title.fg": "#f1fa8c",
+    "overlay.bg": "#282a36",
+    "overlay.fg": "#f8f8f2",
+    "overlay.border": "#bd93f9",
+    "overlay.title.fg": "#282a36",
+    "overlay.dim.bg": "#21222c",
+    "overlay.dim.fg": "#6272a4",
+    "overlay.active.bg": "#44475a",
+    "overlay.active.fg": "#f8f8f2",
+    "overlay.input.bg": "#21222c",
+    "overlay.caret.fg": "#bd93f9",
+    "overlay.info.fg": "#6272a4",
+    "overlay.warn.fg": "#f1fa8c",
+    "overlay.error.fg": "#ff5555",
+    "overlay.ok.fg": "#50fa7b",
+    "overlay.dark.bg": "#282a36",
+    "overlay.dark.fg": "#f8f8f2",
+    "overlay.dark.border": "#bd93f9",
+    "overlay.dark.active.bg": "#44475a",
+    "overlay.dark.active.fg": "#f8f8f2",
+    "overlay.dark.dim.bg": "#21222c",
+    "overlay.dark.dim.fg": "#6272a4",
+    "overlay.dark.input.bg": "#21222c",
+    "overlay.dark.caret.fg": "#bd93f9",
+    "overlay.dark.info.fg": "#6272a4",
+    "overlay.dark.warn.fg": "#f1fa8c",
+    "overlay.dark.error.fg": "#ff5555",
+    "overlay.dark.ok.fg": "#50fa7b",
+    "selection.bg": "#bd93f9",
+    "selection.fg": "#282a36",
+    "focus.bg": "#f1fa8c",
+    "focus.fg": "#282a36",
+    "hint.bg": "#f1fa8c",
+    "hint.fg": "#282a36",
+    "status.warn": "#f1fa8c",
+    "status.error": "#ff5555",
+    "status.success": "#50fa7b",
+    "canvas.light": "#282a36",
+    "canvas.dark": "#282a36",
+    "control.bg": "#44475a",
+    "control.fg": "#f8f8f2",
+    "control.checked.bg": "#bd93f9",
+    "control.checked.fg": "#282a36",
+    "control.selected.bg": "#21222c",
+    "control.selected.fg": "#f8f8f2",
+    "chrome.progress.bg": "#bd93f9",
+    "status.header.blue": "#8be9fd",
+    "status.header.green": "#50fa7b",
+    "status.header.red": "#ff5555",
+    "status.header.amber": "#f1fa8c",
+    "status.header.gray": "#6272a4"
+  }
+}</pre>
+  </details>
+</article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2 id="green-phosphor">Green Phosphor</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-green-phosphor">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Green Phosphor theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <pre class="shot-art">    ╭────────────────╮
+    │  ╭──────────╮  │
+    │  │  >_      │  │
+    │  │          │  │
+    │  ╰──────────╯  │
+    ╰────────────────╯
+  ╭────────────────────╮
+  │ ░░░░  ░░░░ ◉ TURBO │
+  ╰────────────────────╯
+  ╱────────────────────╲    ╭───╮
+ ╱ ░ ░ ░ ░ ░ ░ ░ ░  ░ ░ ╲   │ ░ │
+╱________________________╲  ╰───╯</pre>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-green-phosphor">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Green Phosphor",
+  "colors": {
+    "page.bg": "#001100",
+    "page.fg": "#33ff33",
+    "page.link.fg": "#66ff66",
+    "page.muted.fg": "#1f8f1f",
+    "page.border": "#0d4d0d",
+    "page.code.bg": "#002200",
+    "chrome.header.bg": "#002200",
+    "chrome.header.fg": "#33ff33",
+    "chrome.footer.bg": "#002200",
+    "chrome.footer.fg": "#1f8f1f",
+    "chrome.button.bg": "#003300",
+    "chrome.tab.from": "#003300",
+    "chrome.tab.to": "#001100",
+    "chrome.tab.dim.fg": "#1f7a1f",
+    "chrome.url.bg": "#001100",
+    "chrome.prompt.bg": "#003300",
+    "chrome.selected.bg": "#00ff00",
+    "chrome.white": "#002200",
+    "chrome.gradient.bg": "#003300",
+    "chrome.link.fg": "#66ff66",
+    "chrome.title.fg": "#b6ff6a",
+    "overlay.bg": "#001100",
+    "overlay.fg": "#33ff33",
+    "overlay.border": "#00ff00",
+    "overlay.title.fg": "#001100",
+    "overlay.dim.bg": "#003300",
+    "overlay.dim.fg": "#1f7a1f",
+    "overlay.active.bg": "#003300",
+    "overlay.active.fg": "#33ff33",
+    "overlay.input.bg": "#002200",
+    "overlay.caret.fg": "#00ff00",
+    "overlay.info.fg": "#1f8f1f",
+    "overlay.warn.fg": "#b6ff6a",
+    "overlay.error.fg": "#ff5555",
+    "overlay.ok.fg": "#66ff66",
+    "overlay.dark.bg": "#001100",
+    "overlay.dark.fg": "#33ff33",
+    "overlay.dark.border": "#00ff00",
+    "overlay.dark.active.bg": "#003300",
+    "overlay.dark.active.fg": "#33ff33",
+    "overlay.dark.dim.bg": "#003300",
+    "overlay.dark.dim.fg": "#1f7a1f",
+    "overlay.dark.input.bg": "#002200",
+    "overlay.dark.caret.fg": "#00ff00",
+    "overlay.dark.info.fg": "#1f8f1f",
+    "overlay.dark.warn.fg": "#b6ff6a",
+    "overlay.dark.error.fg": "#ff5555",
+    "overlay.dark.ok.fg": "#66ff66",
+    "selection.bg": "#00ff00",
+    "selection.fg": "#001100",
+    "focus.bg": "#b6ff6a",
+    "focus.fg": "#001100",
+    "hint.bg": "#b6ff6a",
+    "hint.fg": "#001100",
+    "status.warn": "#b6ff6a",
+    "status.error": "#ff5555",
+    "status.success": "#66ff66",
+    "canvas.light": "#001100",
+    "canvas.dark": "#001100",
+    "control.bg": "#003300",
+    "control.fg": "#33ff33",
+    "control.checked.bg": "#00ff00",
+    "control.checked.fg": "#001100",
+    "control.selected.bg": "#002200",
+    "control.selected.fg": "#33ff33",
+    "chrome.progress.bg": "#00ff00",
+    "status.header.blue": "#66ff66",
+    "status.header.green": "#b6ff6a",
+    "status.header.red": "#ff5555",
+    "status.header.amber": "#b6ff6a",
+    "status.header.gray": "#1f7a1f"
+  },
+  "start": {
+    "align": "center",
+    "fg": "#66ff66",
+    "bg": "#001100",
+    "art": [
+      "    ╭────────────────╮",
+      "    │  ╭──────────╮  │",
+      "    │  │  >_      │  │",
+      "    │  │          │  │",
+      "    │  ╰──────────╯  │",
+      "    ╰────────────────╯",
+      "  ╭────────────────────╮",
+      "  │ ░░░░  ░░░░ ◉ TURBO │",
+      "  ╰────────────────────╯",
+      "  ╱────────────────────╲    ╭───╮",
+      " ╱ ░ ░ ░ ░ ░ ░ ░ ░  ░ ░ ╲   │ ░ │",
+      "╱________________________╲  ╰───╯"
+    ]
+  }
+}</pre>
+  </details>
+</article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2 id="gruvbox-dark">Gruvbox Dark</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-gruvbox-dark">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Gruvbox Dark theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <div class="shot-line">A small terminal browser with its own engine.</div>
+      <div class="shot-line"><span class="shot-link">read the docs</span> <span class="shot-dim">·</span> <span class="shot-link">copy JSON</span></div>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-gruvbox-dark">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Gruvbox Dark",
+  "colors": {
+    "page.bg": "#282828",
+    "page.fg": "#ebdbb2",
+    "page.link.fg": "#83a598",
+    "page.muted.fg": "#928374",
+    "page.border": "#3c3836",
+    "page.code.bg": "#1d2021",
+    "chrome.header.bg": "#1d2021",
+    "chrome.header.fg": "#ebdbb2",
+    "chrome.footer.bg": "#1d2021",
+    "chrome.footer.fg": "#928374",
+    "chrome.button.bg": "#3c3836",
+    "chrome.tab.from": "#3c3836",
+    "chrome.tab.to": "#282828",
+    "chrome.tab.dim.fg": "#928374",
+    "chrome.url.bg": "#282828",
+    "chrome.prompt.bg": "#3c3836",
+    "chrome.selected.bg": "#fabd2f",
+    "chrome.white": "#282828",
+    "chrome.gradient.bg": "#3c3836",
+    "chrome.link.fg": "#83a598",
+    "chrome.title.fg": "#fabd2f",
+    "overlay.bg": "#282828",
+    "overlay.fg": "#ebdbb2",
+    "overlay.border": "#fabd2f",
+    "overlay.title.fg": "#282828",
+    "overlay.dim.bg": "#1d2021",
+    "overlay.dim.fg": "#928374",
+    "overlay.active.bg": "#3c3836",
+    "overlay.active.fg": "#ebdbb2",
+    "overlay.input.bg": "#1d2021",
+    "overlay.caret.fg": "#fabd2f",
+    "overlay.info.fg": "#928374",
+    "overlay.warn.fg": "#fabd2f",
+    "overlay.error.fg": "#fb4934",
+    "overlay.ok.fg": "#b8bb26",
+    "overlay.dark.bg": "#282828",
+    "overlay.dark.fg": "#ebdbb2",
+    "overlay.dark.border": "#fabd2f",
+    "overlay.dark.active.bg": "#3c3836",
+    "overlay.dark.active.fg": "#ebdbb2",
+    "overlay.dark.dim.bg": "#1d2021",
+    "overlay.dark.dim.fg": "#928374",
+    "overlay.dark.input.bg": "#1d2021",
+    "overlay.dark.caret.fg": "#fabd2f",
+    "overlay.dark.info.fg": "#928374",
+    "overlay.dark.warn.fg": "#fabd2f",
+    "overlay.dark.error.fg": "#fb4934",
+    "overlay.dark.ok.fg": "#b8bb26",
+    "selection.bg": "#fabd2f",
+    "selection.fg": "#282828",
+    "focus.bg": "#fabd2f",
+    "focus.fg": "#282828",
+    "hint.bg": "#fabd2f",
+    "hint.fg": "#282828",
+    "status.warn": "#fabd2f",
+    "status.error": "#fb4934",
+    "status.success": "#b8bb26",
+    "canvas.light": "#282828",
+    "canvas.dark": "#282828",
+    "control.bg": "#3c3836",
+    "control.fg": "#ebdbb2",
+    "control.checked.bg": "#fabd2f",
+    "control.checked.fg": "#282828",
+    "control.selected.bg": "#1d2021",
+    "control.selected.fg": "#ebdbb2",
+    "chrome.progress.bg": "#fabd2f",
+    "status.header.blue": "#83a598",
+    "status.header.green": "#b8bb26",
+    "status.header.red": "#fb4934",
+    "status.header.amber": "#fabd2f",
+    "status.header.gray": "#928374"
+  }
+}</pre>
+  </details>
+</article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2 id="nord">Nord</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-nord">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Nord theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <div class="shot-line">A small terminal browser with its own engine.</div>
+      <div class="shot-line"><span class="shot-link">read the docs</span> <span class="shot-dim">·</span> <span class="shot-link">copy JSON</span></div>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-nord">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Nord",
+  "colors": {
+    "page.bg": "#2e3440",
+    "page.fg": "#d8dee9",
+    "page.link.fg": "#81a1c1",
+    "page.muted.fg": "#7b88a1",
+    "page.border": "#434c5e",
+    "page.code.bg": "#292e39",
+    "chrome.header.bg": "#292e39",
+    "chrome.header.fg": "#d8dee9",
+    "chrome.footer.bg": "#292e39",
+    "chrome.footer.fg": "#7b88a1",
+    "chrome.button.bg": "#3b4252",
+    "chrome.tab.from": "#3b4252",
+    "chrome.tab.to": "#2e3440",
+    "chrome.tab.dim.fg": "#616e88",
+    "chrome.url.bg": "#2e3440",
+    "chrome.prompt.bg": "#3b4252",
+    "chrome.selected.bg": "#88c0d0",
+    "chrome.white": "#2e3440",
+    "chrome.gradient.bg": "#3b4252",
+    "chrome.link.fg": "#81a1c1",
+    "chrome.title.fg": "#ebcb8b",
+    "overlay.bg": "#2e3440",
+    "overlay.fg": "#d8dee9",
+    "overlay.border": "#88c0d0",
+    "overlay.title.fg": "#2e3440",
+    "overlay.dim.bg": "#292e39",
+    "overlay.dim.fg": "#616e88",
+    "overlay.active.bg": "#3b4252",
+    "overlay.active.fg": "#d8dee9",
+    "overlay.input.bg": "#292e39",
+    "overlay.caret.fg": "#88c0d0",
+    "overlay.info.fg": "#7b88a1",
+    "overlay.warn.fg": "#ebcb8b",
+    "overlay.error.fg": "#bf616a",
+    "overlay.ok.fg": "#a3be8c",
+    "overlay.dark.bg": "#2e3440",
+    "overlay.dark.fg": "#d8dee9",
+    "overlay.dark.border": "#88c0d0",
+    "overlay.dark.active.bg": "#3b4252",
+    "overlay.dark.active.fg": "#d8dee9",
+    "overlay.dark.dim.bg": "#292e39",
+    "overlay.dark.dim.fg": "#616e88",
+    "overlay.dark.input.bg": "#292e39",
+    "overlay.dark.caret.fg": "#88c0d0",
+    "overlay.dark.info.fg": "#7b88a1",
+    "overlay.dark.warn.fg": "#ebcb8b",
+    "overlay.dark.error.fg": "#bf616a",
+    "overlay.dark.ok.fg": "#a3be8c",
+    "selection.bg": "#88c0d0",
+    "selection.fg": "#2e3440",
+    "focus.bg": "#ebcb8b",
+    "focus.fg": "#2e3440",
+    "hint.bg": "#ebcb8b",
+    "hint.fg": "#2e3440",
+    "status.warn": "#ebcb8b",
+    "status.error": "#bf616a",
+    "status.success": "#a3be8c",
+    "canvas.light": "#2e3440",
+    "canvas.dark": "#2e3440",
+    "control.bg": "#3b4252",
+    "control.fg": "#d8dee9",
+    "control.checked.bg": "#88c0d0",
+    "control.checked.fg": "#2e3440",
+    "control.selected.bg": "#292e39",
+    "control.selected.fg": "#d8dee9",
+    "chrome.progress.bg": "#88c0d0",
+    "status.header.blue": "#88c0d0",
+    "status.header.green": "#a3be8c",
+    "status.header.red": "#bf616a",
+    "status.header.amber": "#ebcb8b",
+    "status.header.gray": "#616e88"
+  }
+}</pre>
+  </details>
+</article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2 id="tokyo-night">Tokyo Night</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-tokyo-night">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Tokyo Night theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <div class="shot-line">A small terminal browser with its own engine.</div>
+      <div class="shot-line"><span class="shot-link">read the docs</span> <span class="shot-dim">·</span> <span class="shot-link">copy JSON</span></div>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-tokyo-night">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Tokyo Night",
+  "colors": {
+    "page.bg": "#1a1b26",
+    "page.fg": "#c0caf5",
+    "page.link.fg": "#7dcfff",
+    "page.muted.fg": "#a9b1d6",
+    "page.border": "#292e42",
+    "page.code.bg": "#16161e",
+    "chrome.header.bg": "#16161e",
+    "chrome.header.fg": "#c0caf5",
+    "chrome.footer.bg": "#16161e",
+    "chrome.footer.fg": "#a9b1d6",
+    "chrome.button.bg": "#292e42",
+    "chrome.tab.from": "#292e42",
+    "chrome.tab.to": "#1a1b26",
+    "chrome.tab.dim.fg": "#565f89",
+    "chrome.url.bg": "#1a1b26",
+    "chrome.prompt.bg": "#292e42",
+    "chrome.selected.bg": "#7aa2f7",
+    "chrome.white": "#1a1b26",
+    "chrome.gradient.bg": "#292e42",
+    "chrome.link.fg": "#7dcfff",
+    "chrome.title.fg": "#e0af68",
+    "overlay.bg": "#1a1b26",
+    "overlay.fg": "#c0caf5",
+    "overlay.border": "#7aa2f7",
+    "overlay.title.fg": "#1a1b26",
+    "overlay.dim.bg": "#16161e",
+    "overlay.dim.fg": "#565f89",
+    "overlay.active.bg": "#292e42",
+    "overlay.active.fg": "#c0caf5",
+    "overlay.input.bg": "#16161e",
+    "overlay.caret.fg": "#7aa2f7",
+    "overlay.info.fg": "#a9b1d6",
+    "overlay.warn.fg": "#e0af68",
+    "overlay.error.fg": "#f7768e",
+    "overlay.ok.fg": "#9ece6a",
+    "overlay.dark.bg": "#1a1b26",
+    "overlay.dark.fg": "#c0caf5",
+    "overlay.dark.border": "#7aa2f7",
+    "overlay.dark.active.bg": "#292e42",
+    "overlay.dark.active.fg": "#c0caf5",
+    "overlay.dark.dim.bg": "#16161e",
+    "overlay.dark.dim.fg": "#565f89",
+    "overlay.dark.input.bg": "#16161e",
+    "overlay.dark.caret.fg": "#7aa2f7",
+    "overlay.dark.info.fg": "#a9b1d6",
+    "overlay.dark.warn.fg": "#e0af68",
+    "overlay.dark.error.fg": "#f7768e",
+    "overlay.dark.ok.fg": "#9ece6a",
+    "selection.bg": "#7aa2f7",
+    "selection.fg": "#1a1b26",
+    "focus.bg": "#e0af68",
+    "focus.fg": "#1a1b26",
+    "hint.bg": "#e0af68",
+    "hint.fg": "#1a1b26",
+    "status.warn": "#e0af68",
+    "status.error": "#f7768e",
+    "status.success": "#9ece6a",
+    "canvas.light": "#1a1b26",
+    "canvas.dark": "#1a1b26",
+    "control.bg": "#292e42",
+    "control.fg": "#c0caf5",
+    "control.checked.bg": "#7aa2f7",
+    "control.checked.fg": "#1a1b26",
+    "control.selected.bg": "#16161e",
+    "control.selected.fg": "#c0caf5",
+    "chrome.progress.bg": "#7aa2f7",
+    "status.header.blue": "#7dcfff",
+    "status.header.green": "#9ece6a",
+    "status.header.red": "#f7768e",
+    "status.header.amber": "#e0af68",
+    "status.header.gray": "#565f89"
+  }
+}</pre>
+  </details>
+</article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2 id="catppuccin-mocha">Catppuccin Mocha</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-catppuccin-mocha">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Catppuccin Mocha theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <pre class="shot-art">..
+. .((
+. . .)
+. ( (
+████╗
+████║
+████╝</pre>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-catppuccin-mocha">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Catppuccin Mocha",
+  "colors": {
+    "page.bg": "#1e1e2e",
+    "page.fg": "#cdd6f4",
+    "page.link.fg": "#89b4fa",
+    "page.muted.fg": "#a6adc8",
+    "page.border": "#313244",
+    "page.code.bg": "#181825",
+    "chrome.header.bg": "#181825",
+    "chrome.header.fg": "#cdd6f4",
+    "chrome.footer.bg": "#181825",
+    "chrome.footer.fg": "#a6adc8",
+    "chrome.button.bg": "#313244",
+    "chrome.tab.from": "#313244",
+    "chrome.tab.to": "#1e1e2e",
+    "chrome.tab.dim.fg": "#6c7086",
+    "chrome.url.bg": "#11111b",
+    "chrome.prompt.bg": "#313244",
+    "chrome.selected.bg": "#cba6f7",
+    "chrome.white": "#1e1e2e",
+    "chrome.gradient.bg": "#313244",
+    "chrome.link.fg": "#89b4fa",
+    "chrome.title.fg": "#f9e2af",
+    "chrome.progress.bg": "#89b4fa",
+    "overlay.bg": "#1e1e2e",
+    "overlay.fg": "#cdd6f4",
+    "overlay.border": "#cba6f7",
+    "overlay.title.fg": "#1e1e2e",
+    "overlay.dim.bg": "#11111b",
+    "overlay.dim.fg": "#6c7086",
+    "overlay.active.bg": "#313244",
+    "overlay.active.fg": "#cdd6f4",
+    "overlay.input.bg": "#181825",
+    "overlay.caret.fg": "#cba6f7",
+    "overlay.info.fg": "#a6adc8",
+    "overlay.warn.fg": "#f9e2af",
+    "overlay.error.fg": "#f38ba8",
+    "overlay.ok.fg": "#a6e3a1",
+    "overlay.dark.bg": "#1e1e2e",
+    "overlay.dark.fg": "#cdd6f4",
+    "overlay.dark.border": "#cba6f7",
+    "overlay.dark.title.fg": "#1e1e2e",
+    "overlay.dark.dim.bg": "#11111b",
+    "overlay.dark.dim.fg": "#6c7086",
+    "overlay.dark.active.bg": "#313244",
+    "overlay.dark.active.fg": "#cdd6f4",
+    "overlay.dark.input.bg": "#181825",
+    "overlay.dark.caret.fg": "#cba6f7",
+    "overlay.dark.info.fg": "#a6adc8",
+    "overlay.dark.warn.fg": "#f9e2af",
+    "overlay.dark.error.fg": "#f38ba8",
+    "overlay.dark.ok.fg": "#a6e3a1",
+    "console.bg": "#11111b",
+    "console.fg": "#cdd6f4",
+    "console.header.bg": "#181825",
+    "console.footer.bg": "#11111b",
+    "console.active.bg": "#cba6f7",
+    "console.active.fg": "#1e1e2e",
+    "console.dim.fg": "#6c7086",
+    "console.match.bg": "#f9e2af",
+    "console.current-match.bg": "#fab387",
+    "console.match.fg": "#1e1e2e",
+    "console.caret.fg": "#1e1e2e",
+    "console.caret.bg": "#cdd6f4",
+    "selection.bg": "#cba6f7",
+    "selection.fg": "#1e1e2e",
+    "focus.bg": "#f9e2af",
+    "focus.fg": "#1e1e2e",
+    "hint.bg": "#f9e2af",
+    "hint.fg": "#1e1e2e",
+    "status.warn": "#f9e2af",
+    "status.error": "#f38ba8",
+    "status.success": "#a6e3a1",
+    "canvas.light": "#1e1e2e",
+    "canvas.dark": "#1e1e2e",
+    "control.bg": "#313244",
+    "control.fg": "#cdd6f4",
+    "control.checked.bg": "#cba6f7",
+    "control.checked.fg": "#1e1e2e",
+    "control.selected.bg": "#181825",
+    "control.selected.fg": "#cdd6f4",
+    "scrollbar.track": "#181825",
+    "scrollbar.thumb": "#cba6f7",
+    "status.header.blue": "#89b4fa",
+    "status.header.green": "#a6e3a1",
+    "status.header.red": "#f38ba8",
+    "status.header.amber": "#f9e2af",
+    "status.header.gray": "#6c7086"
+  },
+  "start": {
+    "align": "center",
+    "fg": "#fab387",
+    "bg": "#1e1e2e",
+    "art": [
+      "..",
+      ". .((",
+      ". . .)",
+      ". ( (",
+      "████╗",
+      "████║",
+      "████╝"
+    ]
+  }
+}</pre>
+  </details>
+</article>
+<article class="theme-card">
+  <div class="theme-card-head">
+    <div>
+      <h2 id="bubblegum-circus">Bubblegum Circus</h2>
+      <div class="theme-meta">mob3 · v1</div>
+    </div>
+    <button class="theme-copy" type="button" data-copy="theme-bubblegum-circus">Copy JSON</button>
+  </div>
+  <div class="theme-shot" aria-label="HTML preview of the Bubblegum Circus theme">
+    <div class="shot-head">
+      <span class="shot-brand">MOB³</span>
+      <span class="shot-tab shot-tab-active">1:example</span>
+      <span class="shot-tab">2:docs</span>
+    </div>
+    <div class="shot-url">example.test/hello</div>
+    <div class="shot-page">
+      <div class="shot-title">Hello from MOB³</div>
+      <pre class="shot-art">       ○        ◯        ○
+          ╭───────────╮
+      ◯   │  ◉     ◉  │   ○
+          │     ◡     │
+       ○  ╰───────────╯  ◯
+        ○      ◯      ○</pre>
+      <div class="shot-hint">↑/↓ move · Enter open · Esc close</div>
+    </div>
+    <div class="shot-foot"><span>Ready</span><span class="shot-dim">Graphics:none</span><span class="shot-dim">JavaScript:on</span></div>
+  </div>
+  <details class="theme-json-wrap">
+    <summary>JSON</summary>
+    <pre class="theme-json" id="theme-bubblegum-circus">{
+  "version": 1,
+  "author": "mob3",
+  "name": "Bubblegum Circus",
+  "colors": {
+    "page.bg": "#1a0b2e",
+    "page.fg": "#fff0f7",
+    "page.link.fg": "#00f5d4",
+    "page.muted.fg": "#d0a8e8",
+    "page.border": "#ff5cc8",
+    "page.code.bg": "#2a0d44",
+    "chrome.header.bg": "#ff3fa4",
+    "chrome.header.fg": "#ffffff",
+    "chrome.footer.bg": "#00c2ff",
+    "chrome.footer.fg": "#1a0b2e",
+    "chrome.button.bg": "#ffd166",
+    "chrome.tab.from": "#00c2ff",
+    "chrome.tab.to": "#00a3cc",
+    "chrome.tab.dim.fg": "#1a0b2e",
+    "chrome.url.bg": "#3b0a5e",
+    "chrome.prompt.bg": "#6a1b9a",
+    "chrome.selected.bg": "#ffd166",
+    "chrome.white": "#1a0b2e",
+    "chrome.gradient.bg": "#ff3fa4",
+    "chrome.link.fg": "#00f5d4",
+    "chrome.title.fg": "#ffd166",
+    "chrome.progress.bg": "#00f5d4",
+    "overlay.bg": "#2a0d44",
+    "overlay.fg": "#fff0f7",
+    "overlay.border": "#00f5d4",
+    "overlay.title.fg": "#1a0b2e",
+    "overlay.dim.bg": "#12051f",
+    "overlay.dim.fg": "#b388d9",
+    "overlay.active.bg": "#ff5cc8",
+    "overlay.active.fg": "#1a0b2e",
+    "overlay.input.bg": "#3b0a5e",
+    "overlay.caret.fg": "#ffd166",
+    "overlay.info.fg": "#d0a8e8",
+    "overlay.warn.fg": "#ffd166",
+    "overlay.error.fg": "#ff5c5c",
+    "overlay.ok.fg": "#7cffb2",
+    "overlay.dark.bg": "#2a0d44",
+    "overlay.dark.fg": "#fff0f7",
+    "overlay.dark.border": "#00f5d4",
+    "overlay.dark.title.fg": "#1a0b2e",
+    "overlay.dark.dim.bg": "#12051f",
+    "overlay.dark.dim.fg": "#b388d9",
+    "overlay.dark.active.bg": "#ff5cc8",
+    "overlay.dark.active.fg": "#1a0b2e",
+    "overlay.dark.input.bg": "#3b0a5e",
+    "overlay.dark.caret.fg": "#ffd166",
+    "overlay.dark.info.fg": "#d0a8e8",
+    "overlay.dark.warn.fg": "#ffd166",
+    "overlay.dark.error.fg": "#ff5c5c",
+    "overlay.dark.ok.fg": "#7cffb2",
+    "console.bg": "#12051f",
+    "console.fg": "#fff0f7",
+    "console.header.bg": "#5a0b7a",
+    "console.footer.bg": "#2a0d44",
+    "console.active.bg": "#00f5d4",
+    "console.active.fg": "#1a0b2e",
+    "console.dim.fg": "#b388d9",
+    "console.match.bg": "#ff5cc8",
+    "console.current-match.bg": "#ffd166",
+    "console.match.fg": "#1a0b2e",
+    "console.caret.fg": "#1a0b2e",
+    "console.caret.bg": "#ffd166",
+    "selection.bg": "#ffd166",
+    "selection.fg": "#1a0b2e",
+    "focus.bg": "#00f5d4",
+    "focus.fg": "#1a0b2e",
+    "hint.bg": "#ffd166",
+    "hint.fg": "#1a0b2e",
+    "status.warn": "#ffd166",
+    "status.error": "#ff5c5c",
+    "status.success": "#7cffb2",
+    "canvas.light": "#1a0b2e",
+    "canvas.dark": "#1a0b2e",
+    "control.bg": "#3b0a5e",
+    "control.fg": "#fff0f7",
+    "control.checked.bg": "#00f5d4",
+    "control.checked.fg": "#1a0b2e",
+    "control.selected.bg": "#2a0d44",
+    "control.selected.fg": "#fff0f7",
+    "scrollbar.track": "#2a0d44",
+    "scrollbar.thumb": "#ff5cc8",
+    "status.header.blue": "#00c2ff",
+    "status.header.green": "#7cffb2",
+    "status.header.red": "#ff5c5c",
+    "status.header.amber": "#ffd166",
+    "status.header.gray": "#b388d9"
+  },
+  "start": {
+    "align": "center",
+    "fg": "#ffd166",
+    "bg": "#1a0b2e",
+    "art": [
+      "       ○        ◯        ○",
+      "          ╭───────────╮",
+      "      ◯   │  ◉     ◉  │   ○",
+      "          │     ◡     │",
+      "       ○  ╰───────────╯  ◯",
+      "        ○      ◯      ○"
+    ]
+  }
+}</pre>
+  </details>
+</article>
+</div>
+
+<script>
+(function () {
+  var tokenMap = {
+    "--shot-page": "page.bg",
+    "--shot-fg": "page.fg",
+    "--shot-selected-fg": "chrome.white",
+    "--shot-muted": "page.muted.fg",
+    "--shot-line": "page.border",
+    "--shot-head-bg": "chrome.header.bg",
+    "--shot-head-fg": "chrome.header.fg",
+    "--shot-foot-bg": "chrome.footer.bg",
+    "--shot-foot-fg": "chrome.footer.fg",
+    "--shot-url-bg": "chrome.url.bg",
+    "--shot-accent": "chrome.selected.bg",
+    "--shot-title": "chrome.title.fg",
+    "--shot-link": "chrome.link.fg",
+    "--shot-warn": "status.warn",
+    "--shot-error": "status.error",
+    "--shot-ok": "status.success"
+  };
+
+  function fallbackCopy(text, done) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    area.remove();
+    done();
+  }
+
+  function copyText(text, button) {
+    var done = function () {
+      var old = button.textContent;
+      button.textContent = "Copied";
+      setTimeout(function () { button.textContent = old; }, 1200);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  document.querySelectorAll(".theme-card").forEach(function (card) {
+    var source = card.querySelector(".theme-json");
+    if (!source) return;
+    var data;
+    try { data = JSON.parse(source.textContent); } catch (e) { return; }
+    var shot = card.querySelector(".theme-shot");
+    if (shot && data.colors) {
+      Object.keys(tokenMap).forEach(function (name) {
+        var value = data.colors[tokenMap[name]];
+        if (value) shot.style.setProperty(name, value);
+      });
+      if (data.start && data.start.bg) shot.style.setProperty("--shot-art-bg", data.start.bg);
+    }
+    var button = card.querySelector(".theme-copy");
+    if (button) button.addEventListener("click", function () { copyText(source.textContent, button); });
+  });
+})();
+</script>
+
+<h2 id="theme-reference">Theme reference</h2>
+<p>MOB3 keeps its built-in interface colours in a theme document. You can replace
+the palette, add art to the built-in start page, and save the result in your
+opt-in profile.</p>
+<p>Open the Config window with <code>C</code>, choose <code>Theme*</code>, and press <code>Enter</code> or click the
+row. The theme editor is a multiline JSON editor. Press <code>Esc</code> to validate and
+apply it. Invalid JSON keeps the editor open and shows the error.</p>
+<p>Editor keys:</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Ctrl-A</code></td>
+<td>Select the whole document, so the next paste replaces it</td>
+</tr>
+<tr>
+<td><code>Ctrl-R</code></td>
+<td>Restore the built-in default theme</td>
+</tr>
+<tr>
+<td><code>Ctrl-Y</code></td>
+<td>Copy the current JSON through OSC 52</td>
+</tr>
+<tr>
+<td><code>Esc</code></td>
+<td>Validate, apply and return to the Config rows</td>
+</tr>
+<tr>
+<td><code>Ctrl-C</code></td>
+<td>Cancel without applying</td>
+</tr>
+<tr>
+<td>Mouse click</td>
+<td>Place the caret in the text</td>
+</tr>
+<tr>
+<td><code>↑</code>/<code>↓</code>/<code>←</code>/<code>→</code>, <code>Home</code>/<code>End</code>, <code>PgUp</code>/<code>PgDn</code></td>
+<td>Move and scroll the editor</td>
+</tr>
+</tbody></table>
+<p>The theme is saved in the profile like the other starred Config rows. <code>-dump</code>
+and <code>-png</code> never load a profile, so they keep the built-in theme. See the gallery above for ready-to-paste examples.</p>
+<h3>Document shape</h3>
+<pre><code class="language-json">{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;mob3&quot;,
+  &quot;name&quot;: &quot;Example&quot;,
+  &quot;colors&quot;: {
+    &quot;chrome.header.bg&quot;: &quot;#101820&quot;,
+    &quot;chrome.header.fg&quot;: &quot;#e6edf3&quot;,
+    &quot;page.bg&quot;: &quot;#0f141a&quot;,
+    &quot;page.fg&quot;: &quot;#e6edf3&quot;,
+    &quot;page.link.fg&quot;: &quot;#4da3ff&quot;
+  },
+  &quot;start&quot;: {
+    &quot;align&quot;: &quot;center&quot;,
+    &quot;fg&quot;: &quot;#7cc4ff&quot;,
+    &quot;bg&quot;: &quot;#101820&quot;,
+    &quot;art&quot;: [&quot;  /\\  &quot;, &quot; &lt;  &gt; &quot;, &quot;  \\/  &quot;]
+  }
+}
+</code></pre>
+<ul>
+<li><code>version</code> must be <code>1</code>. A missing version means <code>1</code>.</li>
+<li><code>author</code> is optional and defaults to <code>mob3</code>.</li>
+<li><code>name</code> is optional, shown in the editor title and limited to 80 runes.</li>
+<li><code>colors</code> maps stable token names to <code>#rgb</code> or <code>#rrggbb</code> colours.</li>
+<li><code>start</code> is optional. It is described below.</li>
+<li>Missing colour tokens use the built-in default.</li>
+<li>Unknown tokens and unknown top-level fields are ignored, so newer themes can
+carry fields this build does not know.</li>
+<li>An invalid known token rejects the whole document. The previous valid theme
+stays active.</li>
+<li>A document is limited to 64 KiB.</li>
+</ul>
+<p>A partial theme is valid. For example, this only changes the page canvas:</p>
+<pre><code class="language-json">{&quot;version&quot;:1,&quot;colors&quot;:{&quot;page.bg&quot;:&quot;#101820&quot;,&quot;page.fg&quot;:&quot;#e6edf3&quot;}}
+</code></pre>
+<h3>Start-page art</h3>
+<p>When <code>start.art</code> is present, the built-in start-page heading, getting-started
+list and search form are removed. The art is the whole page. To show art with
+your own HTML, set the Home page to a page you control.</p>
+<pre><code class="language-json">&quot;start&quot;: {
+  &quot;align&quot;: &quot;center&quot;,
+  &quot;fg&quot;: &quot;#ffd166&quot;,
+  &quot;bg&quot;: &quot;#1a1320&quot;,
+  &quot;art&quot;: [&quot;  /\\_/\\  &quot;, &quot; ( o.o ) &quot;, &quot;  &gt; ^ &lt;  &quot;]
+}
+</code></pre>
+<p><code>fg</code> colors the art and defaults to the built-in blue. <code>bg</code> sets the art
+background and defaults to transparent, so <code>page.bg</code> shows through. The
+<code>page.bg</code> token still fills the whole page viewport.</p>
+<p><code>align</code> accepts nine positions:</p>
+<ul>
+<li><code>top-left</code>, <code>top</code>, <code>top-right</code></li>
+<li><code>left</code>, <code>center</code>, <code>right</code></li>
+<li><code>bottom-left</code>, <code>bottom</code>, <code>bottom-right</code></li>
+</ul>
+<p><code>top</code>, <code>bottom</code>, <code>left</code> and <code>right</code> are aliases for the matching centered
+position. Vertical placement uses the terminal viewport, so resizing the
+terminal repositions the art.</p>
+<p>Limits and rules:</p>
+<ul>
+<li>at most 32 lines</li>
+<li>at most 200 runes per line</li>
+<li>at most 8 KiB across the art block</li>
+<li>each <code>art</code> entry is one line; embedded newlines are rejected</li>
+<li>terminal controls, bidi characters and zero-width formatting are stripped</li>
+<li>art is plain text, never ANSI</li>
+<li>art keeps its Unicode with <code>-no-unicode</code></li>
+<li>art wider than the terminal is clipped, not wrapped</li>
+<li><code>start.fg</code> sets the art foreground</li>
+<li><code>start.bg</code> sets the art background; omit it to let <code>page.bg</code> show through</li>
+</ul>
+<h3>Ready-to-paste example</h3>
+<p>Open the theme editor, press <code>Ctrl-A</code> and paste the complete theme below.
+Press <code>Esc</code> twice to return to the page.</p>
+<h4>Dark hello example</h4>
+<pre><code class="language-json">{
+  &quot;version&quot;: 1,
+  &quot;author&quot;: &quot;mob3&quot;,
+  &quot;name&quot;: &quot;Night greeting&quot;,
+  &quot;colors&quot;: {
+    &quot;page.bg&quot;: &quot;#0f141a&quot;,
+    &quot;canvas.light&quot;: &quot;#0f141a&quot;,
+    &quot;canvas.dark&quot;: &quot;#0f141a&quot;,
+    &quot;chrome.footer.bg&quot;: &quot;#0f141a&quot;,
+    &quot;chrome.footer.fg&quot;: &quot;#9aa4b2&quot;
+  },
+  &quot;start&quot;: {
+    &quot;align&quot;: &quot;center&quot;,
+    &quot;fg&quot;: &quot;#00ff00&quot;,
+    &quot;art&quot;: [
+      &quot;╭────────────╮&quot;,
+      &quot;│  hello :)  │&quot;,
+      &quot;╰────────────╯&quot;
+    ]
+  }
+}
+</code></pre>
+<h3>Chrome tokens</h3>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>chrome.header.bg</code></td>
+<td>Header background</td>
+</tr>
+<tr>
+<td><code>chrome.header.fg</code></td>
+<td>Header text, buttons and URL text</td>
+</tr>
+<tr>
+<td><code>chrome.footer.bg</code></td>
+<td>Footer background</td>
+</tr>
+<tr>
+<td><code>chrome.footer.fg</code></td>
+<td>Footer text</td>
+</tr>
+<tr>
+<td><code>chrome.button.bg</code></td>
+<td>Header button background</td>
+</tr>
+<tr>
+<td><code>chrome.tab.from</code></td>
+<td>Inactive tab gradient start</td>
+</tr>
+<tr>
+<td><code>chrome.tab.to</code></td>
+<td>Inactive tab gradient end</td>
+</tr>
+<tr>
+<td><code>chrome.tab.dim.fg</code></td>
+<td>Inactive tab text</td>
+</tr>
+<tr>
+<td><code>chrome.url.bg</code></td>
+<td>URL field background</td>
+</tr>
+<tr>
+<td><code>chrome.prompt.bg</code></td>
+<td>Open prompt background</td>
+</tr>
+<tr>
+<td><code>chrome.selected.bg</code></td>
+<td>Selected prompt text and active tab background</td>
+</tr>
+<tr>
+<td><code>chrome.gradient.bg</code></td>
+<td>Header top-row gradient end</td>
+</tr>
+<tr>
+<td><code>chrome.link.fg</code></td>
+<td>Footer links and clickable labels</td>
+</tr>
+<tr>
+<td><code>chrome.title.fg</code></td>
+<td>Page title in the tab bar</td>
+</tr>
+<tr>
+<td><code>chrome.progress.bg</code></td>
+<td>URL field loading progress</td>
+</tr>
+<tr>
+<td><code>chrome.white</code></td>
+<td>Text on selected surfaces: active browser tab and prompt caret</td>
+</tr>
+<tr>
+<td><code>chrome.find.bg</code></td>
+<td>Find bar background</td>
+</tr>
+<tr>
+<td><code>chrome.find.fg</code></td>
+<td>Find bar text</td>
+</tr>
+<tr>
+<td><code>chrome.find.caret.fg</code></td>
+<td>Find bar caret foreground</td>
+</tr>
+<tr>
+<td><code>chrome.find.caret.bg</code></td>
+<td>Find bar caret background</td>
+</tr>
+</tbody></table>
+<h3>Overlay and dialog tokens</h3>
+<p><code>overlay.*</code> applies to Config, Profile, Downloads, History, select, notice,
+prompt, dialog and other modal windows. <code>overlay.dark.*</code> overrides them while
+dark mode is on.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>overlay.bg</code></td>
+<td>Window background</td>
+</tr>
+<tr>
+<td><code>overlay.fg</code></td>
+<td>Window text</td>
+</tr>
+<tr>
+<td><code>overlay.border</code></td>
+<td>Window title, border and close button</td>
+</tr>
+<tr>
+<td><code>overlay.title.fg</code></td>
+<td>Window title text</td>
+</tr>
+<tr>
+<td><code>overlay.dim.bg</code></td>
+<td>Dimmed backdrop</td>
+</tr>
+<tr>
+<td><code>overlay.dim.fg</code></td>
+<td>Dimmed window text</td>
+</tr>
+<tr>
+<td><code>overlay.active.bg</code></td>
+<td>Selected row background</td>
+</tr>
+<tr>
+<td><code>overlay.active.fg</code></td>
+<td>Selected row text</td>
+</tr>
+<tr>
+<td><code>overlay.input.bg</code></td>
+<td>Inline input background</td>
+</tr>
+<tr>
+<td><code>overlay.caret.fg</code></td>
+<td>Inline input caret foreground</td>
+</tr>
+<tr>
+<td><code>overlay.info.fg</code></td>
+<td>Informational text</td>
+</tr>
+<tr>
+<td><code>overlay.warn.fg</code></td>
+<td>Warning text</td>
+</tr>
+<tr>
+<td><code>overlay.error.fg</code></td>
+<td>Error text</td>
+</tr>
+<tr>
+<td><code>overlay.ok.fg</code></td>
+<td>Success text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.bg</code></td>
+<td>Dark-mode window background</td>
+</tr>
+<tr>
+<td><code>overlay.dark.fg</code></td>
+<td>Dark-mode window text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.border</code></td>
+<td>Dark-mode border and title</td>
+</tr>
+<tr>
+<td><code>overlay.dark.title.fg</code></td>
+<td>Dark-mode title text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.dim.bg</code></td>
+<td>Dark-mode backdrop</td>
+</tr>
+<tr>
+<td><code>overlay.dark.dim.fg</code></td>
+<td>Dark-mode dimmed text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.active.bg</code></td>
+<td>Dark-mode selected row</td>
+</tr>
+<tr>
+<td><code>overlay.dark.active.fg</code></td>
+<td>Dark-mode selected row text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.input.bg</code></td>
+<td>Dark-mode inline input</td>
+</tr>
+<tr>
+<td><code>overlay.dark.caret.fg</code></td>
+<td>Dark-mode input caret foreground</td>
+</tr>
+<tr>
+<td><code>overlay.dark.info.fg</code></td>
+<td>Dark-mode informational text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.warn.fg</code></td>
+<td>Dark-mode warning text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.error.fg</code></td>
+<td>Dark-mode error text</td>
+</tr>
+<tr>
+<td><code>overlay.dark.ok.fg</code></td>
+<td>Dark-mode success text</td>
+</tr>
+</tbody></table>
+<h3>Console, hints, status and scrollbar</h3>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>console.bg</code></td>
+<td>Console body background</td>
+</tr>
+<tr>
+<td><code>console.fg</code></td>
+<td>Console text</td>
+</tr>
+<tr>
+<td><code>console.header.bg</code></td>
+<td>Console tab strip background</td>
+</tr>
+<tr>
+<td><code>console.footer.bg</code></td>
+<td>Console input and footer background</td>
+</tr>
+<tr>
+<td><code>console.active.bg</code></td>
+<td>Active console tab background</td>
+</tr>
+<tr>
+<td><code>console.active.fg</code></td>
+<td>Active console tab text</td>
+</tr>
+<tr>
+<td><code>console.dim.fg</code></td>
+<td>Console hints and secondary text</td>
+</tr>
+<tr>
+<td><code>console.match.bg</code></td>
+<td>Console find match</td>
+</tr>
+<tr>
+<td><code>console.current-match.bg</code></td>
+<td>Current console find match</td>
+</tr>
+<tr>
+<td><code>console.match.fg</code></td>
+<td>Console match text</td>
+</tr>
+<tr>
+<td><code>console.caret.fg</code></td>
+<td>Console caret foreground</td>
+</tr>
+<tr>
+<td><code>console.caret.bg</code></td>
+<td>Console caret background</td>
+</tr>
+<tr>
+<td><code>hint.bg</code></td>
+<td>Link-hint label background</td>
+</tr>
+<tr>
+<td><code>hint.fg</code></td>
+<td>Link-hint label text</td>
+</tr>
+<tr>
+<td><code>hint.match.bg</code></td>
+<td>Highlighted hint target</td>
+</tr>
+<tr>
+<td><code>hint.match.fg</code></td>
+<td>Highlighted hint text</td>
+</tr>
+<tr>
+<td><code>scrollbar.track</code></td>
+<td>Page scrollbar track</td>
+</tr>
+<tr>
+<td><code>scrollbar.thumb</code></td>
+<td>Page scrollbar thumb</td>
+</tr>
+<tr>
+<td><code>status.warn</code></td>
+<td>Warning status</td>
+</tr>
+<tr>
+<td><code>status.error</code></td>
+<td>Error status</td>
+</tr>
+<tr>
+<td><code>status.success</code></td>
+<td>Success status</td>
+</tr>
+<tr>
+<td><code>status.header.green</code></td>
+<td>Green header action</td>
+</tr>
+<tr>
+<td><code>status.header.blue</code></td>
+<td>Blue header action</td>
+</tr>
+<tr>
+<td><code>status.header.red</code></td>
+<td>Red header action</td>
+</tr>
+<tr>
+<td><code>status.header.amber</code></td>
+<td>Amber header action</td>
+</tr>
+<tr>
+<td><code>status.header.gray</code></td>
+<td>Gray header action</td>
+</tr>
+<tr>
+<td><code>status.crash.bg</code></td>
+<td>Crashed-tab background</td>
+</tr>
+<tr>
+<td><code>canvas.light</code></td>
+<td>Blank content canvas before a frame</td>
+</tr>
+<tr>
+<td><code>canvas.dark</code></td>
+<td>Blank canvas in dark mode</td>
+</tr>
+</tbody></table>
+<h3>Page and form tokens</h3>
+<p>These set defaults for web pages that do not provide their own colours. Author
+CSS always wins. Built-in <code>about:</code> pages keep the fixed default palette and do
+not follow the theme; start-page art is the exception.</p>
+<table>
+<thead>
+<tr>
+<th>Token</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>page.bg</code></td>
+<td>Page background</td>
+</tr>
+<tr>
+<td><code>page.fg</code></td>
+<td>Page text</td>
+</tr>
+<tr>
+<td><code>page.link.fg</code></td>
+<td>Default link text</td>
+</tr>
+<tr>
+<td><code>page.muted.fg</code></td>
+<td>Secondary text, captions and preformatted text</td>
+</tr>
+<tr>
+<td><code>page.border</code></td>
+<td>Default borders, table rules and horizontal rules</td>
+</tr>
+<tr>
+<td><code>page.code.bg</code></td>
+<td>Inline code and preformatted background</td>
+</tr>
+<tr>
+<td><code>page.table.header.bg</code></td>
+<td>Table header background</td>
+</tr>
+<tr>
+<td><code>page.form.border</code></td>
+<td>Form control border</td>
+</tr>
+<tr>
+<td><code>page.form.bg</code></td>
+<td>Form control background</td>
+</tr>
+<tr>
+<td><code>page.form.fg</code></td>
+<td>Form control text</td>
+</tr>
+<tr>
+<td><code>page.warn.bg</code></td>
+<td>Warning block background</td>
+</tr>
+<tr>
+<td><code>page.warn.border</code></td>
+<td>Warning block border</td>
+</tr>
+<tr>
+<td><code>page.warn.fg</code></td>
+<td>Warning block text</td>
+</tr>
+<tr>
+<td><code>blocked.title.fg</code></td>
+<td>Blocked-page title</td>
+</tr>
+<tr>
+<td><code>blocked.try.bg</code></td>
+<td>Blocked-page retry box background</td>
+</tr>
+<tr>
+<td><code>blocked.try.border</code></td>
+<td>Blocked-page retry box border</td>
+</tr>
+<tr>
+<td><code>pdf.note.fg</code></td>
+<td>PDF viewer note</td>
+</tr>
+<tr>
+<td><code>pdf.page-number.fg</code></td>
+<td>PDF page number</td>
+</tr>
+<tr>
+<td><code>pdf.rule.fg</code></td>
+<td>PDF page separator</td>
+</tr>
+<tr>
+<td><code>selection.bg</code></td>
+<td>Text selection background</td>
+</tr>
+<tr>
+<td><code>selection.fg</code></td>
+<td>Text selection text</td>
+</tr>
+<tr>
+<td><code>page-selection.bg</code></td>
+<td>Selected form/input text background</td>
+</tr>
+<tr>
+<td><code>page-selection.fg</code></td>
+<td>Selected form/input text</td>
+</tr>
+<tr>
+<td><code>caret.bg</code></td>
+<td>Selection caret background</td>
+</tr>
+<tr>
+<td><code>caret.fg</code></td>
+<td>Selection caret text</td>
+</tr>
+<tr>
+<td><code>focus.bg</code></td>
+<td>Focused link background</td>
+</tr>
+<tr>
+<td><code>focus.fg</code></td>
+<td>Focused link text</td>
+</tr>
+<tr>
+<td><code>page.hint.bg</code></td>
+<td>Page hint label background</td>
+</tr>
+<tr>
+<td><code>page.hint.fg</code></td>
+<td>Page hint label text</td>
+</tr>
+<tr>
+<td><code>page.hint.match.bg</code></td>
+<td>Dismiss hint target</td>
+</tr>
+<tr>
+<td><code>page.hint.match.fg</code></td>
+<td>Dismiss hint text</td>
+</tr>
+<tr>
+<td><code>page.find.match.bg</code></td>
+<td>Page find match</td>
+</tr>
+<tr>
+<td><code>page.find.current.bg</code></td>
+<td>Current page find match</td>
+</tr>
+<tr>
+<td><code>page.find.match.fg</code></td>
+<td>Page find match text</td>
+</tr>
+<tr>
+<td><code>image-placeholder.bg</code></td>
+<td>Missing-image label background</td>
+</tr>
+<tr>
+<td><code>background-placeholder.bg</code></td>
+<td>Background-image placeholder</td>
+</tr>
+<tr>
+<td><code>control.bg</code></td>
+<td>Form control surface</td>
+</tr>
+<tr>
+<td><code>control.fg</code></td>
+<td>Form control text</td>
+</tr>
+<tr>
+<td><code>control.disabled.bg</code></td>
+<td>Disabled control background</td>
+</tr>
+<tr>
+<td><code>control.disabled.fg</code></td>
+<td>Disabled control text</td>
+</tr>
+<tr>
+<td><code>control.readonly.bg</code></td>
+<td>Read-only control background</td>
+</tr>
+<tr>
+<td><code>control.readonly.fg</code></td>
+<td>Read-only control text</td>
+</tr>
+<tr>
+<td><code>control.checked.bg</code></td>
+<td>Checked or focused control background</td>
+</tr>
+<tr>
+<td><code>control.checked.fg</code></td>
+<td>Checked or focused control text</td>
+</tr>
+<tr>
+<td><code>control.selected.bg</code></td>
+<td>Selected option background</td>
+</tr>
+<tr>
+<td><code>control.selected.fg</code></td>
+<td>Selected option text</td>
+</tr>
+<tr>
+<td><code>iframe.fg</code></td>
+<td>Reserved iframe label text</td>
+</tr>
+<tr>
+<td><code>iframe.bg</code></td>
+<td>Reserved iframe box and border</td>
+</tr>
+<tr>
+<td><code>page.white</code></td>
+<td>Contrast fallback text on dark surfaces</td>
+</tr>
+</tbody></table>
+<h3>Compatibility</h3>
+<p>The token table is designed to grow without breaking old themes:</p>
+<ul>
+<li>adding a token never changes an existing one</li>
+<li>removing a UI element leaves its old token harmless and ignored</li>
+<li>renaming a token keeps the old name as an alias for at least one schema
+version</li>
+<li>missing tokens always fall back to the built-in default</li>
+<li>an unknown <code>version</code> is rejected rather than guessed</li>
+</ul>
+<p>The editor&#39;s <code>Ctrl-Y</code> always copies a complete document, including tokens you
+did not change. That is the easiest way to start a new theme.</p>
+
+
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li><a href="#gallery">Gallery</a></li><li><a href="#default">Default</a></li><li><a href="#dracula">Dracula</a></li><li><a href="#green-phosphor">Green Phosphor</a></li><li><a href="#gruvbox-dark">Gruvbox Dark</a></li><li><a href="#nord">Nord</a></li><li><a href="#tokyo-night">Tokyo Night</a></li><li><a href="#catppuccin-mocha">Catppuccin Mocha</a></li><li><a href="#bubblegum-circus">Bubblegum Circus</a></li><li><a href="#theme-reference">Theme reference</a></li></ul></nav>
+<p class="edit-page"><a href="https://github.com/mob3net/mob3/edit/main/docs/themes.md">Edit this page on GitHub</a></p>
+</main>
+</div>
+<footer class="site-footer">
+  <p>Copyright (c) 2026 Milos Stojanovic. Licensed under AGPL-3.0-only.</p>
+</footer>
+<script src="../search-index.js"></script>
+<script src="../search.js"></script>
+<script>
+(function () {
+  var theme = document.querySelector(".theme-toggle");
+  if (theme) {
+    theme.addEventListener("click", function () {
+      var root = document.documentElement;
+      var current = root.getAttribute("data-theme");
+      if (!current) {
+        current = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark" : "light";
+      }
+      var next = current === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("mob3-docs-theme", next); } catch (e) {}
+    });
+  }
+  var nav = document.querySelector(".nav-toggle");
+  if (nav) {
+    nav.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      nav.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+})();
+</script>
+</body>
+</html>

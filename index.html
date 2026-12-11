@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en" data-root=".">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131315" media="(prefers-color-scheme: dark)">
+<meta name="description" content="MOB³ is a small terminal web browser written in Go. It renders HTML, a practical CSS subset and images in 24-bit color.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://mob3.net/">
+<link rel="icon" type="image/png" sizes="512x512" href="./assets/icon-512.png">
+<link rel="manifest" href="./assets/site.webmanifest">
+<meta property="og:site_name" content="MOB³">
+<meta property="og:type" content="website">
+<meta property="og:title" content="MOB³ is a small indie web browser for the terminal">
+<meta property="og:description" content="MOB³ is a small terminal web browser written in Go. It renders HTML, a practical CSS subset and images in 24-bit color.">
+<meta property="og:url" content="https://mob3.net/">
+<meta property="og:locale" content="en">
+<meta property="og:image" content="https://mob3.net/assets/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Screenshot of MOB³ displaying a reference article in a terminal window.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MOB³ is a small indie web browser for the terminal">
+<meta name="twitter:description" content="MOB³ is a small terminal web browser written in Go. It renders HTML, a practical CSS subset and images in 24-bit color.">
+<meta name="twitter:image" content="https://mob3.net/assets/og-image.png">
+<meta name="twitter:image:alt" content="Screenshot of MOB³ displaying a reference article in a terminal window.">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://mob3.net/#website","url":"https://mob3.net/","name":"MOB³","description":"MOB³ is a small terminal web browser written in Go. It renders HTML, a practical CSS subset and images in 24-bit color.","inLanguage":"en"},{"@type":"SoftwareApplication","name":"MOB³","applicationCategory":"DeveloperApplication","applicationSubCategory":"Web browser","operatingSystem":"Linux, macOS","description":"MOB³ is a small terminal web browser written in Go. It renders HTML, a practical CSS subset and images in 24-bit color.","url":"https://mob3.net/","image":"https://mob3.net/assets/og-image.png","downloadUrl":"https://github.com/mob3net/mob3/releases/latest","codeRepository":"https://github.com/mob3net/mob3","license":"https://www.gnu.org/licenses/agpl-3.0.html","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"sameAs":["https://github.com/mob3net/mob3"],"author":{"@type":"Person","name":"Milos Stojanovic"}}]}</script>
+<title>MOB³ is a small indie web browser for the terminal</title>
+<script>
+try {
+  var saved = localStorage.getItem("mob3-docs-theme");
+  if (saved === "light" || saved === "dark") {
+    document.documentElement.setAttribute("data-theme", saved);
+  }
+} catch (e) {}
+</script>
+<style>
+  :root {
+    --primary: #64748b;
+    --primary-dark: #334155;
+    --primary-light: #eef2f6;
+    --fg: #1d1d1f;
+    --muted: #6b6b70;
+    --line: #e3e3e6;
+    --bg: #f5f5f5;
+    --surface: #fff;
+    --code-bg: #f7f7f8;
+    --max-width: 72rem;
+    --article: 60rem;
+    --sidebar: 17rem;
+    --radius: 8px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+  body {
+    margin: 0;
+    background: var(--surface);
+    color: var(--fg);
+    font: 16px/1.65 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--primary-dark); }
+  a:hover { color: var(--primary); }
+  strong { font-weight: 700; }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .skip {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    padding: .6rem 1rem;
+    background: var(--primary);
+    color: #fff;
+    z-index: 30;
+  }
+  .skip:focus { left: 0; }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: .6rem 1.25rem;
+  }
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    min-width: 0;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    color: var(--fg);
+    text-decoration: none;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 1.15rem;
+    letter-spacing: .01em;
+  }
+  .brand:hover { color: var(--primary-dark); }
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: .1rem;
+    margin-right: .25rem;
+  }
+  .site-nav a {
+    padding: .35rem .6rem;
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: .92rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .site-nav a:hover {
+    color: var(--fg);
+    background: var(--bg);
+  }
+  .search-wrap {
+    position: relative;
+    width: min(15rem, 30vw);
+    min-width: 8rem;
+  }
+  .search { display: block; }
+  .search input {
+    width: 100%;
+    padding: .35rem .65rem;
+    font: inherit;
+    font-size: 16px;
+    color: var(--fg);
+    background: var(--bg);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+  }
+  .search input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: var(--surface);
+  }
+  .header-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+  }
+  .search-results {
+    position: absolute;
+    top: calc(100% + .4rem);
+    right: 0;
+    z-index: 40;
+    width: min(30rem, calc(100vw - 2rem));
+    max-height: 60vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .12);
+  }
+  .search-results.hidden { display: none; }
+  .search-results a {
+    display: block;
+    padding: .5rem .7rem;
+    text-decoration: none;
+    color: var(--fg);
+  }
+  .search-results a:hover,
+  .search-results a.active { background: var(--primary-light); }
+  .search-results .page { display: block; font-weight: 600; }
+  .search-results .hint {
+    display: block;
+    color: var(--muted);
+    font-size: .82rem;
+    line-height: 1.4;
+  }
+  .search-results .empty {
+    margin: 0;
+    padding: .9rem 1rem;
+    color: var(--muted);
+  }
+  .theme-toggle, .nav-toggle {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 0 .8rem;
+    font: inherit;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .theme-toggle { width: 44px; padding: 0; }
+  .theme-toggle:hover, .nav-toggle:hover {
+    color: var(--fg);
+    border-color: var(--primary);
+  }
+  .theme-toggle svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .theme-toggle .icon-sun, .theme-toggle .icon-moon { display: none; }
+  :root:not([data-theme="dark"]) .theme-toggle .icon-moon { display: block; }
+  :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+  .nav-toggle { display: none; font-size: .9rem; }
+
+  .docs-layout {
+    display: flex;
+    align-items: flex-start;
+    max-width: var(--max-width);
+    margin: 0 auto;
+  }
+  #sidebar {
+    position: sticky;
+    top: 3.6rem;
+    flex: 0 0 var(--sidebar);
+    width: var(--sidebar);
+    max-height: calc(100vh - 3.6rem);
+    overflow-y: auto;
+    padding: 1.5rem 1rem 3rem;
+    border-right: 1px solid var(--line);
+  }
+  #sidebar h2 {
+    margin: 0 0 .5rem;
+    padding: 0 .6rem;
+    border: 0;
+    font-size: .78rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #sidebar ul { margin: 0; padding: 0; list-style: none; }
+  #sidebar a {
+    display: block;
+    padding: .35rem .6rem;
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: .92rem;
+    text-decoration: none;
+  }
+  #sidebar a:hover { background: var(--bg); color: var(--fg); }
+  #sidebar a.active { color: var(--primary-dark); background: var(--primary-light); }
+
+  .content {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: var(--article);
+    padding: 2rem 2.5rem 4rem;
+  }
+  body:not(.docs-page) .content {
+    margin: 0 auto;
+  }
+
+  h1 { margin: 0 0 1.2rem; font-size: 2rem; line-height: 1.25; }
+  h2 {
+    margin: 2.4rem 0 .8rem;
+    padding-bottom: .3rem;
+    font-size: 1.35rem;
+    border-bottom: 1px solid var(--line);
+  }
+  h3 { margin: 1.8rem 0 .5rem; font-size: 1.1rem; }
+  h4 { margin: 1.4rem 0 .4rem; font-size: 1rem; }
+  p, ul, ol, table, pre, blockquote { margin: 0 0 1rem; }
+  li > ul, li > ol { margin: .2rem 0 .4rem; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 2.2rem 0; }
+  blockquote {
+    margin: 1.2rem 0;
+    padding: .2rem 1rem;
+    border-left: 3px solid var(--primary);
+    background: var(--code-bg);
+    color: var(--fg);
+  }
+  blockquote > p:last-child { margin-bottom: 0; }
+  img { max-width: 100%; height: auto; }
+
+  .content div[align="center"] { text-align: center; margin-bottom: 1rem; }
+  .content div[align="center"] img {
+    display: inline-block;
+    width: 32%;
+    margin: 0;
+    vertical-align: top;
+  }
+
+  code {
+    padding: .1em .35em;
+    background: var(--code-bg);
+    border-radius: 4px;
+    font: .9em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  pre {
+    padding: 1rem 1.1rem;
+    overflow-x: auto;
+    background: var(--code-bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: .88rem;
+    line-height: 1.55;
+  }
+  pre code { padding: 0; background: none; font-size: inherit; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .94rem;
+    display: block;
+    overflow-x: auto;
+  }
+  th, td {
+    padding: .5rem .75rem;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  th { font-weight: 600; border-bottom-width: 2px; }
+  tbody tr:hover { background: var(--bg); }
+
+  .toc {
+    margin: 3rem 0 0;
+    padding: 1rem 1.2rem;
+    background: var(--code-bg);
+    border-radius: var(--radius);
+    font-size: .92rem;
+  }
+  .toc-title { margin: 0 0 .4rem; font-weight: 600; }
+  .toc ul { margin: 0; padding-left: 1.1rem; }
+  .toc a { color: var(--muted); text-decoration: none; }
+  .toc a:hover { color: var(--primary-dark); text-decoration: underline; }
+
+  .edit-page {
+    margin: 2.5rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    font-size: .92rem;
+  }
+  .edit-page a { color: var(--muted); }
+  .edit-page a:hover { color: var(--primary-dark); }
+
+  .site-footer {
+    max-width: var(--max-width);
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 3rem;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: .9rem;
+  }
+  .site-footer p { margin: 0; }
+
+  @media (max-width: 860px) {
+    .nav-toggle { display: block; }
+    body:not(.docs-page) .nav-toggle { display: none; }
+    .docs-layout { display: block; }
+    #sidebar {
+      position: static;
+      display: none;
+      width: auto;
+      max-height: none;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      padding: .5rem .75rem 1rem;
+    }
+    body.nav-open #sidebar { display: block; }
+    .content { max-width: none; padding: 1.5rem 1.1rem 3rem; }
+    h1 { font-size: 1.6rem; }
+    .header-inner {
+      gap: .5rem;
+      padding: .45rem .8rem;
+    }
+    .header-left { min-width: 0; }
+    .header-actions {
+      gap: .25rem;
+      min-width: 0;
+    }
+    /* The search box is desktop-only: the phone header must stay on one line. */
+    .search-wrap { display: none; }
+    .site-nav { gap: 0; margin-right: 0; }
+    .site-nav a {
+      padding: .3rem .4rem;
+      font-size: .88rem;
+    }
+    .theme-toggle, .nav-toggle { min-height: 38px; }
+    .theme-toggle { width: 38px; }
+    .nav-toggle {
+      padding: 0 .5rem;
+      font-size: .88rem;
+    }
+  }
+
+  @media (max-width: 400px) {
+    .header-inner { gap: .35rem; padding: .45rem .55rem; }
+    .brand { font-size: 1.02rem; }
+    .site-nav a { padding: .28rem .22rem; font-size: .8rem; }
+    .site-nav a[href^="mailto:"] { display: none; }
+    .theme-toggle { width: 34px; min-height: 34px; }
+    .nav-toggle { min-height: 34px; padding: 0 .4rem; font-size: .8rem; }
+  }
+  @media (max-width: 345px) {
+    .header-inner { gap: .25rem; padding: .4rem .4rem; }
+    .brand { font-size: .95rem; }
+    .site-nav a { padding: .25rem .18rem; font-size: .74rem; }
+    .theme-toggle { width: 30px; min-height: 30px; }
+    .nav-toggle { min-height: 30px; padding: 0 .3rem; font-size: .74rem; }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --primary: #94a3b8;
+      --primary-dark: #cbd5e1;
+      --primary-light: #1e293b;
+      --fg: #e6e6e8;
+      --muted: #9a9aa0;
+      --line: #2c2c30;
+      --bg: #1a1a1c;
+      --surface: #131315;
+      --code-bg: #1d1d20;
+    }
+  }
+  :root[data-theme="dark"] {
+    --primary: #94a3b8;
+    --primary-dark: #cbd5e1;
+    --primary-light: #1e293b;
+    --fg: #e6e6e8;
+    --muted: #9a9aa0;
+    --line: #2c2c30;
+    --bg: #1a1a1c;
+    --surface: #131315;
+    --code-bg: #1d1d20;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+    :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+  }
+</style>
+</head>
+<body class="">
+<a class="skip" href="#content">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <a class="brand" href="./index.html">MOB³</a>
+    </div>
+    <div class="header-actions">
+      <nav class="site-nav" aria-label="Project">
+        <a href="./docs/">Docs</a>
+        <a href="https://github.com/mob3net/mob3">GitHub</a>
+        <a href="https://github.com/mob3net/mob3/releases/latest">Releases</a>
+        <a href="./docs/themes.html">Themes</a>
+        <a href="mailto:info@mob3.net">Contact</a>
+      </nav>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="sidebar">Menu</button>
+      <div class="search-wrap">
+        <label class="search">
+          <span class="visually-hidden">Search the documentation</span>
+          <input id="search" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="search-results hidden" id="search-results" role="listbox" aria-label="Search results"></div>
+      </div>
+      <button class="theme-toggle" type="button" aria-label="Switch theme" title="Switch between light and dark">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <circle cx="12" cy="12" r="4.2"></circle>
+          <path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M18.6 5.4l-1.9 1.9M7.3 16.7l-1.9 1.9"></path>
+        </svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.7 8.7 0 1 0 11.1 11.1z"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+
+<main class="content" id="content">
+<p align="center">
+  <img width="720" alt="Animated demo: searching DuckDuckGo for Vim, following the Vim (text editor) Wikipedia article with link hints, scrolling, jumping to a find match, then switching to dark mode" src="docs/screenshots/mob3-animation.gif" />
+</p>
+
+<h1>MOB³ is a small indie web browser for the terminal</h1>
+<p>MOB3 is a lightweight terminal web browser with a built-in HTML rendering engine, JavaScript runtime, ANSI renderer and inline image support. It brings Vim-style interaction, mouse controls and browser-like navigation together with headless MCP support for scripts and AI agents.</p>
+<p>The design goal is most of the features people actually use, with a fraction of the CPU and memory a mainstream browser needs: a small static binary, fast startup and pages that stay lightweight.</p>
+<p>Project page: <a href="https://mob3.net">mob3.net</a></p>
+<p>GitHub: <a href="https://github.com/mob3net/mob3">github.com/mob3net/mob3</a></p>
+<h2 id="documentation">Documentation</h2>
+<ul>
+<li><a href="https://mob3.net/docs/index.html">Documentation index</a></li>
+<li><a href="https://mob3.net/docs/use-cases.html">Use cases</a> — developers, AI agents, terminal users and automation</li>
+<li><a href="https://mob3.net/docs/architecture.html">Architecture</a> — process model, package boundaries and design tradeoffs</li>
+<li><a href="https://mob3.net/docs/install.html">Install</a> — releases, Docker and source builds</li>
+<li><a href="https://mob3.net/docs/cli.html">Command line</a> — every flag, default and limit</li>
+<li><a href="https://mob3.net/docs/keys.html">Keyboard and mouse</a> — defaults and JSON overrides</li>
+<li><a href="https://mob3.net/docs/themes.html">Themes</a> — ready-to-paste themes and the full theme document reference</li>
+<li><a href="https://mob3.net/docs/automation.html">Automation with MCP</a> — headless control for scripts and AI tools</li>
+<li><a href="https://mob3.net/docs/sites.html">Site support</a> — what works well, the rough edges and what is not supported</li>
+<li><a href="https://mob3.net/docs/security.html">Security and privacy</a> and <a href="https://mob3.net/docs/development.html">development</a></li>
+</ul>
+<h2 id="try-it-with-docker">Try it with Docker:</h2>
+<pre><code>docker run --rm -it ghcr.io/mob3net/mob3 -graphics blocks
+</code></pre>
+<p>The container starts with <code>-graphics blocks</code> because <code>docker run</code> does not pass the host terminal&#39;s identity variables (<code>TERM_PROGRAM</code>, <code>KITTY_WINDOW_ID</code> and similar), so MOB3 cannot detect a kitty, iTerm2 or sixel terminal from inside the container and half-block art is the only mode it can offer.</p>
+<h2 id="download-and-install">Download and install</h2>
+<p><a href="https://github.com/mob3net/mob3/releases/latest">Download the latest release</a> from GitHub Releases.</p>
+<p>Release archives cover Linux (<code>386</code>, <code>amd64</code>, <code>armv6</code>, <code>armv7</code>, <code>arm64</code>) and macOS (<code>amd64</code>, <code>arm64</code>). Choose the archive for your OS and architecture, for example <code>mob3_vX.Y.Z_linux_amd64.tar.gz</code>. Each archive contains the static <code>mob3</code> binary. macOS archives are unsigned: on first launch, allow the binary in System Settings → Privacy &amp; Security, or right-click it and choose Open.</p>
+<p>Example:</p>
+<pre><code>tar -xzf mob3_vX.Y.Z_linux_amd64.tar.gz
+sudo install -m 0755 mob3 /usr/local/bin/mob3
+mob3 -version
+</code></pre>
+<p>Or run it directly with Go 1.27 or newer:</p>
+<pre><code>go run github.com/mob3net/mob3/v7/cmd/mob3@latest
+</code></pre>
+<p>See <a href="https://mob3.net/docs/install.html">install</a> for <code>go install</code>, Docker and source builds.</p>
+<h2 id="screenshots">Screenshots</h2>
+<div align="center">
+<a href="docs/screenshots/help.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/help.png" alt="MOB3 help page listing command-line flags" /></a>
+<a href="docs/screenshots/console-storage.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/console-storage.png" alt="JavaScript console showing the Storage tab" /></a>
+<a href="docs/screenshots/help-dialogs.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/help-dialogs.png" alt="Help page with an alert dialog" /></a>
+<br />
+<a href="docs/screenshots/hacker-news.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/hacker-news.png" alt="Hacker News rendered in MOB3 /></a>
+<a href="docs/screenshots/debian.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/debian.png" alt="Bits from Debian blog rendered in MOB3 /></a>
+<a href="docs/screenshots/opensource.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/opensource.png" alt="opensource.com rendered with images in MOB3 /></a>
+<br />
+<a href="docs/screenshots/universe-today-narrow.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/universe-today-narrow.png" alt="Universe Today article in a narrow terminal" /></a>
+<a href="docs/screenshots/universe-today.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/universe-today.png" alt="Universe Today article in a wide terminal" /></a>
+<a href="docs/screenshots/reader-mode.png" target="_blank" rel="noopener"><img width="32%" src="docs/screenshots/reader-mode.png" alt="Universe Today article in reader mode" /></a>
+</div>
+
+<h2 id="show-your-support">Show your support</h2>
+<p>If MOB3 has been useful to you, please consider <a href="https://github.com/mob3net/mob3">giving the project a star on GitHub</a>. It helps others discover it and supports the continued development of the project.</p>
+<h2 id="what-to-expect">What to expect</h2>
+<p>MOB3 is a content browser, not a full browser engine. It is happiest with text-focused pages and gets rough on modern JavaScript-heavy apps. See <a href="https://mob3.net/docs/sites.html">site support</a> for the full list of what works well, the rough edges and what is not supported.</p>
+<p>A few sites behave in ways worth knowing before you try them:</p>
+<ul>
+<li>Google search only works when you are already signed in to Google. Signed out, Google serves an anti-bot block instead of results.</li>
+<li>YouTube does not work. Even if a page rendered, MOB3 has no video or audio playback.</li>
+<li>Reddit and old.reddit.com use the same JavaScript-based login form, which MOB3 cannot render because it doesn&#39;t yet support async generators.</li>
+</ul>
+<h2 id="using-command-line-options">Using command line options</h2>
+<p>Start reading Wikipedia in dark mode:</p>
+<pre><code>mob3 -dark -reader &#39;https://en.wikipedia.org/wiki/Vim_(text_editor)&#39;
+</code></pre>
+<p>See all available options with -h flag. Every flag and default is listed in the <a href="https://mob3.net/docs/cli.html">command-line reference</a>.</p>
+<p>Profiles are opt-in. <code>-profile PATH</code> opens an existing profile; without the flag MOB3 uses the standard location when a profile is already there. The <code>Profile</code> header action (P underlined; blue when active and unprotected, green when unlocked, red when locked, gray when unused) or <code>P</code> opens the profile window, where you can create a profile, save now, clear history, cookies or storage, delete the profile, and set or change a password. A profile saves history, bookmarks, open tabs, settings, a custom theme, key bindings, cookies and <code>localStorage</code> in one file; <code>sessionStorage</code> and caches stay in memory. Without one, MOB3 writes nothing; the password prompt names the profile file, and Esc runs the session without a profile. If another MOB3 holds the lock, startup names the lock file and asks whether to continue; Enter runs without saving and Esc quits. A profile with cookies keeps logins across restarts, so treat it as a credential store and enable full-disk encryption. See <a href="https://mob3.net/docs/security.html#persistence-opt-in">security</a>.</p>
+<p>Capture a PNG screenshot:</p>
+<pre><code class="language-sh">mob3 -png -width 120 bbc.com/news &gt; bbc.png
+</code></pre>
+<h2 id="automation-mcp">Automation (MCP)</h2>
+<p><code>mob3 -mcp</code> runs a headless browser as a Model Context Protocol server over stdin/stdout. It accepts an optional starting URL and fixed <code>-width</code>:</p>
+<pre><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;mob3&quot;: {
+      &quot;command&quot;: &quot;/path/to/mob3&quot;,
+      &quot;args&quot;: [&quot;-mcp&quot;, &quot;-width&quot;, &quot;100&quot;, &quot;about:home&quot;]
+    }
+  }
+}
+</code></pre>
+<p>MOB3 MCP is a compact, text-first browser over stdio for agents: navigate, read paged page text, inspect links and forms, drive JavaScript pages, manage cookies, and diagnose failures without a GUI.</p>
+<p>Tools: <code>navigate</code>, <code>snapshot</code>, <code>status</code>, <code>links</code>, <code>form</code>, <code>fill</code>, <code>select</code>, <code>toggle</code>, <code>submit</code>, <code>click</code> (link number, CSS selector or <code>x</code>/<code>y</code>), <code>type</code>, <code>press</code>, <code>wait</code>, <code>wait_for</code>, <code>scroll</code>, <code>resize</code>, <code>back</code>, <code>forward</code>, <code>reload</code>, <code>restart</code>, <code>clear_site_data</code>, <code>set_cookie</code>, <code>cookies</code>, <code>settings</code>, <code>evaluate</code>, <code>history</code>, <code>screenshot</code>, <code>requests</code>, <code>request</code>, <code>logs</code>, <code>source</code> and <code>save_profile</code>. <code>snapshot</code> returns the page text, paged with <code>offset</code>/<code>rows</code> for long pages; <code>links</code> and <code>form</code> page through the full link and control lists with selectors. <code>screenshot</code> returns a PNG of the terminal-cell raster, not a browser pixel capture, and needs an image-capable MCP client. <code>snapshot</code> is text only: it has no colors, ANSI escapes or image pixels.</p>
+<p>The server is local and unauthenticated, and sessions are memory-only by default. <code>-mcp -profile PATH</code> can load cookies and <code>localStorage</code> from an explicit, unprotected automation profile; <code>save_profile</code> writes those sections back on demand, <code>clear_site_data</code> clears only the current site&#39;s cookies, storage and cached resources, <code>set_cookie</code> seeds one cookie, including HttpOnly cookies, before navigation, <code>cookies</code> reads the cookies applying to a URL, and <code>settings</code> changes the User-Agent, image mode, blocked-page handling or layout budget at runtime. Cookie tools can expose session credentials, so connect only trusted MCP clients. The MCP server never probes or uses the default profile, rejects protected profiles, and does not save on exit. Do not expose it as a network service. See the <a href="https://mob3.net/docs/automation.html">full MCP reference</a> for the protocol, snapshot format, tool details, and setup instructions for OpenCode, Claude Code, Cursor and Claude Desktop.</p>
+<h2 id="development">Development</h2>
+<p>Build from source and start browsing:</p>
+<pre><code>make
+./bin/mob3 https://example.com
+</code></pre>
+<p>Requires Go 1.27 or newer. Interactive mode runs on Linux and macOS terminals; Windows users can run it under WSL. When stdin/stdout are not a terminal, MOB3 automatically falls back to dump mode.</p>
+<p>Press <code>?</code> inside the app for keys, mouse and forms help. Run <code>mob3 -h</code> for the full list of command-line flags. <code>mob3 -version</code> prints the embedded version.</p>
+<h2 id="why-go-not-rust-for-now">Why Go, not Rust (for now)</h2>
+<p>Both languages fit MOB3; Go is the pragmatic choice for the current scope. Its standard library gives us pure-Go TLS, HTTP and crypto, so the static binary stays C-free and the vendored dependency set stays small and easy to audit. Rust is equally capable, but its TLS stack commonly brings in C/assembly (ring or aws-lc) and a larger crate graph with build scripts and transitive dependencies, which increases the supply-chain and audit surface around untrusted network input. Go also keeps the glue-heavy browser work simple, and since it is already memory-safe, the security wins come from sandboxing the engine and bounding parsers rather than from the language.</p>
+<p>We may replace the engine with Rust later. It is the most self-contained, parser- and memory-sensitive part, and Rust is a strong fit there. The protocol seam keeps that option open; a Rust engine would sit behind the same boundary and keep the same sandbox and resource limits.</p>
+<h2 id="contributing">Contributing</h2>
+<p>Contributions are welcome. Every pull request must include the broad license-grant CLA statement described in <a href="https://github.com/mob3net/mob3/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>; it keeps MOB3 available under both AGPL-3.0-only and a commercial license. The PR workflow checks the statement. The CI workflow runs formatting, vet and tests, and a separate nightly workflow runs a vulnerability scan.</p>
+<h2 id="license">License</h2>
+<p>MOB3 is licensed under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). Copyright (c) 2026 Milos Stojanovic. See <a href="https://github.com/mob3net/mob3/blob/main/LICENSE">LICENSE</a>.</p>
+<p>A separate commercial license is available on request for use without the AGPL&#39;s source-disclosure requirements.</p>
+<p>MOB3 is provided “as is”, without warranty of any kind. It is not a security boundary; see <a href="https://mob3.net/docs/security.html">Security and privacy</a>.</p>
+<p>Third-party module licenses are listed in <a href="https://github.com/mob3net/mob3/blob/main/THIRD_PARTY_NOTICES">THIRD_PARTY_NOTICES</a>.</p>
+
+
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li><a href="#documentation">Documentation</a></li><li><a href="#try-it-with-docker">Try it with Docker:</a></li><li><a href="#download-and-install">Download and install</a></li><li><a href="#screenshots">Screenshots</a></li><li><a href="#show-your-support">Show your support</a></li><li><a href="#what-to-expect">What to expect</a></li><li><a href="#using-command-line-options">Using command line options</a></li><li><a href="#automation-mcp">Automation (MCP)</a></li><li><a href="#development">Development</a></li><li><a href="#why-go-not-rust-for-now">Why Go, not Rust (for now)</a></li><li><a href="#contributing">Contributing</a></li><li><a href="#license">License</a></li></ul></nav>
+
+</main>
+
+<footer class="site-footer">
+  <p>Copyright (c) 2026 Milos Stojanovic. Licensed under AGPL-3.0-only.</p>
+</footer>
+<script src="./search-index.js"></script>
+<script src="./search.js"></script>
+<script>
+(function () {
+  var theme = document.querySelector(".theme-toggle");
+  if (theme) {
+    theme.addEventListener("click", function () {
+      var root = document.documentElement;
+      var current = root.getAttribute("data-theme");
+      if (!current) {
+        current = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark" : "light";
+      }
+      var next = current === "dark" ? "light" : "dark";
+      root.setAttribute("data-theme", next);
+      try { localStorage.setItem("mob3-docs-theme", next); } catch (e) {}
+    });
+  }
+  var nav = document.querySelector(".nav-toggle");
+  if (nav) {
+    nav.addEventListener("click", function () {
+      var open = document.body.classList.toggle("nav-open");
+      nav.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+})();
+</script>
+</body>
+</html>
