@@ -23,6 +23,7 @@ type (
 		attr                   []xml.Attr // Stored for some tags
 		text                   string     // Text accumulates here
 		textPath               *textPath  // Set by a <textPath> ancestor
+		textArea               *textArea  // Set by a <textArea> ancestor
 		inGrad, inDefs, inText bool
 		// savedViewBox holds the ViewBox a nested <svg> element replaced,
 		// restored when the element's state is popped, so the parent's
@@ -30,6 +31,16 @@ type (
 		// function sets it.
 		savedViewBox    struct{ X, Y, W, H float64 }
 		hasSavedViewBox bool
+	}
+
+	// textArea holds the layout box of a <textArea> element. A width or height
+	// that is auto leaves the corresponding flag clear.
+	textArea struct {
+		x, y, width, height float64
+		hasWidth, hasHeight bool
+		align               string
+		// lineHeight is a multiple of the font-size; 1.2 is the default.
+		lineHeight float64
 	}
 
 	// textPath holds the geometry and layout attributes of a <textPath> element.
@@ -46,13 +57,26 @@ type (
 		Attrs   []xml.Attr
 	}
 
+	// glyphPlacement is one glyph drawn by text layout: the font and glyph it
+	// came from and the matrix that places its outline.
+	glyphPlacement struct {
+		fontIndex int
+		name      string
+		m         rasterx.Matrix2D
+	}
+
 	// IconCursor is used while parsing SVG files.
 	IconCursor struct {
 		PathCursor
-		icon         *SvgIcon
-		states       []state
-		grad         *rasterx.Gradient
-		fonts        []Ttx
+		icon   *SvgIcon
+		states []state
+		grad   *rasterx.Gradient
+		fonts  []Ttx
+		// tinyFont tracks the <tiny-font> being parsed, if any.
+		tinyFont *tinyFontBuilder
+		// usedRunes records the runes each font rendered, keyed by font index,
+		// so TinyFontSVG can emit only the glyphs an SVG used.
+		usedRunes    map[int]map[rune]bool
 		textX, textY float64 // current text pen position
 		currentDef   []definition
 		// activeUses is the set of href ids whose <use> expansion is in progress.
@@ -65,6 +89,10 @@ type (
 		// processed, so a later <svg> element is a nested viewport rather
 		// than another root.
 		rootSvgSeen bool
+		// recordGlyphs makes text layout record each glyph placement in
+		// glyphs instead of merging the glyph outlines into one path.
+		recordGlyphs bool
+		glyphs       []glyphPlacement
 	}
 )
 
@@ -488,4 +516,53 @@ func (c *IconCursor) returnError(errMsg string) bool {
 	}
 
 	return false
+}
+
+func (cursor *IconCursor) readToken(t xml.Token) error {
+	var err error
+	state := cursor.states[len(cursor.states)-1]
+	// Inspect the type of the XML token
+	switch se := t.(type) {
+	case xml.StartElement:
+		// Reads all recognized style attributes from the start element
+		// and places it on top of the styleStack
+		err = cursor.PushState(se.Name.Local, se.Attr)
+		if err != nil {
+			return err
+		}
+		return cursor.readStartElement(se)
+	case xml.EndElement:
+		switch se.Name.Local {
+		case "g":
+			if state.inDefs {
+				cursor.currentDef = append(cursor.currentDef, definition{
+					Tag: "endg",
+				})
+			}
+		case "title":
+			cursor.icon.Titles = append(cursor.icon.Titles, state.text)
+		case "desc":
+			cursor.icon.Descriptions = append(cursor.icon.Descriptions, state.text)
+		case "style":
+			cursor.icon.classes, err = parseClasses(state.text)
+			if err != nil {
+				return err
+			}
+		case "text", "tspan", "textPath", "textArea":
+			err = cursor.writeText(&cursor.states[len(cursor.states)-1])
+			if err != nil {
+				return err
+			}
+		case "defs":
+			if len(cursor.currentDef) > 0 {
+				cursor.icon.Defs[cursor.currentDef[0].ID] = cursor.currentDef
+				cursor.currentDef = make([]definition, 0)
+			}
+		}
+		// pop state
+		cursor.popState()
+	case xml.CharData:
+		cursor.states[len(cursor.states)-1].text += string(se)
+	}
+	return nil
 }

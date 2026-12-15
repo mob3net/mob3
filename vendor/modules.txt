@@ -7,10 +7,10 @@ github.com/dlclark/regexp2/v2/syntax
 ## explicit
 github.com/go-sourcemap/sourcemap
 github.com/go-sourcemap/sourcemap/internal/base64vlq
-# github.com/google/pprof v0.0.0-20230207041349-798e818bf904
-## explicit; go 1.19
+# github.com/google/pprof v0.0.0-20261213200306-ca7c90aa472b
+## explicit; go 1.26.0
 github.com/google/pprof/profile
-# github.com/grafana/sobek v0.0.0-20261210140523-c6722e49b5a5
+# github.com/grafana/sobek v0.0.0-20261214135830-32fe722227d3
 ## explicit; go 1.26.0
 github.com/grafana/sobek
 github.com/grafana/sobek/ast
@@ -20,13 +20,13 @@ github.com/grafana/sobek/ftoa/internal/fast
 github.com/grafana/sobek/parser
 github.com/grafana/sobek/token
 github.com/grafana/sobek/unistring
-# github.com/srwiley/oksvg v0.0.0-20261208180523-8676191e0c1f
+# github.com/srwiley/oksvg v0.1.0
 ## explicit; go 1.26.0
 github.com/srwiley/oksvg
 # github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592
 ## explicit; go 1.17
 github.com/srwiley/rasterx
-# golang.org/x/crypto/x509roots/fallback v0.0.0-20261204221139-988db5b9fb6e
+# golang.org/x/crypto/x509roots/fallback v0.0.0-20261215124029-e051483b303a
 ## explicit; go 1.26.0
 golang.org/x/crypto/x509roots/fallback
 golang.org/x/crypto/x509roots/fallback/bundle

@@ -25,6 +25,24 @@ const (
 	sideRight     = "right"
 	methodStretch = "stretch"
 	adjustGlyphs  = "spacingandglyphs"
+
+	// textAreaBreak marks a forced line break recorded by <tbreak>. XML text
+	// cannot contain a NUL — not even as a character reference — so the
+	// sentinel cannot collide with document content.
+	textAreaBreak = "\x00"
+
+	// xmlSpaceNS is the namespace encoding/xml expands the predefined "xml"
+	// prefix to, so xml:space attributes arrive under either form.
+	xmlSpaceNS = "http://www.w3.org/XML/1998/namespace"
+
+	// textArea text-align values. start is the SVG Tiny 1.2 initial value and
+	// resolves to left for left-to-right text, the only direction oksvg lays
+	// out. justify is an extension; the specification does not define it.
+	alignStart   = "start"
+	alignEnd     = "end"
+	alignCenter  = "center"
+	alignRight   = "right"
+	alignJustify = "justify"
 )
 
 // svgFunc defines function interface to use as drawing implementation.
@@ -56,6 +74,8 @@ var (
 		"text":           textF,
 		"tspan":          tSpanF,
 		"textPath":       textPathF,
+		"textArea":       textAreaF,
+		"tbreak":         tbreakF,
 		"linearGradient": linearGradientF,
 		"radialGradient": radialGradientF,
 	}
@@ -400,6 +420,62 @@ var (
 		return nil
 	}
 
+	textAreaF svgFunc = func(c *IconCursor, attrs []xml.Attr) error {
+		st := &c.states[len(c.states)-1]
+		st.inText = true
+		st.attr = attrs
+		vbW, vbH := c.icon.ViewBox.W, c.icon.ViewBox.H
+		ta := &textArea{align: alignStart, lineHeight: 1.2}
+		var err error
+		for _, a := range attrs {
+			switch a.Name.Local {
+			case "x":
+				ta.x, err = resolveLength(a.Value, vbW)
+			case "y":
+				ta.y, err = resolveLength(a.Value, vbH)
+			case "width":
+				if v := strings.TrimSpace(a.Value); v != "auto" {
+					ta.width, err = resolveLength(v, vbW)
+					ta.hasWidth = true
+				}
+			case "height":
+				if v := strings.TrimSpace(a.Value); v != "auto" {
+					ta.height, err = resolveLength(v, vbH)
+					ta.hasHeight = true
+				}
+			case "text-align":
+				ta.align = strings.ToLower(strings.TrimSpace(a.Value))
+			case "line-height":
+				// A bare number is a multiple of the font-size, and a
+				// percentage the same multiple; normal is the 1.2 default.
+				v := strings.ToLower(strings.TrimSpace(a.Value))
+				if v == "" || v == "normal" {
+					break
+				}
+				num, isPercent := cutPercent(v)
+				ta.lineHeight, err = parseFloat(num, 64)
+				if err == nil && isPercent {
+					ta.lineHeight /= 100
+				}
+			}
+			if err != nil {
+				return err
+			}
+		}
+		st.textArea = ta
+		c.textX, c.textY = ta.x, ta.y
+		return nil
+	}
+
+	// tbreak forces a line break in the enclosing text content. The break is
+	// recorded on the parent state, which owns the text being accumulated.
+	tbreakF svgFunc = func(c *IconCursor, attrs []xml.Attr) error {
+		if len(c.states) > 1 {
+			c.states[len(c.states)-2].text += textAreaBreak
+		}
+		return nil
+	}
+
 	defsF svgFunc = func(c *IconCursor, attrs []xml.Attr) error {
 		c.states[len(c.states)-1].inDefs = true
 		return nil
@@ -666,6 +742,10 @@ func (cursor *IconCursor) writeText(st *state) (err error) {
 	kerning := true
 	letterSpacing := 0.0
 	fontSize := 12.0
+	// xml:space="preserve" keeps runs of white space as written; the default
+	// collapses them. A <textArea> always wraps at word boundaries, so it
+	// does not honor the attribute.
+	preserve := false
 	var rotateList, dxList, dyList []float64
 
 	// A letter-spacing percentage resolves against the computed font-size,
@@ -704,6 +784,9 @@ func (cursor *IconCursor) writeText(st *state) (err error) {
 			// A percentage resolves against the computed font-size, not the
 			// viewport; the scale below converts the result to user units.
 			letterSpacing, err = resolveLength(a.Value, fontSize)
+		case "space":
+			preserve = (a.Name.Space == "xml" || a.Name.Space == xmlSpaceNS) &&
+				strings.TrimSpace(a.Value) == "preserve"
 		}
 		if err != nil {
 			return err
@@ -725,7 +808,12 @@ func (cursor *IconCursor) writeText(st *state) (err error) {
 	curStyle := st.style
 	fontIndex := min(curStyle.fontIndex, len(cursor.fonts)-1)
 
-	var allPaths rasterx.Path
+	if st.textArea != nil {
+		cursor.writeTextArea(st, raw, scale, letterSpacing, kerning, fontIndex)
+		cursor.textX, cursor.textY = tx, ty
+		return
+	}
+
 	posX, posY := tx, ty
 
 	if len(dxList) == 0 {
@@ -739,9 +827,10 @@ func (cursor *IconCursor) writeText(st *state) (err error) {
 	}
 
 	if len(raw) > 0 {
-		// Collapse runs of white space, as xml:space="default" requires.
-		text := strings.Join(strings.Fields(raw), " ")
-		if text != "" {
+		text := raw
+		if !preserve {
+			// Collapse runs of white space, as xml:space="default" requires.
+			text = strings.Join(strings.Fields(raw), " ")
 			// A span keeps one boundary space so it stays separated from its
 			// siblings; the text run itself is trimmed at its start. A trailing
 			// space only advances the pen, which is discarded at the run's end.
@@ -751,50 +840,191 @@ func (cursor *IconCursor) writeText(st *state) (err error) {
 			if raw[len(raw)-1] <= ' ' {
 				text += " "
 			}
+		}
+		// A run with nothing to draw skips the glyph loop entirely; a
+		// preserved run of white space still advances the pen.
+		if text != "" {
 			if st.textPath != nil {
 				cursor.writeTextPath(st, text, scale, letterSpacing, kerning, fontIndex)
 				cursor.textX, cursor.textY = posX, posY
 				return
 			}
+			posX, posY = cursor.drawTextRun(st, text, scale, letterSpacing, 0, kerning, fontIndex,
+				posX, posY, dxList, dyList, rotateList, 0)
 		}
-
-		dxIdx, dyIdx, rotateIdx := 0, 0, 0
-		lastGName := ""
-		for i, r := range text {
-			dx := dxList[dxIdx]
-			dy := dyList[dyIdx]
-			rotate := rotateList[rotateIdx]
-
-			if dxIdx < len(dxList)-1 {
-				dxIdx++
-			}
-			if dyIdx < len(dyList)-1 {
-				dyIdx++
-			}
-			if rotateIdx < len(rotateList)-1 {
-				rotateIdx++
-			}
-
-			m := rasterx.Identity.Translate(posX+dx, posY+dy).Rotate(rotate*math.Pi/180).Scale(scale, scale)
-			gname, p, advance := cursor.fonts[fontIndex].RuneToPaths(r, lastGName, m, kerning)
-			lastGName = gname
-
-			if len(p) > 0 {
-				allPaths = append(allPaths, p...)
-			}
-
-			posX += float64(advance.X) / 64 * scale
-			posY += float64(advance.Y) / 64 * scale
-
-			if i < len(text)-1 {
-				posX += letterSpacing
-			}
-		}
-
-		cursor.icon.SVGPaths = append(cursor.icon.SVGPaths, SvgPath{curStyle, allPaths})
 	}
 	cursor.textX, cursor.textY = posX, posY
 	return
+}
+
+// drawTextRun renders text from posX, posY, stepping through the per-glyph dx,
+// dy and rotate lists, and returns the advanced pen position. A positive maxX
+// drops the glyphs that would extend past it. wordSpacing widens every space,
+// which is how a justified line is stretched.
+func (cursor *IconCursor) drawTextRun(st *state, text string, scale, letterSpacing, wordSpacing float64,
+	kerning bool, fontIndex int, posX, posY float64,
+	dxList, dyList, rotateList []float64, maxX float64) (float64, float64) {
+	var allPaths rasterx.Path
+	dxIdx, dyIdx, rotateIdx := 0, 0, 0
+	lastGName := ""
+	for i, r := range text {
+		dx, dy, rotate := 0.0, 0.0, 0.0
+		if len(dxList) > 0 {
+			dx = dxList[dxIdx]
+			if dxIdx < len(dxList)-1 {
+				dxIdx++
+			}
+		}
+		if len(dyList) > 0 {
+			dy = dyList[dyIdx]
+			if dyIdx < len(dyList)-1 {
+				dyIdx++
+			}
+		}
+		if len(rotateList) > 0 {
+			rotate = rotateList[rotateIdx]
+			if rotateIdx < len(rotateList)-1 {
+				rotateIdx++
+			}
+		}
+
+		m := rasterx.Identity.Translate(posX+dx, posY+dy).Rotate(rotate*math.Pi/180).Scale(scale, scale)
+		gname, p, advance, kern := cursor.fonts[fontIndex].runeToPaths(r, lastGName, m, kerning)
+		lastGName = gname
+		// Drop a glyph that would extend past the right edge rather than
+		// letting it overhang the box. The advance carries the kern
+		// adjustment and the glyph's own width, so a kerned pair is not
+		// dropped for room it no longer needs.
+		if maxX > 0 && posX+float64(advance.X)/64*scale > maxX {
+			break
+		}
+		cursor.noteRune(fontIndex, r)
+
+		if cursor.recordGlyphs {
+			if gname != "" {
+				cursor.glyphs = append(cursor.glyphs, glyphPlacement{
+					fontIndex, gname, m.Translate(float64(kern)/64, 0)})
+			}
+		} else if len(p) > 0 {
+			allPaths = append(allPaths, p...)
+		}
+
+		posX += float64(advance.X) / 64 * scale
+		posY += float64(advance.Y) / 64 * scale
+
+		if r == ' ' {
+			posX += wordSpacing
+		}
+		if i < len(text)-1 {
+			posX += letterSpacing
+		}
+	}
+
+	if len(allPaths) > 0 {
+		cursor.icon.SVGPaths = append(cursor.icon.SVGPaths, SvgPath{st.style, allPaths})
+	}
+	return posX, posY
+}
+
+// textAreaLine is one laid-out line of a <textArea>. last marks the final line
+// of its paragraph, which justify leaves unstretched.
+type textAreaLine struct {
+	text string
+	last bool
+}
+
+// textWidth returns the advance width of s at the given scale, kern pairs and
+// letter-spacing included, as drawTextRun advances the pen.
+func (cursor *IconCursor) textWidth(s string, scale, letterSpacing float64, kerning bool, fontIndex int) float64 {
+	font := &cursor.fonts[fontIndex]
+	sum, n := 0.0, 0
+	lastG := ""
+	for _, r := range s {
+		if g, ok := font.GlyphForRune(r); ok {
+			if len(lastG) > 0 && kerning {
+				if k, ok := font.KernTable[lastG+":"+g.Name]; ok {
+					sum += float64(k) / 64 * scale
+				}
+			}
+			sum += float64(g.Width) / 64 * scale
+			lastG = g.Name
+		}
+		n++
+	}
+	if n > 1 {
+		sum += letterSpacing * float64(n-1)
+	}
+	return sum
+}
+
+// textAreaLines breaks raw into the lines a <textArea> renders. A forced break
+// starts a new line, and a positive width wraps at word boundaries.
+func (cursor *IconCursor) textAreaLines(raw string, width, scale, letterSpacing float64, kerning bool, fontIndex int) []textAreaLine {
+	var lines []textAreaLine
+	for _, para := range strings.Split(raw, textAreaBreak) {
+		words := strings.Fields(para)
+		if len(words) == 0 {
+			lines = append(lines, textAreaLine{last: true})
+			continue
+		}
+		line := words[0]
+		for _, w := range words[1:] {
+			if width <= 0 || cursor.textWidth(line+" "+w, scale, letterSpacing, kerning, fontIndex) <= width {
+				line += " " + w
+				continue
+			}
+			lines = append(lines, textAreaLine{text: line})
+			line = w
+		}
+		lines = append(lines, textAreaLine{text: line, last: true})
+	}
+	return lines
+}
+
+// writeTextArea lays a <textArea> run out in wrapped lines inside its box.
+// Lines past the box height and glyphs past its width are not rendered.
+func (cursor *IconCursor) writeTextArea(st *state, raw string, scale, letterSpacing float64,
+	kerning bool, fontIndex int) {
+	ta := st.textArea
+	maxX := 0.0
+	if ta.hasWidth {
+		maxX = ta.x + ta.width
+	}
+	// The em in user units is the font's units-per-em at the glyph scale, not
+	// the font-size: glyph outlines are 26.6 fixed point, so a font unit is
+	// 1/64 of a user unit before scale is applied. Using the font-size here
+	// spaces the lines too far apart whenever units-per-em is not 64*fontSize.
+	lineHeight := ta.lineHeight * float64(cursor.fonts[fontIndex].UnitsPerEm) / 64 * scale
+	for i, line := range cursor.textAreaLines(raw, ta.width, scale, letterSpacing, kerning, fontIndex) {
+		if ta.hasHeight && float64(i)*lineHeight >= ta.height {
+			break
+		}
+		if line.text == "" {
+			continue
+		}
+		x, wordSpacing := ta.x, 0.0
+		if ta.hasWidth {
+			slack := ta.width - cursor.textWidth(line.text, scale, letterSpacing, kerning, fontIndex)
+			switch ta.align {
+			case alignEnd, alignRight:
+				x += slack
+			case alignCenter:
+				x += slack / 2
+			case alignJustify:
+				if gaps := strings.Count(line.text, " "); gaps > 0 && !line.last {
+					wordSpacing = slack / float64(gaps)
+				}
+			}
+		}
+		clip := maxX
+		if wordSpacing > 0 {
+			// A stretched line ends exactly at the box edge, so clipping it
+			// would only risk dropping its last glyph to rounding.
+			clip = 0
+		}
+		cursor.drawTextRun(st, line.text, scale, letterSpacing, wordSpacing, kerning, fontIndex,
+			x, ta.y+float64(i)*lineHeight, nil, nil, nil, clip)
+	}
 }
 func (c *IconCursor) textPathGeometry(tp *textPath) rasterx.Path {
 	if tp.d != "" {
@@ -1004,9 +1234,17 @@ func (cursor *IconCursor) writeTextPath(st *state, text string, scale, letterSpa
 		angle := math.Atan2(ty, tx)
 		m := rasterx.Identity.Translate(px, py).Rotate(angle).
 			Scale(scale*glyphScale, scale)
-		gname, p, _ := font.RuneToPaths(r, lastGName, m, kerning)
+		gname, p, _, kern := font.runeToPaths(r, lastGName, m, kerning)
 		lastGName = gname
-		allPaths = append(allPaths, p...)
+		cursor.noteRune(fontIndex, r)
+		if cursor.recordGlyphs {
+			if gname != "" {
+				cursor.glyphs = append(cursor.glyphs, glyphPlacement{
+					fontIndex, gname, m.Translate(float64(kern)/64, 0)})
+			}
+		} else {
+			allPaths = append(allPaths, p...)
+		}
 	}
 	if len(allPaths) > 0 {
 		cursor.icon.SVGPaths = append(cursor.icon.SVGPaths, SvgPath{st.style, allPaths})
